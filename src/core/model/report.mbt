@@ -178,11 +178,15 @@ pub fn human_diff_lines(
         "  path=" +
         field.path() +
         " expected=" +
-        field.expected() +
+        truncate_context_line(field.expected()) +
         " actual=" +
-        field.actual() +
+        truncate_context_line(field.actual()) +
         loc_suffix,
       )
+      // CS-25：文本流/HTTP body 差异追加 unified 风格上下文（基于 core/diff）
+      for context_line in context_lines_for_field(field) {
+        lines.push(context_line)
+      }
     }
     index = index + 1
   }
@@ -243,18 +247,108 @@ fn decode_json_string(raw : String) -> String? {
 }
 
 ///|
-/// 仅对 `$.stdout` / `$.stderr` 的文本流差异计算 loc（CS-12）；其余返回 None。
+/// CS-12（IP-08 解禁）：`loc` 适用于任何 expected/actual 均可解码为 JSON 字符串的字段差异
+/// （`$.stdout`/`$.stderr`、`body-field`、`http-header` 的字符串值）：行列为首差异位置，
+/// 按解码后文本的 UTF-16 code unit 计（1-based）。非字符串值（数字/布尔/对象/数组/哨兵）不产出 loc。
 fn field_diff_loc(field : FieldDiff) -> (Int32, Int32)? {
-  let path = field.path()
-  if path == "$.stdout" || path == "$.stderr" {
-    let left = decode_json_string(field.expected())
-    let right = decode_json_string(field.actual())
-    match (left, right) {
-      (Some(a), Some(b)) => first_diff_location(a, b)
-      _ => None
-    }
+  let left = decode_json_string(field.expected())
+  let right = decode_json_string(field.actual())
+  match (left, right) {
+    (Some(a), Some(b)) => first_diff_location(a, b)
+    _ => None
+  }
+}
+
+///|
+/// CS-25：人读上下文行上限（行长度截断）
+fn truncate_context_line(line : String) -> String {
+  if line.length() > 120 {
+    line[:120].to_owned() + "…"
   } else {
-    None
+    line
+  }
+}
+
+///|
+/// 把文本切成行；末尾换行产生的空尾元素丢弃（避免出现假的空 +/- 行）。
+fn split_context_lines(text : String) -> Array[String] {
+  let out : Array[String] = []
+  for raw in text.split("\n") {
+    out.push(raw.to_owned())
+  }
+  if out.length() > 1 && out[out.length() - 1].is_empty() {
+    let trimmed : Array[String] = []
+    let last = out.length() - 1
+    let mut i = 0
+    while i < last {
+      trimmed.push(out[i])
+      i = i + 1
+    }
+    return trimmed
+  }
+  out
+}
+
+///|
+/// 单行对比时的可见转义（避免把整段塞进一行时丢失换行信息）
+fn escape_context(text : String) -> String {
+  text.replace_all(old="\r", new="\\r").replace_all(old="\n", new="\\n")
+}
+
+///|
+/// CS-25：对 `$.stdout` / `$.stderr` / `$.body`（可解码为字符串的文本差异）产出
+/// unified 风格上下文块（`@@ -a,b +c,d @@` + `-`/`+`/` ` 行），基于 `core/diff`（Myers）。
+/// 规则：context=2 行；最多 3 个差异块（超出追加省略提示）；每行截断 120 字符。
+fn context_lines_for_field(field : FieldDiff) -> Array[String] {
+  let path = field.path()
+  if path != "$.stdout" && path != "$.stderr" && path != "$.body" {
+    return []
+  }
+  let left = decode_json_string(field.expected())
+  let right = decode_json_string(field.actual())
+  match (left, right) {
+    (Some(a), Some(b)) => {
+      if a == b {
+        return []
+      }
+      let out : Array[String] = []
+      let old_lines = split_context_lines(a)
+      let new_lines = split_context_lines(b)
+      let d = @diff.Diff::Diff(
+        old=old_lines[:],
+        new=new_lines[:],
+        algorithm=@diff.Myers,
+      )
+      let hunks = d.group(context=2)
+      if hunks.length() == 0 {
+        out.push("  -" + truncate_context_line(escape_context(a)))
+        out.push("  +" + truncate_context_line(escape_context(b)))
+        return out
+      }
+      let limit = if hunks.length() > 3 { 3 } else { hunks.length() }
+      let mut i = 0
+      while i < limit {
+        let rendered = hunks[i].render(show=fn(line : String) -> String {
+          truncate_context_line(line)
+        })
+        for raw in rendered.split("\n") {
+          let line = raw.to_owned()
+          if !line.is_empty() {
+            out.push("  " + line)
+          }
+        }
+        i = i + 1
+      }
+      if hunks.length() > limit {
+        out.push(
+          "  … 省略 " +
+          (hunks.length() - limit).to_string() +
+          " 个差异块",
+        )
+      }
+      out
+    }
+    _ => []
   }
 }
 

@@ -7,7 +7,7 @@
 
 **当前阶段：纯函数判定核心 + CLI 已可端到端运行（12 个子命令）。**
 现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `bridge` / `fuzz` / `scan` / `replay`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；6 个样例 + CI。
-`moon test --target js` 244/244、`--target native` 245/245（2026-12-25 实测）。
+`moon test --target js` 249/249、`--target native` 250/250（2026-12-25 实测）。
 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
 
 > **现在可以真的跑一次**（native 后端）：

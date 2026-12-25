@@ -8,13 +8,17 @@ test "cli-surface §2 人读差异明细含 case_id/kind/path/expected/actual" {
     @model.CaseDiff::new("c0001", @model.Stdout, fields),
   ]
   let lines = @model.human_diff_lines(cases, 50)
-  assert_eq(lines.length(), 3)
+  // CS-25：$.stdout 文本差异追加 unified 上下文（@@ 头 + -/+ 行）
+  assert_eq(lines.length(), 6)
   assert_true(lines[0].contains("case=c0001"))
   assert_true(lines[0].contains("kind=stdout"))
   assert_true(lines[1].contains("path=$.stdout"))
   assert_true(lines[1].contains("expected=\"hello\""))
   assert_true(lines[1].contains("actual=\"hallo\""))
-  assert_true(lines[2].contains("path=$.exit"))
+  assert_eq(lines[2], "  @@ -1 +1 @@")
+  assert_eq(lines[3], "  -hello")
+  assert_eq(lines[4], "  +hallo")
+  assert_true(lines[5].contains("path=$.exit"))
 }
 
 ///|

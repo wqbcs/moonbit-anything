@@ -45,7 +45,7 @@ moonbit-anything record [OPTIONS] <unit>
 ```
 moonbit-anything diff [OPTIONS] <unit>
 ```
-回放录制并对齐比对。输出每条差异：`case_id`、`kind`（见 verdict-rules）、`path`、`expected`、`actual`。
+回放录制并对齐比对。输出每条差异：`case_id`、`kind`（见 verdict-rules）、`path`、`expected`、`actual`；差异可附 `loc`（首差异行列）与人读上下文（CS-12 / CS-25）。
 
 | 选项 | 语义 |
 | --- | --- |
@@ -218,7 +218,7 @@ moonbit-anything info [--json]
 | CS-05 | 计数恒等式 `cases = matched + diff + skipped`（VR-31），违反即 `verdict=error` |
 | CS-06 | 字段变更需走 ADR；新增字段必须向后兼容（只增不改） |
 | CS-11 | `counts.diff` 是**用例数**（同一用例多 kind 只计 1），`diffs[]` 是**差异条目**（可多对 1）；两者不要求相等 |
-| CS-12 | `diffs[].loc` 为**可选**对象 `{ "line": <1-based>, "column": <1-based, UTF-16 code unit> }`：仅对 `$.stdout` / `$.stderr` 的文本差异计算**首个差异位置**（一方为另一方前缀时取较短者末尾位置）；其它 kind / JSON path 不产出 loc（缺失即未定位，不得伪造）；人读明细同步追加 `loc=行:列` |
+| CS-12 | `diffs[].loc` 为**可选**对象 `{ "line": <1-based>, "column": <1-based, UTF-16 code unit> }`（IP-08 解禁）：凡 expected/actual **均可解码为 JSON 字符串**的字段差异（`$.stdout`/`$.stderr`、`body-field`、`http-header` 的字符串值等）都计算**首个差异位置**（按解码后文本；一方是另一方前缀时取较短者末尾位置）；非字符串值（数字/布尔/对象/数组/哨兵/`<absent>`）不产出 loc（缺失即未定位，不得伪造）；人读明细同步追加 `loc=行:列` |
 | CS-13 | `skipped` 的来源：`diff`/`gate` 从 `known-diffs.jsonl` 中标记 `skip` 的条目读取，并传给 `evaluate`；被跳过的用例不得再计入 `diff`（否则同一用例既 skip 又 diff） |
 | CS-16 | `warnings[]` 为可复核证据：每项含 `code`（当前仅 `suspected-hardcode`）、`count`（**命中的不同字面量个数**，与 `literals[]` 等长）、`literals[]`；出现该告警时 `verdict` 必须为 `fail` 且 `not_proven` 追加"疑似硬编码"一行 |
 | CS-15 | `--accept-known-diffs N` 必须由用户显式提供且 `N` 等于 `known-diffs.jsonl` 中的豁免条目数；未提供时（N=0）若存在豁免条目，`gate` 直接失败并报告两者数字（VR-10 的入口层强制） |
@@ -230,4 +230,5 @@ moonbit-anything info [--json]
 | CS-22 | `gate --target`（IP-09 / VR-29 / MF-11）：取值 `js`/`native`/`all`（`wasm-gc`、其它值 → `Usage` 2）；`--target T` 只读 `manifest.recordings[T]` 的录制（header target 必须等于 T，否则 `InvalidFormat` 4；T 不在 `manifest.targets` → `InvalidFormat` 4 并提示先 `record --target T`），观测文件优先 `observed.<T>.jsonl`、否则 `observed.jsonl`；`--target all` 遍历 `manifest.targets`（空 → `Usage` 2）：`--json` 输出 `{schema, unit, verdict, targets: {T: <单 target 报告>}}`（CS-04：不得混用顶层 `target`），顶层 `verdict` 取最差（error>fail>pass），退出码按最差 verdict；人读按 target 分组（每组首行仍为 `not_proven` 摘要，摘要行带 `target=<T>` 前缀）；`--target all` 与 `--replay`、投影选项（`--report-junit` 等）互斥 → `Usage` 2；`--report <path>` 写分组 JSON |
 | CS-23 | `gate --port <dir>` / manifest `port`（IP-19 / VR-35）：端口包目录声明 `--port` > `manifest.port`（空白视为未声明）；声明后在该目录执行 `moon build --target T --release` → `moon test --target T`（顺序固定，各超时 300s）；构建/测试失败 → `kind=build` 差异（`$.build`：expected=ok、actual=首条错误/摘要）且 `verdict=fail`；`moon` 不可启动/超时 → `Toolchain`（3；`--json` 的 `error.context.command` 为对应 moon 命令）；未声明 → 不执行构建/测试且 `not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」；`--port` 仅 gate 接受（其他子命令 → Usage 2） |
 | CS-24 | `contract <unit> [--dir|--root] [--write]` 与 gate 完整性校验（IP-11 / CT-01…CT-07）：`record` 自动写 `contract.json`；`contract` 校验（无 `--write`）一致 exit 0、不匹配 → `Contract`（4，`contract-mismatch`）、缺 `contract.json` → `NotFound`（2）；`--write` 重算覆盖；gate 存在 `contract.json` 时必须校验通过（否则 exit 4，消息指明文件与期望/实际 sha256；`--accept-known-diffs` 不能绕过，只能 `contract --write` 或重新 `record`），缺失时 `not_proven` 追加「录制完整性：未签名（缺少 contract.json；contract --write 可生成）」；`observed.jsonl` 不纳入指纹 |
+| CS-25 | 人读差异上下文（IP-08）：对 `$.stdout` / `$.stderr` / `$.body`（可解码为字符串的文本差异）在 `path=… loc=…` 行之后追加 unified 风格上下文块（`@@ -a,b +c,d @@` + `-`/`+`/` ` 行；基于 `core/diff` 的 Myers，`context=2` 行，最多 3 个差异块，超出追加 `… 省略 N 个差异块`；行切分后相同而文本不同（如仅末尾换行）退化为转义单行 `-`/`+`）；上下文行与 `expected=`/`actual=` 均截断到 120 字符并加 `…`；**报告 JSON 不加 context 字段**（保持紧凑，JSON 消费者用 `fields[]` + `loc`） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

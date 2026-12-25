@@ -87,7 +87,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/compare` | 已完成（纯函数） | `missing`/`extra`/`stdout`/`stderr`/`exit`/`files`/`http-*` 路由、VR-25 |
 | `core/model/exemption` | 已完成 | VR-09…VR-12/VR-14 |
 | `core/model/judge` | 部分完成 | VR-13/14/18（VR-29 的 `worst` 在 `verdict`，未在 judge 内；VR-18 的 error 路径仅在 `format_ok=false` 时可触发） |
-| `core/model/report` | **部分完成** | `report@1` 与 VR-15；`diffs[].loc`（CS-12）、`truncated`（CS-19）、人读差异明细；`error_report_json`（ER-07/08）与 `group_target_reports`（VR-29）；`fallback` 恒 false、`skipped_reasons` 已结构化（M2 补 JUnit/TAP 投影） |
+| `core/model/report` | **部分完成** | `report@1` 与 VR-15；`diffs[].loc`（CS-12：可解码字符串值的首差异行列）、`truncated`（CS-19）、人读差异明细 + unified 上下文（CS-25，`core/diff` Myers）；`error_report_json`（ER-07/08）与 `group_target_reports`（VR-29）；`fallback` 恒 false、`skipped_reasons` 已结构化（M2 补 JUnit/TAP 投影） |
 | `core/model/analysis` | **部分完成** | VR-26 的①（以 `expect.error` 为口径）与②（仅 stdin，缺 argv/env）、③（`files` 恒未校验） |
 | `core/model/manifest` | 完成 | MF-05…MF-10、MF-16（可选 `port` 字段）、MF-17（`contract.json`） |
 | `core/model/known_diffs` | 完成 | VR-09/VR-11/VR-28 |
