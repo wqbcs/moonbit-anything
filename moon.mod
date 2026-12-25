@@ -16,3 +16,7 @@ keywords = [ "migration", "porting", "differential-testing", "testing", "cli" ]
 description = "Record a program's observable behavior, replay it against a MoonBit port, and gate the difference."
 
 preferred_target = "native"
+
+import {
+  "gmlewis/sha256@0.18.4",
+}

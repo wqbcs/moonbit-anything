@@ -132,10 +132,8 @@ fn[T] die_engine(err : @model.EngineError) -> T {
 }
 
 ///|
-/// gate 未声明端口包时的诚实披露（CS-23）：不执行构建/测试，必须在 not_proven 里明示。
-/// 同时写入人读数组与 report@1 JSON 的 `not_proven`。
-fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
-  let line = "端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）"
+/// 把一条 not_proven 说明同时写入人读数组与 report@1 JSON 的 `not_proven`。
+fn append_evaluation_note(ev : @model.Evaluation, line : String) -> Unit {
   ev.not_proven().push(line)
   match ev.report() {
     Object(map) =>
@@ -145,6 +143,68 @@ fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
       }
     _ => ()
   }
+}
+
+///|
+/// gate 未声明端口包时的诚实披露（CS-23）：不执行构建/测试，必须在 not_proven 里明示。
+fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
+  append_evaluation_note(
+    ev, "端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）",
+  )
+}
+
+///|
+/// gate 缺少 contract.json 时的诚实披露（CT-03）：录制完整性未签名。
+fn append_gate_contract_gap(ev : @model.Evaluation) -> Unit {
+  append_evaluation_note(
+    ev, "录制完整性：未签名（缺少 contract.json；contract --write 可生成）",
+  )
+}
+
+///|
+/// CT-03：gate 校验 contract.json。返回 true = 已签名且校验通过；
+/// false = 未签名（不失败，由调用方追加 not_proven 行）；不匹配 → Contract 错误（退出码 4）。
+fn gate_verify_contract(
+  fs : @model.FileSystem,
+  dir : String,
+  unit : String,
+  manifest : @model.Manifest,
+) -> Bool raise @model.EngineError {
+  let path = dir + "/contract.json"
+  if !fs.exists(path) {
+    return false
+  }
+  let contract_text = fs.read(path)
+  let present : Array[(String, String)] = []
+  let seen : Array[String] = []
+  for t in manifest.targets() {
+    match manifest.recording_for(t) {
+      Some(name) =>
+        if !seen.contains(name) {
+          seen.push(name)
+          let p = dir + "/" + name
+          if fs.exists(p) {
+            present.push((name, fs.read(p)))
+          }
+        }
+      None => ()
+    }
+  }
+  let kd = dir + "/" + @model.known_diffs_file()
+  if fs.exists(kd) {
+    present.push((@model.known_diffs_file(), fs.read(kd)))
+  }
+  let mismatches = @model.verify_contract(contract_text, unit, present)
+  if mismatches.length() > 0 {
+    raise @model.error_contract(
+      "contract 校验失败（" +
+      mismatches.length().to_string() +
+      " 项）：" +
+      mismatches.join("；") +
+      "；若为有意修改请运行 contract --write 或重新 record",
+    )
+  }
+  true
 }
 
 ///|
@@ -433,17 +493,31 @@ async fn main {
     let max_report = @model.resolve_max_report(parsed.flag("max-report")) catch {
       err => die_engine(err)
     }
-    // CS-23：端口包目录（--port > manifest.port）；仅 gate 使用
-    let port_dir : String? = if is_gate {
+    // CS-23 / CT-03：gate 先取 manifest（端口包目录 + 录制列表），再做契约校验
+    let gate_manifest : @model.Manifest? = if is_gate {
       let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
         err => die_engine(err)
       }
-      let manifest = @model.parse_manifest(manifest_text, unit) catch {
-        err => die_engine(err)
-      }
-      @model.resolve_port_dir(parsed.flag("port"), manifest.port())
+      Some(
+        @model.parse_manifest(manifest_text, unit) catch {
+          err => die_engine(err)
+        },
+      )
     } else {
       None
+    }
+    let port_dir : String? = match gate_manifest {
+      Some(manifest) =>
+        @model.resolve_port_dir(parsed.flag("port"), manifest.port())
+      None => None
+    }
+    let mut contract_signed = true
+    match gate_manifest {
+      Some(manifest) =>
+        contract_signed = gate_verify_contract(fs, dir, unit, manifest) catch {
+          err => die_engine(err)
+        }
+      None => ()
     }
     // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
     if all_targets {
@@ -484,6 +558,9 @@ async fn main {
         match port_dir {
           None => append_gate_build_gap(ev)
           Some(_) => ()
+        }
+        if !contract_signed {
+          append_gate_contract_gap(ev)
         }
         names.push(t)
         evaluations.push(ev)
@@ -570,6 +647,9 @@ async fn main {
       match port_dir {
         None => append_gate_build_gap(evaluation)
         Some(_) => ()
+      }
+      if !contract_signed {
+        append_gate_contract_gap(evaluation)
       }
     }
     let report_json = @model.limit_report_diffs(evaluation.report(), max_report)
@@ -687,13 +767,115 @@ async fn main {
     }
     let recording_path = dir + "/recording.jsonl"
     let manifest_path = dir + "/manifest.json"
+    let contract_path = dir + "/contract.json"
     @model.write_text_file(recording_path, files.recording_text()) catch {
       err => die_io("无法写入 " + recording_path + ": " + err.message())
     }
     @model.write_text_file(manifest_path, files.manifest_text()) catch {
       err => die_io("无法写入 " + manifest_path + ": " + err.message())
     }
-    println("record: wrote " + recording_path + " and " + manifest_path)
+    // IP-11 / CT-02：record 同时为录制（及已有 known-diffs）签名
+    let signed : Array[(String, String)] = [
+      ("recording.jsonl", files.recording_text()),
+    ]
+    let kd_path = dir + "/" + @model.known_diffs_file()
+    if fs.exists(kd_path) {
+      let kd = fs.read(kd_path) catch { err => die_engine(err) }
+      signed.push((@model.known_diffs_file(), kd))
+    }
+    @model.write_text_file(contract_path, @model.contract_text(unit, signed)) catch {
+      err => die_io("无法写入 " + contract_path + ": " + err.message())
+    }
+    println(
+      "record: wrote " +
+      recording_path +
+      ", " +
+      manifest_path +
+      " and " +
+      contract_path,
+    )
+    exit_with(0)
+  }
+  if command == "contract" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "缺少 unit 名")
+    }
+    let unit = positionals[0]
+    let dir = match parsed.flag("dir") {
+      Some(custom) => custom
+      None => resolve_root_dir(parsed, unit)
+    }
+    let fs = @model.default_filesystem()
+    let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
+      err => die_engine(err)
+    }
+    let manifest = @model.parse_manifest(manifest_text, unit) catch {
+      err => die_engine(err)
+    }
+    let files : Array[(String, String)] = []
+    let seen : Array[String] = []
+    for t in manifest.targets() {
+      match manifest.recording_for(t) {
+        Some(name) =>
+          if !seen.contains(name) {
+            seen.push(name)
+            let p = dir + "/" + name
+            let text = fs.read(p) catch { err => die_engine(err) }
+            files.push((name, text))
+          }
+        None => ()
+      }
+    }
+    if files.length() == 0 {
+      die(2, "manifest.targets 为空；请先 record（MF-07）")
+    }
+    let kd_path = dir + "/" + @model.known_diffs_file()
+    if fs.exists(kd_path) {
+      let kd = fs.read(kd_path) catch { err => die_engine(err) }
+      files.push((@model.known_diffs_file(), kd))
+    }
+    let contract_path = dir + "/contract.json"
+    if parsed.has_flag("write") {
+      @model.write_text_file(contract_path, @model.contract_text(unit, files)) catch {
+        err => die_io("无法写入 " + contract_path + ": " + err.message())
+      }
+      println(
+        "contract: wrote " +
+        contract_path +
+        " (" +
+        files.length().to_string() +
+        " file(s))",
+      )
+      exit_with(0)
+    }
+    if !fs.exists(contract_path) {
+      die_engine(
+        @model.error_not_found(
+          "未找到 contract.json；先运行 contract " +
+          unit +
+          " --dir " +
+          dir +
+          " --write",
+        ),
+      )
+    }
+    let contract_text = fs.read(contract_path) catch { err => die_engine(err) }
+    let mismatches = @model.verify_contract(contract_text, unit, files) catch {
+      err => die_engine(err)
+    }
+    if mismatches.length() > 0 {
+      die_engine(
+        @model.error_contract(
+          "contract 校验失败（" +
+          mismatches.length().to_string() +
+          " 项）：" +
+          mismatches.join("；") +
+          "；若为有意修改请运行 contract --write 或重新 record",
+        ),
+      )
+    }
+    println("contract: ok (" + files.length().to_string() + " file(s))")
     exit_with(0)
   }
   if command == "coverage" {

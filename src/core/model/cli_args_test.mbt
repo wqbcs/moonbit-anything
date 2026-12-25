@@ -103,6 +103,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["gate", "u", "--dir", "d", "--target", "all"],
     ["gate", "u", "--target", "js"],
     ["gate", "u", "--dir", "d", "--port", "port"],
+    ["contract", "u", "--dir", "d", "--write"],
     ["diff", "u", "--dir", "d", "--no-color"],
     ["scan", "u", "--no-color"],
     ["gate", "u", "--dir", "d", "--replay", "port.js", "--timeout", "5000"],

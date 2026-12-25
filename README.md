@@ -5,9 +5,9 @@
 方法论参考 [`erkamyaman/rust-anything`](https://github.com/erkamyaman/rust-anything)（record → port → replay → diff → gate，MIT），
 代码为本仓库独立实现、未复制其代码；参考范围见 [`NOTICE`](NOTICE)。目标语言为 MoonBit。
 
-**当前阶段：M0–M2 已完成，M3 进行中（2 项验收未勾选）。**
-已有可运行代码：纯函数判定核心 + CLI（10 个子命令）+ 宿主驱动 / IR 提取脚本 + 6 个样例 + CI；
-`moon test --target js` 211/211、`--target native` 212/212（2026-12-25 实测）。
+**当前阶段：纯函数判定核心 + CLI 已可端到端运行（12 个子命令）。**
+现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `bridge` / `fuzz` / `scan` / `replay`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；6 个样例 + CI。
+`moon test --target js` 244/244、`--target native` 245/245（2026-12-25 实测）。
 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
 
 > **现在可以真的跑一次**（native 后端）：
@@ -21,12 +21,15 @@
 > moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello-fail
 > # 没有 C 工具链也可以：moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello-fail
 > # unit=hello verdict=fail cases=1 matched=0 diff=1 skipped=0   → exit 1
+>
+> moon run --target native cmd/moonbit-anything -- contract hello --dir examples/hello
+> # contract: ok (1 file(s))   → exit 0；改一行录制后 gate 拒绝（contract-mismatch → exit 4）
 > ```
 >
 > `examples/hello/` 里的 `manifest.json` / `recording.jsonl` / `observed.jsonl` 都是合成数据。
 
-实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md)）：**不依赖异步运行时**——M1 立项时 `core/async` 不可用；当前工具链（`0.1.20261207`）的 `core/async`、`core/diff` 只在 native/wasm 目标提供（js 目标缺 `fs`/`process`，[S-34]），本仓库尚未迁移，
-仍用「纯文件 IO + 宿主驱动脚本 + 纯函数比对」跑通闭环。
+实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md) → [ADR-0010](docs/adr/0010-driver-in-moonbit.md)）：纯函数判定链无 IO 依赖；回放驱动已迁入 MoonBit（`replay` 子命令，旧 `driver/driver.mjs`/`bridge/extract-ir.mjs` 已删）；`core/async` 只在 native/wasm 目标提供（[S-34]），js 后端回放/构建阶段经 Node 调用。
+首次引入 registry 依赖 `gmlewis/sha256@0.18.4`（契约指纹，[ADR-0013](docs/adr/0013-recording-integrity-contract.md)）。
 任何代码必须先在 `docs/` 里有对应规格，否则不写。
 
 ## 这个项目解决什么

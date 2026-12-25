@@ -11,7 +11,7 @@
 | 归一化 | 1 CRLF / 2 ANSI / 3 行尾空白 / 4 收尾换行 / 5 路径占位符 / 6 时间戳 / 8 HTTP 头 / 9 路径排序 / 10 浮点 | **部分**（仅缺 7 数字） |
 | `record` | CI `record produces manifest + recording` | 完成 |
 | `diff` / `gate` | `examples/hello`→0、`hello-fail`→1（native/js） | 完成 |
-| `selftest` | CLI 实测 6/6 `rejected` | 完成 |
+| `selftest` | CLI 实测 7/7 `rejected`（含 `tamper-record`） | 完成 |
 | `coverage` / `confidence` | CLI 实测输出；CI smoke | 完成 |
 | `bridge`（录制模式） | 生成 4 文件，`moon check` 通过 | 完成 |
 | `bridge --ir` | `examples/text` 生成 `slugify(input : String)`、`add(a : Double, b : Double)`，编译通过 | 完成（文本级提取） |
@@ -19,6 +19,7 @@
 | 报告投影 | JUnit/TAP/SARIF/CTRF 四路文件非空（CI） | 完成 |
 | `replay` 子命令（原 driver） | `replay <recording> --entry <port> --out <observed>`：one-shot / `--plan` / stateful 三条路径实测；`driver/driver.mjs` 已删 | 完成 |
 | gate 构建/测试（IP-19） | `gate --port <dir>` / manifest.port：真实执行 `moon build --target T --release` + `moon test --target T`（native 与 js 后端均可）；失败 → `kind=build` + `$.build`；未声明端口包 → `not_proven` 缺口行 | 完成 |
+| 录制完整性契约（IP-11） | `contract.json`（SHA-256，`gmlewis/sha256@0.18.4`）；`contract` 命令校验/`--write`；`record` 自动签名；`gate` 不匹配 → `Contract` 4（`contract-mismatch`），缺失 → `not_proven` 未签名行；示例 5 个单元已签名 | 完成 |
 | 平台层 | native（libc）/ js（Node fs）/ 内存 三实现 | 完成 |
 
 ## 2. 本次审计发现并修正的偏差
@@ -124,6 +125,7 @@
 | IP-06 完成（`replay` 子命令 + `--plan`，删 `driver.mjs`） | `replay.mbt` 新增 `PlanItem`/`parse_plan_items`（DR-16/DR-18，非法 id → `InvalidFormat` 4）/`observed_plan_line`；`replay_runner.mbt` 抽出 `run_capture` 供 one-shot/plan 共用，新增 `replay_plan_native` 与 `write_replay_output`（DR-13 `.tmp`+rename）；`cli_args` 新增 `Replay` 子命令（白名单 entry/plan/out/timeout）与帮助；`main.mbt` 接线；`driver/driver.mjs` 删除；CI 全部改走 `replay` | `replay_test.mbt` 6 则；CLI 实测 `replay examples/hello/recording.jsonl --entry port.js --out …` → exit 0（`wrote 1 action(s)`）、stateful → exit 0（3 actions，与 `observed.jsonl` 逐字相同）、`replay --plan` 双跑 fuzz → `diff` exit 1（`kind=stdout … loc=1:1`）；`diff hello/stateful --replay` exit 0；`moon test` js 233/233、native 234/234；0 warning |
 | IP-09/IP-10/IP-19 登记（`gate --target`、`--json` 错误对象、`--no-color`） | `run_unit(target?)` 按 manifest 选录制与 `observed.<T>.jsonl`；`report.error_report_json`/`group_target_reports`；`main` 的 `ErrorMode`/`die_with` 实现 ER-15；`gate --target <js\|native\|all>`（分组报告、最差 verdict、互斥校验）；gate `not_proven` 固定追加 IP-19 缺口行；`--no-color` 全局保留选项；`fuzz` 提示改为 `replay --plan` | `error_report_test` 2 则 + `run_test` 2 则；CLI 实测：`gate hello --json` verdict=pass 且 not_proven 含缺口行；`gate hello --target all --json` 分组；multi 双 target `--target all --json` exit 1（js pass/native fail）；`gate … --target native --json` exit 4 且 stdout 为 `invalid-format` 错误对象、stderr 空；`diff --json --max-report 0` exit 2 `usage`；`coverage --json` 缺失 exit 3 `io`；`--target wasm-gc`/`all --replay`/`all --report-junit` exit 2；`diff --no-color` exit 0；`moon test` js 237/237、native 238/238；0 warning |
 | IP-19 gate 真实构建/测试 | `manifest.mbt` 新增可选 `port`（MF-16）；`paths.resolve_port_dir`（`--port` > manifest.port）；`pipeline/unit/run` 透传 `build_detail`（`kind=build` 带 `$.build` 首条错误/摘要）；`cmd/.../gate_runner.mbt`（native `core/async/process` + `with_timeout_opt` 300s；js Node `spawnSync`）；`main.gate_build_test` 与单/多 target 接线；`die_with(context=…)` 给 `error.context.command`；`cli_args` gate 白名单加 `port` 与帮助；未声明端口包时 `not_proven` 改文案为「未声明端口包」 | `manifest_test` 1 则、`paths_test` 1 则、`run_test` 1 则；CLI 实测（临时端口包）：good → exit 0 且无缺口行；broken（类型错）→ exit 1 + `kind=build` + `path=$.build`；testfail → exit 1 + `moon test: total=1 passed=0 failed=1`；notests → exit 1（未跑用例不算通过）；manifest.port 路径 → exit 0；无 `--port` → 缺口行；`diff --port` → exit 2；js 后端 CLI `gate --port` → exit 0；缺失端口目录 + `--json` → exit 3 `Toolchain` 且 `error.context.command` 为 `moon build --target js --release`；`moon test` js 240/240、native 241/241；0 warning |
+| IP-11 录制完整性契约（ADR-0013） | `moon.mod` 加 `gmlewis/sha256@0.18.4`；`contract.mbt`（`sha256_hex`/`contract_text`/`verify_contract`）；`error.mbt` 加 `Contract(String)`（exit 4，`contract-mismatch`）；`selftest` 第 7 类 `tamper-record`；`cli_args` 加 `Contract` 子命令（dir/root/write）与帮助；`main.mbt` 加 `contract` 命令、`record` 写 `contract.json`、`gate_verify_contract` 与未签名 `not_proven` 行；5 个样例补 `contract.json`；CI 加篡改断言与 record 断言；文档 `contract.md`/ADR-0013/多份同步 | `contract_test` 3 则 + selftest/error/cli_args 更新；CLI 实测：5 个示例 `contract --write`；`contract hello` → `contract: ok (1 file(s))`；`gate hello` 无未签名行且 pass；篡改录制 → `contract`/`gate` 均 exit 4（`--json` `contract-mismatch` 错误对象）；删录制 → 「缺失文件」；未签名单元 → gate pass + 未签名行；缺 contract.json → exit 2；`record` 自动写 contract.json；known-diffs 篡改命中；重签后行为不一致 → gate exit 1（正常 diff fail）；`selftest` 7 类全 rejected；`moon test` js 244/244、native 245/245；0 warning |
 
 
-> 未完成（后续波次）：IP-08 其余（上下文行/JSON 路径 loc）；IP-11…IP-18。
+> 未完成（后续波次）：IP-08 其余（上下文行/JSON 路径 loc）；IP-12…IP-18。

@@ -159,6 +159,19 @@ jobs:
       - name: gate pass case (expect 0)
         run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello
 
+      - name: gate rejects tampered recording (contract)
+        run: |
+          rm -rf .ci-tamper
+          mkdir -p .ci-tamper
+          cp examples/hello/manifest.json examples/hello/recording.jsonl examples/hello/observed.jsonl examples/hello/contract.json .ci-tamper/
+          sed -i 's/"stdout":"ok"/"stdout":"tampered"/' .ci-tamper/recording.jsonl
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- gate hello --dir .ci-tamper --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q "contract-mismatch"
+
       - name: gate requires explicit known-diffs acceptance
         run: |
           mkdir -p .ci-gate
@@ -216,6 +229,7 @@ jobs:
           moon run --target native cmd/moonbit-anything -- record hello             --observed examples/hello/observed.jsonl             --entry examples/hello/port.js             --dir .ci-record
           test -s .ci-record/recording.jsonl
           test -s .ci-record/manifest.json
+          test -s .ci-record/contract.json
 
       - name: record -> replay -> diff (expect exit 0)
         run: |

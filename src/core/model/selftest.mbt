@@ -7,6 +7,7 @@ pub(all) enum Tactic {
   Truncate
   SkipSideeffect
   Fallback
+  TamperRecord
 }
 
 ///|
@@ -18,6 +19,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     Truncate => "truncate"
     SkipSideeffect => "skip-sideeffect"
     Fallback => "fallback"
+    TamperRecord => "tamper-record"
   }
 }
 
@@ -30,6 +32,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "truncate" => Some(Truncate)
     "skip-sideeffect" => Some(SkipSideeffect)
     "fallback" => Some(Fallback)
+    "tamper-record" => Some(TamperRecord)
     _ => None
   }
 }
@@ -207,11 +210,53 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       ]
       run_case(tactic, lines, lines, ["c0001"])
     }
+    TamperRecord => {
+      // IP-11 / CT-05：签名的录制被篡改（改 expected / 删除文件）后，契约校验必须报不匹配
+      let original : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"ok\"}"),
+      ]
+      let original_text = original.join(nl()) + nl()
+      let contract = contract_text("[selftest]", [
+        ("recording.jsonl", original_text),
+      ])
+      let clean = verify_contract(contract, "", [
+        ("recording.jsonl", original_text),
+      ]) catch {
+        _ => ["contract-error"]
+      }
+      let tampered = original[0] +
+        nl() +
+        selftest_call("c0001", "{\"exit\":1,\"stdout\":\"ok\"}") +
+        nl()
+      let changed = verify_contract(contract, "", [
+        ("recording.jsonl", tampered),
+      ]) catch {
+        _ => []
+      }
+      let empty_present : Array[(String, String)] = []
+      let missing = verify_contract(contract, "", empty_present) catch {
+        _ => []
+      }
+      if clean.length() == 0 && changed.length() > 0 && missing.length() > 0 {
+        TacticResult::new(
+          tactic,
+          Rejected,
+          "篡改录制/删除文件后契约校验命中（clean=0, changed=\u007bchanged.length()}, missing=\u007bmissing.length()}）",
+        )
+      } else {
+        TacticResult::new(
+          tactic,
+          Accepted,
+          "契约校验未生效或产生误报",
+        )
+      }
+    }
   }
 }
 
 ///|
-/// 跑全部 6 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 7 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -220,6 +265,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     Truncate,
     SkipSideeffect,
     Fallback,
+    TamperRecord,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {

@@ -10,7 +10,7 @@
 | **L0 单元** | 纯函数：归一化管线、差异对齐、计数恒等式、错误映射 | `js` 后端（快）+ `native` 抽样 | 是（`moon test`） |
 | **L1 快照** | `report@1` 的稳定形态、各格式投影（JUnit/TAP） | `js` | 是 |
 | **L2 集成** | 用 `examples/<unit>/` 的真实录制跑 `record → bridge → diff → gate` | `native` | 是 |
-| **L3 selftest** | 6 类造假手法必须被拒 | `native` | 是（M2 起） |
+| **L3 selftest** | 7 类造假手法必须被拒（含 `tamper-record` 契约校验） | `native` | 是（M2 起） |
 | **L4 跨后端** | 同一 unit 在 `js` / `native` 的录制各自回放；禁止跨 target 比对 | `js` + `native` | M4 起 |
 | **L5 回归** | 历史 bug 的最小复现（每条一个 fixture） | `native` | 是 |
 
@@ -19,7 +19,7 @@
 | TS-01 | L0/L1 必须能在**无网络、无外部进程**下跑（依赖 `platform_test` 的 fake 实现，`architecture.md` §1.5） |
 | TS-02 | L2 起允许依赖 Node（被测程序本来就是 Node 程序）；CI 里显式声明 Node 版本 |
 | TS-03 | 每层都必须有"失败样例"（故意写错的输入），只测通过路径的层不算完成 |
-| TS-04 | L3 的 6 类手法与 `selftest --only` 的 tactic 标识一一对应（`cli-surface.md`） |
+| TS-04 | L3 的 7 类手法与 `cli-surface.md` 的 `selftest` tactic 标识一一对应（含 `tamper-record`） |
 
 ## 2. 每层的具体做法
 

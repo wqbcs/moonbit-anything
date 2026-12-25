@@ -109,12 +109,13 @@
 | `error_report_json` + `--json` 错误形态 | ER-07/ER-08/ER-15：错误时 stdout 只出 report@1 错误对象（counts 全 0、not_proven、toolchain），stderr 空；context 仅保留 file/line/case_id/command | `error_report_test.mbt` 1 则；CLI 实测 `gate hello --target native --json` exit 4 → `invalid-format` 对象；`diff --json --max-report 0` exit 2 → `usage`；`coverage --json` 缺失→exit 3 `io`；`diff --json --bogus` 仍人读 stderr |
 | `group_target_reports`/`verdict_of_report` + `gate --target <T\|all>` | VR-29/CS-22/MF-11/MF-15：分组报告 + 最差 verdict；按 target 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`；互斥校验 | `error_report_test.mbt` 1 则 + `run_test.mbt` 2 则；CLI 实测 `gate hello --target all` exit 0（分组人读/JSON）、multi 双 target `--target all --json` exit 1（js pass/native fail）、`--target native`（无录制）exit 4、`--target wasm-gc`/`--target all --replay`/`--target all --report-junit` exit 2 |
 | `global_flag_names` + `--no-color` + `gate --target` 白名单 | CS-17/CS-22/cli-surface §1：`--no-color` 为全局保留选项（no-op）；gate 白名单含 `target` | `cli_args_test` 拒绝/白名单用例更新；CLI 实测 `diff hello --no-color` exit 0 |
+| `contract.sha256_hex`/`contract_text`/`verify_contract` + `contract` 子命令 + gate 校验（IP-11，ADR-0013） | CT-01…CT-07 / MF-17 / VR-21（tamper-record）/ VR-36 / CS-24：契约指纹、篡改/缺失命中、未签名 `not_proven`、`record` 自动签名、selftest 第 7 类 | `contract_test.mbt` 3 则 + `selftest_test.mbt` 2 则更新 + `error_test.mbt` 补 Contract；CLI 实测：示例 5 个单元 `contract --write`；`contract check` ok；`gate hello` 无未签名行且 pass；篡改录制 → `contract` 与 `gate` 均 exit 4（`--json` 为 `contract-mismatch` 错误对象）；删录制 → 「缺失文件」；未签名单元 → gate pass + 未签名行；`contract` 缺文件 → exit 2；`record` 自动写 contract.json；known-diffs 篡改命中；selftest 7 行全 rejected |
 | `manifest.port` + `paths.resolve_port_dir` + `gate_runner`（IP-19） | MF-16 / CS-23 / VR-30 / VR-35：`--port` > manifest.port；`moon build --target T --release` → `moon test --target T`（300s）；`kind=build` 带 `$.build` 首条错误/摘要；未声明 → `not_proven` 缺口行；Toolchain 3 + `context.command` | `manifest_test` 1 则 + `paths_test` 1 则 + `run_test` 1 则；CLI 实测见 status-audit §6（good/broken/testfail/notests/missing-dir/js 后端） |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**240 个共享测试**（js 240/240、native 241/241；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 240/240、native 241/241（含 CS-17/版本解析/root/help/max-report/human diff/loc/ir-extract/replay/truncate/stateful/plan/error-report/target-all/port/build-detail 新增用例）。
+合计：**244 个共享测试**（js 244/244、native 245/245；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 244/244、native 245/245（含 CS-17/版本解析/root/help/max-report/human diff/loc/ir-extract/replay/truncate/stateful/plan/error-report/target-all/port/build-detail/contract 新增用例）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。

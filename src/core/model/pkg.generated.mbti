@@ -28,6 +28,8 @@ pub fn compare_json(@json.Json, @json.Json, strict? : Bool) -> Array[FieldDiff]
 
 pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool) -> Array[FieldDiff]
 
+pub fn contract_text(String, Array[(String, String)]) -> String
+
 pub fn count_hits(String, Array[String]) -> Int32
 
 pub fn coverage_json(Coverage, FuzzSummary) -> @json.Json
@@ -39,6 +41,8 @@ pub fn default_filesystem() -> FileSystem
 pub fn default_unit_dir(String?, String) -> String
 
 pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool) -> Array[CaseDiff] raise EngineError
+
+pub fn error_contract(String) -> EngineError
 
 pub fn error_internal(String) -> EngineError
 
@@ -190,6 +194,8 @@ pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
 pub fn scan_secrets(String) -> Array[SecretFinding]
 
+pub fn sha256_hex(String) -> String
+
 pub fn split_text_lines(String) -> Array[String]
 
 pub fn stateful_err_expect(String) -> @json.Json
@@ -226,6 +232,8 @@ pub fn validate_flags(ParsedArgs) -> Unit raise EngineError
 
 pub fn verdict_of_report(@json.Json) -> Verdict
 
+pub fn verify_contract(String, String, Array[(String, String)]) -> Array[String] raise EngineError
+
 pub fn worst(Verdict, Verdict) -> Verdict
 
 pub fn write_text_file(String, String) -> Unit raise EngineError
@@ -238,6 +246,7 @@ pub suberror EngineError {
   Io(String)
   Toolchain(String)
   Internal(String)
+  Contract(String)
 }
 pub fn EngineError::code(Self) -> String
 pub fn EngineError::exit_code(Self) -> Int32
@@ -271,6 +280,7 @@ pub(all) enum Command {
   Fuzz
   Scan
   Replay
+  Contract
   Unknown
 }
 pub fn Command::parse(String) -> Self
@@ -449,6 +459,7 @@ pub(all) enum Tactic {
   Truncate
   SkipSideeffect
   Fallback
+  TamperRecord
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?

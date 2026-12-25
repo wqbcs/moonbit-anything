@@ -1,5 +1,6 @@
 _build/
 .moon/
+.mooncakes/
 *.core
 *.mi
 *.obj

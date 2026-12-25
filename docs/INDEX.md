@@ -42,6 +42,7 @@
 | [verdict-rules.md](03-spec/verdict-rules.md) | Approved | diff/gate 判定规则、归一化、豁免 |
 | [bridge-ir.md](03-spec/bridge-ir.md) | Approved | bridge 的中间表示（BI-xx）：接口拍平、类型映射、时效性 |
 | [manifest-format.md](03-spec/manifest-format.md) | Approved | unit 的索引文件（MF-xx）：目标后端、观测白名单、生命周期 |
+| [contract.md](03-spec/contract.md) | Approved | 录制完整性指纹（CT-xx）：`contract.json` 格式、校验/重签、威胁模型（ADR-0013 / IP-11） |
 | [filesystem-contract.md](03-spec/filesystem-contract.md) | Approved | `FileSystem` 三种实现的统一契约（FS-xx）：缺失/空文件/BOM/换行/大小 |
 | [driver-contract.md](03-spec/driver-contract.md) | Approved | 宿主驱动脚本契约（DR-xx）：读录制、跑子进程、写 `observed.jsonl` |
 | [bridge-output.md](03-spec/bridge-output.md) | Approved | `bridge` 产出的端口骨架（BG-xx）：文件清单、桩函数、拒绝覆盖 |
@@ -75,6 +76,7 @@
 | [0010](adr/0010-driver-in-moonbit.md) | 回放驱动迁入 MoonBit native（已实施：`replay` 子命令，`driver.mjs` 已删） | Accepted |
 | [0011](adr/0011-cli-option-fail-fast.md) | CLI 选项面 fail-fast：未实现选项一律 Usage 错误 | Accepted |
 | [0012](adr/0012-runtime-toolchain-probe.md) | 工具链版本运行时探测（取代硬编码） | Accepted |
+| [0013](adr/0013-recording-integrity-contract.md) | 录制完整性契约（`contract.json` + SHA-256，依赖 `gmlewis/sha256`） | Accepted |
 
 ## 06 生态（贡献）
 

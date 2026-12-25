@@ -28,5 +28,12 @@ otherwise.
    are recorded with their own licenses; no code from them is vendored into
    this repository at the time of writing.
 
+5. gmlewis/sha256 (0.18.4) - runtime dependency for recording-integrity fingerprints
+   - URL: https://github.com/gmlewis/moonbit-sha256
+   - License: Apache-2.0
+   - Transitive dependency: gmlewis/base64 (0.16.16)
+   - Scope: SHA-256 digest used by docs/03-spec/contract.md (ADR-0013);
+     no source is vendored, it is resolved from the mooncakes registry.
+
 Test data: all recordings, fixtures and examples in this repository must be
 synthetic. See docs/03-spec/recording-format.md RF-20…RF-23.

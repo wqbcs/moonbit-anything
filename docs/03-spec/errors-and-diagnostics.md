@@ -13,12 +13,13 @@ pub suberror EngineError {
   Io(String)                       // 读写失败
   Toolchain(String)                // moon/node 不可用、构建失败、产物缺失
   Internal(String)                 // 不变量被破坏（不应发生）
+  Contract(String)                 // 录制完整性契约不匹配（CT-03；ADR-0013）
 }
 ```
 
 | 规则 | 内容 |
 | --- | --- |
-| ER-01 | 只允许这 6 类；新增必须走 ADR 并同步本文件与 `cli-surface.md` |
+| ER-01 | 只允许这 7 类；新增必须走 ADR 并同步本文件与 `cli-surface.md`（`Contract` 由 ADR-0013 新增） |
 | ER-02 | `Internal` 不得用于可恢复情形；出现即视为实现缺陷，报告中必须带 `verdict=error` |
 | ER-03 | 错误消息不得包含录制正文、HTTP body、环境变量值（只允许长度/哈希前缀/`case_id`） |
 
@@ -32,6 +33,7 @@ pub suberror EngineError {
 | `Io` | 3 | `error` | `io` |
 | `Toolchain` | 3 | `error` | `toolchain`（细分见 `build-and-run.md` §4） |
 | `Internal` | 4 | `error` | `internal` |
+| `Contract` | 4 | `error` | `contract-mismatch` |
 
 | 规则 | 内容 |
 | --- | --- |
@@ -41,7 +43,7 @@ pub suberror EngineError {
 | ER-14 | 未知选项与未接线选项是 `Usage` 错误（对应 `cli-surface.md` CS-17）：退出码 2，消息含选项名；不得以警告替代，也不得静默继续 |
 | ER-15 | `--json` 且命令已声明支持 `--json`（diff/gate/info/coverage/confidence）时，任何 error 退出（2/3/4）只把 §3 的 report@1 错误对象写到 stdout（单一 JSON 文档），**不写 stderr**；`error_code` 取 ER-02/ER-04 的 `error.code`（`Usage`→usage、`InvalidFormat`→invalid-format、`Io`→io、`Toolchain`→toolchain、`NotFound`→not-found、`Internal`→internal）；`not_proven` 写「未执行回放：<message>」；**Usage 错误发生在 `--json` 被接受之前**（parse_args / validate_flags），仍按 ER-09 走人读 stderr（退出码 2）；不支持 `--json` 的命令一律人读 stderr |
 
-> 实现状态（2026-12-25）：ER-09 人读错误写 stderr（native fd 2 / js `process.stderr`）；ER-07/ER-08/ER-15 已实现（`@model.error_report_json` + `main.mbt` 的 `ErrorMode`/`die_with`），CLI 实测：`gate hello --target native --json` → exit 4、stdout 为错误对象、stderr 为空；`diff --json --max-report 0` → exit 2、`error.code=usage`；`coverage --json` 缺失目录 → exit 3、`error.code=io`；`diff --json --bogus` 仍人读 stderr（validate_flags 先于 json 接受）；IP-19 的 `gate --port` 构建/测试不可启动或超时 → Toolchain 3 且 `error.context.command` 记录对应 moon 命令（ER-08 白名单内的 `command` 键）。
+> 实现状态（2026-12-25）：ER-09 人读错误写 stderr（native fd 2 / js `process.stderr`）；ER-07/ER-08/ER-15 已实现（`@model.error_report_json` + `main.mbt` 的 `ErrorMode`/`die_with`），CLI 实测：`gate hello --target native --json` → exit 4、stdout 为错误对象、stderr 为空；`diff --json --max-report 0` → exit 2、`error.code=usage`；`coverage --json` 缺失目录 → exit 3、`error.code=io`；`diff --json --bogus` 仍人读 stderr（validate_flags 先于 json 接受）；IP-19 的 `gate --port` 构建/测试不可启动或超时 → Toolchain 3 且 `error.context.command` 记录对应 moon 命令（ER-08 白名单内的 `command` 键）；IP-11 的契约不匹配 → `Contract` 4（`error.code=contract-mismatch`，`--json` 时输出错误对象）。
 
 ## 3. `--json` 的错误形态
 

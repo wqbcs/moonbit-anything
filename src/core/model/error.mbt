@@ -7,6 +7,7 @@ pub suberror EngineError {
   Io(String)
   Toolchain(String)
   Internal(String)
+  Contract(String)
 }
 
 ///|
@@ -19,6 +20,7 @@ pub fn EngineError::exit_code(self : EngineError) -> Int32 {
     Io(_) => 3
     Toolchain(_) => 3
     Internal(_) => 4
+    Contract(_) => 4
   }
 }
 
@@ -32,6 +34,7 @@ pub fn EngineError::code(self : EngineError) -> String {
     Io(_) => "io"
     Toolchain(_) => "toolchain"
     Internal(_) => "internal"
+    Contract(_) => "contract-mismatch"
   }
 }
 
@@ -45,6 +48,7 @@ pub fn EngineError::message(self : EngineError) -> String {
     Io(m) => m
     Toolchain(m) => m
     Internal(m) => m
+    Contract(m) => m
   }
 }
 
@@ -77,4 +81,10 @@ pub fn error_toolchain(message : String) -> EngineError {
 ///|
 pub fn error_internal(message : String) -> EngineError {
   Internal(message)
+}
+
+///|
+/// 录制完整性契约不匹配（CT-03；ADR-0013）
+pub fn error_contract(message : String) -> EngineError {
+  Contract(message)
 }

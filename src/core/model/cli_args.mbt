@@ -12,6 +12,7 @@ pub(all) enum Command {
   Fuzz
   Scan
   Replay
+  Contract
   Unknown
 }
 
@@ -29,6 +30,7 @@ pub fn Command::to_string(self : Command) -> String {
     Fuzz => "fuzz"
     Scan => "scan"
     Replay => "replay"
+    Contract => "contract"
     Unknown => "unknown"
   }
 }
@@ -47,6 +49,7 @@ pub fn Command::parse(raw : String) -> Command {
     "fuzz" => Fuzz
     "scan" => Scan
     "replay" => Replay
+    "contract" => Contract
     _ => Unknown
   }
 }
@@ -150,6 +153,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Fuzz => ["dir", "root", "plan", "per-input"]
     Scan => ["dir", "root"]
     Replay => ["entry", "plan", "out", "timeout"]
+    Contract => ["dir", "root", "write"]
     Unknown => []
   }
 }
@@ -204,7 +208,8 @@ pub fn help_text() -> String {
     "  info               打印工具链版本与支持的 target（--json）",
     "  coverage <unit>    录制覆盖的行为面（--json）", "  confidence <unit>  覆盖 + 新输入验证证据（--json）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异输入计划（--plan / --per-input）",
-    "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
+    "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
+    "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
