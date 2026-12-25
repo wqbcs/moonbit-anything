@@ -10,6 +10,12 @@ type ErrorMode
 
 type MoonRun
 
+type ReduceResult
+
+type ReduceState
+
+type ReduceTarget
+
 type ReplayOutcome
 
 // Type aliases

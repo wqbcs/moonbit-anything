@@ -43,6 +43,7 @@
 | [bridge-ir.md](03-spec/bridge-ir.md) | Approved | bridge 的中间表示（BI-xx）：接口拍平、类型映射、时效性 |
 | [manifest-format.md](03-spec/manifest-format.md) | Approved | unit 的索引文件（MF-xx）：目标后端、观测白名单、生命周期 |
 | [contract.md](03-spec/contract.md) | Approved | 录制完整性指纹（CT-xx）：`contract.json` 格式、校验/重签、威胁模型（ADR-0013 / IP-11） |
+| [reduction.md](03-spec/reduction.md) | Approved | fuzz 归约（RD-xx）：`reduce` 命令、ddmin 算法、独立确认、`reduction.json`（IP-12） |
 | [filesystem-contract.md](03-spec/filesystem-contract.md) | Approved | `FileSystem` 三种实现的统一契约（FS-xx）：缺失/空文件/BOM/换行/大小 |
 | [driver-contract.md](03-spec/driver-contract.md) | Approved | 宿主驱动脚本契约（DR-xx）：读录制、跑子进程、写 `observed.jsonl` |
 | [bridge-output.md](03-spec/bridge-output.md) | Approved | `bridge` 产出的端口骨架（BG-xx）：文件清单、桩函数、拒绝覆盖 |

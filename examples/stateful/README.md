@@ -12,12 +12,12 @@ moon run --target native cmd/moonbit-anything -- diff stateful --dir examples/st
 > 注意：RF-28（`handle` 必须由先前的 `ctor` 建立）**目前没有实现校验**，本示例只能证明字段形态可被正确比对；
 > 详见 `docs/04-process/status-audit.md` 的未完成项。
 
-## 回放（driver 已支持）
+## 回放（内建 replay）
 
 ```bash
-node driver/driver.mjs --recording examples/stateful/recording.jsonl   --entry examples/stateful/port.js --out examples/stateful/observed.jsonl
+moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl --entry examples/stateful/port.js --out examples/stateful/observed.jsonl
 moon run --target native cmd/moonbit-anything -- diff stateful --dir examples/stateful
 ```
 
 `port.js` 通过 stdin/stdout 的 JSON 行协议接受 `ctor`/`method` 调用（DR-20…DR-23），
-`observed.jsonl` 即由该命令生成（不是手写）。
+`observed.jsonl` 即由该命令生成（不是手写）；`replay` 会自动识别有状态录制。

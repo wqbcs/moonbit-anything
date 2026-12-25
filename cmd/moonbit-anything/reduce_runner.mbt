@@ -1,0 +1,308 @@
+///|
+/// fuzz 归约（IP-12 / RD-01…RD-07，借鉴 moonsmith 的"候选 → 独立确认 → 保留证据"流程 [S-43]）：
+/// 在 CLI 侧用内建回放器作为 oracle（对两侧各跑一次单-item 计划，比较 expect），
+/// 把分歧输入缩到最小（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认）。
+enum ReduceTarget {
+  ArgvArg(Int32)
+  Stdin
+}
+
+///|
+struct ReduceState {
+  mut current : @model.ReduceInput
+  mut evaluations : Int32
+  budget : Int32
+  steps : Array[(String, @model.ReduceInput, Bool)]
+}
+
+///|
+/// 归约结果：字段顺序 json, diverges, confirmed, evaluations, budget
+struct ReduceResult(Json, Bool, Bool, Int32, Int32)
+
+///|
+fn ReduceState::new(src : @model.ReduceInput, budget : Int32) -> ReduceState {
+  let steps : Array[(String, @model.ReduceInput, Bool)] = []
+  { current: src, evaluations: 0, budget, steps, }
+}
+
+///|
+fn reduce_target_text(
+  input : @model.ReduceInput,
+  target : ReduceTarget,
+) -> String {
+  match target {
+    ArgvArg(i) => {
+      let argv = input.argv()
+      if i >= 0 && i < argv.length() {
+        argv[i]
+      } else {
+        ""
+      }
+    }
+    Stdin => input.stdin_text()
+  }
+}
+
+///|
+fn reduce_apply_text(
+  input : @model.ReduceInput,
+  target : ReduceTarget,
+  text : String,
+) -> @model.ReduceInput {
+  match target {
+    ArgvArg(i) => @model.replace_argv_arg(input, i, text)
+    Stdin => @model.with_stdin(input, text)
+  }
+}
+
+///|
+/// RD-04：单次候选评估——对两侧各跑一次单-item 计划，比较 expect；记录步骤并计数。
+async fn reduce_try(
+  st : ReduceState,
+  recording_text : String,
+  header_line : String,
+  original_entry : String,
+  port_entry : String,
+  timeout_ms : Int32,
+  phase : String,
+  candidate : @model.ReduceInput,
+) -> Bool {
+  if st.evaluations >= st.budget {
+    return false
+  }
+  st.evaluations = st.evaluations + 1
+  let plan = @model.reduce_plan_text(header_line, candidate) catch {
+    err => die_engine(err)
+  }
+  let original_lines = replay_plan_native(
+    recording_text, plan, original_entry, timeout_ms,
+  ) catch {
+    err => die_engine(err)
+  }
+  let port_lines = replay_plan_native(
+    recording_text, plan, port_entry, timeout_ms,
+  ) catch {
+    err => die_engine(err)
+  }
+  let diverges = if original_lines.length() > 1 && port_lines.length() > 1 {
+    match
+      (
+        @model.expect_of_observed_line(original_lines[1]),
+        @model.expect_of_observed_line(port_lines[1]),
+      ) {
+      (Some(a), Some(b)) => @model.expects_differ(a, b)
+      _ => false
+    }
+  } else {
+    false
+  }
+  st.steps.push((phase, candidate, diverges))
+  if diverges {
+    st.current = candidate
+  }
+  diverges
+}
+
+///|
+/// RD-06：对当前 argv 元素或 stdin 做 ddmin（按码点切块删除；预算耗尽即停）。
+async fn reduce_shrink_text(
+  st : ReduceState,
+  recording_text : String,
+  header_line : String,
+  original_entry : String,
+  port_entry : String,
+  timeout_ms : Int32,
+  phase : String,
+  target : ReduceTarget,
+) -> Unit {
+  let initial = reduce_target_text(st.current, target)
+  let chars = initial.to_array()
+  let mut units : Array[String] = []
+  for ch in chars {
+    units.push(String::from_array([ch]))
+  }
+  let mut n = 2
+  while units.length() > 0 && st.evaluations < st.budget {
+    let len = units.length()
+    let granularity = if n > len { len } else { n }
+    let mut changed = false
+    let mut i = 0
+    while i < granularity && st.evaluations < st.budget {
+      let start = len * i / granularity
+      let end = len * (i + 1) / granularity
+      if start == end {
+        i = i + 1
+        continue
+      }
+      let rest : Array[String] = []
+      let mut j = 0
+      while j < len {
+        if j < start || j >= end {
+          rest.push(units[j])
+        }
+        j = j + 1
+      }
+      let candidate = reduce_apply_text(st.current, target, rest.join(""))
+      if reduce_try(
+          st, recording_text, header_line, original_entry, port_entry, timeout_ms,
+          phase, candidate,
+        ) {
+        units = rest
+        changed = true
+        if n > 2 {
+          n = n - 1
+        }
+        break
+      }
+      i = i + 1
+    }
+    if !changed {
+      if granularity >= len {
+        break
+      }
+      let next_n = n * 2
+      n = if next_n > len { len } else { next_n }
+    }
+  }
+}
+
+///|
+/// RD-01…RD-07 主流程：取计划中首个分歧项，逐步缩小并独立确认。
+async fn reduce_plan_divergence(
+  unit : String,
+  recording_text : String,
+  items : Array[@model.PlanItem],
+  original_lines : Array[String],
+  port_lines : Array[String],
+  original_entry : String,
+  port_entry : String,
+  timeout_ms : Int32,
+  budget : Int32,
+) -> ReduceResult {
+  let recording_lines = @model.split_text_lines(recording_text)
+  let header_line = if recording_lines.length() == 0 {
+    ""
+  } else {
+    recording_lines[0]
+  }
+  let mut source : @model.ReduceInput? = None
+  let mut found = false
+  let mut i = 0
+  while i < items.length() && !found {
+    let oi = i + 1
+    if oi < original_lines.length() && oi < port_lines.length() {
+      match
+        (
+          @model.expect_of_observed_line(original_lines[oi]),
+          @model.expect_of_observed_line(port_lines[oi]),
+        ) {
+        (Some(a), Some(b)) =>
+          if @model.expects_differ(a, b) {
+            let item = items[i]
+            source = Some(
+              @model.ReduceInput::new(item.argv(), item.stdin_text()),
+            )
+            found = true
+          }
+        _ => ()
+      }
+    }
+    i = i + 1
+  }
+  match source {
+    None => {
+      let empty = @model.ReduceInput::new([], "")
+      let json = @model.reduction_json(
+        unit~,
+        source=empty,
+        reduced=empty,
+        diverges=false,
+        confirmed=false,
+        evaluations=0,
+        budget~,
+        budget_exhausted=false,
+        steps=[],
+      )
+      ReduceResult(json, false, false, 0, budget)
+    }
+    Some(src) => {
+      let st = ReduceState::new(src, budget)
+      // Phase 1：先试一把删光 argv（若仍分歧，直接省掉逐项删除）
+      if st.current.argv().length() > 0 && st.evaluations < budget {
+        let emptied = @model.ReduceInput::new([], st.current.stdin_text())
+        let _ = reduce_try(
+          st, recording_text, header_line, original_entry, port_entry, timeout_ms,
+          "argv-drop", emptied,
+        )
+      }
+      // Phase 2：逐个尝试删除 argv 元素
+      let mut idx = 0
+      while idx < st.current.argv().length() && st.evaluations < st.budget {
+        let cand = @model.drop_argv(st.current, idx)
+        let accepted = reduce_try(
+          st, recording_text, header_line, original_entry, port_entry, timeout_ms,
+          "argv-drop", cand,
+        )
+        if !accepted {
+          idx = idx + 1
+        }
+      }
+      // Phase 3：缩小剩余 argv 文本
+      let mut arg_index = 0
+      while arg_index < st.current.argv().length() && st.evaluations < budget {
+        reduce_shrink_text(
+          st,
+          recording_text,
+          header_line,
+          original_entry,
+          port_entry,
+          timeout_ms,
+          "argv-shrink",
+          ArgvArg(arg_index),
+        )
+        arg_index = arg_index + 1
+      }
+      // Phase 4：缩小 stdin 文本
+      if st.evaluations < budget {
+        reduce_shrink_text(
+          st,
+          recording_text,
+          header_line,
+          original_entry,
+          port_entry,
+          timeout_ms,
+          "stdin-shrink",
+          Stdin,
+        )
+      }
+      // Phase 5：独立确认（对缩小后的候选重新跑一次）
+      let exhausted = st.evaluations >= budget
+      let mut confirmed = false
+      if st.evaluations < budget {
+        confirmed = reduce_try(
+          st,
+          recording_text,
+          header_line,
+          original_entry,
+          port_entry,
+          timeout_ms,
+          "confirm-reduced",
+          st.current,
+        )
+      }
+      let final_exhausted = exhausted || st.evaluations >= budget
+      let json = @model.reduction_json(
+        unit~,
+        source=src,
+        reduced=st.current,
+        diverges=true,
+        confirmed~,
+        evaluations=st.evaluations,
+        budget~,
+        budget_exhausted=final_exhausted,
+        steps=st.steps,
+      )
+      ReduceResult(json, true, confirmed, st.evaluations, budget)
+    }
+  }
+}

@@ -878,6 +878,84 @@ async fn main {
     println("contract: ok (" + files.length().to_string() + " file(s))")
     exit_with(0)
   }
+  if command == "reduce" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "缺少 unit 名")
+    }
+    let unit = positionals[0]
+    let dir = match parsed.flag("dir") {
+      Some(custom) => custom
+      None => resolve_root_dir(parsed, unit)
+    }
+    let original_entry = match parsed.flag("original") {
+      Some(path) => path
+      None => die(2, "reduce 需要 --original <entry>")
+    }
+    let port_entry = match parsed.flag("port") {
+      Some(path) => path
+      None => die(2, "reduce 需要 --port <entry>")
+    }
+    let out_path = match parsed.flag("out") {
+      Some(path) => path
+      None => die(2, "reduce 需要 --out <reduction.json>")
+    }
+    let budget = match parsed.flag("budget") {
+      Some(raw) => {
+        let value : Int32 = @string.parse_int(raw) catch {
+          _ => die(2, "--budget 需要正整数")
+        }
+        if value <= 0 {
+          die(2, "--budget 需要正整数")
+        }
+        value
+      }
+      None => 50
+    }
+    let per_input = fuzz_per_input(parsed)
+    let fs = @model.default_filesystem()
+    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+      err => die_engine(err)
+    }
+    let lines = @model.split_text_lines(recording_text)
+    let plan_text = @model.build_fuzz_plan(lines, per_input~) catch {
+      err => die_engine(err)
+    }
+    let items = @model.parse_plan_items(plan_text) catch {
+      err => die_engine(err)
+    }
+    let timeout_ms = 30000
+    let original_lines = replay_plan_native(
+      recording_text, plan_text, original_entry, timeout_ms,
+    ) catch {
+      err => die_engine(err)
+    }
+    let port_lines = replay_plan_native(
+      recording_text, plan_text, port_entry, timeout_ms,
+    ) catch {
+      err => die_engine(err)
+    }
+    let result = reduce_plan_divergence(
+      unit, recording_text, items, original_lines, port_lines, original_entry, port_entry,
+      timeout_ms, budget,
+    )
+    write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
+      err => die_engine(err)
+    }
+    println(
+      "reduce: " +
+      (if result.1 { "diverges" } else { "no-divergence" }) +
+      " confirmed=" +
+      result.2.to_string() +
+      " evaluations=" +
+      result.3.to_string() +
+      "/" +
+      result.4.to_string() +
+      " -> " +
+      out_path,
+    )
+    exit_with(0)
+  }
   if command == "coverage" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {

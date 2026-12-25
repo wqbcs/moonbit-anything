@@ -22,7 +22,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → 内建 `replay --plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`contract` 子命令（CS-24）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`reduce` 子命令（CS-26）、`contract` 子命令（CS-24）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
 
 ### `record`
 ```
@@ -98,6 +98,13 @@ moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write]
 录制完整性指纹（`contract.json`，规格见 `03-spec/contract.md` CT-01…CT-07；ADR-0013 / IP-11）。
 无 `--write` 为校验模式：读 `contract.json` 与实际录制（manifest 列出的全部录制 + 存在的 `known-diffs.jsonl`）比对；一致 → `contract: ok (N file(s))` exit 0；不匹配/缺文件 → `Contract`（exit 4，`contract-mismatch`）；缺 `contract.json` → `NotFound`（exit 2）。
 `--write` 重算并写 `contract.json`（有意修改后的显式重签）；`record` 会自动写 `contract.json`。
+
+### `reduce`
+```
+moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]
+```
+fuzz 归约（IP-12，规格见 `03-spec/reduction.md` RD-01…RD-07）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）。
+`--budget` 默认 50（正整数，否则 Usage 2）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。
 
 ### `selftest`
 ```
@@ -231,4 +238,5 @@ moonbit-anything info [--json]
 | CS-23 | `gate --port <dir>` / manifest `port`（IP-19 / VR-35）：端口包目录声明 `--port` > `manifest.port`（空白视为未声明）；声明后在该目录执行 `moon build --target T --release` → `moon test --target T`（顺序固定，各超时 300s）；构建/测试失败 → `kind=build` 差异（`$.build`：expected=ok、actual=首条错误/摘要）且 `verdict=fail`；`moon` 不可启动/超时 → `Toolchain`（3；`--json` 的 `error.context.command` 为对应 moon 命令）；未声明 → 不执行构建/测试且 `not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」；`--port` 仅 gate 接受（其他子命令 → Usage 2） |
 | CS-24 | `contract <unit> [--dir|--root] [--write]` 与 gate 完整性校验（IP-11 / CT-01…CT-07）：`record` 自动写 `contract.json`；`contract` 校验（无 `--write`）一致 exit 0、不匹配 → `Contract`（4，`contract-mismatch`）、缺 `contract.json` → `NotFound`（2）；`--write` 重算覆盖；gate 存在 `contract.json` 时必须校验通过（否则 exit 4，消息指明文件与期望/实际 sha256；`--accept-known-diffs` 不能绕过，只能 `contract --write` 或重新 `record`），缺失时 `not_proven` 追加「录制完整性：未签名（缺少 contract.json；contract --write 可生成）」；`observed.jsonl` 不纳入指纹 |
 | CS-25 | 人读差异上下文（IP-08）：对 `$.stdout` / `$.stderr` / `$.body`（可解码为字符串的文本差异）在 `path=… loc=…` 行之后追加 unified 风格上下文块（`@@ -a,b +c,d @@` + `-`/`+`/` ` 行；基于 `core/diff` 的 Myers，`context=2` 行，最多 3 个差异块，超出追加 `… 省略 N 个差异块`；行切分后相同而文本不同（如仅末尾换行）退化为转义单行 `-`/`+`）；上下文行与 `expected=`/`actual=` 均截断到 120 字符并加 `…`；**报告 JSON 不加 context 字段**（保持紧凑，JSON 消费者用 `fields[]` + `loc`） |
+| CS-26 | `reduce <unit> --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]`（IP-12 / RD-01…RD-07）：从 fuzz 计划取首个两侧分歧项，确定性归约（argv 删除→argv 文本 ddmin→stdin ddmin→独立确认），输出 `reduction@1`（source/reduced/diverges/confirmed/evaluations/budget/budget_exhausted/steps）；`--budget` 默认 50 且须正整数（否则 Usage 2）；无分歧时 `diverges=false` 仍 exit 0；仅 native 后端（js 报 Toolchain 3）；短参错误 exit 2 |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

@@ -46,14 +46,16 @@ ls .mbt-anything/units/<unit>/   # 期望：manifest.json + recording.jsonl
    ( cd moonbit-anything/port && moon build --target js --release )
    ```
 
-4. **产出观测**（driver 负责执行）
+4. **产出观测**（内建 `replay` 子命令负责执行；有状态录制自动走 JSON 行协议）
 
    ```bash
-   node driver/driver.mjs --recording .mbt-anything/units/<unit>/recording.jsonl \
-     --entry moonbit-anything/port/<entry> --out .mbt-anything/units/<unit>/observed.jsonl
+   moon run --target native cmd/moonbit-anything -- replay \
+     .mbt-anything/units/<unit>/recording.jsonl \
+     --entry moonbit-anything/port/<entry> \
+     --out .mbt-anything/units/<unit>/observed.jsonl
    ```
 
-   有状态对象（`ctor`/`method`）用同一命令，driver 会自动走 JSON 行协议。
+   `ctor`/`method` 录制同样用这一条命令，`replay` 会自动走有状态 JSON 行协议（DR-20…DR-24）。
 
 5. **比对**
 

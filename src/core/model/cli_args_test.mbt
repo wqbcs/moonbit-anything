@@ -104,6 +104,10 @@ test "CS-17 已实现选项白名单通过校验" {
     ["gate", "u", "--target", "js"],
     ["gate", "u", "--dir", "d", "--port", "port"],
     ["contract", "u", "--dir", "d", "--write"],
+    [
+      "reduce", "u", "--dir", "d", "--original", "o.js", "--port", "p.js", "--out",
+      "r.json", "--budget", "20", "--per-input", "2",
+    ],
     ["diff", "u", "--dir", "d", "--no-color"],
     ["scan", "u", "--no-color"],
     ["gate", "u", "--dir", "d", "--replay", "port.js", "--timeout", "5000"],
@@ -130,7 +134,8 @@ test "CS-18 help_text 覆盖所有命令与通用选项" {
   let text = @model.help_text()
   let tokens : Array[String] = [
     "record", "diff", "gate", "selftest", "info", "coverage", "confidence", "bridge",
-    "fuzz", "scan", "help", "--help", "--dir", "--root", "--json", "退出码",
+    "fuzz", "scan", "reduce", "contract", "help", "--help", "--dir", "--root", "--json",
+    "退出码",
   ]
   for token in tokens {
     assert_true(text.contains(token))

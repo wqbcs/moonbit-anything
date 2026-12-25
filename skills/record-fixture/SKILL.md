@@ -27,18 +27,17 @@ description: 为一个待迁移的程序生成 mba 可用的合成录制（recor
 
    ```json
    {"schema":"moonbit-anything/input-set@1","unit":"my-cli","target":"js",
-    "items":[{"id":"i0001","kind":"argv","argv":["--help"],"stdin":""}]}
+    "items":[{"id":"c9001","argv":["--help"],"stdin":""}]}
    ```
 
-2. **让 driver 跑原程序并产出观测**
+2. **用内建 `replay --plan` 跑原程序并产出观测**
 
    ```bash
-   node driver/driver.mjs --plan input-set.json \
-     --recording <任一 header 合法的 recording.jsonl> \
+   moon run --target native cmd/moonbit-anything -- replay <录制路径> --plan input-set.json \
      --entry <原程序入口> --out observed-original.jsonl
    ```
 
-   > `--recording` 只用于提供 header（unit/target），保证与后续比对一致。
+   > 位置参数 `<录制路径>` 只用于提供 header（unit/target），保证与后续比对一致；计划项 id 必须满足 RF-10（`c` + ≥4 位数字）。
 
 3. **规范化为录制**
 
