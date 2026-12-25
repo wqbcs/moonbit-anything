@@ -37,7 +37,7 @@ pub fn collect_literals(
   let out : Array[String] = []
   let mut index = 1
   while index < expected.length() {
-    let json = @json.parse(expected[index].view()) catch {
+    let json = @json.parse(expected[index].clamped_view()) catch {
       _ => raise error_invalid_format("action", "不是合法 JSON")
     }
     match json {

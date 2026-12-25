@@ -34,7 +34,7 @@ test "IO-04 SARIF 输出：ruleId 用 kind，硬失败为 error" {
   )
   let text = sarif.stringify()
   assert_true(text.contains("2.1.0"))
-  let parsed = @json.parse(text.view())
+  let parsed = @json.parse(text.clamped_view())
   match parsed {
     Object(root) =>
       match root.get("runs") {
@@ -75,7 +75,7 @@ test "CTRF 投影：summary 与 tests 状态正确" {
     not_proven=["新输入探测：未做"],
   )
   let text = ctrf.stringify()
-  let parsed = @json.parse(text.view())
+  let parsed = @json.parse(text.clamped_view())
   match parsed {
     Object(root) =>
       match root.get("results") {
@@ -113,7 +113,7 @@ test "CTRF 在 pass 且无差异时产出一条 passed，tests 不为 0" {
   )
   let text = ctrf.stringify()
   assert_true(text.contains("passed"))
-  let parsed = @json.parse(text.view())
+  let parsed = @json.parse(text.clamped_view())
   match parsed {
     Object(root) =>
       match root.get("results") {
@@ -170,7 +170,7 @@ test "CTRF 在 fail 且空差异时不得注入 passed 用例" {
     diffs=empty,
     not_proven=reasons,
   )
-  let parsed = @json.parse(ctrf.stringify().view())
+  let parsed = @json.parse(ctrf.stringify().clamped_view())
   match parsed {
     Object(root) =>
       match root.get("results") {

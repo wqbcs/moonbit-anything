@@ -40,7 +40,7 @@ fn is_empty_stream(value : Json) -> Bool {
 
 ///|
 fn action_json(line : String) -> Json raise EngineError {
-  @json.parse(line.view()) catch {
+  @json.parse(line.clamped_view()) catch {
     _ => raise error_invalid_format("action", "不是合法 JSON")
   }
 }

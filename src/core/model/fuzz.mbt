@@ -44,7 +44,7 @@ pub fn build_fuzz_plan(
   let items : Array[Json] = []
   let mut index = 1
   while index < expected.length() {
-    let value = @json.parse(expected[index].view()) catch {
+    let value = @json.parse(expected[index].clamped_view()) catch {
       _ => raise error_invalid_format("action", "不是合法 JSON")
     }
     match value {

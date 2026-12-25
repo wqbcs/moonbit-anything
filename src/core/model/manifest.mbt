@@ -107,7 +107,7 @@ pub fn parse_manifest(
   text : String,
   expected_unit : String,
 ) -> Manifest raise EngineError {
-  let json = @json.parse(text.view()) catch {
+  let json = @json.parse(text.clamped_view()) catch {
     _ => raise error_invalid_format("manifest", "不是合法 JSON")
   }
   let obj = match json {

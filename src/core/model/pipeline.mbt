@@ -59,7 +59,7 @@ fn contains_esc(value : Json) -> Bool {
 fn has_volatile_headers(lines : Array[String]) -> Bool {
   let mut index = 1
   while index < lines.length() {
-    let parsed : Json? = Some(@json.parse(lines[index].view())) catch {
+    let parsed : Json? = Some(@json.parse(lines[index].clamped_view())) catch {
       _ => None
     }
     match parsed {
@@ -93,7 +93,7 @@ fn has_volatile_headers(lines : Array[String]) -> Bool {
 fn any_esc(lines : Array[String]) -> Bool {
   let mut index = 1
   while index < lines.length() {
-    let parsed : Json? = Some(@json.parse(lines[index].view())) catch {
+    let parsed : Json? = Some(@json.parse(lines[index].clamped_view())) catch {
       _ => None
     }
     match parsed {
@@ -113,7 +113,7 @@ fn any_esc(lines : Array[String]) -> Bool {
 fn any_cr(lines : Array[String]) -> Bool {
   let mut index = 1
   while index < lines.length() {
-    let parsed : Json? = Some(@json.parse(lines[index].view())) catch {
+    let parsed : Json? = Some(@json.parse(lines[index].clamped_view())) catch {
       _ => None
     }
     match parsed {
@@ -195,7 +195,7 @@ fn expected_ids_of(lines : Array[String]) -> Array[String] {
   let ids : Array[String] = []
   let mut index = 1
   while index < lines.length() {
-    let parsed : Json? = Some(@json.parse(lines[index].view())) catch {
+    let parsed : Json? = Some(@json.parse(lines[index].clamped_view())) catch {
       _ => None
     }
     match parsed {

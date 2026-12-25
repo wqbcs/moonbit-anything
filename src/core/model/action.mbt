@@ -119,7 +119,7 @@ pub fn parse_actions(
     if line.trim().is_empty() {
       raise error_invalid_format("action", "空行非法")
     }
-    let json = @json.parse(line.view()) catch {
+    let json = @json.parse(line.clamped_view()) catch {
       _ => raise error_invalid_format("action", "不是合法 JSON")
     }
     let id = action_id(json)

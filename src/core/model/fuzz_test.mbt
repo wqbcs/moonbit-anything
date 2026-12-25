@@ -12,7 +12,7 @@ test "fuzz plan 每个 action 生成 per_input 个变体" {
   let plan = @model.build_fuzz_plan(fuzz_recording(), per_input=2) catch {
     _ => ""
   }
-  let parsed = @json.parse(plan.view())
+  let parsed = @json.parse(plan.clamped_view())
   match parsed {
     Object(root) =>
       match root.get("items") {

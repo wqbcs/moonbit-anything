@@ -11,7 +11,7 @@ pub fn parse_known_diffs(
     if line.is_empty() || line.has_prefix("#") {
       continue
     }
-    let json = @json.parse(line.view()) catch {
+    let json = @json.parse(line.clamped_view()) catch {
       _ =>
         raise error_invalid_format("known-diffs", "不是合法 JSON: \{line}")
     }

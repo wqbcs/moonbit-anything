@@ -1,21 +1,24 @@
 ///|
 test "VR-T01 CRLF 归一为 LF" {
-  assert_eq(normalize_newlines("a\r\nb\r\n"), "a\nb\n")
-  assert_eq(normalize_newlines("a\nb\n"), "a\nb\n")
+  assert_eq(@model.normalize_newlines("a\r\nb\r\n"), "a\nb\n")
+  assert_eq(@model.normalize_newlines("a\nb\n"), "a\nb\n")
 }
 
 ///|
 test "VR-01 结尾至多一个换行" {
-  assert_eq(normalize_final_newline("a\n\n\n"), "a\n")
-  assert_eq(normalize_final_newline("a"), "a")
-  assert_eq(normalize_final_newline("a\n"), "a\n")
+  assert_eq(@model.normalize_final_newline("a\n\n\n"), "a\n")
+  assert_eq(@model.normalize_final_newline("a"), "a")
+  assert_eq(@model.normalize_final_newline("a\n"), "a\n")
 }
 
 ///|
 test "RF-33 读取容忍 CRLF 后不产生差异" {
   let recorded = "hello\n"
   let observed_crlf = "hello\r\n"
-  assert_eq(normalize_minimal(observed_crlf), normalize_minimal(recorded))
+  assert_eq(
+    @model.normalize_minimal(observed_crlf),
+    @model.normalize_minimal(recorded),
+  )
 }
 
 ///|

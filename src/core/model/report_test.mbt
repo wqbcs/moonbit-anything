@@ -21,7 +21,7 @@ test "CS-01…CS-06 report@1 结构可往返解析" {
     toolchain~,
   )
   let text = report.stringify()
-  let parsed = @json.parse(text.view())
+  let parsed = @json.parse(text.clamped_view())
   match parsed {
     Object(map) => {
       match map.get("schema") {

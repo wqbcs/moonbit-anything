@@ -38,7 +38,7 @@ pub fn summarize_coverage(
   let mut has_stdin = false
   let mut index = 1
   while index < expected.length() {
-    let value = @json.parse(expected[index].view()) catch {
+    let value = @json.parse(expected[index].clamped_view()) catch {
       _ => raise error_invalid_format("action", "不是合法 JSON")
     }
     match value {

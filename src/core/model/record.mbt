@@ -56,7 +56,7 @@ pub fn record_from_observed(
   let actions : Array[String] = []
   let mut index = 1
   while index < all.length() {
-    let value = @json.parse(all[index].view()) catch {
+    let value = @json.parse(all[index].clamped_view()) catch {
       _ =>
         raise error_invalid_format(
           "observed",

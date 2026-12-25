@@ -92,7 +92,7 @@ pub fn generate_port(
 ///|
 /// 把任意名字清洗为合法 MoonBit 标识符：只保留字母数字下划线，首字符必须是字母
 fn sanitize_ident(name : String) -> String {
-  let out : StringBuilder = StringBuilder::new()
+  let out : StringBuilder = StringBuilder()
   for ch in name.to_array() {
     if ch.is_ascii_alphabetic() || ch.is_ascii_digit() || ch == '_' {
       out.write_iter(String::from_array([ch]).to_array().iter())
@@ -152,7 +152,7 @@ fn mbt_type(ts_type : String) -> String {
 
 ///|
 fn camel_to_snake(name : String) -> String {
-  let out : StringBuilder = StringBuilder::new()
+  let out : StringBuilder = StringBuilder()
   for ch in name.to_array() {
     if ch.is_ascii_uppercase() {
       out.write_iter(
@@ -170,7 +170,7 @@ fn camel_to_snake(name : String) -> String {
 fn lower_first(name : String) -> String {
   let chars = name.to_array()
   let n = chars.length()
-  let out : StringBuilder = StringBuilder::new()
+  let out : StringBuilder = StringBuilder()
   for i in 0..<n {
     let ch = chars[i]
     if ch.is_ascii_uppercase() {
@@ -221,7 +221,7 @@ pub fn generate_port_from_ir(
   ir_text : String,
   unit~ : String,
 ) -> Array[GeneratedFile] raise EngineError {
-  let ir = @json.parse(ir_text.view()) catch {
+  let ir = @json.parse(ir_text.clamped_view()) catch {
     _ => raise error_invalid_format("bridge-ir", "不是合法 JSON")
   }
   let schema = match ir {
@@ -479,7 +479,7 @@ fn ir_untyped(ir : Json) -> Array[Json] {
 /// IR 的 `untyped[]` 渲染成 Markdown（BG-13：类型推断的缺口必须可见）。
 /// 没有 untyped 项时返回空串。
 pub fn untyped_report(ir_text : String) -> String raise EngineError {
-  let ir = @json.parse(ir_text.view()) catch {
+  let ir = @json.parse(ir_text.clamped_view()) catch {
     _ => raise error_invalid_format("bridge-ir", "不是合法 JSON")
   }
   let items = ir_untyped(ir)

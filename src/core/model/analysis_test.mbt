@@ -77,7 +77,7 @@ test "CS-07 coverage_json 字段齐全" {
   assert_true(text.contains("dimensions_uncovered"))
   assert_true(text.contains("surfaces_unchecked"))
   assert_true(text.contains("fuzz"))
-  let parsed = @json.parse(text.view())
+  let parsed = @json.parse(text.clamped_view())
   match parsed {
     Object(root) =>
       match root.get("error_branches") {
