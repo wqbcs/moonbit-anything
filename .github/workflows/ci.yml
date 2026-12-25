@@ -191,6 +191,47 @@ jobs:
           grep -q '"sha256"' .ci-http-hash/recording.jsonl
           ! grep -q '"body":"' .ci-http-hash/recording.jsonl
 
+      - name: CLI failure paths (usage/io/format exit codes; stderr contract)
+        run: |
+          cli() { moon run --target native cmd/moonbit-anything -- "$@"; }
+          rec() { set +e; out=$(cli "$@" 2>.ci-err.txt); code=$?; set -e; }
+          # CS-17 未实现选项 → 2，stdout 为空，stderr 含选项名（ER-09）
+          rec diff hello --dir examples/hello --from-tests x
+          test "$code" -eq 2
+          test -z "$out"
+          grep -q -- "--from-tests" .ci-err.txt
+          # 缺 unit → 2
+          rec diff --dir examples/hello
+          test "$code" -eq 2
+          # 缺 manifest + --json → 3 且 error.code=io，stderr 空
+          rec diff hello --dir .ci-missing-dir --json
+          test "$code" -eq 3
+          echo "$out" | grep -q '"code": "io"'
+          test ! -s .ci-err.txt
+          # 非法录制 → 4 invalid-format
+          rm -rf .ci-bad-rec && mkdir -p .ci-bad-rec
+          cp examples/hello/manifest.json .ci-bad-rec/manifest.json
+          printf 'not json\n' > .ci-bad-rec/recording.jsonl
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n' > .ci-bad-rec/observed.jsonl
+          rec diff hello --dir .ci-bad-rec --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
+          # fuzz 单侧参数与非法 --per-input → 2 且不产生 plan 文件
+          rm -f .ci-plan.json
+          rec fuzz hello --dir examples/hello --plan .ci-plan.json --original examples/hello/port.js
+          test "$code" -eq 2
+          test ! -f .ci-plan.json
+          rec fuzz hello --dir examples/hello --plan .ci-plan.json --per-input 0
+          test "$code" -eq 2
+          test ! -f .ci-plan.json
+          # selftest 未知 tactic → 2
+          rec selftest --only nope
+          test "$code" -eq 2
+          # info 缺 unit manifest → 3 io
+          rec info nope --json
+          test "$code" -eq 3
+          echo "$out" | grep -q '"code": "io"'
+
       - name: gate pass case (expect 0)
         run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello
 

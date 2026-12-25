@@ -416,12 +416,13 @@ fn exit_code_for(verdict : @model.Verdict) -> Int32 {
 fn fuzz_per_input(parsed : @model.ParsedArgs) -> Int32 {
   match parsed.flag("per-input") {
     Some(raw) => {
-      let value = @string.parse_int(raw) catch { _ => 3 }
-      if value > 0 {
-        value
-      } else {
-        3
+      let value : Int32 = @string.parse_int(raw) catch {
+        _ => die(2, "--per-input 需要正整数，实际: " + raw)
       }
+      if value <= 0 {
+        die(2, "--per-input 需要正整数，实际: " + raw)
+      }
+      value
     }
     None => 3
   }
@@ -1426,6 +1427,13 @@ async fn main {
       Some(path) => path
       None => die(2, "fuzz 需要 --plan <输出路径>")
     }
+    let run_entries : (String, String)? = match
+      (parsed.flag("original"), parsed.flag("port")) {
+      (Some(original_entry), Some(port_entry)) =>
+        Some((original_entry, port_entry))
+      (None, None) => None
+      _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
+    }
     let fs = @model.default_filesystem()
     let recording_path = dir + "/recording.jsonl"
     let recording_text = fs.read(recording_path) catch {
@@ -1438,8 +1446,8 @@ async fn main {
     @model.write_text_file(plan_path, plan) catch {
       err => die_io("无法写入 " + plan_path + ": " + err.message())
     }
-    match (parsed.flag("original"), parsed.flag("port")) {
-      (Some(original_entry), Some(port_entry)) => {
+    match run_entries {
+      Some((original_entry, port_entry)) => {
         // CS-29：执行计划（原程序 vs 端口）并把汇总写入 fuzz.json
         let header = @model.parse_header(lines[0]) catch {
           err => die_engine(err)
@@ -1488,8 +1496,7 @@ async fn main {
         )
         exit_with(0)
       }
-      (None, None) => ()
-      _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
+      None => ()
     }
     println(
       "fuzz: wrote plan -> " +
