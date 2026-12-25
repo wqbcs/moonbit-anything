@@ -79,7 +79,7 @@
 | IP-06 | **回放驱动收进 MoonBit native**（ADR-0010）：用 `core/async/process`+`fs` 实现 record/replay/plan/stateful 执行，`driver.mjs` 降级为兼容层（保留 DR-01..DR-25 语义） | 消除"工具运行时依赖 Node"的架构债，兑现价值 #3 | 新 `replay` 或用 `diff --run` 路径在 native 下跑通 `examples/hello`/`stateful`/`fuzz`；无 Node 环境（PATH 去掉 node）能跑 native 端口 | 待办 |
 | IP-07 | **IR 提取器 MoonBit 化**：删除 `bridge/extract-ir.mjs`，用纯 MoonBit 文本级提取器 | 同上；`BI-06` 本来就只做文本级 | `bridge --ir examples/text` 产出与现有一致；`bridge_test` 绿；Node 依赖归零 | 待办 |
 | IP-08 | 差异定位（解禁 CS-12）：文本首差异行列 + 上下文、JSON path 已有基础上补字节/行列；报告 `diffs[].loc` 新增可选字段（向后兼容）；使用 `core/diff` | "每条 mismatch 说清在哪、是什么"是判定的可解释性与人读体验核心 [S-35] | `hello-fail` 输出能指出差异位置与上下文；单测覆盖文本/JSON 两种 | 待办 |
-| IP-09 | 规格已声明选项接线：`--strict`、`--max-report`、`--root`、`--target all`、`--report`、`--only` 等逐项接；不允许留下"文档有、实现无" | 契约一致；也是 IP-03 白名单扩容的前置 | 每个选项有单测或 CLI E2E；cli-surface 偏差段清零 | 待办 |
+| IP-09 | 规格已声明选项接线：`--strict`、`--max-report`、`--root`、`--target all`、`--report`、`--only` 等逐项接；不允许留下"文档有、实现无" | 契约一致；也是 IP-03 白名单扩容的前置 | 每个选项有单测或 CLI E2E；cli-surface 偏差段清零 | 进行中（`--strict` 已接；其余待办） |
 | IP-10 | 报告与错误 UX：`--max-report` 生效、缺口提示可操作（下一步命令）、`info --json`、`--no-color`/`NO_COLOR`、统一 `--help` 输出（评估 `core/argparse`） | 用户感知的"专业"来自错误是否可行动 | 手工 + 快照测试；`--help` 覆盖所有子命令 | 待办 |
 
 ### C. 核心能力深化（P1–P2，差异化）
@@ -131,7 +131,8 @@
 | --- | --- | --- | --- |
 | 2026-12-25 | 规划与调研（IP-01 准备） | `0bdf16b` | `improvement-plan.md` + ADR-0010/0011 + 来源 [S-35]–[S-47]；`docs/INDEX.md` 同步 |
 | 2026-12-25 | W1 / IP-02 | `85a7b4b` | `moon check --target js/native` 0 warning；`moon test` js 213/213、native 214/214；`moon fmt` 通过；基线 `5833470` 含 `.gitignore` 收口与临时物清理（IP-01） |
-| 2026-12-25 | W1 / IP-03 | 随本次 spec 提交 | CS-17/ER-14 规则 + `validate_flags` 白名单 + `cli_args_test` 2 则；`diff --strict` exit 2 实测；`examples/hello` 0 / `hello-fail` 1 / `selftest` 6/6 rejected 仍通过 |
-| 2026-12-25 | W2 / IP-05 | 随本次 chore 提交 | `.github/workflows/ci.yml`：三处 `hustcer/setup-moonbit@v1` 加 `with.version: 0.1.20261207`（输入名见 [S-48]）；check 加 `--deny-warn`；fmt 改为 `moon fmt --check`。本地复现：`moon check --deny-warn --target js/native` 通过、`moon fmt --check` 通过 |
+| 2026-12-25 | W1 / IP-03 | `d154a67` | CS-17/ER-14 规则 + `validate_flags` 白名单 + `cli_args_test` 2 则；`diff --strict` exit 2 实测；`examples/hello` 0 / `hello-fail` 1 / `selftest` 6/6 rejected 仍通过 |
+| 2026-12-25 | W2 / IP-05 | `af644ab` | `.github/workflows/ci.yml`：三处 `hustcer/setup-moonbit@v1` 加 `with.version: 0.1.20261207`（输入名见 [S-48]）；check 加 `--deny-warn`；fmt 改为 `moon fmt --check`。本地复现：`moon check --deny-warn --target js/native` 通过、`moon fmt --check` 通过 |
+| 2026-12-25 | W2 / IP-09（部分） | 随本次 feat 提交 | `diff --strict` 接线：白名单只对 diff 放开 strict，透传 `run_unit(strict=...)`；`gate --strict` 仍按 CS-17 报错。CLI 实测：hello --strict → 0、hello-fail --strict → 1、gate --strict → 2；测试 js 213/213、native 214/214 |
 
-> 下一波次：IP-04（工具链版本真实探测）→ IP-09（先接 `--strict`/`--max-report`/`--root`），再按 W3 做 IP-06/07（去 Node 依赖）。
+> 下一波次：IP-04（工具链版本真实探测）→ IP-09 其余选项（`--max-report`/`--root`/`--target all`）→ W3 的 IP-06/07（去 Node 依赖）。

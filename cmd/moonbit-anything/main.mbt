@@ -134,6 +134,7 @@ fn main {
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
+      strict=parsed.has_flag("strict"),
     ) catch {
       err =>
         die(

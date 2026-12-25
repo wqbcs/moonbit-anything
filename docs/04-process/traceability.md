@@ -95,7 +95,8 @@
 | `driver --plan` | DR-16…DR-19：计划执行、两侧比对 | CI `fuzz loop detects divergence`（期望退出码 1） |
 | `analysis.FuzzSummary` | VR-26 ④ 文案（含零样本"无法计算"）与 fail 规则 | `analysis_test.mbt` 5 个、`pipeline_test.mbt` 14 个 |
 | `compare_json` 增补 | VR-33（特殊字符键路径）、VR-34（浮点容差与 strict） | `compare_json_test.mbt` 2 个 |
-| `cli_args.validate_flags` | CS-17 / ER-14（未实现选项 fail-fast，ADR-0011） | `cli_args_test.mbt` 2 个（拒绝 11 例 + 白名单 10 例）；CLI `--strict` → exit 2 实测 |
+| `cli_args.validate_flags` | CS-17 / ER-14（未实现选项 fail-fast，ADR-0011） | `cli_args_test.mbt` 2 个（拒绝 11 例 + 白名单 10 例）；CLI 未接线选项 exit 2 实测 |
+| `diff --strict` 接线 | VR-03 / VR-23 / VR-34 的 strict 模式（CLI 选项） | `compare_json_test` / `compare_test` / `number_eq_test` 已有 strict 断言；CLI 实测 `diff hello --strict` exit 0 |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。

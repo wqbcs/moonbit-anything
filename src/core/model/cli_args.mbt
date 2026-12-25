@@ -126,7 +126,12 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
 pub fn allowed_flag_names(command : Command) -> Array[String] {
   match command {
     Record => ["observed", "entry", "dir"]
-    Diff | Gate =>
+    Diff =>
+      [
+        "dir", "accept-known-diffs", "allow-fallback", "json", "strict", "report-junit",
+        "report-tap", "report-sarif", "report-ctrf",
+      ]
+    Gate =>
       [
         "dir", "accept-known-diffs", "allow-fallback", "json", "report-junit", "report-tap",
         "report-sarif", "report-ctrf",

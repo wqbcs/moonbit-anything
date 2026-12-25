@@ -21,7 +21,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → driver `--plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① `info` 打印的 MoonBit 版本与 `record`/`diff`/`confidence` 写入的 `toolchain.moon` 是硬编码字面量（当前 `0.1.20260703`，与实机 `0.1.20261207` 不同），未真实探测（CS-10、BR-17 仅部分满足）；② 未接线选项：`--strict`、`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011）；③ `MBT_ANY_*` 环境变量未读取。
+> **已知实现偏差（2026-12-25 复核）**：① `info` 打印的 MoonBit 版本与 `record`/`diff`/`confidence` 写入的 `toolchain.moon` 是硬编码字面量（当前 `0.1.20260703`，与实机 `0.1.20261207` 不同），未真实探测（CS-10、BR-17 仅部分满足）；② 未接线选项：`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict` 已接线）；③ `MBT_ANY_*` 环境变量未读取。
 
 ### `record`
 ```
