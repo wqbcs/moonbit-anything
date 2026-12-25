@@ -95,11 +95,13 @@ test "CS-17 已实现选项白名单通过校验" {
   let cases : Array[Array[String]] = [
     ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d"],
     [
-      "diff", "u", "--dir", "d", "--json", "--strict", "--max-report", "5", "--accept-known-diffs",
-      "2", "--allow-fallback", "--report-junit", "a", "--report-tap", "b", "--report-sarif",
-      "c", "--report-ctrf", "e",
+      "diff", "u", "--dir", "d", "--json", "--strict", "--max-report", "5", "--replay",
+      "port.js", "--timeout", "5000", "--accept-known-diffs", "2", "--allow-fallback",
+      "--report-junit", "a", "--report-tap", "b", "--report-sarif", "c", "--report-ctrf",
+      "e",
     ],
     ["gate", "u", "--dir", "d", "--json", "--report", "r.json", "--root", "w"],
+    ["gate", "u", "--dir", "d", "--replay", "port.js", "--timeout", "5000"],
     ["selftest"],
     ["info"],
     ["info", "--json"],

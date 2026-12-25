@@ -105,11 +105,12 @@
 | `report.human_diff_lines` | cli-surface §2（人读输出每条差异：case_id/kind/path/expected/actual）+ CS-19 上限与省略提示 | `human_diff_test.mbt` 2 则；CLI 实测 `diff hello-fail` 输出 `diff case=c0001 kind=exit` + `path=$ expected=0 actual=1`，退出码 1 |
 | `report.first_diff_location` + `diffs[].loc` | CS-12：`$.stdout`/`$.stderr` 文本首差异行列（1-based，UTF-16 column）写入 report@1 的 `loc`，人读明细追加 `loc=行:列`；exit/JSON path 不产出 loc | `loc_test.mbt` 2 则（含前缀、相同串、loc 字段存在/缺失） |
 | `ir_extract.extract_ir` + `bridge --entry` | BI-01…BI-06 / ADR-0010：`--entry <ts/js>` 生成 bridge-ir@1（exports/classes/untyped、`parser=moonbit-text-extractor`）；旧 `bridge/extract-ir.mjs` 删除 | `ir_extract_test.mbt` 2 则；CLI 实测 `bridge text --entry examples/text/text.ts` 产出含 `slugify` 且参数为 `input : String` 的骨架；`untyped.ts` 产出 `UNTYPED.md`（含 arrow-params-untyped） |
+| `replay.parse_replay_calls` / `observed_call_line` + `diff/gate --replay` | DR-04/05/06/08/09/10/11/12（IP-06 第一阶段 one-shot call 内建回放）；`FileSystem.with_override` 不写盘注入 observed | `replay_test.mbt` 3 则；CLI 实测 `diff hello --dir examples/hello --replay examples/hello/port.js` exit 0（matched=1），`gate … --replay` exit 0；`--timeout 0` exit 2；stateful 录制 → exit 4 明确报错 |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**227 个共享测试**（js 227/227、native 228/228；差异来自平台专属的 `#cfg` 用例）。多出的 1–2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 227/227、native 228/228（含 CS-17/版本解析/root/help/max-report/human diff/loc/ir-extract 新增用例）。
+合计：**230 个共享测试**（js 230/230、native 231/231；差异来自平台专属的 `#cfg` 用例）。多出的 1–2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 230/230、native 231/231（含 CS-17/版本解析/root/help/max-report/human diff/loc/ir-extract/replay 新增用例）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。

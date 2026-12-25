@@ -52,6 +52,8 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--strict` | 关闭全部归一化（用于定位真实差异） |
 | `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
 | `--max-report <n>` | 限制报告条目数（默认 50） |
+| `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06） |
+| `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
 
 ### `gate`
 ```
@@ -64,6 +66,7 @@ moonbit-anything gate [OPTIONS] <unit>
 | --- | --- |
 | `--target <js\|wasm-gc\|native>` | 指定裁决后端（默认取 manifest 记录） |
 | `--target all` | 对 manifest 中**每个已有录制**的后端各跑一次，任一失败即失败；输出按 target 分组 |
+| `--replay <entry>` / `--timeout <ms>` | 同 diff（回放后执行裁决；native 后端） |
 | `--allow-fallback` | 允许记录"回退到原程序"的用例（默认不允许；开启后单独统计） |
 | 选项 | 语义 |
 | --- | --- |
@@ -195,4 +198,5 @@ moonbit-anything info [--json]
 | CS-17 | 选项面 fail-fast（ADR-0011）：每个子命令只接受其已实现选项白名单（见各命令小节与实现中的 `validate_flags`）；未知选项、未接线选项与 v0.2+ 保留命令一律 `Usage`（退出码 2），消息必须包含选项名；不得静默忽略 |
 | CS-18 | `--help` / `-h` 与 `help` 子命令：打印用法到 stdout 并以 0 退出；对所有子命令生效（包括未知选项旁），且不受 CS-17 限制；不得写 stderr；用法应列出全部子命令与退出码 |
 | CS-19 | `--max-report <n>`（仅 diff；默认 50；正整数，否则 `Usage` 2）：report@1 的 `diffs[]` 截断到 n 条（gate 固定用默认 50）；`counts` 仍为真实计数；发生截断时在报告新增 `truncated: {shown, total}`（只增不改，兼容 report@1）；人读差异明细同样按 n 条用例上限展示，超出时打印省略条数提示 |
+| CS-20 | `--replay <entry>`（IP-06 / ADR-0010）：先由内建回放器把录制中的 `call` 动作打到端口上生成本次 `observed`（**不写盘**，用 `FileSystem.with_override` 覆盖给判定），再走正常 diff/gate；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行；暂不支持 stateful `ctor`/`method`（明确 `InvalidFormat` 退出码 4，不静默跳过）；仅 native 后端可用（js 后端报 Toolchain 错误） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

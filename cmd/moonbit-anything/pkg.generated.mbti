@@ -6,6 +6,7 @@ package "moonbit-anything/moonbit-anything/cmd/moonbit-anything"
 // Errors
 
 // Types and methods
+type ReplayOutcome
 
 // Type aliases
 

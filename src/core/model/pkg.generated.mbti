@@ -122,6 +122,8 @@ pub fn not_proven_from(Coverage, Int32, Bool) -> NotProven
 
 pub fn numbers_equal(Double, Double, strict? : Bool) -> Bool
 
+pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : String, detail? : String) -> String
+
 pub fn observed_file() -> String
 
 pub fn one_line(String) -> String
@@ -142,11 +144,15 @@ pub fn parse_moon_version(String) -> String
 
 pub fn parse_node_version(String) -> String
 
+pub fn parse_replay_calls(String) -> Array[ReplayCall] raise EngineError
+
 pub fn parse_test_output(String) -> TestOutcome
 
 pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
+
+pub fn replay_header_line(String) -> String raise EngineError
 
 pub fn report_string_field(@json.Json, String) -> String
 
@@ -307,6 +313,7 @@ pub fn FileSystem::memory(Map[String, String]) -> Self
 pub fn FileSystem::native() -> Self
 pub fn FileSystem::new((String) -> String raise EngineError, (String) -> Bool) -> Self
 pub fn FileSystem::read(Self, String) -> String raise EngineError
+pub fn FileSystem::with_override(Self, String, String) -> Self
 
 pub struct FuzzSummary(Bool, Int32, Int32)
 pub fn FuzzSummary::cases(Self) -> Int32
@@ -363,6 +370,14 @@ pub struct RecordingHeader(String, String, Array[String])
 pub fn RecordingHeader::has_nondeterminism(Self, String) -> Bool
 pub fn RecordingHeader::target(Self) -> String
 pub fn RecordingHeader::unit(Self) -> String
+
+pub struct ReplayCall(String, @json.Json, Array[String], String, String, Map[String, String])
+pub fn ReplayCall::argv(Self) -> Array[String]
+pub fn ReplayCall::cwd(Self) -> String
+pub fn ReplayCall::env(Self) -> Map[String, String]
+pub fn ReplayCall::id(Self) -> String
+pub fn ReplayCall::input(Self) -> @json.Json
+pub fn ReplayCall::stdin_text(Self) -> String
 
 pub struct SecretFinding(String, String)
 pub fn SecretFinding::rule(Self) -> String

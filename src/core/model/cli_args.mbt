@@ -129,12 +129,13 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Diff =>
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "strict",
-        "max-report", "report-junit", "report-tap", "report-sarif", "report-ctrf",
+        "max-report", "replay", "timeout", "report-junit", "report-tap", "report-sarif",
+        "report-ctrf",
       ]
     Gate =>
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "report",
-        "report-junit", "report-tap", "report-sarif", "report-ctrf",
+        "replay", "timeout", "report-junit", "report-tap", "report-sarif", "report-ctrf",
       ]
     Selftest => []
     Info => ["json"]
@@ -193,7 +194,9 @@ pub fn help_text() -> String {
     "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  help               显示本帮助（同 --help / -h）",
     "", "通用选项:", "  --dir <path>       unit 目录（优先于 --root）",
     "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）", "  --json             机器可读输出（report@1）",
-    "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
+    "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
+    "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --help, -h         显示帮助并退出 0",
+    "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
     "详见 docs/01-product/cli-surface.md。",
   ]

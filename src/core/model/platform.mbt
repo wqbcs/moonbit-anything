@@ -64,3 +64,19 @@ pub fn cli_arg_prefix() -> Int32 {
 pub fn cli_arg_prefix() -> Int32 {
   2
 }
+
+///|
+/// 叠加一层只读覆盖：路径等于 `path` 时返回 `content`，其余委派给原文件系统（IP-06 回放器用，不写出临时文件）。
+pub fn FileSystem::with_override(
+  self : FileSystem,
+  path : String,
+  content : String,
+) -> FileSystem {
+  FileSystem::new(p => if p == path { content } else { self.read(p) }, p => {
+    if p == path {
+      true
+    } else {
+      self.exists(p)
+    }
+  })
+}

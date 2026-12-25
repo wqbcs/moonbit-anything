@@ -189,9 +189,41 @@ async fn main {
       Some(raw) => @string.parse_int(raw) catch { _ => 0 }
       None => 0
     }
+    // IP-06：--replay <entry> 用 MoonBit 内建回放器生成本次 observed（不写盘）
+    let observed_override : Array[String]? = match parsed.flag("replay") {
+      Some(entry) => {
+        let timeout_ms = match parsed.flag("timeout") {
+          Some(raw) =>
+            @string.parse_int(raw) catch {
+              _ => die(2, "--timeout 需要正整数（毫秒）")
+            }
+          None => 30000
+        }
+        if timeout_ms <= 0 {
+          die(2, "--timeout 需要正整数（毫秒）")
+        }
+        let recording_text = @model.default_filesystem().read(
+          dir + "/recording.jsonl",
+        ) catch {
+          err => die(err.exit_code(), err.message())
+        }
+        Some(
+          replay_to_observed_native(recording_text, entry, timeout_ms) catch {
+            err => die(err.exit_code(), err.message())
+          },
+        )
+      }
+      None => None
+    }
     let moon_version = resolve_moon_version_now()
+    let base_fs = @model.default_filesystem()
+    let fs = match observed_override {
+      Some(lines) =>
+        base_fs.with_override(dir + "/observed.jsonl", lines.join("\n") + "\n")
+      None => base_fs
+    }
     let evaluation = @model.run_unit(
-      @model.default_filesystem(),
+      fs,
       dir,
       unit,
       true,
