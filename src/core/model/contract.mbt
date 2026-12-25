@@ -2,8 +2,14 @@
 /// CT-01 / ADR-0013：文件指纹 = 内容 UTF-8 字节的 SHA-256（64 位小写十六进制）。
 /// 依赖生态包 `gmlewis/sha256@0.18.4`（纯 MoonBit，js/native 双后端；不重复造轮子）。
 pub fn sha256_hex(text : String) -> String {
+  sha256_hex_bytes(@utf8.encode(text))
+}
+
+///|
+/// CT-01：任意字节的 SHA-256（HTTP 回放按 RF-18 哈希 body 时复用）。
+pub fn sha256_hex_bytes(bytes : BytesView) -> String {
   let digest = @sha256.Digest::new()
-  for b in @utf8.encode(text) {
+  for b in bytes {
     digest.write(b)
   }
   digest.check_sum()

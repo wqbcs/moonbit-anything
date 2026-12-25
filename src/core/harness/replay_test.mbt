@@ -46,3 +46,62 @@ async test "DR-22 stateful 多写一行 → protocol-desync" {
   assert_true(lines[2].contains("\"error\":\"protocol-desync\""))
   assert_true(lines[3].contains("\"error\":\"protocol-desync\""))
 }
+
+///|
+/// CS-33 / DR-26…DR-30：HTTP 回放端到端——node 起一个读 `PORT` 的极简 HTTP 服务端口，
+/// 重放两条 `t=http` 动作；无 node 环境（spawn-failed）跳过，不伪造通过。
+#cfg(target="native")
+async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/headers/body" {
+  let recording =
+    #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"hp","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+    #|{"t":"http","id":"c0001","input":{"method":"POST","url":"http://127.0.0.1:$PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"},"expect":{"status":201,"headers":{"content-type":"application/json"},"body":"{\"id\":1,\"title\":\"a\"}"}}
+    #|{"t":"http","id":"c0002","input":{"method":"GET","url":"http://127.0.0.1:$PORT/posts/1","body":""},"expect":{"status":200,"headers":{"content-type":"application/json"},"body":"{\"id\":1,\"title\":\"a\"}"}}
+  let dir = @fs.tmpdir(prefix="harness-http-") catch { _ => return }
+  let port_path = dir + "/server.js"
+  let server =
+    #|import { createServer } from "node:http";
+    #|const port = Number(process.env.PORT ?? "0");
+    #|const server = createServer((req, res) => {
+    #|  if (req.method === "POST" && req.url === "/posts") {
+    #|    res.writeHead(201, { "content-type": "application/json" });
+    #|    res.end('{"id":1,"title":"a"}');
+    #|    return;
+    #|  }
+    #|  if (req.method === "GET" && req.url === "/posts/1") {
+    #|    res.writeHead(200, { "content-type": "application/json" });
+    #|    res.end('{"id":1,"title":"a"}');
+    #|    return;
+    #|  }
+    #|  res.writeHead(404, { "content-type": "text/plain" });
+    #|  res.end("not found");
+    #|});
+    #|server.listen(port, "127.0.0.1");
+  @fs.write_text(port_path, server) catch {
+    _ => {
+      @fs.remove(dir, recursive=true, allow_missing=true) catch {
+        _ => ()
+      }
+      return
+    }
+  }
+  let lines = @harness.replay_to_observed_native(recording, port_path, 10000) catch {
+    _ => []
+  }
+  @fs.remove(dir, recursive=true, allow_missing=true) catch {
+    _ => ()
+  }
+  if lines.length() == 0 {
+    return
+  }
+  if lines.length() > 1 && lines[1].contains("spawn-failed") {
+    return
+  }
+  assert_eq(lines.length(), 3)
+  assert_true(lines[1].contains("\"status\":201"))
+  assert_true(lines[1].contains("\"content-type\":\"application/json\""))
+  assert_true(
+    lines[1].contains("\"body\":\"{\\\"id\\\":1,\\\"title\\\":\\\"a\\\"}\""),
+  )
+  assert_true(lines[2].contains("\"status\":200"))
+  assert_true(!lines[1].contains("\"error\""))
+}

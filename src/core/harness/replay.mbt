@@ -157,6 +157,9 @@ pub async fn replay_to_observed_native(
   if @model.recording_is_stateful(recording_text) {
     return replay_stateful_native(recording_text, entry, timeout_ms)
   }
+  if @model.recording_is_http(recording_text) {
+    return replay_http_native(recording_text, entry, timeout_ms)
+  }
   let calls = @model.parse_replay_calls(recording_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
@@ -418,4 +421,290 @@ pub async fn write_replay_output(
       raise @model.error_io("无法重命名 " + tmp + " -> " + out_path)
     }
   }
+}
+
+///|
+/// DR-28：HTTP 回放的单次请求结果。
+#cfg(target="native")
+priv enum HttpAttempt {
+  HttpAttemptDone(Int32, Array[(String, String)], Bytes)
+  HttpAttemptFailed(String)
+}
+
+///|
+#cfg(target="native")
+fn http_request_method(verb : String) -> @http.RequestMethod {
+  match verb.to_upper() {
+    "GET" => @http.RequestMethod::Get
+    "POST" => @http.RequestMethod::Post
+    "PUT" => @http.RequestMethod::Put
+    "DELETE" => @http.RequestMethod::Delete
+    "PATCH" => @http.RequestMethod::Patch
+    "HEAD" => @http.RequestMethod::Head
+    "OPTIONS" => @http.RequestMethod::Options
+    other => @http.RequestMethod::Extension(other)
+  }
+}
+
+///|
+/// DR-27：取一个空闲的 loopback 端口（绑定 127.0.0.1:0 读取端口后立即释放）。
+#cfg(target="native")
+async fn http_free_port() -> UInt16? noraise {
+  let addr = @socket.Addr::parse("127.0.0.1:0") catch { _ => return None }
+  let server = @socket.TcpServer(addr) catch { _ => return None }
+  let port = server.local_addr().port
+  server.close()
+  Some(port)
+}
+
+///|
+/// DR-27：探测端口是否已开始接受 TCP 连接（单次上限 500ms）。
+#cfg(target="native")
+async fn http_tcp_ready(port : UInt16) -> Bool noraise {
+  let addr = @socket.Addr::parse("127.0.0.1:\{port}") catch {
+    _ => return false
+  }
+  let outcome = @async.with_timeout_opt(500, async fn() {
+    let tcp = @socket.Tcp::connect(addr) catch { _ => return false }
+    tcp.close()
+    true
+  }) catch {
+    _ => None
+  }
+  match outcome {
+    Some(flag) => flag
+    None => false
+  }
+}
+
+///|
+/// DR-27：等待端口就绪。返回 0=ready、1=port-exited、2=ready-timeout。
+#cfg(target="native")
+async fn http_wait_ready(
+  proc : @process.Process,
+  port : UInt16,
+  timeout_ms : Int32,
+) -> Int32 noraise {
+  let start = @async.now()
+  let mut result = 2
+  let mut waiting = true
+  while waiting {
+    let exited = match (proc.try_wait() catch { _ => None }) {
+      Some(_) => true
+      None => false
+    }
+    if exited {
+      result = 1
+      waiting = false
+      continue
+    }
+    if http_tcp_ready(port) {
+      result = 0
+      waiting = false
+      continue
+    }
+    if @async.now() - start >= timeout_ms.to_int64() {
+      result = 2
+      waiting = false
+      continue
+    }
+    @async.sleep(50)
+  }
+  result
+}
+
+///|
+/// HTTP 回放（DR-26…DR-30）：以 `PORT` 环境变量启动 `--entry` 作为端口服务，按录制顺序
+/// 重放每条 `t=http` 请求，把响应写成 observed 的 `expect{status,headers,body}`。
+/// 端口提前退出 / 就绪超时 / 不可重放 URL / 单条超时 / 请求失败都显式记入 expect，不静默跳过。
+#cfg(target="native")
+async fn replay_http_native(
+  recording_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  let actions = @model.parse_http_actions(recording_text)
+  let observed : Array[String] = [@model.replay_header_line(recording_text)]
+  let is_js = entry.has_suffix(".js") ||
+    entry.has_suffix(".mjs") ||
+    entry.has_suffix(".cjs")
+  let program = if is_js { "node" } else { entry }
+  let args : Array[String] = if is_js { [entry] } else { [] }
+  let port = match http_free_port() {
+    Some(value) => value
+    None => {
+      for action in actions {
+        observed.push(
+          @model.observed_http_line_json(
+            action.id(),
+            @model.http_replay_error_expect(
+              "spawn-failed",
+              detail="无法分配本地端口",
+            ),
+          ),
+        )
+      }
+      return observed
+    }
+  }
+  let spawn_failed : Array[String] = []
+  @async.with_task_group(async fn(group) {
+    try {
+      let extra : Map[String, String] = Map([])
+      extra["PORT"] = port.to_string()
+      let env = @proc_capture.minimal_env(extra_env=extra)
+      let proc = @process.spawn(
+        group,
+        program,
+        args,
+        extra_env=env,
+        inherit_env=false,
+        stdin=@process.Empty,
+        stdout=@process.Collect,
+        stderr=@process.Collect,
+      )
+      // 端口日志独立排空：既不污染 CLI 输出，也不因管道写满死锁
+      group.spawn_bg(async fn() {
+        ignore(proc.stdout.read_all() catch { _ => Bytes::make(0, b'\x00') })
+      })
+      group.spawn_bg(async fn() {
+        ignore(proc.stderr.read_all() catch { _ => Bytes::make(0, b'\x00') })
+      })
+      let wait_code = http_wait_ready(proc, port, timeout_ms)
+      if wait_code != 0 {
+        let code = if wait_code == 1 { "port-exited" } else { "ready-timeout" }
+        for action in actions {
+          observed.push(
+            @model.observed_http_line_json(
+              action.id(),
+              @model.http_replay_error_expect(code),
+            ),
+          )
+        }
+      } else {
+        let mut stopped = false
+        for action in actions {
+          if stopped {
+            observed.push(
+              @model.observed_http_line_json(
+                action.id(),
+                @model.http_replay_error_expect("port-exited"),
+              ),
+            )
+            continue
+          }
+          let exited = match (proc.try_wait() catch { _ => None }) {
+            Some(_) => true
+            None => false
+          }
+          if exited {
+            stopped = true
+            observed.push(
+              @model.observed_http_line_json(
+                action.id(),
+                @model.http_replay_error_expect("port-exited"),
+              ),
+            )
+            continue
+          }
+          let url = match @model.http_replay_url(action.request_url(), port) {
+            Some(value) => value
+            None => {
+              observed.push(
+                @model.observed_http_line_json(
+                  action.id(),
+                  @model.http_replay_error_expect(
+                    "unreplayable-url",
+                    detail=action.request_url(),
+                  ),
+                ),
+              )
+              continue
+            }
+          }
+          let body = action.request_body_bytes() catch {
+            err => {
+              observed.push(
+                @model.observed_http_line_json(
+                  action.id(),
+                  @model.http_replay_error_expect(
+                    "request-failed",
+                    detail=err.message(),
+                  ),
+                ),
+              )
+              continue
+            }
+          }
+          let headers : Map[@http.CaseInsensitiveString, String] = Map([])
+          for pair in action.request_headers() {
+            headers[@http.CaseInsensitiveString(pair.0)] = pair.1
+          }
+          let verb = http_request_method(action.request_method())
+          let attempt = @async.with_timeout_opt(timeout_ms, async fn() {
+            let client = @http.Client()
+            let result = client.request_binary(
+              verb,
+              url,
+              body,
+              extra_headers=headers,
+            ) catch {
+              err => {
+                client.close()
+                return HttpAttemptFailed(@debug.to_string(err))
+              }
+            }
+            client.close()
+            let (resp, msg) = result
+            let pairs : Array[(String, String)] = []
+            for entry in resp.headers {
+              pairs.push((entry.0.to_string(), entry.1))
+            }
+            HttpAttemptDone(resp.code, pairs, msg.binary())
+          })
+          match attempt {
+            None =>
+              observed.push(
+                @model.observed_http_line_json(
+                  action.id(),
+                  @model.http_replay_error_expect("timeout"),
+                ),
+              )
+            Some(HttpAttemptDone(status, resp_headers, resp_body)) =>
+              observed.push(
+                @model.observed_http_line_json(
+                  action.id(),
+                  action.observed_expect(status, resp_headers, resp_body),
+                ),
+              )
+            Some(HttpAttemptFailed(detail)) =>
+              observed.push(
+                @model.observed_http_line_json(
+                  action.id(),
+                  @model.http_replay_error_expect("request-failed", detail~),
+                ),
+              )
+          }
+        }
+      }
+      proc.cancel()
+      ignore(proc.wait() catch { _ => 0 })
+    } catch {
+      err => spawn_failed.push(@debug.to_string(err))
+    }
+  }) catch {
+    err => spawn_failed.push(@debug.to_string(err))
+  }
+  if spawn_failed.length() > 0 && observed.length() == 1 {
+    let detail = spawn_failed[0]
+    for action in actions {
+      observed.push(
+        @model.observed_http_line_json(
+          action.id(),
+          @model.http_replay_error_expect("spawn-failed", detail~),
+        ),
+      )
+    }
+  }
+  observed
 }

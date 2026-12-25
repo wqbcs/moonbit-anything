@@ -104,6 +104,12 @@ pub fn group_target_reports(unit~ : String, targets~ : Array[(String, @json.Json
 
 pub fn help_text() -> String
 
+pub fn http_replay_body_json(@json.Json, Bytes) -> @json.Json
+
+pub fn http_replay_error_expect(String, detail? : String) -> @json.Json
+
+pub fn http_replay_url(String, UInt16) -> String?
+
 pub fn human_diff_lines(Array[CaseDiff], Int32) -> Array[String]
 
 pub fn human_not_proven_line(Array[String]) -> String
@@ -162,6 +168,8 @@ pub fn observed_call_line_json(ReplayCall, Int32, @json.Json, @json.Json, error_
 
 pub fn observed_file() -> String
 
+pub fn observed_http_line_json(String, @json.Json) -> String
+
 pub fn observed_plan_line(PlanItem, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
 pub fn observed_plan_line_json(PlanItem, Int32, @json.Json, @json.Json, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
@@ -181,6 +189,8 @@ pub fn parse_build_output(String) -> BuildOutcome
 pub fn parse_fuzz_report(String, unit~ : String) -> FuzzSummary raise EngineError
 
 pub fn parse_header(String) -> RecordingHeader raise EngineError
+
+pub fn parse_http_actions(String) -> Array[HttpReplayAction] raise EngineError
 
 pub fn parse_known_diffs(String) -> (Array[Exemption], Array[(String, String)]) raise EngineError
 
@@ -217,6 +227,8 @@ pub fn proxy_target_url(String, String?) -> String?
 pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
+
+pub fn recording_is_http(String) -> Bool raise EngineError
 
 pub fn recording_is_stateful(String) -> Bool raise EngineError
 
@@ -255,6 +267,8 @@ pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 pub fn scan_secrets(String) -> Array[SecretFinding]
 
 pub fn sha256_hex(String) -> String
+
+pub fn sha256_hex_bytes(BytesView) -> String
 
 pub fn split_text_lines(String) -> Array[String]
 
@@ -470,6 +484,15 @@ pub struct HardcodeHit(String, Int32)
 pub fn HardcodeHit::count(Self) -> Int32
 pub fn HardcodeHit::literal(Self) -> String
 pub fn HardcodeHit::new(String, Int32) -> Self
+
+pub struct HttpReplayAction(String, @json.Json, @json.Json)
+pub fn HttpReplayAction::expected_body(Self) -> @json.Json
+pub fn HttpReplayAction::id(Self) -> String
+pub fn HttpReplayAction::observed_expect(Self, Int32, Array[(String, String)], Bytes) -> @json.Json
+pub fn HttpReplayAction::request_body_bytes(Self) -> Bytes raise EngineError
+pub fn HttpReplayAction::request_headers(Self) -> Array[(String, String)]
+pub fn HttpReplayAction::request_method(Self) -> String
+pub fn HttpReplayAction::request_url(Self) -> String
 
 pub struct JudgeOutcome(Verdict, Array[CaseDiff], Bool)
 pub fn JudgeOutcome::new(Verdict, Array[CaseDiff], Bool) -> Self

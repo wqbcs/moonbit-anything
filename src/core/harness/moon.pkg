@@ -7,7 +7,9 @@ import {
   "moonbit-anything/moonbit-anything/src/core/proc_capture",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
   "moonbitlang/core/async/process",
+  "moonbitlang/core/async/socket",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
 }

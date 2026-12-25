@@ -55,6 +55,8 @@ moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observ
 2. 按 items 顺序把 id 重编号为 `c0001…` 生成 plan，用内建回放器（`@harness.replay_plan_native`，单条超时 30s）驱动 `--entry` 产出 observed，写出 `--observed` 指定文件；
 3. 与普通模式共用 `record_from_observed` 生成 `recording.jsonl` + `manifest.json` + `contract.json`（`--pin-clock` 写入 `pins.clock`）；未产生任何观测 → `InvalidFormat` 4。
 
+`t=http` 录制可在 MoonBit 端口上回放（IP-20 / CS-33，DR-26…DR-30）：`replay <recording> --entry <port>`、`diff/gate --replay <port>` 以环境变量 `PORT` 启动端口服务（`127.0.0.1` 空闲端口，就绪探测 ≤ `--timeout`）并重放录制请求；样例端口见 `examples/http-crud/port/`。
+
 ### `diff`
 ```
 moonbit-anything diff [OPTIONS] <unit>
@@ -66,7 +68,7 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--strict` | 关闭全部归一化（用于定位真实差异） |
 | `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
 | `--max-report <n>` | 限制报告条目数（默认 50） |
-| `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06） |
+| `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33） |
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
 
 ### `gate`
@@ -93,7 +95,7 @@ moonbit-anything gate [OPTIONS] <unit>
 ```
 moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <entry> --out <observed.jsonl> [--timeout <ms>]
 ```
-把录制（或 fuzz 计划）打到端口上，产出 `observed.jsonl`（DR-01…DR-25；取代旧 `driver/driver.mjs`，ADR-0010 / IP-06）。
+把录制（或 fuzz 计划）打到端口上，产出 `observed.jsonl`（DR-01…DR-30；取代旧 `driver/driver.mjs`，ADR-0010 / IP-06）。
 **仅 native 后端可用**（js 后端报 `Toolchain`，退出码 3）。
 
 | 选项 | 语义 |
@@ -103,7 +105,7 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 | `--plan <input-set.json>` | fuzz 计划模式（DR-16…DR-19）：逐条执行 `items[]`，不用录制的动作列表 |
 | `--timeout <ms>` | 单条子进程超时（默认 30000；正整数，否则 `Usage` 2） |
 
-自动分流：录制首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24），否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。
+自动分流：录制含 `t=http` 动作时走 HTTP 回放（DR-26…DR-30 / CS-33：以 `PORT` 启动 `--entry` 作为 HTTP 端口服务，`$PORT` 改写为新端口并逐条重放请求）；首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24）；否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。
 
 ### `contract`
 ```
@@ -289,3 +291,4 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-28 | `record --http-proxy`（IP-13 / RF-39…RF-44）：仅 native 后端（js 报 `Toolchain` 3）；启动 `127.0.0.1` 临时端口显式 HTTP 代理并以 `HTTP_PROXY`/`http_proxy`（清空 `NO_PROXY`）运行 `--entry` 程序；只支持 `http://`，`CONNECT`/`https://` 回 501 并令采集失败（`Toolchain` 3，不做 MITM）；子进程非 0 退出或超时（30s）→ `Toolchain` 3；未捕获到任何往返 → 失败且不写产物；录制中 loopback 端口写 `$PORT`；`--save-cases` 与 `--synthetic` 必须成对（否则 `Usage` 2，RF-20）；`--target` 仅在此模式生效（缺省 `js`；`wasm-gc`/其它 → `Usage` 2） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |
 | CS-32 | `record --inputs <input-set.json>`（输入集驱动录制，RF-32）：读入 `input-set@1`（schema/unit/items 非空校验；unit 必须等于命令给出的 unit；`items[].id` 须为 `i`/`c` + ≥4 位数字；仅支持 `kind=argv`，其它 kind → `InvalidFormat` 4 并提示改用 `--http-proxy`）→ 按 items 顺序把 id 重编号为 `c0001…` 生成内建回放器 plan，以合成 header（unit/target/entry/pins.clock）调用 `@harness.replay_plan_native` 驱动 `--entry` 产出 observed（`--observed` 为**输出路径**），再走 `record_from_observed` 生成 recording/manifest/contract；`--target <js\|native>`（缺省 js；wasm-gc/其它 → Usage 2）、`--pin-clock` 生效；与 `--http-proxy` 互斥（→ Usage 2）；`--save-cases`/`--synthetic` 不接受（→ Usage 2）；仅 native 后端（js 报 Toolchain 3） |
+| CS-33 | HTTP 录制回放（IP-20，DR-26…DR-30）：`replay` / `diff --replay` / `gate --replay` 遇 `t=http` 录制时，以环境变量 `PORT` 启动 `--entry` 作为 `127.0.0.1` 上的 HTTP 端口服务（空闲端口，就绪探测 ≤ `--timeout`；提前退出 → `port-exited`，未就绪 → `ready-timeout`，启动失败 → `spawn-failed`）；逐条重放录制请求（仅 `http://127.0.0.1:$PORT`/`localhost:$PORT` 可改写，其余 → `unreplayable-url`；单条超时 → `timeout`；请求异常 → `request-failed`）；observed 的 `expect{status,headers,body}` 与录制形态镜像（哈希/明文/b64）；混合动作 → `InvalidFormat` 4；仅 native（js 报 `Toolchain` 3） |

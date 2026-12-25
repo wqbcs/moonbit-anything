@@ -10,7 +10,7 @@
 moonbit-anything replay <recording.jsonl> --entry <path-to-port> --out <observed.jsonl> [--timeout 30000]
 ```
 
-> **2026-12-25 迁移完成（ADR-0010 / IP-06）**：驱动已是 CLI 内建 `replay` 子命令（`cmd/moonbit-anything/replay_runner.mbt` + `src/core/model/replay.mbt`），旧 `node driver.mjs` 已删除。下表规则不变，仅把“驱动”理解为 `replay` 命令。
+> **2026-12-25 迁移完成（ADR-0010 / IP-06）**：驱动已是 CLI 内建 `replay` 子命令（`src/core/harness/replay.mbt` + `src/core/model/replay.mbt`，IP-16 后逻辑在独立包 `harness`），旧 `node driver.mjs` 已删除。下表规则不变，仅把“驱动”理解为 `replay` 命令。
 
 | 规则 | 内容 |
 | --- | --- |
@@ -79,18 +79,33 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 | DR-19 | 两侧（原程序 / 端口）各跑一次，产出两份 observed，用 `diff` 的 recording/observed 位置比对 |
 | DR-19a | `--plan` 模式同样适用 DR-07（>1 MiB 截断并标注 `truncated`）与 DR-10（超时） |
 
+## 4.6 HTTP 回放（`t=http`，IP-20 / CS-33）
+
+当录制含 `t=http` 动作时，`replay`（以及 `diff/gate --replay`）把 `--entry` 当作**端口 HTTP 服务**启动并重放请求：
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-26 | 端口契约：`--entry` 进程以环境变量 `PORT=<端口>` 启动（回放器选取空闲 loopback 端口，绑定 127.0.0.1）；`--entry` 为 `.js/.mjs/.cjs` 时经 `node` 运行，其余直接执行；端口必须监听 `127.0.0.1:PORT`；录制只允许 `t=http` 动作（混合动作 → `InvalidFormat` 4） |
+| DR-27 | 启动与就绪：启动后轮询 TCP 连接 `127.0.0.1:PORT`（50ms 间隔，总上限 `--timeout`，默认 30000ms）；端口提前退出 → 所有动作 `{"error":"port-exited"}`；超时未就绪 → 所有动作 `{"error":"ready-timeout"}`；启动失败 → `{"error":"spawn-failed","detail":...}` |
+| DR-28 | 逐条重放：按录制顺序对每条动作发送请求；`input.url` 仅接受 `http://127.0.0.1:$PORT...` 或 `http://localhost:$PORT...`，把 `$PORT` 替换为回放端口（RF-31）；其余 URL → `{"error":"unreplayable-url"}`；`input.method` 映射 HTTP 方法（未知方法作为扩展方法原样发送）；`input.headers` 原样上行；`input.body`（字符串或 `{"b64"}`）作为请求体；单条请求超时（`--timeout`）→ `{"error":"timeout"}`；请求异常 → `{"error":"request-failed","detail":...}` |
+| DR-29 | observed 输出：每动作一行 `{"t":"http","id":"<id>","expect":{"status":<int>,"headers":{...},"body":...}}`；响应头按 RF-42 归一（小写、排序、丢 hop-by-hop；易变头保留，比对期按 RF-19 归一）；body 形态**镜像录制该动作的 `expect.body`**：录制为 `{"sha256","bytes"}` → 回放侧同样输出 SHA-256 + 字节数（RF-18）；否则 UTF-8 文本；非 UTF-8 → `{"b64":...}` |
+| DR-30 | 端口日志不进入 `--out` 也不污染 CLI stdout（独立排空）；回放结束后端口进程被终止（cancel + wait）；observed 首行仍原样复制录制 header（DR-04） |
+
+样例端口：`examples/http-crud/port/`（MoonBit HTTP 服务，读 `PORT`，行为对齐 `examples/http-crud/server.js`）。
+
 ## 5. 实现状态
 
-`replay` 子命令已实现 DR-01…DR-25（取代旧 `driver/driver.mjs`，仓库内已无 Node 脚本，ADR-0010 / IP-06）：
+`replay` 子命令已实现 DR-01…DR-30（取代旧 `driver/driver.mjs`，仓库内已无 Node 脚本，ADR-0010 / IP-06）：
 - one-shot `call`：DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；
 - `--plan`（DR-16…DR-19）：`@model.parse_plan_items`（id 必须 `c`+≥4 位数字，否则 `InvalidFormat` 退出码 4）、`@model.observed_plan_line`（`input = {argv, stdin}`）、`replay_plan_native` 两侧各跑一次；
+- HTTP（DR-26…DR-30）：`@model.parse_http_actions` / `http_replay_url` / `http_replay_body_json` / `observed_http_line_json`（纯函数，`http_replay_test.mbt` 3 则）+ `replay_http_native`（启动 `PORT` 端口服务、就绪探测、逐条重放、响应头归一）；`diff http-crud --replay <port>` 实测 pass（cases=2 matched=2）；CI 步骤 `HTTP port replay`；
 - stateful（DR-20…DR-24）：`replay_stateful_native` spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，早退→`{err:"port-exited"}`；
 - DR-13：`write_replay_output` 先写 `.tmp` 再 rename，失败不留半成品；`diff/gate --replay <entry>` 复用同一回放器（不写盘，经 `FileSystem::with_override` 注入）；
 - 仅 native 后端可用（js 后端报 `Toolchain` 退出码 3）。
 
-CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful）四条链路。与旧 driver 对齐：同步逐行读在“端口每请求多写一行”时会用非阻塞探测（`peek`，0ms 超时）发现已缓冲的多余行，标记后续动作为 `{"error":"protocol-desync"}`（当前动作保留已读响应）；若多余行在探测之后才到达，则仍会被下一动作读到并表现为响应不一致（diff 可见，不会静默通过）。
+CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful / HTTP）五条链路。与旧 driver 对齐：同步逐行读在“端口每请求多写一行”时会用非阻塞探测（`peek`，0ms 超时）发现已缓冲的多余行，标记后续动作为 `{"error":"protocol-desync"}`（当前动作保留已读响应）；若多余行在探测之后才到达，则仍会被下一动作读到并表现为响应不一致（diff 可见，不会静默通过）。
 
-## 5. 对应测试
+## 6. 对应测试
 
 | 用例 ID | 测试点 |
 | --- | --- |
@@ -98,3 +113,4 @@ CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful）四�
 | DR-T02 | 端口退出码非 0 时，`expect.exit` 如实记录 |
 | DR-T03 | 超时被记录为 `error=timeout` |
 | DR-T04 | 缺参数 → 退出码 2 |
+| DR-T05 | HTTP 回放：`PORT` 注入、`$PORT` 重写、`status/headers/body` 写入 observed（DR-26…DR-30） | `src/core/harness/replay_test.mbt` 1 则（native；无 node 跳过）；`http_replay_test.mbt` 3 则；CI `HTTP port replay` 步骤 |

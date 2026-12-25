@@ -31,3 +31,18 @@ VR-01 第 8 步（丢弃 `date`/`etag` 等易变头）、`http-status`/`http-bod
 > 约束（R-05）：只支持显式 HTTP 代理（`http://`）；`CONNECT`/HTTPS/MITM 不做（遇到即失败）。
 > 不带 `--save-cases --synthetic` 时，录制里的 body 只保存 `{"sha256","bytes"}`（RF-18）。
 > `server.js`、`client.mjs` 都是**合成数据**，只在本机 127.0.0.1 上跑。
+
+## MoonBit 端口（HTTP 回放验证，IP-20 / CS-33）
+
+`port/` 是与 `server.js` 行为对齐的 **MoonBit HTTP 服务端口**（读环境变量 `PORT`，监听 `127.0.0.1:PORT`）。
+用内建回放器把录制打到端口上（`$PORT` 改写为新端口，状态码/响应头/body 与录制比对；DR-26…DR-30）：
+
+```bash
+moon build --target native examples/http-crud/port
+# Windows 为 port.exe；Linux/macOS 为 port
+moon run --target native cmd/moonbit-anything -- diff http-crud --dir examples/http-crud \
+  --replay _build/native/debug/build/examples/http-crud/port/port.exe
+# 期望：verdict=pass cases=2 matched=2（loosened 含 http-headers：date/etag 为易变头）
+```
+
+不监听 `PORT` 的入口会被显式记为 `{"error":"port-exited"}`（未就绪 → `ready-timeout`），`diff` 必失败，不会静默通过。

@@ -191,6 +191,31 @@ jobs:
           grep -q '"sha256"' .ci-http-hash/recording.jsonl
           ! grep -q '"body":"' .ci-http-hash/recording.jsonl
 
+      - name: HTTP port replay (MoonBit server vs recorded Node traffic; CS-33)
+        run: |
+          moon build --target native examples/http-crud/port
+          PORT_BIN=_build/native/debug/build/examples/http-crud/port/port
+          if [ ! -x "$PORT_BIN" ]; then PORT_BIN="$PORT_BIN.exe"; fi
+          moon run --target native cmd/moonbit-anything -- diff http-crud \
+            --dir examples/http-crud --replay "$PORT_BIN" --json > .ci-http-port.json
+          grep -q '"verdict": "pass"' .ci-http-port.json
+          grep -q '"cases": 2' .ci-http-port.json
+          # 不监听端口的入口必须显式失败（port-exited），不得静默通过
+          rm -rf .ci-http-bad && mkdir -p .ci-http-bad
+          cp examples/http-crud/recording.jsonl examples/http-crud/manifest.json \
+            examples/http-crud/contract.json .ci-http-bad/
+          moon run --target native cmd/moonbit-anything -- replay \
+            examples/http-crud/recording.jsonl \
+            --entry examples/hello/port.js --out .ci-http-bad/observed.jsonl \
+            --timeout 1500
+          grep -q '"error":"port-exited"' .ci-http-bad/observed.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff http-crud \
+            --dir .ci-http-bad --json > .ci-http-bad/report.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+
       - name: record --inputs drives entry from an input-set
         run: |
           rm -rf .ci-inputs && mkdir -p .ci-inputs

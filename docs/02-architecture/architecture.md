@@ -92,24 +92,25 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/manifest` | 完成 | MF-05…MF-10、MF-16（可选 `port` 字段）、MF-17（`contract.json`） |
 | `core/model/known_diffs` | 完成 | VR-09/VR-11/VR-28 |
 | `core/model/unit` | 完成 | 读入文本后的单入口编排 |
-| `core/model/contract`（IP-11 / ADR-0013） | 完成 | CT-01…CT-07：`sha256_hex` / `contract_text` / `verify_contract`（依赖 `gmlewis/sha256@0.18.4`）；`record` 自动签名；`contract` 命令校验/重签；`gate` 校验契约 |
+| `core/model/contract`（IP-11 / ADR-0013） | 完成 | CT-01…CT-07：`sha256_hex` / `sha256_hex_bytes` / `contract_text` / `verify_contract`（依赖 `gmlewis/sha256@0.18.4`）；`record` 自动签名；`contract` 命令校验/重签；`gate` 校验契约 |
 | `core/model/reduction`（IP-12） | 完成 | RD-01…RD-07：`ReduceInput` 及纯助手、`reduce_plan_text`（单 item）、`expect_of_observed_line`、`expects_differ`、`reduction_json`；`cmd/.../reduce_runner.mbt` 以回放器为 oracle 做 ddmin + 独立确认 |
 | `core/model/trace`（IP-15） | 完成 | CS-27：规则 ID 定义/引用扫描（已知前缀白名单 + 可选后缀字母）、静态测试数、traceability 悬空检查；`trace_report_json`/`trace_summary_lines`；`cmd/.../trace_runner.mbt` native 遍历 |
 | `core/model/http_proxy`（IP-13） | 完成 | RF-17/18/20/31/39…RF-44：显式代理捕获的纯函数层（`$PORT` 占位、目标解析、头归一、body 哈希/明文、http 动作渲染、`--save-cases`/`--target` 校验）；`cmd/.../http_proxy_runner.mbt` native 代理监听与缓冲转发 |
 | `core/proc_capture`（组件 C4 / IP-16） | 完成 | RF-14/RF-15/DR-07/DR-12：`captured_stream_info`（文本/b64/截断/多字节边界）、`minimal_env`、native `run`（超时、临时 stdin、启动失败）；js 报 spawn-failed；独立包不依赖 CLI 与 model |
-| `core/harness`（组件 C1 / IP-16） | 完成 | DR-04…DR-24：回放共享层（one-shot / `--plan` / stateful / `write_replay_output`），复用 `proc_capture`；CLI 仅做参数接线；js 报 Toolchain |
+| `core/harness`（组件 C1 / IP-16） | 完成 | DR-04…DR-30：回放共享层（one-shot / `--plan` / stateful / HTTP（`replay_http_native`，IP-20）/ `write_replay_output`），复用 `proc_capture`；CLI 仅做参数接线；js 报 Toolchain |
+| `core/model/http_replay`（IP-20） | 完成 | DR-26…DR-30 / CS-33：`recording_is_http`、`parse_http_actions`（仅 `t=http`）、`http_replay_url`（仅 loopback `$PORT`）、`http_replay_body_json`（哈希/明文/b64 镜像 RF-18）、`observed_http_line_json`、`http_replay_error_expect` |
 | `core/model/selftest` | 完成（M2 范围） | VR-21 的 7 类全部可执行并被拒：6 类基于行为差异 + `hardcode` 启发式；第 7 类 `tamper-record` 基于契约校验 |
 | `core/model/fixtures` | 完成 | 真实 `moon build/test` 输出夹具（TS-13 的 oracle） |
 | `core/model/mooniface` | 完成（纯解析） | BR-13/VR-30：解析 `moon build`/`moon test` 输出，失败取首条错误；无法识别一律判失败 |
 | `core/model/platform` | 完成（抽象 + 内存实现） | `FileSystem` 接口与 fake：测试与 CI 无需真实磁盘（R-20 缓解） |
 | `core/model/platform_js` | 完成（js only） | Node `fs`：`getBuiltinModule("fs")` + try/catch；读写均实现 |
 | `core/model/platform_native` | 完成（native only） | C FFI `fopen/fread/fwrite/fclose`；UTF-8 解码；FS-03/04 已实测 |
-| `cmd/.../replay_runner.mbt` + `src/core/model/replay.mbt`（原 `driver/driver.mjs`，已删） | 完成（2026-12-25 迁入 MoonBit，ADR-0010 / IP-06） | DR-01…DR-25：one-shot 逐条 spawn / `--plan` / 有状态 JSON 行协议 / 1 MiB 截断 / `.tmp`+rename 原子写；CLI `replay` 子命令与 `diff/gate --replay` 共用 |
+| `src/core/harness` + `src/core/model/replay.mbt`（原 `driver/driver.mjs`，已删） | 完成（2026-12-25 迁入 MoonBit，ADR-0010 / IP-06） | DR-01…DR-30：one-shot 逐条 spawn / `--plan` / 有状态 JSON 行协议 / HTTP 回放（IP-20）/ 1 MiB 截断 / `.tmp`+rename 原子写；CLI `replay` 子命令与 `diff/gate --replay` 共用 |
 | `core/model/bridge` | 完成（两模式） | BG-01…BG-12：录制模式（按 action id）与 IR 模式（按真实导出面）；桩一律 `raise`；生成物可编译 |
 | `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
 | `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
-| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay`/`reduce`/`contract`/`trace` 接线；`record --http-proxy` 显式代理捕获（仅 native；`cmd/.../http_proxy_runner.mbt`）；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"` |
+| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay`/`reduce`/`contract`/`trace` 接线；`record --http-proxy` 显式代理捕获（仅 native；`cmd/.../http_proxy_runner.mbt`）；`t=http` 录制回放（仅 native；`harness/replay_http_native`，样例端口 `examples/http-crud/port/`）；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"` |
 | `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2）；`target?` 选择 `manifest.recordings[T]` + `observed.<T>.jsonl`（MF-15/CS-22） |
 | `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
 | `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由内建 `replay --plan` 承担（CI 已端到端验证） |
