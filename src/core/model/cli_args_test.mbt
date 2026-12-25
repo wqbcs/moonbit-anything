@@ -141,3 +141,18 @@ test "CS-18 help_text 覆盖所有命令与通用选项" {
     assert_true(text.contains(token))
   }
 }
+
+///|
+test "IP-15 trace 子命令白名单与 help" {
+  let parsed = @model.parse_args(["trace", "--root", ".", "--json", "--check"])
+  @model.validate_flags(parsed)
+  assert_true(@model.help_text().contains("trace"))
+  let parsed2 = @model.parse_args(["trace", "--dir", "x"])
+  let msg = try {
+    @model.validate_flags(parsed2)
+    "<ok>"
+  } catch {
+    err => err.message()
+  }
+  assert_true(msg.contains("--dir"))
+}

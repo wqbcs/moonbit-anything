@@ -14,6 +14,7 @@ pub(all) enum Command {
   Replay
   Reduce
   Contract
+  Trace
   Unknown
 }
 
@@ -33,6 +34,7 @@ pub fn Command::to_string(self : Command) -> String {
     Replay => "replay"
     Reduce => "reduce"
     Contract => "contract"
+    Trace => "trace"
     Unknown => "unknown"
   }
 }
@@ -53,6 +55,7 @@ pub fn Command::parse(raw : String) -> Command {
     "replay" => Replay
     "reduce" => Reduce
     "contract" => Contract
+    "trace" => Trace
     _ => Unknown
   }
 }
@@ -158,6 +161,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Replay => ["entry", "plan", "out", "timeout"]
     Reduce => ["dir", "root", "per-input", "original", "port", "out", "budget"]
     Contract => ["dir", "root", "write"]
+    Trace => ["root", "json", "check"]
     Unknown => []
   }
 }
@@ -214,6 +218,7 @@ pub fn help_text() -> String {
     "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异输入计划（--plan / --per-input）",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget）",
+    "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",

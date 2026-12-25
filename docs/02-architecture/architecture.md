@@ -94,6 +94,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/unit` | 完成 | 读入文本后的单入口编排 |
 | `core/model/contract`（IP-11 / ADR-0013） | 完成 | CT-01…CT-07：`sha256_hex` / `contract_text` / `verify_contract`（依赖 `gmlewis/sha256@0.18.4`）；`record` 自动签名；`contract` 命令校验/重签；`gate` 校验契约 |
 | `core/model/reduction`（IP-12） | 完成 | RD-01…RD-07：`ReduceInput` 及纯助手、`reduce_plan_text`（单 item）、`expect_of_observed_line`、`expects_differ`、`reduction_json`；`cmd/.../reduce_runner.mbt` 以回放器为 oracle 做 ddmin + 独立确认 |
+| `core/model/trace`（IP-15） | 完成 | CS-27：规则 ID 定义/引用扫描（已知前缀白名单 + 可选后缀字母）、静态测试数、traceability 悬空检查；`trace_report_json`/`trace_summary_lines`；`cmd/.../trace_runner.mbt` native 遍历 |
 | `core/model/selftest` | 完成（M2 范围） | VR-21 的 7 类全部可执行并被拒：6 类基于行为差异 + `hardcode` 启发式；第 7 类 `tamper-record` 基于契约校验 |
 | `core/model/fixtures` | 完成 | 真实 `moon build/test` 输出夹具（TS-13 的 oracle） |
 | `core/model/mooniface` | 完成（纯解析） | BR-13/VR-30：解析 `moon build`/`moon test` 输出，失败取首条错误；无法识别一律判失败 |
@@ -105,7 +106,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
 | `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
-| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay`/`reduce`/`contract` 接线；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"` |
+| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay`/`reduce`/`contract`/`trace` 接线；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"` |
 | `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2）；`target?` 选择 `manifest.recordings[T]` + `observed.<T>.jsonl`（MF-15/CS-22） |
 | `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
 | `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由内建 `replay --plan` 承担（CI 已端到端验证） |

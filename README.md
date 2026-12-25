@@ -5,9 +5,9 @@
 方法论参考 [`erkamyaman/rust-anything`](https://github.com/erkamyaman/rust-anything)（record → port → replay → diff → gate，MIT），
 代码为本仓库独立实现、未复制其代码；参考范围见 [`NOTICE`](NOTICE)。目标语言为 MoonBit。
 
-**当前阶段：纯函数判定核心 + CLI 已可端到端运行（13 个子命令）。**
-现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `bridge` / `fuzz` / `reduce` / `scan` / `replay`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；6 个样例 + CI。
-`moon test --target js` 259/259、`--target native` 260/260（2026-12-25 实测）。
+**当前阶段：纯函数判定核心 + CLI 已可端到端运行（14 个子命令）。**
+现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `bridge` / `fuzz` / `reduce` / `scan` / `replay` / `trace`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；`trace` 做仓库文档/测试自检；6 个样例 + CI。
+`moon test --target js` 264/264、`--target native` 265/265（2026-12-25 实测）。
 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
 
 > **现在可以真的跑一次**（native 后端）：

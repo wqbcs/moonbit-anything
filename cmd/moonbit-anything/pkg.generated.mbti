@@ -18,6 +18,8 @@ type ReduceTarget
 
 type ReplayOutcome
 
+type TraceData
+
 // Type aliases
 
 // Traits

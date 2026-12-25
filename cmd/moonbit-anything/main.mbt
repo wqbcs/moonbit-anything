@@ -1033,6 +1033,46 @@ async fn main {
     )
     exit_with(0)
   }
+  if command == "trace" {
+    let root = match parsed.flag("root") {
+      Some(custom) => custom
+      None => "."
+    }
+    let data = trace_collect(root) catch { err => die_engine(err) }
+    let json = @model.trace_report_json(
+      root~,
+      all_files=data.0,
+      docs=data.1,
+      test_files=data.2,
+      traceability_text=data.3,
+    )
+    if parsed.has_flag("json") {
+      println(json.stringify(indent=2))
+    } else {
+      for line in @model.trace_summary_lines(json) {
+        println(line)
+      }
+    }
+    let mut dangling = 0
+    match json {
+      Object(top) =>
+        match top.get("traceability") {
+          Some(Object(trace)) =>
+            for key in ["dangling_rules", "dangling_test_files"] {
+              match trace.get(key) {
+                Some(Array(items)) => dangling = dangling + items.length()
+                _ => ()
+              }
+            }
+          _ => ()
+        }
+      _ => ()
+    }
+    if parsed.has_flag("check") && dangling > 0 {
+      exit_with(1)
+    }
+    exit_with(0)
+  }
   if command == "coverage" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {

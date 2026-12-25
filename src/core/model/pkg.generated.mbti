@@ -240,6 +240,18 @@ pub fn to_tap(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Arr
 
 pub fn toolchain_json(moon_version~ : String, mbt_any_version~ : String) -> @json.Json
 
+pub fn trace_count_tests(String) -> Int32
+
+pub fn trace_defined_ids(Array[(String, String)]) -> Array[String]
+
+pub fn trace_mbt_refs(String) -> Array[String]
+
+pub fn trace_report_json(root~ : String, all_files~ : Array[String], docs~ : Array[(String, String)], test_files~ : Array[(String, String)], traceability_text~ : String) -> @json.Json
+
+pub fn trace_scan_ids(String) -> Array[String]
+
+pub fn trace_summary_lines(@json.Json) -> Array[String]
+
 pub fn truncate_capture(String, Int32) -> (String, Int32)
 
 pub fn untyped_report(String) -> String raise EngineError
@@ -302,6 +314,7 @@ pub(all) enum Command {
   Replay
   Reduce
   Contract
+  Trace
   Unknown
 }
 pub fn Command::parse(String) -> Self

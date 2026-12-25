@@ -196,6 +196,9 @@ jobs:
           test "$code" -eq 4
           moon run --target native cmd/moonbit-anything -- gate kd --dir .ci-gate --accept-known-diffs 1
 
+      - name: trace self-check (docs consistency)
+        run: moon run --target native cmd/moonbit-anything -- trace --root . --check
+
       - name: examples index consistency
         run: |
           for d in examples/*/; do

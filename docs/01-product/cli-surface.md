@@ -106,6 +106,14 @@ moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> -
 fuzz 归约（IP-12，规格见 `03-spec/reduction.md` RD-01…RD-07）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）。
 `--budget` 默认 50（正整数，否则 Usage 2）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。
 
+### `trace`
+```
+moonbit-anything trace [--root <dir>] [--json] [--check]
+```
+仓库自检（IP-15，仅 native）：扫描 `docs/**/*.md` 与 `**/*_test.mbt`，统计**文档定义的规则 ID 数**（表格首格 `XX-NN`）、**静态测试函数数**（`test "` 行数，不等于某 target 的运行时数字），并对照 `docs/04-process/traceability.md` 报告：提及的规则数、未被 traceability 提及的规则、悬空规则引用（提及但文档未定义）、悬空测试文件（提及但不存在的 `.mbt`；`...`/`*`/`?` 通配写法跳过）、未被 traceability 提及的测试文件。
+`--json` 输出 `{schema:"moonbit-anything/trace@1", root, tests:{total,files[]}, rules:{total,prefixes{}}, traceability:{mentioned_rules, untraced_rules[], dangling_rules[], dangling_test_files[], test_files_without_traceability[]}}`。
+`--check`：存在悬空规则或悬空测试文件时退出码 1（可用于 CI）；否则 0。缺 `--root` 默认 `.`；根目录不存在 → `NotFound`（2）；js 后端报 `Toolchain`（3，需要目录遍历）。
+
 ### `selftest`
 ```
 moonbit-anything selftest [--only <tactic>]
@@ -248,4 +256,5 @@ moonbit-anything info [--json]
 | CS-24 | `contract <unit> [--dir|--root] [--write]` 与 gate 完整性校验（IP-11 / CT-01…CT-07）：`record` 自动写 `contract.json`；`contract` 校验（无 `--write`）一致 exit 0、不匹配 → `Contract`（4，`contract-mismatch`）、缺 `contract.json` → `NotFound`（2）；`--write` 重算覆盖；gate 存在 `contract.json` 时必须校验通过（否则 exit 4，消息指明文件与期望/实际 sha256；`--accept-known-diffs` 不能绕过，只能 `contract --write` 或重新 `record`），缺失时 `not_proven` 追加「录制完整性：未签名（缺少 contract.json；contract --write 可生成）」；`observed.jsonl` 不纳入指纹 |
 | CS-25 | 人读差异上下文（IP-08）：对 `$.stdout` / `$.stderr` / `$.body`（可解码为字符串的文本差异）在 `path=… loc=…` 行之后追加 unified 风格上下文块（`@@ -a,b +c,d @@` + `-`/`+`/` ` 行；基于 `core/diff` 的 Myers，`context=2` 行，最多 3 个差异块，超出追加 `… 省略 N 个差异块`；行切分后相同而文本不同（如仅末尾换行）退化为转义单行 `-`/`+`）；上下文行与 `expected=`/`actual=` 均截断到 120 字符并加 `…`；**报告 JSON 不加 context 字段**（保持紧凑，JSON 消费者用 `fields[]` + `loc`） |
 | CS-26 | `reduce <unit> --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]`（IP-12 / RD-01…RD-07）：从 fuzz 计划取首个两侧分歧项，确定性归约（argv 删除→argv 文本 ddmin→stdin ddmin→独立确认），输出 `reduction@1`（source/reduced/diverges/confirmed/evaluations/budget/budget_exhausted/steps）；`--budget` 默认 50 且须正整数（否则 Usage 2）；无分歧时 `diverges=false` 仍 exit 0；仅 native 后端（js 报 Toolchain 3）；短参错误 exit 2 |
+| CS-27 | `trace [--root <dir>] [--json] [--check]`（IP-15）：静态统计规则定义（文档表格首格）/测试函数数（`_test.mbt` 的 `test "` 行），对照 traceability 报告 untraced/dangling；`--check` 仅在悬空规则或悬空测试文件时 exit 1；仅 native 后端（js 报 Toolchain 3） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |
