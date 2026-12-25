@@ -865,6 +865,11 @@ async fn main {
     }
     let unit = positionals[0]
     let proxy_mode = parsed.has_flag("http-proxy")
+    let inputs_path_opt = parsed.flag("inputs")
+    let inputs_mode = inputs_path_opt is Some(_)
+    if proxy_mode && inputs_mode {
+      die(2, "record 的 --http-proxy 与 --inputs 不能同时使用")
+    }
     let entry_path = match parsed.flag("entry") {
       Some(path) => path
       None => die(2, "record 需要 --entry <port.js>")
@@ -875,6 +880,10 @@ async fn main {
         if proxy_mode {
           die(
             2, "record --http-proxy 需要 --observed <observed.jsonl>（捕获输出路径）",
+          )
+        } else if inputs_mode {
+          die(
+            2, "record --inputs 需要 --observed <observed.jsonl>（观测输出路径）",
           )
         } else {
           die(2, "record 需要 --observed <observed.jsonl>")
@@ -889,6 +898,13 @@ async fn main {
     let moon_version = resolve_moon_version_now()
     let mut observed_text = ""
     let mut captured = 0
+    let clock = match parsed.flag("pin-clock") {
+      Some(raw) =>
+        @model.validate_pin_clock(raw) catch {
+          err => die_engine(err)
+        }
+      None => "2026-01-01T00:00:00Z"
+    }
     if proxy_mode {
       let save_cases = parsed.has_flag("save-cases")
       let synthetic = parsed.has_flag("synthetic")
@@ -914,21 +930,52 @@ async fn main {
         target~,
         save_cases~,
       )
+    } else if inputs_mode {
+      if parsed.has_flag("save-cases") || parsed.has_flag("synthetic") {
+        die(2, "--save-cases/--synthetic 仅与 --http-proxy 同用（RF-20）")
+      }
+      let target = @model.resolve_proxy_target(parsed.flag("target")) catch {
+        err => die_engine(err)
+      }
+      let inputs_path = match inputs_path_opt {
+        Some(path) => path
+        None => die(2, "record --inputs 需要输入集文件")
+      }
+      let input_set_text = fs.read(inputs_path) catch { err => die_engine(err) }
+      let plan_text = @model.input_set_to_plan_text(input_set_text, unit~) catch {
+        err => die_engine(err)
+      }
+      // 合成 header（与输入集 unit/target 一致）供内建回放器产出 observed（CS-32）
+      let header_map : Map[String, Json] = Map([])
+      header_map["t"] = Json::string("header")
+      header_map["schema"] = Json::string("moonbit-anything/recording@1")
+      header_map["unit"] = Json::string(unit)
+      header_map["target"] = Json::string(target)
+      header_map["entry"] = Json::object(Map([]))
+      let pins : Map[String, Json] = Map([])
+      pins["clock"] = Json::string(clock)
+      header_map["pins"] = Json::object(pins)
+      let header_line = Json::object(header_map).stringify()
+      let observed_lines = @harness.replay_plan_native(
+        header_line, plan_text, entry_path, 30000,
+      ) catch {
+        err => die_engine(err)
+      }
+      if observed_lines.length() <= 1 {
+        die(4, "record --inputs: 未产生任何观测")
+      }
+      captured = observed_lines.length() - 1
+      observed_text = observed_lines.join("\n") + "\n"
     } else {
       if parsed.flag("target") is Some(_) {
-        die(2, "record --target 仅与 --http-proxy 同用（CS-28）")
+        die(
+          2, "record --target 仅与 --http-proxy/--inputs 同用（CS-28/CS-32）",
+        )
       }
       if parsed.has_flag("save-cases") || parsed.has_flag("synthetic") {
         die(2, "--save-cases/--synthetic 仅与 --http-proxy 同用（RF-20）")
       }
       observed_text = fs.read(observed_path) catch { err => die_engine(err) }
-    }
-    let clock = match parsed.flag("pin-clock") {
-      Some(raw) =>
-        @model.validate_pin_clock(raw) catch {
-          err => die_engine(err)
-        }
-      None => "2026-01-01T00:00:00Z"
     }
     let files = @model.record_from_observed(
       observed_text,
@@ -943,7 +990,7 @@ async fn main {
     let recording_path = dir + "/recording.jsonl"
     let manifest_path = dir + "/manifest.json"
     let contract_path = dir + "/contract.json"
-    if proxy_mode {
+    if proxy_mode || inputs_mode {
       @model.write_text_file(observed_path, observed_text) catch {
         err => die_io("无法写入 " + observed_path + ": " + err.message())
       }
@@ -972,10 +1019,10 @@ async fn main {
       err => die_io("无法写入 " + contract_path + ": " + err.message())
     }
     println(
-      if proxy_mode {
+      if proxy_mode || inputs_mode {
         "record: captured " +
         captured.to_string() +
-        " http action(s); wrote " +
+        " action(s); wrote " +
         observed_path +
         ", " +
         recording_path +

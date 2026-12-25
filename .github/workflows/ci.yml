@@ -191,6 +191,21 @@ jobs:
           grep -q '"sha256"' .ci-http-hash/recording.jsonl
           ! grep -q '"body":"' .ci-http-hash/recording.jsonl
 
+      - name: record --inputs drives entry from an input-set
+        run: |
+          rm -rf .ci-inputs && mkdir -p .ci-inputs
+          cat > .ci-inputs/inputs.json <<'JSON'
+          {"schema":"moonbit-anything/input-set@1","unit":"hello","target":"js","items":[{"id":"i0001","kind":"argv","argv":[],"stdin":""},{"id":"i0002","kind":"argv","argv":["--help"],"stdin":"x"}]}
+          JSON
+          moon run --target native cmd/moonbit-anything -- record hello --dir .ci-inputs \
+            --inputs .ci-inputs/inputs.json --entry examples/hello/port.js \
+            --observed .ci-inputs/observed.jsonl --pin-clock 2026-01-01T00:00:00Z
+          test -s .ci-inputs/recording.jsonl
+          grep -q '"id":"c0001"' .ci-inputs/recording.jsonl
+          grep -q '"id":"c0002"' .ci-inputs/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- replay .ci-inputs/recording.jsonl \
+            --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl
+
       - name: CLI failure paths (usage/io/format exit codes; stderr contract)
         run: |
           cli() { moon run --target native cmd/moonbit-anything -- "$@"; }
@@ -231,6 +246,11 @@ jobs:
           rec info nope --json
           test "$code" -eq 3
           echo "$out" | grep -q '"code": "io"'
+          # record --inputs 不支持 http kind → 4 invalid-format
+          printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"http"}]}\n' > .ci-bad-rec/http-input.json
+          rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
 
       - name: gate pass case (expect 0)
         run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello

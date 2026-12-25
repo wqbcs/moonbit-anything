@@ -110,6 +110,8 @@ pub fn human_not_proven_line(Array[String]) -> String
 
 pub fn info_json(moon~ : String, mbt_any~ : String, node~ : String, targets_supported~ : Array[String], manifest_json~ : @json.Json, offline~ : Bool) -> @json.Json
 
+pub fn input_set_to_plan_text(String, unit~ : String) -> String raise EngineError
+
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
 
 pub fn is_valid_action_id(String) -> Bool

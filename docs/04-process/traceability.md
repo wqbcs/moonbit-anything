@@ -1,7 +1,7 @@
 # 追踪矩阵（规格 ↔ 测试 ↔ 代码）
 
 > 状态：Approved · 2026-12-22 · 落实 `ddr.md` G2/G3 的"1:1 可查"
-> 现状（2026-12-25）：M0–M2 已完成、M3 进行中；§3.1 是代码↔规格对照，§3 覆盖统计仍为 2026-12-22 手工基线（`tools/trace.py` 未落地，代码变动后需重算）。每合并一个 PR 必须补行。
+> 现状（2026-12-25）：M0–M2 已完成、M3 进行中；§3.1 是代码↔规格对照，§3 覆盖统计为手工基线（代码变动后需重算）；`trace --root .` 提供自动静态核对（CS-27）。每合并一个 PR 必须补行。
 
 ## 1. 列定义
 
@@ -90,6 +90,7 @@
 | `src/core/model/fuzz_report.mbt`（IP-18） | CS-29 / CS-09：fuzz 报告生成与校验（schema/unit/status↔mismatches 一致性）、`load_fuzz_summary`；`run_unit`/`evaluate_unit` 透传 `fuzz?`（mismatches>0 → fail + 真实 `not_proven` 行）；`contract` 纳入 fuzz.json | `fuzz_report_test.mbt` 4 个；CI `fuzz summary persists and feeds confidence/coverage` |
 | CS-30 声明选项收口 | `selftest.run_only`、`bridge.resolve_bridge_lang`/`resolve_bridge_target` 与 `target~`（moon.mod preferred_target）、`record.validate_pin_clock` 与 `clock~`（pins.clock） | `selftest_test`/`bridge_test`/`record_test` 各 +1 则 + `cli_args_test` 更新；CLI 实测见 status-audit §6 |
 | `src/core/model/info.mbt`（CS-31） | CS-10/CS-31：`offline_from_env`（MBT_ANY_OFFLINE）、`manifest_summary_json`（parse_manifest 校验 → `{unit,targets}`）、`info_json`（moon/mbt_any/node/targets_supported/manifest/offline） | `info_test.mbt` 3 则；CLI 实测见 status-audit §6 |
+| `src/core/model/input_set.mbt`（CS-32） | RF-32 / CS-32：`input_set_to_plan_text`（`input-set@1` 校验 schema/unit/items/id 形态/仅 `kind=argv`/argv 字符串数组/cwd/env 类型；按 items 顺序重编号 `c0001…`，输出内建回放器 plan 文本；非法 → `InvalidFormat` 4） | `input_set_test.mbt` 2 则；CI `record --inputs drives entry from an input-set`；CLI 实测见 status-audit §6 |
 | IP-18 性能基线警报 + CLI 失败路径 | `perf_test.mbt`：1000 条动作解析+比对+裁决 < 5s（`@async.now`，阈值仅防量级回归）；CI `CLI failure paths`：CS-17 选项 / 缺 unit / 缺 manifest io / 非法录制 invalid-format / fuzz 单侧与非法 `--per-input` / selftest 未知 tactic / info 缺 manifest | `perf_test.mbt` 1 个（js/native）；CI `CLI failure paths` 步骤 |
 | `cmd/.../http_proxy_runner.mbt` + `examples/http-crud/client.mjs` | IP-13 显式代理捕获（native）：监听 127.0.0.1:0、`HTTP_PROXY` 运行入口、缓冲转发、`connection: close`、CONNECT → 501 失败、超时、哑连接唤醒收敛 | CI：`http-crud example (proxy capture)` 与 `record --http-proxy hashes bodies` |
 | `analysis.coverage_json` | CS-07…CS-09：覆盖/置信度机器可读形态 | `analysis_test.mbt` +1；CLI `coverage`/`confidence` 由 CI smoke 覆盖 |
@@ -127,7 +128,7 @@
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**287 个共享测试**（js 287/287、native 290/290；差异来自平台专属 `#cfg` 用例：native-only 4 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 287/287、native 290/290；静态统计（`trace`）tests=289 files=54、rules=344、mentioned=120、untraced=224、dangling_rules=0、dangling_test_files=0、docs=53（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**289 个共享测试**（js 289/289、native 292/292；差异来自平台专属 `#cfg` 用例：native-only 4 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 289/289、native 292/292；静态统计（`trace`）tests=291 files=55、rules=345、mentioned=121、untraced=224、dangling_rules=0、dangling_test_files=0、docs=53（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

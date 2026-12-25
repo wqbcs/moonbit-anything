@@ -94,6 +94,10 @@ test "CS-17 已实现选项白名单通过校验" {
   let cases : Array[Array[String]] = [
     ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d"],
     [
+      "record", "hello", "--inputs", "in.json", "--entry", "port.js", "--observed",
+      "o.jsonl", "--dir", "d", "--target", "js",
+    ],
+    [
       "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--pin-clock", "2026-01-01T00:00:00Z",
     ],
     ["selftest", "--only", "hardcode"],

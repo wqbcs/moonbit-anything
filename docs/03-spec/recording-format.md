@@ -113,7 +113,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | RF-31 | 代理采集：loopback 监听端口写入录制/观测时必须替换为 `$PORT` 占位符（RF-41）；HTTP 回放侧绑定新端口并替换**尚未实现**（见 `status-audit.md` §3），当前以再次采集 `observed` 并 `diff` 的方式比对 |
-| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`i0001` → `c0001` 的映射由生成顺序保证）；`--from-tests` 只提取输入，不执行断言 |
+| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：仅 `kind=argv`，其它 kind → `InvalidFormat` 4）；`--from-tests` 只提取输入，不执行断言（仍未接线） |
 
 ### 3.6 由 `record` 生成（observed → recording）
 
@@ -169,3 +169,4 @@
 | RF-T14 | body 表示与安全闸门：无 `--save-cases` → `sha256`+`bytes`；`--save-cases --synthetic` 明文 / 非 UTF-8 → `b64`；单独 `--save-cases`/`--synthetic` → `Usage` 2（RF-17/RF-18/RF-20） | `http_proxy_test.mbt` + `cli_args_test.mbt` |
 | RF-T15 | 代理目标解析与 HTTP 方法映射（absolute-form / origin-form+Host / CONNECT 拒绝）（RF-40） | `http_proxy_test.mbt` |
 | RF-T16 | `record --http-proxy` 端到端：两次捕获 → `diff` 通过（易变头不导致失败）（RF-43） | CI `http-crud` 步骤；`examples/http-crud/client.mjs` |
+| RF-T17 | 输入集 → 回放 plan：`iNNNN`/`cNNNN` 按 items 顺序重编号为 `c0001…`、字段透传（argv/stdin/cwd/env）；schema/unit 不一致/空 items/非 argv kind/坏 id/argv 非字符串 → `InvalidFormat` 4（RF-32 / CS-32） | `input_set_test.mbt` 2 则；CI `record --inputs drives entry from an input-set` |
