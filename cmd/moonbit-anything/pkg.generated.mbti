@@ -10,6 +10,8 @@ type ErrorMode
 
 type MoonRun
 
+type ProxyCaptureOutcome
+
 type ReduceResult
 
 type ReduceState

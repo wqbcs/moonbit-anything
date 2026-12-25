@@ -817,22 +817,65 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
-    let observed_path = match parsed.flag("observed") {
-      Some(path) => path
-      None => die(2, "record 需要 --observed <observed.jsonl>")
-    }
+    let proxy_mode = parsed.has_flag("http-proxy")
     let entry_path = match parsed.flag("entry") {
       Some(path) => path
       None => die(2, "record 需要 --entry <port.js>")
+    }
+    let observed_path = match parsed.flag("observed") {
+      Some(path) => path
+      None =>
+        if proxy_mode {
+          die(
+            2, "record --http-proxy 需要 --observed <observed.jsonl>（捕获输出路径）",
+          )
+        } else {
+          die(2, "record 需要 --observed <observed.jsonl>")
+        }
     }
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let observed_text = fs.read(observed_path) catch { err => die_engine(err) }
     let watches : Array[String] = []
     let moon_version = resolve_moon_version_now()
+    let mut observed_text = ""
+    let mut captured = 0
+    if proxy_mode {
+      let save_cases = parsed.has_flag("save-cases")
+      let synthetic = parsed.has_flag("synthetic")
+      @model.validate_save_cases(save_cases, synthetic) catch {
+        err => die_engine(err)
+      }
+      let target = @model.resolve_proxy_target(parsed.flag("target")) catch {
+        err => die_engine(err)
+      }
+      let captures = match http_proxy_capture_native(entry_path, 30000) {
+        ProxyCaptureOk(list) => list
+        ProxyCaptureError(message) => die_with(3, "toolchain", message)
+      }
+      if captures.length() == 0 {
+        die(
+          4, "http-proxy: 未捕获到任何 HTTP 往返（检查 --entry 是否经 HTTP_PROXY 发出请求）",
+        )
+      }
+      captured = captures.length()
+      observed_text = @model.proxy_observed_text(
+        captures,
+        unit~,
+        target~,
+        save_cases~,
+      )
+    } else {
+      if parsed.flag("target") is Some(_) {
+        die(2, "record --target 仅与 --http-proxy 同用（CS-28）")
+      }
+      if parsed.has_flag("save-cases") || parsed.has_flag("synthetic") {
+        die(2, "--save-cases/--synthetic 仅与 --http-proxy 同用（RF-20）")
+      }
+      observed_text = fs.read(observed_path) catch { err => die_engine(err) }
+    }
     let files = @model.record_from_observed(
       observed_text,
       unit~,
@@ -845,6 +888,11 @@ async fn main {
     let recording_path = dir + "/recording.jsonl"
     let manifest_path = dir + "/manifest.json"
     let contract_path = dir + "/contract.json"
+    if proxy_mode {
+      @model.write_text_file(observed_path, observed_text) catch {
+        err => die_io("无法写入 " + observed_path + ": " + err.message())
+      }
+    }
     @model.write_text_file(recording_path, files.recording_text()) catch {
       err => die_io("无法写入 " + recording_path + ": " + err.message())
     }
@@ -864,12 +912,25 @@ async fn main {
       err => die_io("无法写入 " + contract_path + ": " + err.message())
     }
     println(
-      "record: wrote " +
-      recording_path +
-      ", " +
-      manifest_path +
-      " and " +
-      contract_path,
+      if proxy_mode {
+        "record: captured " +
+        captured.to_string() +
+        " http action(s); wrote " +
+        observed_path +
+        ", " +
+        recording_path +
+        ", " +
+        manifest_path +
+        " and " +
+        contract_path
+      } else {
+        "record: wrote " +
+        recording_path +
+        ", " +
+        manifest_path +
+        " and " +
+        contract_path
+      },
     )
     exit_with(0)
   }

@@ -178,6 +178,20 @@ pub fn parse_stateful_actions(String) -> Array[StatefulAction] raise EngineError
 
 pub fn parse_test_output(String) -> TestOutcome
 
+pub fn proxy_body_json(Bytes, save_cases? : Bool) -> @json.Json
+
+pub fn proxy_capture_actions(Array[ProxyCapture], save_cases? : Bool) -> Array[String]
+
+pub fn proxy_normalize_request_headers(Array[(String, String)]) -> Array[(String, String)]
+
+pub fn proxy_normalize_response_headers(Array[(String, String)]) -> Array[(String, String)]
+
+pub fn proxy_observed_text(unit~ : String, target~ : String, Array[ProxyCapture], save_cases? : Bool) -> String
+
+pub fn proxy_rewrite_url_port(String) -> String
+
+pub fn proxy_target_url(String, String?) -> String?
+
 pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
@@ -199,6 +213,8 @@ pub fn resolve_max_report(String?) -> Int32 raise EngineError
 pub fn resolve_moon_version(String?, String) -> String
 
 pub fn resolve_port_dir(String?, String?) -> String?
+
+pub fn resolve_proxy_target(String?) -> String raise EngineError
 
 pub fn run_all() -> Array[TacticResult] raise EngineError
 
@@ -259,6 +275,8 @@ pub fn untyped_report(String) -> String raise EngineError
 pub fn valid_evidence(Array[(String, String)], Array[String]) -> Array[(String, String)]
 
 pub fn validate_flags(ParsedArgs) -> Unit raise EngineError
+
+pub fn validate_save_cases(Bool, Bool) -> Unit raise EngineError
 
 pub fn verdict_of_report(@json.Json) -> Verdict
 
@@ -458,6 +476,9 @@ pub fn PlanItem::cwd(Self) -> String
 pub fn PlanItem::env(Self) -> Map[String, String]
 pub fn PlanItem::id(Self) -> String
 pub fn PlanItem::stdin_text(Self) -> String
+
+pub struct ProxyCapture(String, String, Array[(String, String)], Bytes, Int32, Array[(String, String)], Bytes)
+pub fn ProxyCapture::new(String, String, Array[(String, String)], Bytes, Int32, Array[(String, String)], Bytes) -> Self
 
 pub struct RecordedFiles(String, String)
 pub fn RecordedFiles::manifest_text(Self) -> String

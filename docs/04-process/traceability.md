@@ -86,6 +86,8 @@
 | `cmd/moonbit-anything` | CLI 接线：退出码、`--dir`、`--json`、`not_proven` 首行 | `examples/hello`（0）与 `examples/hello-fail`（1）由 CI `cli-e2e` job 断言 |
 | `cmd/.../replay_runner.mbt` + `src/core/model/replay.mbt`（原 `driver/driver.mjs`，已删） | DR-01…DR-25：one-shot 逐条 spawn / `--plan`（`parse_plan_items` + `observed_plan_line`）/ 有状态 JSON 行协议 / `write_replay_output`（DR-13） | `replay_test.mbt` 6 则；CI：`cli-e2e`、`fuzz loop`、`stateful`、早退四条链路（均走 `replay` 子命令） |
 | `src/core/model/record.mbt` | RF-35…RF-38：observed → recording + manifest，复用 `parse_actions` 校验 | `record_test.mbt` 2 个 |
+| `src/core/model/http_proxy.mbt` | RF-17/RF-18/RF-20/RF-31/RF-39…RF-44：URL `$PORT` 占位、代理目标解析、请求/响应头归一（hop-by-hop 丢弃、易变头保留）、body 哈希/明文/b64、http 动作渲染、`--save-cases`/`--synthetic` 与 `--target` 校验 | `http_proxy_test.mbt` 7 个 |
+| `cmd/.../http_proxy_runner.mbt` + `examples/http-crud/client.mjs` | IP-13 显式代理捕获（native）：监听 127.0.0.1:0、`HTTP_PROXY` 运行入口、缓冲转发、`connection: close`、CONNECT → 501 失败、超时、哑连接唤醒收敛 | CI：`http-crud example (proxy capture)` 与 `record --http-proxy hashes bodies` |
 | `analysis.coverage_json` | CS-07…CS-09：覆盖/置信度机器可读形态 | `analysis_test.mbt` +1；CLI `coverage`/`confidence` 由 CI smoke 覆盖 |
 | CLI `--report-*` | 四路投影接线（JUnit/TAP/SARIF/CTRF） | CI `report projections` 步骤断言文件非空与退出码 1 |
 | 性能基线 | 1,000 条动作 < 60s（实测 260/214 ms） | `status-audit.md` 记录复现方式；未进 CI（避免跑时抖动） |
@@ -119,7 +121,7 @@
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**264 个共享测试**（js 264/264、native 265/265；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 264/264、native 265/265；静态统计（`trace`）tests=266（含 js-only 与 native-only 各 1）。
+合计：**271 个共享测试**（js 271/271、native 272/272；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 271/271、native 272/272；静态统计（`trace`）tests=273 files=49、rules=340、mentioned=113、untraced=227、dangling_rules=0、dangling_test_files=0（含 js-only 与 native-only 各 1）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。

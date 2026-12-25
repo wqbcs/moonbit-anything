@@ -137,7 +137,11 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
 /// 未接线选项必须 fail-fast，不得静默忽略。
 pub fn allowed_flag_names(command : Command) -> Array[String] {
   match command {
-    Record => ["observed", "entry", "dir", "root"]
+    Record =>
+      [
+        "observed", "entry", "dir", "root", "http-proxy", "save-cases", "synthetic",
+        "target",
+      ]
     Diff =>
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "strict",
@@ -209,7 +213,7 @@ pub fn help_text() -> String {
   let lines : Array[String] = [
     "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
-    "  record <unit>      从 observed.jsonl 生成 recording.jsonl + manifest.json",
+    "  record <unit>      从 observed.jsonl 生成 recording.jsonl + manifest.json（--http-proxy 显式代理捕获，仅 native）",
     "  diff <unit>        回放录制并比对端口（--json 输出 report@1）",
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>）",
     "  selftest           植入造假端口并验证工具会拒绝（6 类）",

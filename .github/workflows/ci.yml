@@ -146,15 +146,28 @@ jobs:
           moon run --target native cmd/moonbit-anything -- bridge untyped --entry examples/text/untyped.ts --out .ci-ir-port2
           test -s .ci-ir-port2/UNTYPED.md
 
-      - name: http-crud example (volatile headers must not fail)
+      - name: http-crud example (proxy capture; volatile headers must not fail)
         run: |
-          node examples/http-crud/capture.mjs examples/http-crud/recording.jsonl
-          node examples/http-crud/capture.mjs examples/http-crud/observed.jsonl
-          mkdir -p .ci-http
-          cp examples/http-crud/manifest.json examples/http-crud/recording.jsonl .ci-http/
-          cp examples/http-crud/observed.jsonl .ci-http/observed.jsonl
+          rm -rf .ci-http .ci-http-b && mkdir -p .ci-http .ci-http-b
+          moon run --target native cmd/moonbit-anything -- record http-crud --dir .ci-http \
+            --http-proxy --save-cases --synthetic \
+            --entry examples/http-crud/client.mjs --observed .ci-http/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- record http-crud --dir .ci-http-b \
+            --http-proxy --save-cases --synthetic \
+            --entry examples/http-crud/client.mjs --observed .ci-http-b/observed.jsonl
+          cp .ci-http-b/recording.jsonl .ci-http/observed.jsonl
           moon run --target native cmd/moonbit-anything -- diff http-crud --dir .ci-http --json > .ci-http/report.json
           grep -q "http-headers" .ci-http/report.json
+          grep -q '"verdict": "pass"' .ci-http/report.json
+
+      - name: record --http-proxy hashes bodies without --save-cases
+        run: |
+          rm -rf .ci-http-hash && mkdir -p .ci-http-hash
+          moon run --target native cmd/moonbit-anything -- record http-crud --dir .ci-http-hash \
+            --http-proxy --entry examples/http-crud/client.mjs \
+            --observed .ci-http-hash/observed.jsonl
+          grep -q '"sha256"' .ci-http-hash/recording.jsonl
+          ! grep -q '"body":"' .ci-http-hash/recording.jsonl
 
       - name: gate pass case (expect 0)
         run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello

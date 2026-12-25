@@ -10,6 +10,7 @@
 | 判定链（parse → compare → judge → report） | `moon test` js 176 / native 177 | 完成 |
 | 归一化 | 1 CRLF / 2 ANSI / 3 行尾空白 / 4 收尾换行 / 5 路径占位符 / 6 时间戳 / 8 HTTP 头 / 9 路径排序 / 10 浮点 | **部分**（仅缺 7 数字） |
 | `record` | CI `record produces manifest + recording` | 完成 |
+| `record --http-proxy`（IP-13） | `http_proxy_test.mbt` 7 则（URL `$PORT`、头归一、body 哈希/明文/b64、目标解析、闸门校验）；CLI 实测：两次代理捕获 → `diff` pass + `loosened=["http-headers"]`；无 `--save-cases` 时 body 为 `{"sha256","bytes"}`；`--save-cases` 单独 / `--synthetic` 单独 / `--target wasm-gc` → exit 2；js 后端 → exit 3；CONNECT → 501 + exit 3；CI `http-crud` 与 `record --http-proxy hashes bodies` 步骤 | 完成 |
 | `diff` / `gate` | `examples/hello`→0、`hello-fail`→1（native/js） | 完成 |
 | `selftest` | CLI 实测 7/7 `rejected`（含 `tamper-record`） | 完成 |
 | `coverage` / `confidence` | 真实覆盖/证据（`coverage@1`）：`coverage hello --json` 与 `confidence hello --json` 实测；CI smoke | 完成（IP-14） |
@@ -43,7 +44,6 @@
 | `.mbti` 驱动签名 | 未实现（当前用源文件文本提取，ADR-0006 的宿主 IR 路径） |
 | MoonBit 端口的 JS 包装入口 | 内建 `replay` 只能执行 Node 脚本或直接可执行入口；`bridge` 尚未生成包装入口，需手写（DR-25） |
 | ~~bridge 非法类名~~ | **已修**（BG-16）：`3DThing` → `X3DThing`、`3d-render` → `x3d_render`、重名追加 `_2`；敌意输入生成物实测可编译 |
-| 代理录制 `--http-proxy` | HTTP 样例用直接抓取；代理/MITM 路径未实现（R-05） |
 | agent 30 分钟试用 | 工具链部分已测 ≈0.6 s；**实现耗时仍未做真实 agent 计时** |
 | skill 走查 | 3 个 skill 已写并过一轮评审，仍需真实使用者验证 |
 
@@ -131,4 +131,6 @@
 | IP-14 真实覆盖/置信度 + VR-37 error 归类 | `analysis.mbt` 重构（真实 dimensions/surfaces、`analyze_coverage(observed~)`、`valid_evidence`、`error_diff_case_ids`、`coverage_json` coverage@1）；`not_proven_from` 输出真实未覆盖维度/观测面；`compare_expect` 新增 `expect.error` 优先归类（error/error-missing 单条 + `$.error`）；`main` coverage/confidence 接线（confidence 合入 verdict/not_proven） | `analysis_test` +5、`compare_test` +2；CLI 实测：`coverage hello --json` → schema/observed true/error_branches 0/0/dims argv,stdin,env 0/1/surfaces exit+stdout checked/evidence 2（surface:exit、surface:stdout）/fuzz status not run；`confidence hello --json` → +verdict pass+not_proven 4；临时单元 error 分支 → 1/2 + 证据仅 c0001:error-branch:TypeError；无 observed → covered 0 且无 error-branch 证据；confidence not_proven 含「错误分支未覆盖 (1/2)」；`moon test` js 259/259、native 260/260；0 warning |
 | IP-15 trace 仓库自检 | 新增 `trace.mbt`（规则 ID/测试数/traceability 引用解析与报告）与 `cmd/.../trace_runner.mbt`（native 遍历）；`cli_args` 新增 `Trace` 子命令（root/json/check）与帮助；`main` 接线 | `trace_test` 4 则 + `cli_args_test` 1 则；CLI 实测 `trace --root .` → `tests=266 files=48`、`rules=333`、`mentioned=107 untraced=226 dangling_rules=0 dangling_test_files=0`；`trace --check` exit 0；`moon test` js 264/264、native 265/265；0 warning |
 
-> 未完成（后续波次）：IP-13、IP-16…IP-18。
+|| IP-13 `record --http-proxy`（显式代理捕获取证） | `http_proxy.mbt`（`ProxyCapture`、`proxy_rewrite_url_port`（RF-41）、`proxy_target_url`（RF-40）、请求/响应头归一（RF-42，hop-by-hop 丢弃、易变头保留）、`proxy_body_json`（RF-18：`sha256`+`bytes` / 明文 / `b64`）、`proxy_capture_actions`/`proxy_observed_text`、`validate_save_cases`/`resolve_proxy_target`（RF-20/RF-44））；`cmd/.../http_proxy_runner.mbt`（native：`@http.Server` 监听 127.0.0.1:0、`HTTP_PROXY` 环境变量运行 `--entry`、缓冲转发上游、响应 `connection: close`、CONNECT → 501 + 失败、30s 超时、哑连接唤醒 accept 收敛；js 报 Toolchain）；`cli_args` record 白名单加 `http-proxy/save-cases/synthetic/target`；`main` 代理模式接线；`examples/http-crud/client.mjs` 取代 `capture.mjs`（已删），样例录制重生成（`$PORT` + 请求头） | `http_proxy_test.mbt` 7 则 + `cli_args_test` 白名单更新；CLI 实测：两次捕获（不同端口/date/etag）→ `diff http-crud` exit 0 且 `loosened=["http-headers"]`；无 `--save-cases` → body `{"sha256","bytes"}`；`--save-cases`/`--synthetic` 单独 → exit 2；`--target wasm-gc` → exit 2；js 后端 → exit 3；CONNECT → 501 + exit 3；`moon test` js 271/271、native 272/272；0 warning |
+
+> 未完成（后续波次）：IP-16…IP-18。

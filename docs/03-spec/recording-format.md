@@ -66,15 +66,21 @@
 
 ```json
 {"t":"http","id":"c0002",
- "input":{"method":"POST","url":"http://127.0.0.1:PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"},
+ "input":{"method":"POST","url":"http://127.0.0.1:$PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"},
  "expect":{"status":200,"headers":{"content-type":"application/json"},"body":"{\"id\":1,\"title\":\"a\"}"}}
 ```
 
 | 规则 | 内容 |
 | --- | --- |
-| RF-17 | `input.body` / `expect.body` 明文保存时，录制必须由 `--save-cases --synthetic` 生成 |
-| RF-18 | 未开 `--save-cases` 时，body 只允许保存 `{"sha256":"..."}` 与长度 |
+| RF-17 | `input.body` / `expect.body` 明文保存时，录制必须由 `--save-cases --synthetic` 生成；两选项必须成对出现（任一单独使用 → `Usage` 2），且 `--save-cases` 无 `--synthetic` 一律拒绝（RF-20） |
+| RF-18 | 未开 `--save-cases` 时，body 只允许保存 `{"sha256":"<hex>","bytes":<n>}`（对原始字节求 SHA-256 与字节数）；`--save-cases --synthetic` 下非 UTF-8 的 body 存 `{"b64":"<base64>"}`（与 RF-14 同构） |
 | RF-19 | 头部归一化：丢弃 `date`、`etag`、`set-cookie`、`server`、`content-length`；**`--strict` 下不丢弃**（实现与规格一致） |
+| RF-39 | `record --http-proxy` 采集流程：在 `127.0.0.1` 临时端口启动显式 HTTP 代理，以 `HTTP_PROXY`/`http_proxy`（并清空 `NO_PROXY`/`no_proxy`）指向该代理运行 `--entry` 程序（`.js/.mjs/.cjs` 经 `node`），子进程退出后停止监听。子进程非 0 退出或超时（30s）→ `Toolchain`（3）；未捕获到任何往返 → 失败且不写产物 |
+| RF-40 | 代理只接 HTTP：请求目标为 absolute-form `http://host[:port]/path`，或 origin-form `/path` 由 `Host` 头补全为 `http://<host>/path`；`CONNECT`/`https://` 不做 MITM（R-05）→ 回 `501` 并令本次采集失败（`Toolchain` 3） |
+| RF-41 | 录制/观测里的 URL：loopback 主机（`127.0.0.1`、`localhost`、`[::1]`）上的显式端口替换为 `$PORT`；其余部分（host、path、query）原样保留（RF-31） |
+| RF-42 | 捕获头部归一：键小写、按字典序输出；请求头丢弃 hop-by-hop（`connection`/`keep-alive`/`proxy-connection`/`transfer-encoding`/`te`/`trailer`/`upgrade`/`proxy-authorization`/`proxy-authenticate`）与 `host`/`content-length`；响应头只丢弃 hop-by-hop——`date`/`etag` 等易变头**保留在录制中**，留给比对期 RF-19 归一（使 `loosened` 能报告 `http-headers`）；`input.headers` 为空时省略该键 |
+| RF-43 | 代理转发（缓冲式，不流式，每连接一条往返）：向上游重发方法、URL、端到端请求头与 body；客户端未带 `Accept-Encoding` 时以 `identity` 上行（避免自动解压与响应头不一致）。回传上游状态码/原因/头/body：按实际 body 长度设置 `content-length`、带 `connection: close`，`set-cookie` 原样回传，丢弃 hop-by-hop |
+| RF-44 | `record --http-proxy` 仅 native 后端可用（js → `Toolchain` 3）；`--observed <file>` 在代理模式下是捕获输出路径（写入后再走 RF-35…RF-38 生成录制）；`--target <js\|native>` 决定观测头与录制的 `target`（缺省 `js`；`wasm-gc`/其它 → `Usage` 2；无 `--http-proxy` 时使用 → `Usage` 2） |
 
 ### 3.4 `ctor` / `method`（有状态对象，源自对标格式 [S-20]）
 
@@ -106,7 +112,7 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| RF-31 | 代理采集：监听端口必须写入录制时替换为 `$PORT` 占位符；回放时由 Replayer 绑定新端口并替换（RF-19 的头部归一化同时生效） |
+| RF-31 | 代理采集：loopback 监听端口写入录制/观测时必须替换为 `$PORT` 占位符（RF-41）；HTTP 回放侧绑定新端口并替换**尚未实现**（见 `status-audit.md` §3），当前以再次采集 `observed` 并 `diff` 的方式比对 |
 | RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`i0001` → `c0001` 的映射由生成顺序保证）；`--from-tests` 只提取输入，不执行断言 |
 
 ### 3.6 由 `record` 生成（observed → recording）
@@ -159,4 +165,7 @@
 | RF-T10 | 未开 `--save-cases` 时 body 落 `sha256` + 长度（RF-18） |
 | RF-T11 | `method` 的 `handle` 未由 `ctor` 建立时被拒（RF-28） |
 | RF-T12 | 跨语言哨兵在 `native` target 下的禁用规则（RF-30） |
-| RF-T13 | `--http-proxy` 采集：端口替换为 `PORT` 占位符、头部归一化（RF-19/RF-31） |
+| RF-T13 | `--http-proxy` 采集：端口替换为 `$PORT` 占位符、头部归一化（RF-19/RF-31/RF-41/RF-42） | `http_proxy_test.mbt`；CI `http-crud` 步骤 |
+| RF-T14 | body 表示与安全闸门：无 `--save-cases` → `sha256`+`bytes`；`--save-cases --synthetic` 明文 / 非 UTF-8 → `b64`；单独 `--save-cases`/`--synthetic` → `Usage` 2（RF-17/RF-18/RF-20） | `http_proxy_test.mbt` + `cli_args_test.mbt` |
+| RF-T15 | 代理目标解析与 HTTP 方法映射（absolute-form / origin-form+Host / CONNECT 拒绝）（RF-40） | `http_proxy_test.mbt` |
+| RF-T16 | `record --http-proxy` 端到端：两次捕获 → `diff` 通过（易变头不导致失败）（RF-43） | CI `http-crud` 步骤；`examples/http-crud/client.mjs` |

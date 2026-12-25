@@ -1,1 +1,1 @@
-{"schema":"moonbit-anything/manifest@1","unit":"http-crud","entry":{"kind":"exec","path":"server.js"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+{"schema":"moonbit-anything/manifest@1","unit":"http-crud","entry":{"kind":"exec","path":"examples/http-crud/client.mjs"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
