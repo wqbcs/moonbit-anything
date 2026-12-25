@@ -418,16 +418,18 @@ pub fn not_proven_from(
 }
 
 ///|
-/// 新输入探测的汇总（VR-26 ④）：是否跑过、跑了多少、发现多少不一致
-pub struct FuzzSummary(Bool, Int32, Int32)
+/// 新输入探测的汇总（VR-26 ④）：是否跑过、跑了多少、发现多少不一致、属于哪个 target
+/// （target 空串 = 未指定，兼容构造与旧调用）。
+pub struct FuzzSummary(Bool, Int32, Int32, String)
 
 ///|
 pub fn FuzzSummary::new(
   ran : Bool,
   cases : Int32,
   mismatches : Int32,
+  target~ : String = "",
 ) -> FuzzSummary {
-  FuzzSummary(ran, cases, mismatches)
+  FuzzSummary(ran, cases, mismatches, target)
 }
 
 ///|
@@ -446,8 +448,30 @@ pub fn FuzzSummary::mismatches(self : FuzzSummary) -> Int32 {
 }
 
 ///|
+pub fn FuzzSummary::target(self : FuzzSummary) -> String {
+  self.3
+}
+
+///|
+/// target 作用域：只对同一 target 的评估生效（target 未指定时兼容任意 target）；
+/// 不同 target → 视为未跑（不跨 target 冒充）；未跑直接原样返回。
+pub fn FuzzSummary::for_target(
+  self : FuzzSummary,
+  target : String,
+) -> FuzzSummary {
+  if !self.0 {
+    return self
+  }
+  if self.3 == "" || self.3 == target {
+    self
+  } else {
+    FuzzSummary::none()
+  }
+}
+
+///|
 pub fn FuzzSummary::none() -> FuzzSummary {
-  FuzzSummary(false, 0, 0)
+  FuzzSummary(false, 0, 0, "")
 }
 
 ///|

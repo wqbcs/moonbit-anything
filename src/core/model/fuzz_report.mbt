@@ -83,8 +83,8 @@ pub fn parse_fuzz_report(
       "unit 不一致: \{report_unit} != \{unit}",
     )
   }
-  match map.get("target") {
-    Some(String(_)) => ()
+  let report_target = match map.get("target") {
+    Some(String(value)) => value
     _ => raise error_invalid_format("fuzz.json", "缺少 target")
   }
   let cases = fuzz_report_nonneg_int(map, "cases")
@@ -99,7 +99,7 @@ pub fn parse_fuzz_report(
       "status=\"{status}\" 与 mismatches=\{mismatches} 不一致（CS-29）",
     )
   }
-  FuzzSummary::new(true, cases, mismatches)
+  FuzzSummary::new(true, cases, mismatches, target=report_target)
 }
 
 ///|

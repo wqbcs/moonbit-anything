@@ -473,12 +473,14 @@ pub fn FileSystem::new((String) -> String raise EngineError, (String) -> Bool) -
 pub fn FileSystem::read(Self, String) -> String raise EngineError
 pub fn FileSystem::with_override(Self, String, String) -> Self
 
-pub struct FuzzSummary(Bool, Int32, Int32)
+pub struct FuzzSummary(Bool, Int32, Int32, String)
 pub fn FuzzSummary::cases(Self) -> Int32
+pub fn FuzzSummary::for_target(Self, String) -> Self
 pub fn FuzzSummary::mismatches(Self) -> Int32
-pub fn FuzzSummary::new(Bool, Int32, Int32) -> Self
+pub fn FuzzSummary::new(Bool, Int32, Int32, target? : String) -> Self
 pub fn FuzzSummary::none() -> Self
 pub fn FuzzSummary::ran(Self) -> Bool
+pub fn FuzzSummary::target(Self) -> String
 
 pub struct GeneratedFile(String, String)
 pub fn GeneratedFile::content(Self) -> String

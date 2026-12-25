@@ -71,6 +71,14 @@ test "CS-29 load_fuzz_summary：缺失 → none；存在 → ran；非法 → In
   assert_true(summary.ran())
   assert_eq(summary.cases(), 6)
   assert_eq(summary.mismatches(), 1)
+  assert_eq(summary.target(), "js")
+  // W20：fuzz 证据只作用于同 target；跨 target 视为未跑
+  assert_true(summary.for_target("js").ran())
+  assert_true(!summary.for_target("native").ran())
+  assert_eq(summary.for_target("native").mismatches(), 0)
+  // target 未指定的构造（兼容旧调用）可作用于任意 target
+  let unspecified = @model.FuzzSummary::new(true, 3, 0)
+  assert_true(unspecified.for_target("native").ran())
   let bad_files : Map[String, String] = Map([])
   bad_files["u/fuzz.json"] = "{"
   let fs_bad = @model.FileSystem::memory(bad_files)

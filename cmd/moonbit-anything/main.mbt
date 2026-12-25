@@ -651,6 +651,18 @@ async fn main {
     } else {
       @model.FuzzSummary::none()
     }
+    // fuzz.json 只对同 target 的评估生效（W20）；单 target 路径先解析评估 target
+    let gate_eval_target = if command == "gate" {
+      match single_target {
+        Some(t) => t
+        None =>
+          recording_header_target(fs, dir) catch {
+            err => die_engine(err)
+          }
+      }
+    } else {
+      ""
+    }
     // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
     if all_targets {
       let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
@@ -684,7 +696,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           target=t,
           build_detail=stage_build_detail,
-          fuzz=fuzz_summary,
+          fuzz=fuzz_summary.for_target(t),
         ) catch {
           err => die_engine(err)
         }
@@ -756,7 +768,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           target=t,
           build_detail=stage_build_detail,
-          fuzz=fuzz_summary,
+          fuzz=fuzz_summary.for_target(gate_eval_target),
         ) catch {
           err => die_engine(err)
         }
@@ -773,7 +785,7 @@ async fn main {
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
           build_detail=stage_build_detail,
-          fuzz=fuzz_summary,
+          fuzz=fuzz_summary.for_target(gate_eval_target),
         ) catch {
           err => die_engine(err)
         }
@@ -1298,6 +1310,7 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
+    let fuzz_scoped = fuzz.for_target(rec_target)
     if parsed.has_flag("json") {
       let json = @model.coverage_json(
         unit=rec_unit,
@@ -1306,12 +1319,12 @@ async fn main {
         error_covered=analysis.error_covered(),
         evidence=analysis.evidence(),
         observed=observed_present,
-        fuzz~,
+        fuzz=fuzz_scoped,
       )
       println(json.stringify(indent=2))
     } else {
       print_coverage_human(
-        rec_unit, rec_target, observed_present, analysis, fuzz,
+        rec_unit, rec_target, observed_present, analysis, fuzz_scoped,
       )
     }
     exit_with(0)
@@ -1335,6 +1348,10 @@ async fn main {
     let fuzz = @model.load_fuzz_summary(fs, dir, unit) catch {
       err => die_engine(err)
     }
+    let fuzz_target = recording_header_target(fs, dir) catch {
+      err => die_engine(err)
+    }
+    let fuzz_scoped = fuzz.for_target(fuzz_target)
     let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
       fs,
@@ -1346,7 +1363,7 @@ async fn main {
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
-      fuzz~,
+      fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)
     }
@@ -1379,7 +1396,7 @@ async fn main {
         error_covered=analysis.error_covered(),
         evidence=analysis.evidence(),
         observed=true,
-        fuzz~,
+        fuzz=fuzz_scoped,
       )
       let out_json = match base {
         Object(map) => {
@@ -1404,7 +1421,7 @@ async fn main {
         rec_header.target(),
         true,
         analysis,
-        fuzz,
+        fuzz_scoped,
       )
     }
     exit_with(exit_code_for(evaluation.verdict()))
