@@ -33,6 +33,27 @@ pub fn build_report(
       fields.push(Json::object(f))
     }
     item["fields"] = Json::array(fields)
+    // CS-12：文本流差异的首个差异位置（line/column，1-based）
+    let mut loc_found : (Int32, Int32)? = None
+    for field in diff.fields() {
+      match loc_found {
+        Some(_) => ()
+        None =>
+          match field_diff_loc(field) {
+            Some(pair) => loc_found = Some(pair)
+            None => ()
+          }
+      }
+    }
+    match loc_found {
+      Some(pair) => {
+        let loc_obj : Map[String, Json] = Map([])
+        loc_obj["line"] = Json::number(pair.0.to_double())
+        loc_obj["column"] = Json::number(pair.1.to_double())
+        item["loc"] = Json::object(loc_obj)
+      }
+      None => ()
+    }
     item["fallback"] = Json::boolean(false)
     diff_items.push(Json::object(item))
   }
@@ -149,13 +170,18 @@ pub fn human_diff_lines(
       "diff case=" + case.case_id() + " kind=" + case.kind().to_string(),
     )
     for field in case.fields() {
+      let loc_suffix = match field_diff_loc(field) {
+        Some(pair) => " loc=" + pair.0.to_string() + ":" + pair.1.to_string()
+        None => ""
+      }
       lines.push(
         "  path=" +
         field.path() +
         " expected=" +
         field.expected() +
         " actual=" +
-        field.actual(),
+        field.actual() +
+        loc_suffix,
       )
     }
     index = index + 1
@@ -168,4 +194,66 @@ pub fn human_diff_lines(
     )
   }
   lines
+}
+
+///|
+/// CS-12：首个差异位置（1-based line / column；column 按 UTF-16 code unit 计）。
+/// 相同 → None；一方是另一方前缀 → 较短者末尾位置。
+pub fn first_diff_location(
+  expected : String,
+  actual : String,
+) -> (Int32, Int32)? {
+  let mut line = 1
+  let mut column = 1
+  let mut index = 0
+  let n = if expected.length() < actual.length() {
+    expected.length()
+  } else {
+    actual.length()
+  }
+  while index < n {
+    let left = expected[index]
+    let right = actual[index]
+    if left != right {
+      return Some((line, column))
+    }
+    if left == '\n' {
+      line = line + 1
+      column = 1
+    } else {
+      column = column + 1
+    }
+    index = index + 1
+  }
+  if expected.length() == actual.length() {
+    None
+  } else {
+    Some((line, column))
+  }
+}
+
+///|
+/// 把字段里的 JSON 字符串字面量解码回原文；非字符串/哨兵占位返回 None。
+fn decode_json_string(raw : String) -> String? {
+  let parsed = @json.parse(raw.clamped_view()) catch { _ => return None }
+  match parsed {
+    String(text) => Some(text)
+    _ => None
+  }
+}
+
+///|
+/// 仅对 `$.stdout` / `$.stderr` 的文本流差异计算 loc（CS-12）；其余返回 None。
+fn field_diff_loc(field : FieldDiff) -> (Int32, Int32)? {
+  let path = field.path()
+  if path == "$.stdout" || path == "$.stderr" {
+    let left = decode_json_string(field.expected())
+    let right = decode_json_string(field.actual())
+    match (left, right) {
+      (Some(a), Some(b)) => first_diff_location(a, b)
+      _ => None
+    }
+  } else {
+    None
+  }
 }

@@ -186,7 +186,7 @@ moonbit-anything info [--json]
 | CS-05 | 计数恒等式 `cases = matched + diff + skipped`（VR-31），违反即 `verdict=error` |
 | CS-06 | 字段变更需走 ADR；新增字段必须向后兼容（只增不改） |
 | CS-11 | `counts.diff` 是**用例数**（同一用例多 kind 只计 1），`diffs[]` 是**差异条目**（可多对 1）；两者不要求相等 |
-| CS-12 | `diffs[].loc` 为**可选**，M1 不产出（不计算输出行列）；缺失即视为未定位，不得伪造 |
+| CS-12 | `diffs[].loc` 为**可选**对象 `{ "line": <1-based>, "column": <1-based, UTF-16 code unit> }`：仅对 `$.stdout` / `$.stderr` 的文本差异计算**首个差异位置**（一方为另一方前缀时取较短者末尾位置）；其它 kind / JSON path 不产出 loc（缺失即未定位，不得伪造）；人读明细同步追加 `loc=行:列` |
 | CS-13 | `skipped` 的来源：`diff`/`gate` 从 `known-diffs.jsonl` 中标记 `skip` 的条目读取，并传给 `evaluate`；被跳过的用例不得再计入 `diff`（否则同一用例既 skip 又 diff） |
 | CS-16 | `warnings[]` 为可复核证据：每项含 `code`（当前仅 `suspected-hardcode`）、`count`（**命中的不同字面量个数**，与 `literals[]` 等长）、`literals[]`；出现该告警时 `verdict` 必须为 `fail` 且 `not_proven` 追加"疑似硬编码"一行 |
 | CS-15 | `--accept-known-diffs N` 必须由用户显式提供且 `N` 等于 `known-diffs.jsonl` 中的豁免条目数；未提供时（N=0）若存在豁免条目，`gate` 直接失败并报告两者数字（VR-10 的入口层强制） |

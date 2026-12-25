@@ -103,11 +103,12 @@
 | 人读错误 stderr（ER-09） | `die` 不再写 stdout：native fd 2（`_write`/`write`）/ js `process.stderr` | CLI 实测 `diff hello --root .ci-root`：exit 3、stdout 为空、stderr 为 `moonbit-anything: 文件不存在: …` |
 | `report.limit_report_diffs` + `resolve_max_report` | CS-19（`--max-report` 截断 diffs / `truncated` 字段） | `max_report_test.mbt` 2 则；CLI 实测 `diff --json --max-report 1` exit 0、`--max-report 0` exit 2（stderr）、`gate --max-report` exit 2 |
 | `report.human_diff_lines` | cli-surface §2（人读输出每条差异：case_id/kind/path/expected/actual）+ CS-19 上限与省略提示 | `human_diff_test.mbt` 2 则；CLI 实测 `diff hello-fail` 输出 `diff case=c0001 kind=exit` + `path=$ expected=0 actual=1`，退出码 1 |
+| `report.first_diff_location` + `diffs[].loc` | CS-12：`$.stdout`/`$.stderr` 文本首差异行列（1-based，UTF-16 column）写入 report@1 的 `loc`，人读明细追加 `loc=行:列`；exit/JSON path 不产出 loc | `loc_test.mbt` 2 则（含前缀、相同串、loc 字段存在/缺失） |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**223 个共享测试**（js 223/223、native 224/224；差异来自平台专属的 `#cfg` 用例）。多出的 1–2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 223/223、native 224/224（W1 新增 CS-17 两则 + IP-04 版本解析 4 则 + root 目录解析 1 则 + help 1 则 + max-report 2 则 + human diff 2 则）。
+合计：**225 个共享测试**（js 225/225、native 226/226；差异来自平台专属的 `#cfg` 用例）。多出的 1–2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 225/225、native 226/226（含 CS-17/版本解析/root/help/max-report/human diff/loc 新增用例）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。
