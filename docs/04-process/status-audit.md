@@ -111,5 +111,6 @@
 | IP-02 警告清零 | `StringBuilder::new()`→`StringBuilder()`、`.view()`→`.clamped_view()`、删未用导入（`double` 改为 `for "test"`，`utf8` 改为 `#cfg(target="native")`）、测试补 `@model.` 限定；`moon fmt` 已跑 | `moon check --target js` / `--target native` 均 **0 warning**；`moon test` js **213/213**、native **214/214** |
 | IP-03 选项 fail-fast | 新增 `allowed_flag_names` / `ParsedArgs::flag_names` / `validate_flags`（纯函数层）；`main.mbt` 在解析后调用；新增 CS-17 / ER-14 规则与 ADR-0011；`cli_args_test.mbt` 新增 2 则测试 | 单测通过；CLI 实测 `diff hello --dir examples/hello --strict` → `moonbit-anything: 未实现的选项: --strict（子命令: diff；见 docs/01-product/cli-surface.md CS-17）`，exit 2；`--dir examples/hello` 仍 exit 0、`hello-fail` 仍 exit 1、`selftest` 6/6 rejected exit 0 |
 | 计划与调研 | 新增 `05-roadmap/improvement-plan.md`（IP-01…IP-18 + 定位自审 + 外部调研复用表）；新增 [S-35]–[S-47] 来源；新增 ADR-0010/0011 | 提交 `0bdf16b`（docs）、`85a7b4b`（chore：警告清零） |
+| IP-05 CI 加固 | 三处 setup-moonbit 钉 `version: 0.1.20261207`；`moon check --deny-warn`；`moon fmt --check` | 本地 `moon check --deny-warn --target js/native` 通过；`moon fmt --check` exit 0；CI 远端未触发（无远端仓库） |
 
-> 未完成（后续波次）：IP-04（版本真实探测）、IP-05（CI 钉版本/deny-warn）、IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18。
+> 未完成（后续波次）：IP-04（版本真实探测）、IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18。

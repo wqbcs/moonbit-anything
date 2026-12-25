@@ -70,7 +70,7 @@
 | IP-02 | 编译警告清零：`StringBuilder::new()`→`StringBuilder()`、`.view()`→`clamped_view()`、删未用导入、测试补 `@model.` 限定；CI 加 `moon check --deny-warn`（deny-warn 部分归 IP-05） | "顶配"从零警告开始；门禁不严会导致弃用 API 继续扩散 | `moon check --target js/native` 0 warning；`moon test` js 213/213、native 214/214 仍绿 | 完成（警告清零；CI 门禁待 IP-05） |
 | IP-03 | 选项面 fail-fast（ADR-0011）：未实现/未知选项、保留命令一律 Usage（exit 2）并报出选项名 | 静默忽略选项 = 对用户撒谎；失败要早、要清楚 | 各子命令白名单测试通过（`cli_args_test.mbt` 2 则）；手工 `diff x --strict` exit 2 | 完成 |
 | IP-04 | 工具链版本真实探测：`info`/`record`/`diff`/`confidence` 的 `toolchain.moon` 改为真实读取（`MBT_ANY_MOON_VERSION` 可覆盖，供测试/CI）；`info --json` 补齐 CS-10/BR-17 字段 | 硬编码 0.1.20260703 与实机不符，会让报告/录制失真 | 报告 `toolchain.moon` 等于 `moon version` 首行版本；examples manifest 同步；测试覆盖 env 覆盖与格式解析 | 待办 |
-| IP-05 | CI 加固：在 workflow 钉 `moonbit` 版本 `0.1.20261207`；增加 `moon fmt --check`；`--deny-warn`；保留 cli-e2e | CI 与本地漂移会重演"pkgtype 不可用"的假事实 | workflow 有版本钉住且 CI 文件改动可审；本地按同样命令可复现 | 待办 |
+| IP-05 | CI 加固：在 workflow 钉 `moonbit` 版本 `0.1.20261207`；增加 `moon fmt --check`；`--deny-warn`；保留 cli-e2e | CI 与本地漂移会重演"pkgtype 不可用"的假事实 | workflow 有版本钉住且 CI 文件改动可审；本地按同样命令可复现 | 完成（本地复现：fmt --check / check --deny-warn 过；远端 CI 未运行） |
 
 ### B. 契约一致性与体验（P1）
 
@@ -132,5 +132,6 @@
 | 2026-12-25 | 规划与调研（IP-01 准备） | `0bdf16b` | `improvement-plan.md` + ADR-0010/0011 + 来源 [S-35]–[S-47]；`docs/INDEX.md` 同步 |
 | 2026-12-25 | W1 / IP-02 | `85a7b4b` | `moon check --target js/native` 0 warning；`moon test` js 213/213、native 214/214；`moon fmt` 通过；基线 `5833470` 含 `.gitignore` 收口与临时物清理（IP-01） |
 | 2026-12-25 | W1 / IP-03 | 随本次 spec 提交 | CS-17/ER-14 规则 + `validate_flags` 白名单 + `cli_args_test` 2 则；`diff --strict` exit 2 实测；`examples/hello` 0 / `hello-fail` 1 / `selftest` 6/6 rejected 仍通过 |
+| 2026-12-25 | W2 / IP-05 | 随本次 chore 提交 | `.github/workflows/ci.yml`：三处 `hustcer/setup-moonbit@v1` 加 `with.version: 0.1.20261207`（输入名见 [S-48]）；check 加 `--deny-warn`；fmt 改为 `moon fmt --check`。本地复现：`moon check --deny-warn --target js/native` 通过、`moon fmt --check` 通过 |
 
-> 下一波次：IP-04（工具链版本真实探测）→ IP-05（CI 钉版本 + deny-warn）→ IP-09（先接 `--strict`/`--max-report`/`--root`），再按 W3 做 IP-06/07（去 Node 依赖）。
+> 下一波次：IP-04（工具链版本真实探测）→ IP-09（先接 `--strict`/`--max-report`/`--root`），再按 W3 做 IP-06/07（去 Node 依赖）。

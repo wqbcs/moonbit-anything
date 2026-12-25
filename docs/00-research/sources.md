@@ -56,6 +56,7 @@
 | S-45 | `moonbitlang/awesome-moonbit` | https://github.com/moonbitlang/awesome-moonbit | 2026-12-25 | 生态索引；找可复用组件入口 |
 | S-46 | `moonbitstack/moontest` | https://mooncakes.io/docs/moonbitstack/moontest@0.2.0 | 2026-12-25 | 语言内统一测试（fixture DI、属性收缩、四维差分、报告格式）；边界：不重复实现 |
 | S-47 | `golden-parity` 技能（gitweb-rs 生态） | https://tessl.io/registry/skills/github/igouss/gitweb-rs/golden-parity/quality | 2026-12-25 | golden-master 差分对拍技能的要点：两层 oracle、capture 期确定性、分歧围栏、golden ratchet |
+| S-48 | `hustcer/setup-moonbit` 输入参数与示例 | https://github.com/hustcer/setup-moonbit 、https://actionaut.dev/a/hustcer/setup-moonbit | 2026-12-25 | CI 钉工具链：输入 `version`（默认 latest）、`setup-core`、`core-version`；示例 `with: version: ...` → IP-05 |
 
 ## 待补来源（Phase 1 前完成）
 
