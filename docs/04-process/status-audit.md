@@ -97,7 +97,7 @@
 | 编译警告 | **已解决（见 §6）**；仍待做：CI 的 `moon check` 加 `--deny-warn`（IP-05） |
 | 豁免 >20% 告警 | 核心、报告 `warnings[]` 与 CLI 人读首行都已呈现（`pipeline.mbt`、`report.mbt`、`print_human`），单测断言 `exemption-ratio`；**缺 CLI 级 >20% 样例的端到端覆盖**（§2 那条"CLI/报告未呈现"的修正已过时） |
 | 仓库卫生 | 工作区仍无 `.git`；根目录遗留 `fs_probe_test.tmp` / `fs_probe_empty.tmp`；`.mbt-anything/` 本地证据目录 |
-| ADR-0008 的前提 | "`core/async` 不可用"在 `0.1.20261207` 上只对 js 目标成立，native/wasm 已可用；是否把 `driver.mjs` / `extract-ir.mjs` 收进 MoonBit、是否替换 `platform_*` 的 FFI 用法属架构变更，**需新 ADR**（本轮只更正事实，不改架构） |
+| ADR-0008 的前提 | "`core/async` 不可用"在 `0.1.20261207` 上只对 js 目标成立，native/wasm 已可用；已立 ADR-0010 决定迁移：**extract-ir 已迁入 MoonBit（IP-07，见 §6）**，driver 仍待 IP-06；`platform_*` FFI 用法迁移仍待后续 ADR |
 | 覆盖统计 | `traceability.md` §3 仍是 2026-12-22 手工基线（无 `tools/` 脚本） |
 
 ## 6. 2026-12-25 改进计划 W1 落地
@@ -118,5 +118,6 @@
 | IP-09 `--max-report`（CS-19） | 新增 `resolve_max_report`（默认 50 / 正整数校验）与 `limit_report_diffs`（截断 diffs + `truncated{shown,total}`，counts 不变）；白名单仅 diff 放开 | `max_report_test.mbt` 2 则；CLI 实测 `diff --json --max-report 1` exit 0、`--max-report 0` exit 2（stderr 提示）、`gate --max-report` exit 2；`moon test` js 221/221、native 222/222 |
 | IP-10 人读差异明细 | 新增 `report.human_diff_lines`（case_id/kind/path/expected/actual + CS-19 上限/省略提示）并接入 diff/gate 人读模式（not_proven 仍为首行） | `human_diff_test.mbt` 2 则；CLI 实测 `diff hello-fail`：exit 1，stdout 含 `diff case=c0001 kind=exit` 与 `path=$ expected=0 actual=1`；`diff hello` 仍 exit 0；`moon test` js 223/223、native 224/224；0 warning |
 | IP-08 部分（CS-12 loc） | 新增 `first_diff_location` / `field_diff_loc`：report@1 的 `$.stdout`/`$.stderr` 差异带 `loc{line,column}`；人读明细追加 `loc=行:列`；exit 差异不产出 loc | `loc_test.mbt` 2 则；`moon test` js 225/225、native 226/226；`moon check --deny-warn` 0 warning |
+| IP-07 IR 提取器 MoonBit 化 | 新增 `ir_extract.mbt`（export function / `export const` 箭头 / `export class` 的 constructor 与方法、untyped 登记、真实 toolchain.moon）；`bridge --entry <ts/js>` 接线；CI 步骤改用 `--entry`；删除 `bridge/extract-ir.mjs` | `ir_extract_test.mbt` 2 则；CLI 实测 `bridge text --entry examples/text/text.ts` → 4 文件且骨架含 `slugify(input : String)`；`untyped.ts` → `UNTYPED.md` 含 `arrow-params-untyped`；`moon test` js 227/227、native 228/228；0 warning |
 
 > 未完成（后续波次）：IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18（含 IP-10 的 `--no-color`、`--json` 错误形态、IP-09 的 `--target all`）。

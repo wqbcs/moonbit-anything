@@ -96,6 +96,8 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 生成端口骨架与回放驱动（详见 `02-architecture/binding-strategy.md`）。
 **v0.1 仅支持 `--lang js`。**
 
+> 实现状态（2026-12-25，ADR-0010 / IP-07）：CLI 形式为 `bridge <unit> [--dir <dir>] [--root <dir>] [--out <dir>] [--ir <bridge-ir.json> | --entry <ts/js>] [--force]`；`--entry` 用 MoonBit 内建文本提取器（`parser.name = moonbit-text-extractor`），旧 `bridge/extract-ir.mjs` 已删除；`--lang` / `--target` 仍未接线。
+
 ### `coverage` / `confidence`
 ```
 moonbit-anything coverage <unit> [--json]

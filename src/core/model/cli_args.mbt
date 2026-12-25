@@ -138,7 +138,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       ]
     Selftest => []
     Info => ["json"]
-    Bridge => ["dir", "root", "out", "ir", "force"]
+    Bridge => ["dir", "root", "out", "ir", "entry", "force"]
     Coverage => ["dir", "root", "json"]
     Confidence =>
       ["dir", "root", "json", "accept-known-diffs", "allow-fallback"]

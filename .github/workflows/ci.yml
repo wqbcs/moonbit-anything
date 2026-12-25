@@ -130,16 +130,14 @@ jobs:
           code=$?
           test "$code" -eq 1
 
-      - name: bridge --ir from TS exports
+      - name: bridge --entry (MoonBit IR extractor)
         run: |
-          node bridge/extract-ir.mjs --entry examples/text/text.ts --unit text --out .ci-ir.json
           mkdir -p .ci-ir-port/src
-          moon run --target native cmd/moonbit-anything -- bridge text --ir .ci-ir.json --out .ci-ir-port
+          moon run --target native cmd/moonbit-anything -- bridge text --entry examples/text/text.ts --out .ci-ir-port
           grep -q "pub fn slugify" .ci-ir-port/src/port.mbt
           ( cd .ci-ir-port && moon check --target js )
-          node bridge/extract-ir.mjs --entry examples/text/untyped.ts --unit untyped --out .ci-ir-untyped.json
           mkdir -p .ci-ir-port2/src
-          moon run --target native cmd/moonbit-anything -- bridge untyped --ir .ci-ir-untyped.json --out .ci-ir-port2
+          moon run --target native cmd/moonbit-anything -- bridge untyped --entry examples/text/untyped.ts --out .ci-ir-port2
           test -s .ci-ir-port2/UNTYPED.md
 
       - name: http-crud example (volatile headers must not fail)

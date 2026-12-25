@@ -100,7 +100,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/platform_native` | 完成（native only） | C FFI `fopen/fread/fwrite/fclose`；UTF-8 解码；FS-03/04 已实测 |
 | `driver/driver.mjs` | 完成 | DR-01…DR-23：三种模式（逐条 spawn / `--plan` / 有状态 JSON 行协议） |
 | `core/model/bridge` | 完成（两模式） | BG-01…BG-12：录制模式（按 action id）与 IR 模式（按真实导出面）；桩一律 `raise`；生成物可编译 |
-| `bridge/extract-ir.mjs` | 完成（文本级） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06） |
+| `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
 | `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
 | `cmd/moonbit-anything` | 完成（native only） | `diff`/`gate`/`selftest`/`info` 接线；`--dir`/`--json`；退出码 0/1/2/3/4；`supported_targets = "native"` |

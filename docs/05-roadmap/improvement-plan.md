@@ -77,7 +77,7 @@
 | ID | 改进 | 为什么 | 验收 | 状态 |
 | --- | --- | --- | --- | --- |
 | IP-06 | **回放驱动收进 MoonBit native**（ADR-0010）：用 `core/async/process`+`fs` 实现 record/replay/plan/stateful 执行，`driver.mjs` 降级为兼容层（保留 DR-01..DR-25 语义） | 消除"工具运行时依赖 Node"的架构债，兑现价值 #3 | 新 `replay` 或用 `diff --run` 路径在 native 下跑通 `examples/hello`/`stateful`/`fuzz`；无 Node 环境（PATH 去掉 node）能跑 native 端口 | 待办 |
-| IP-07 | **IR 提取器 MoonBit 化**：删除 `bridge/extract-ir.mjs`，用纯 MoonBit 文本级提取器 | 同上；`BI-06` 本来就只做文本级 | `bridge --ir examples/text` 产出与现有一致；`bridge_test` 绿；Node 依赖归零 | 待办 |
+| IP-07 | **IR 提取器 MoonBit 化**：删除 `bridge/extract-ir.mjs`，用纯 MoonBit 文本级提取器 | 同上；`BI-06` 本来就只做文本级 | `bridge --ir examples/text` 产出与现有一致；`bridge_test` 绿；Node 依赖归零 | 完成（`bridge --entry` + `ir_extract.mbt`；旧 `bridge/extract-ir.mjs` 已删；driver.mjs 仍待 IP-06） |
 | IP-08 | 差异定位（解禁 CS-12）：文本首差异行列 + 上下文、JSON path 已有基础上补字节/行列；报告 `diffs[].loc` 新增可选字段（向后兼容）；使用 `core/diff` | "每条 mismatch 说清在哪、是什么"是判定的可解释性与人读体验核心 [S-35] | `hello-fail` 输出能指出差异位置与上下文；单测覆盖文本/JSON 两种 | 进行中（`$.stdout`/`$.stderr` 首差异 line/column + 报告 `loc` + 人读 `loc=` 已落地；上下文行与 JSON 路径 loc 待办） |
 | IP-09 | 规格已声明选项接线：`--strict`、`--max-report`、`--root`、`--target all`、`--report`、`--only` 等逐项接；不允许留下"文档有、实现无" | 契约一致；也是 IP-03 白名单扩容的前置 | 每个选项有单测或 CLI E2E；cli-surface 偏差段清零 | 进行中（`--strict`/`--root`/`--report`/`--max-report` 已接；`--target all` 等待办） |
 | IP-10 | 报告与错误 UX：`--max-report` 生效、缺口提示可操作（下一步命令）、`--no-color`/`NO_COLOR`、统一 `--help` 输出（评估 `core/argparse`）；**修 ER-09：人读错误当前经 `die` 用 `println` 打到 stdout，应改 stderr**（2026-12-25 复核发现） | 用户感知的"专业"来自错误是否可行动；ER-09 是已声明契约 | 手工 + 快照测试；`--help` 覆盖所有子命令；error exit 时 stdout 为空 | 进行中（ER-09 stderr、--help、人读差异明细已落地；`--no-color`、`--json` 错误形态待办） |
@@ -139,6 +139,7 @@
 | 2026-12-25 | W2 / IP-10（部分） | `4c6cb3c` | ER-09 修复：`die` 写 stderr（native fd 2：`_write`/`write` 按 `#cfg(platform=...)` 分流，js `process.stderr`）；CS-18 帮助：`--help`/`-h`/`help` 打印用法到 stdout、exit 0（不受 CS-17 限制），`help_text` 放纯函数层并加 1 则测试。实测：错误用例 exit 3 且 stdout 为空、stderr 含 `moonbit-anything: ……`；三种 help 调用均 exit 0；`diff hello` 仍 exit 0；测试 js 219/219、native 220/220 |
 | 2026-12-25 | W2 / IP-09（`--max-report`） | `7fc2dac` | 新增 `resolve_max_report`（默认 50、正整数校验）与 `limit_report_diffs`（只截断 `diffs[]`，新增 `truncated{shown,total}`，counts 不变）；CS-19 写入规格；白名单仅 diff 放开；2 则新测试。实测：`diff --json --max-report 1` exit 0；`--max-report 0` exit 2 且 stderr 提示；`gate --max-report` exit 2；测试 js 221/221、native 222/222 |
 | 2026-12-25 | W2 / IP-10（人读差异明细） | `59ae036` | 新增 `report.human_diff_lines`：人读模式按 §2 输出每条差异（case_id/kind/path/expected/actual），受 `--max-report` 限制并提示省略条数；`diff hello-fail` 实测输出 `diff case=c0001 kind=exit` + `path=$ expected=0 actual=1`（exit 1）；首行 not_proven 不变；测试 js 223/223、native 224/224 |
-| 2026-12-25 | W2 / IP-08（部分） | 随本次 feat 提交 | CS-12：新增 `first_diff_location`，`$.stdout`/`$.stderr` 文本差异写入 report@1 的 `loc{line,column}`（UTF-16 column），人读明细追加 `loc=行:列`；2 则新测试；测试 js 225/225、native 226/226 |
+| 2026-12-25 | W2 / IP-08（部分） | `67bdfbd` | CS-12：新增 `first_diff_location`，`$.stdout`/`$.stderr` 文本差异写入 report@1 的 `loc{line,column}`（UTF-16 column），人读明细追加 `loc=行:列`；2 则新测试；测试 js 225/225、native 226/226 |
+| 2026-12-25 | W3 / IP-07 | 随本次 feat 提交 | `ir_extract.mbt`（MoonBit 文本级提取器：export function/箭头函数/class、untyped 登记、`parser=moonbit-text-extractor`、toolchain.moon 真实版本）+ `bridge --entry <ts/js>`；CI 该步骤改用 `--entry`；删除 `bridge/extract-ir.mjs`；`ir_extract_test` 2 则；实测 text.ts→含 `slugify(input : String)` 骨架、untyped.ts→`UNTYPED.md`；测试 js 227/227、native 228/228 |
 
-> 下一波次：IP-10 其余（`--no-color`、`--json` 错误形态 ER-07/08）与 IP-09 剩余（`--target all`）→ W3 的 IP-06/07（去 Node 依赖）→ IP-08 其余（上下文行、JSON 路径 loc）。
+> 下一波次：W3 / IP-06（driver 迁入 MoonBit，删最后一个 Node 脚本）→ IP-10 其余（`--no-color`、`--json` 错误形态 ER-07/08）与 IP-09 剩余（`--target all`）→ IP-08 其余（上下文行、JSON 路径 loc）。

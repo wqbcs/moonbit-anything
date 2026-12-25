@@ -435,16 +435,37 @@ async fn main {
       None => "moonbit-anything/port"
     }
     let fs = @model.default_filesystem()
-    // 有 --ir 时不需要录制（BI-01：IR 是独立输入）
-    let files = match parsed.flag("ir") {
-      Some(ir_path) => {
-        let ir_text = fs.read(ir_path) catch {
-          err => die(err.exit_code(), err.message())
+    // IR 来源优先级：--ir <文件> > --entry <源文件>（MoonBit 内建提取，ADR-0010/IP-07）> 录制生成
+    let ir_text_opt : String? = match parsed.flag("ir") {
+      Some(ir_path) =>
+        Some(
+          fs.read(ir_path) catch {
+            err => die(err.exit_code(), err.message())
+          },
+        )
+      None =>
+        match parsed.flag("entry") {
+          Some(entry_path) => {
+            let source = fs.read(entry_path) catch {
+              err => die(err.exit_code(), err.message())
+            }
+            Some(
+              @model.extract_ir(
+                unit~,
+                entry=entry_path,
+                source~,
+                moon_version=resolve_moon_version_now(),
+              ),
+            )
+          }
+          None => None
         }
+    }
+    let files = match ir_text_opt {
+      Some(ir_text) =>
         @model.generate_port_from_ir(ir_text, unit~) catch {
           err => die(err.exit_code(), err.message())
         }
-      }
       None => {
         let recording_text = fs.read(dir + "/recording.jsonl") catch {
           err => die(err.exit_code(), err.message())
@@ -464,11 +485,8 @@ async fn main {
         err => die(3, "无法写入 " + path + ": " + err.message())
       }
     }
-    match parsed.flag("ir") {
-      Some(ir_path) => {
-        let ir_text = fs.read(ir_path) catch {
-          err => die(err.exit_code(), err.message())
-        }
+    match ir_text_opt {
+      Some(ir_text) => {
         let report = @model.untyped_report(ir_text) catch { _ => "" }
         if report != "" {
           let report_path = out + "/UNTYPED.md"

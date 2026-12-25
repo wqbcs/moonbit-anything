@@ -31,11 +31,13 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | BG-06 | 桩函数只接收 `input`（录制里的 input 对象），返回 `Json`（端口产出的 expect 结构） |
 | BG-07 | 不得生成"看似实现"的默认返回值；必须 `raise`，让未实现的用例在 diff 中表现为 `error` |
 
-## 2.5 IR 模式（`--ir`）
+## 2.5 IR 模式（`--ir` / `--entry`）
 
 ```bash
-node bridge/extract-ir.mjs --entry src/text.ts --unit text --out ir.json
+# 方式 A：已有 bridge-ir.json（BI-01）
 moonbit-anything bridge text --ir ir.json --out port
+# 方式 B：由 MoonBit 内建文本提取器从 TS/JS 源码直接提取（ADR-0010 / IP-07）
+moonbit-anything bridge text --entry src/text.ts --out port
 ```
 
 | 规则 | 内容 |
@@ -44,7 +46,8 @@ moonbit-anything bridge text --ir ir.json --out port
 | BG-11 | 类型映射：`string→String`、`number→Double`、`boolean→Bool`、`array→Array[Json]`、其余→`Json` |
 | BG-12 | 函数名转 snake_case（MoonBit 命名要求）；`untyped[]` 中的项必须落 `Json` 而不是猜测 |
 
-> 宿主侧提取器为 `bridge/extract-ir.mjs`（文本级正则，**不做类型推断**，复杂导出落 `untyped[]`，见 BI-06）。
+> 提取器已迁入 MoonBit（`core/model/ir_extract.mbt`，`bridge --entry`；文本级扫描，**不做类型推断**，复杂导出落 `untyped[]`，见 BI-06）；旧 `bridge/extract-ir.mjs` 已删除。
+> `--entry` 与 `--ir` 共用同一套生成与 `UNTYPED.md` 规则（BG-10…BG-16）。
 
 | BG-13 | `--ir` 模式下，若 IR 的 `untyped[]` 非空，必须在输出目录写 `UNTYPED.md`（位置 + 原因），并在终端提示；没有项时不产生该文件 |
 | BG-14 | `UNTYPED.md` 必须明写"兜底为 `Json`，请人工确认"，不得把未推断类型当作已确定 |

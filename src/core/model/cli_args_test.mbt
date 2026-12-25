@@ -108,6 +108,7 @@ test "CS-17 已实现选项白名单通过校验" {
       "confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1", "--allow-fallback",
     ],
     ["bridge", "u", "--dir", "d", "--out", "o", "--ir", "i.json", "--force"],
+    ["bridge", "u", "--entry", "text.ts", "--out", "o"],
     ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--per-input", "2"],
     ["scan", "u", "--dir", "d"],
   ]
