@@ -21,7 +21,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → driver `--plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① `info` 打印的 MoonBit 版本与 `record`/`diff`/`confidence` 写入的 `toolchain.moon` 是硬编码字面量（当前 `0.1.20260703`，与实机 `0.1.20261207` 不同），未真实探测（CS-10、BR-17 仅部分满足）；② 选项面未接线：`--strict`、`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（解析器会收下 `--flag value` 但 `main` 不读取，也不报错）；③ `MBT_ANY_*` 环境变量未读取。
+> **已知实现偏差（2026-12-25 复核）**：① `info` 打印的 MoonBit 版本与 `record`/`diff`/`confidence` 写入的 `toolchain.moon` 是硬编码字面量（当前 `0.1.20260703`，与实机 `0.1.20261207` 不同），未真实探测（CS-10、BR-17 仅部分满足）；② 未接线选项：`--strict`、`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011）；③ `MBT_ANY_*` 环境变量未读取。
 
 ### `record`
 ```
@@ -187,4 +187,5 @@ moonbit-anything info [--json]
 | CS-13 | `skipped` 的来源：`diff`/`gate` 从 `known-diffs.jsonl` 中标记 `skip` 的条目读取，并传给 `evaluate`；被跳过的用例不得再计入 `diff`（否则同一用例既 skip 又 diff） |
 | CS-16 | `warnings[]` 为可复核证据：每项含 `code`（当前仅 `suspected-hardcode`）、`count`（**命中的不同字面量个数**，与 `literals[]` 等长）、`literals[]`；出现该告警时 `verdict` 必须为 `fail` 且 `not_proven` 追加"疑似硬编码"一行 |
 | CS-15 | `--accept-known-diffs N` 必须由用户显式提供且 `N` 等于 `known-diffs.jsonl` 中的豁免条目数；未提供时（N=0）若存在豁免条目，`gate` 直接失败并报告两者数字（VR-10 的入口层强制） |
+| CS-17 | 选项面 fail-fast（ADR-0011）：每个子命令只接受其已实现选项白名单（见各命令小节与实现中的 `validate_flags`）；未知选项、未接线选项与 v0.2+ 保留命令一律 `Usage`（退出码 2），消息必须包含选项名；不得静默忽略 |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

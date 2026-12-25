@@ -91,6 +91,9 @@ fn main {
     index = index + 1
   }
   let parsed = @model.parse_args(argv) catch { err => die(2, err.message()) }
+  @model.validate_flags(parsed) catch {
+    err => die(err.exit_code(), err.message())
+  }
   let command = parsed.command().to_string()
   if command == "info" {
     println("moonbit-anything 0.0.1 (moon 0.1.20260703, native)")

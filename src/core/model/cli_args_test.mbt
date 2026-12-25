@@ -51,3 +51,67 @@ test "空 argv 返回 Usage（退出码 2）" {
   }
   assert_eq(status, 2)
 }
+
+///|
+test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项名" {
+  let cases : Array[(Array[String], String)] = [
+    (["diff", "u", "--strict"], "--strict"),
+    (["gate", "u", "--target", "all"], "--target"),
+    (["diff", "u", "--max-report", "5"], "--max-report"),
+    (
+      [
+        "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--pin-clock",
+        "2026-01-01T00:00:00Z",
+      ],
+      "--pin-clock",
+    ),
+    (["selftest", "--only", "hardcode"], "--only"),
+    (["info", "--json"], "--json"),
+    (["bridge", "hello", "--lang", "js"], "--lang"),
+    (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--no-such"], "--no-such"),
+    (["scan", "u", "--dir", "d", "--save-cases"], "--save-cases"),
+    (["coverage", "u", "--dir", "d", "--max-report", "3"], "--max-report"),
+    (["confidence", "u", "--dir", "d", "--report", "r.json"], "--report"),
+  ]
+  for case in cases {
+    let args = case.0
+    let expected = case.1
+    let parsed = @model.parse_args(args)
+    let message = try {
+      @model.validate_flags(parsed)
+      "<no-error>"
+    } catch {
+      err => {
+        assert_eq(err.exit_code(), 2)
+        err.message()
+      }
+    }
+    assert_true(message.contains(expected))
+  }
+}
+
+///|
+test "CS-17 已实现选项白名单通过校验" {
+  let cases : Array[Array[String]] = [
+    ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d"],
+    [
+      "diff", "u", "--dir", "d", "--json", "--accept-known-diffs", "2", "--allow-fallback",
+      "--report-junit", "a", "--report-tap", "b", "--report-sarif", "c", "--report-ctrf",
+      "e",
+    ],
+    ["gate", "u", "--dir", "d", "--json"],
+    ["selftest"],
+    ["info"],
+    ["coverage", "u", "--dir", "d", "--json"],
+    [
+      "confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1", "--allow-fallback",
+    ],
+    ["bridge", "u", "--dir", "d", "--out", "o", "--ir", "i.json", "--force"],
+    ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--per-input", "2"],
+    ["scan", "u", "--dir", "d"],
+  ]
+  for args in cases {
+    let parsed = @model.parse_args(args)
+    @model.validate_flags(parsed)
+  }
+}

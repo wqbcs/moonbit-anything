@@ -119,3 +119,54 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
   }
   ParsedArgs::new(command, flags, positionals)
 }
+
+///|
+/// 已实现选项白名单（docs/01-product/cli-surface.md CS-17 / ADR-0011）
+/// 未接线选项必须 fail-fast，不得静默忽略。
+pub fn allowed_flag_names(command : Command) -> Array[String] {
+  match command {
+    Record => ["observed", "entry", "dir"]
+    Diff | Gate =>
+      [
+        "dir", "accept-known-diffs", "allow-fallback", "json", "report-junit", "report-tap",
+        "report-sarif", "report-ctrf",
+      ]
+    Selftest => []
+    Info => []
+    Bridge => ["dir", "out", "ir", "force"]
+    Coverage => ["dir", "json"]
+    Confidence => ["dir", "json", "accept-known-diffs", "allow-fallback"]
+    Fuzz => ["dir", "plan", "per-input"]
+    Scan => ["dir"]
+    Unknown => []
+  }
+}
+
+///|
+/// 收集已解析的标志名（用于 CS-17 校验与诊断）
+pub fn ParsedArgs::flag_names(self : ParsedArgs) -> Array[String] {
+  self.1.keys().collect()
+}
+
+///|
+/// CS-17 / ER-14：未知或未接线的选项 → Usage（退出码 2），消息必须含选项名。
+pub fn validate_flags(parsed : ParsedArgs) -> Unit raise EngineError {
+  let command = parsed.command()
+  let allowed = allowed_flag_names(command)
+  let unknown : Array[String] = []
+  for name in parsed.flag_names() {
+    if !allowed.contains(name) {
+      unknown.push("--" + name)
+    }
+  }
+  if unknown.length() > 0 {
+    unknown.sort()
+    raise error_usage(
+      "未实现的选项: " +
+      unknown.join(" ") +
+      "（子命令: " +
+      command.to_string() +
+      "；见 docs/01-product/cli-surface.md CS-17）",
+    )
+  }
+}

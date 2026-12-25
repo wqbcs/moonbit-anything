@@ -94,8 +94,22 @@
 | 项 | 说明 |
 | --- | --- |
 | 工具链版本硬编码 | `main.mbt` 写死 `moon_version="0.1.20260703"`（`info` 输出与 `record`/`diff`/`confidence` 写入的 `toolchain.moon`）。**升级需与 `examples/*/manifest.json` 及规格示例联动**（`unit.mbt` 会比对 manifest 的 `toolchain.moon`），并应改为真实探测（CS-10 / BR-17 目前只部分满足） |
-| 编译警告 | 弃用 API（`StringBuilder::new`、`.view()`）、`is-main: true`、未用导入、测试未限定包名均未清理；CI 的 `moon check` 未加 `--deny-warn` |
+| 编译警告 | **已解决（见 §6）**；仍待做：CI 的 `moon check` 加 `--deny-warn`（IP-05） |
 | 豁免 >20% 告警 | 核心、报告 `warnings[]` 与 CLI 人读首行都已呈现（`pipeline.mbt`、`report.mbt`、`print_human`），单测断言 `exemption-ratio`；**缺 CLI 级 >20% 样例的端到端覆盖**（§2 那条"CLI/报告未呈现"的修正已过时） |
 | 仓库卫生 | 工作区仍无 `.git`；根目录遗留 `fs_probe_test.tmp` / `fs_probe_empty.tmp`；`.mbt-anything/` 本地证据目录 |
 | ADR-0008 的前提 | "`core/async` 不可用"在 `0.1.20261207` 上只对 js 目标成立，native/wasm 已可用；是否把 `driver.mjs` / `extract-ir.mjs` 收进 MoonBit、是否替换 `platform_*` 的 FFI 用法属架构变更，**需新 ADR**（本轮只更正事实，不改架构） |
 | 覆盖统计 | `traceability.md` §3 仍是 2026-12-22 手工基线（无 `tools/` 脚本） |
+
+## 6. 2026-12-25 改进计划 W1 落地
+
+> 依据：`docs/05-roadmap/improvement-plan.md` W1（IP-01 / IP-02 / IP-03）+ ADR-0010/0011。
+> 每项都跑命令取证据；提交哈希来自 `git log --oneline`。
+
+| 项 | 完成内容 | 证据（可复现） |
+| --- | --- | --- |
+| IP-01 git 基线 | `git init`；`.gitignore` 加 `.openseek/`、`.homegraph/`、`*.tmp`；删除根目录 `fs_probe_*.tmp`；基线提交 `5833470` | `git log --oneline` → 基线 + 后续提交；`git status` 干净 |
+| IP-02 警告清零 | `StringBuilder::new()`→`StringBuilder()`、`.view()`→`.clamped_view()`、删未用导入（`double` 改为 `for "test"`，`utf8` 改为 `#cfg(target="native")`）、测试补 `@model.` 限定；`moon fmt` 已跑 | `moon check --target js` / `--target native` 均 **0 warning**；`moon test` js **213/213**、native **214/214** |
+| IP-03 选项 fail-fast | 新增 `allowed_flag_names` / `ParsedArgs::flag_names` / `validate_flags`（纯函数层）；`main.mbt` 在解析后调用；新增 CS-17 / ER-14 规则与 ADR-0011；`cli_args_test.mbt` 新增 2 则测试 | 单测通过；CLI 实测 `diff hello --dir examples/hello --strict` → `moonbit-anything: 未实现的选项: --strict（子命令: diff；见 docs/01-product/cli-surface.md CS-17）`，exit 2；`--dir examples/hello` 仍 exit 0、`hello-fail` 仍 exit 1、`selftest` 6/6 rejected exit 0 |
+| 计划与调研 | 新增 `05-roadmap/improvement-plan.md`（IP-01…IP-18 + 定位自审 + 外部调研复用表）；新增 [S-35]–[S-47] 来源；新增 ADR-0010/0011 | 提交 `0bdf16b`（docs）、`85a7b4b`（chore：警告清零） |
+
+> 未完成（后续波次）：IP-04（版本真实探测）、IP-05（CI 钉版本/deny-warn）、IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18。
