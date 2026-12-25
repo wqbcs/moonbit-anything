@@ -7,7 +7,7 @@
 
 **当前阶段：纯函数判定核心 + CLI 已可端到端运行（14 个子命令）。**
 现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `bridge` / `fuzz` / `reduce` / `scan` / `replay` / `trace`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；`trace` 做仓库文档/测试自检；`record --http-proxy` 以本机显式 HTTP 代理捕获往返（仅 native，样例 `examples/http-crud`）；6 个样例 + CI。
-`moon test --target js` 271/271、`--target native` 272/272（2026-12-25 实测）。
+`moon test --target js` 275/275、`--target native` 277/277（2026-12-25 实测）。
 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
 
 > **现在可以真的跑一次**（native 后端）：
@@ -28,7 +28,7 @@
 >
 > `examples/hello/` 里的 `manifest.json` / `recording.jsonl` / `observed.jsonl` 都是合成数据。
 
-实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md) → [ADR-0010](docs/adr/0010-driver-in-moonbit.md)）：纯函数判定链无 IO 依赖；回放驱动已迁入 MoonBit（`replay` 子命令，旧 `driver/driver.mjs`/`bridge/extract-ir.mjs` 已删）；`core/async` 只在 native/wasm 目标提供（[S-34]），js 后端回放/构建阶段经 Node 调用。
+实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md) → [ADR-0010](docs/adr/0010-driver-in-moonbit.md)）：纯函数判定链无 IO 依赖；回放驱动已迁入 MoonBit（`replay` 子命令，旧 `driver/driver.mjs`/`bridge/extract-ir.mjs` 已删）；共享组件已拆为独立包 `src/core/proc_capture`（C4，进程捕获）与 `src/core/harness`（C1，回放共享层），CLI 只做接线；`core/async` 只在 native/wasm 目标提供（[S-34]），js 后端回放/构建阶段经 Node 调用。
 首次引入 registry 依赖 `gmlewis/sha256@0.18.4`（契约指纹，[ADR-0013](docs/adr/0013-recording-integrity-contract.md)）。
 任何代码必须先在 `docs/` 里有对应规格，否则不写。
 

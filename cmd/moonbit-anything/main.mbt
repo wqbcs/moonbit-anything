@@ -553,7 +553,7 @@ async fn main {
           err => die_engine(err)
         }
         Some(
-          replay_to_observed_native(recording_text, entry, timeout_ms) catch {
+          @harness.replay_to_observed_native(recording_text, entry, timeout_ms) catch {
             err => die_engine(err)
           },
         )
@@ -1063,12 +1063,12 @@ async fn main {
       err => die_engine(err)
     }
     let timeout_ms = 30000
-    let original_lines = replay_plan_native(
+    let original_lines = @harness.replay_plan_native(
       recording_text, plan_text, original_entry, timeout_ms,
     ) catch {
       err => die_engine(err)
     }
-    let port_lines = replay_plan_native(
+    let port_lines = @harness.replay_plan_native(
       recording_text, plan_text, port_entry, timeout_ms,
     ) catch {
       err => die_engine(err)
@@ -1077,7 +1077,7 @@ async fn main {
       unit, recording_text, items, original_lines, port_lines, original_entry, port_entry,
       timeout_ms, budget,
     )
-    write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
+    @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
       err => die_engine(err)
     }
     println(
@@ -1430,16 +1430,18 @@ async fn main {
     let observed_lines = match parsed.flag("plan") {
       Some(plan_path) => {
         let plan_text = fs.read(plan_path) catch { err => die_engine(err) }
-        replay_plan_native(recording_text, plan_text, entry, timeout_ms) catch {
+        @harness.replay_plan_native(
+          recording_text, plan_text, entry, timeout_ms,
+        ) catch {
           err => die_engine(err)
         }
       }
       None =>
-        replay_to_observed_native(recording_text, entry, timeout_ms) catch {
+        @harness.replay_to_observed_native(recording_text, entry, timeout_ms) catch {
           err => die_engine(err)
         }
     }
-    write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
+    @harness.write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
       err => die_engine(err)
     }
     println(

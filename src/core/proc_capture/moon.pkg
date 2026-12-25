@@ -1,0 +1,18 @@
+import {
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/encoding/utf8",
+}
+
+#cfg(target="native")
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/env",
+}
+
+#cfg(target="js")
+import {
+  "moonbitlang/core/async",
+}

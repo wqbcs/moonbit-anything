@@ -18,8 +18,6 @@ type ReduceState
 
 type ReduceTarget
 
-type ReplayOutcome
-
 type TraceData
 
 // Type aliases

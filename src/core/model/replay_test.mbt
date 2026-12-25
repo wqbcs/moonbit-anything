@@ -211,3 +211,32 @@ test "DR-16/DR-18 parse_plan_items 与 observed_plan_line" {
   }
   assert_eq(status, 4)
 }
+
+///|
+test "RF-14 observed 行支持二进制流 b64（stdout/stderr 为 Json）" {
+  let text = "{\"t\":\"header\"}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  let call = @model.parse_replay_calls(text)[0]
+  let stdout_json : Json = { "b64": "//4A" }
+  let line = @model.observed_call_line_json(
+    call,
+    0,
+    stdout_json,
+    Json::string("err"),
+  )
+  let parsed = @json.parse(line.clamped_view())
+  guard parsed
+    is {
+      "expect": {
+        "stdout": { "b64": String(raw), .. },
+        "stderr": String(err),
+        ..
+      },
+      ..
+    } else {
+    fail("bad observed line")
+  }
+  assert_eq(raw, "//4A")
+  assert_eq(err, "err")
+  let text_line = @model.observed_call_line(call, 0, "out", "err")
+  assert_true(text_line.contains("\"stdout\":\"out\""))
+}

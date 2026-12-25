@@ -41,6 +41,7 @@ for d in rp.diff() { println(d.kind) }
 
 **依赖**：异步 IO（`core/async` 或 `moonbitlang/async`，**本机均未验证可用**，见 R-17）、`core/json`（本机可用）。
 **兜底**：若 IO 依赖不可得，C1 先只实现"录制文件的读/写/比对"，把驱动交给宿主脚本。
+**实现状态（2026-12-25，IP-16）**：共享层已落地为模块内独立包 `src/core/harness`（`replay_to_observed_native` / `replay_plan_native` / `write_replay_output`，复用 C4 `proc_capture`）；CLI 的 `replay` / `diff --replay` / `reduce` 使用同一实现而非复制；js 后端报 `Toolchain`。独立发布为社区包（包边界/发布流程）仍是后续。
 **验收**：
 - 录制/回放同一 Node CLI，三次运行结果字节一致
 - 支持 `$undefined` 等跨语言哨兵（RF-30）
@@ -89,6 +90,7 @@ scope.env()            // 注入 TZ/LANG 等白名单
 
 **要点**：`>1 MiB` 截断 + 位置信息（RF-15）；二进制走 base64（RF-14）；ANSI 剥离可配置（VR 归一化第 2 步）。
 **验收**：10 MB 输出不 OOM；含 `\0` 的输出可逐字节还原。
+**实现状态（2026-12-25，IP-16）**：已落地为模块内独立包 `src/core/proc_capture`：`CapturedStream` / `CapturedStreamInfo` / `CapturedProcess` / `CaptureOutcome`；纯函数 `captured_stream_info` 负责 RF-14（合法 UTF-8 → 文本，非法 UTF-8 → `{"b64"}`，含 NUL 文本可还原）与 RF-15（超限截断 + 原始字节数，截断落在多字节码点中间时回退 3 字节）；native `run` 负责超时、最小必要环境（DR-12）、临时 stdin 文件与清理、启动失败；js 报 spawn-failed。CLI 的 replay / gate / version 探测 / `record --http-proxy` 共用该实现。
 
 ---
 

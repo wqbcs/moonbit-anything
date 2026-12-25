@@ -155,8 +155,8 @@
 | --- | --- |
 | RF-T01 | 空行 / 未知 `t` 必须报错 |
 | RF-T02 | 缺 `expect` 必须报错 |
-| RF-T03 | 二进制输出走 `b64` |
-| RF-T04 | >1MiB 截断 + `truncated` 标注 |
+| RF-T03 | 二进制输出走 `b64`（C4 `proc_capture_test.mbt` 纯函数 + `replay_test.mbt` observed 行） | `proc_capture_test.mbt`、`replay_test.mbt` |
+| RF-T04 | >1MiB 截断 + `truncated` 标注（`proc_capture_test.mbt` + `replay_test.mbt` DR-07） | `proc_capture_test.mbt`、`replay_test.mbt` |
 | RF-T05 | `--save-cases` 无 `--synthetic` 被拒 |
 | RF-T06 | 绝对路径占位符替换 |
 | RF-T07 | 未知字段被忽略、主版本不符被拒 |

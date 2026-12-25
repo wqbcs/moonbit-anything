@@ -1,10 +1,13 @@
 ///|
-/// 内建回放器（ADR-0010 / DR-04…DR-12 / IP-06 第一阶段）：
-/// one-shot `call` 动作逐条 spawn；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行（native 端口）。
-/// 1 MiB 截断由 `@model.truncate_capture` 实现（DR-07）；stateful 协议（ctor/method）仍由 driver.mjs 兼容层承担（后续阶段迁入）。
+/// 组件 C1（harness）：内建回放器（ADR-0010 / DR-04…DR-12 / IP-06）的共享层。
+/// 脱离 CLI 的独立包：输入录制/计划文本与入口，产出 observed 行。
+/// 进程捕获（超时、环境、截断、二进制 b64）复用组件 C4 `src/core/proc_capture`。
+/// stateful 协议（ctor/method）在同一个端口上按 JSON 行往返（DR-20…DR-24）。
+
+///|
 #cfg(target="native")
-enum ReplayOutcome {
-  ReplayDone(Int32, String, String, Int32, Int32)
+priv enum ReplayOutcome {
+  ReplayDone(@proc_capture.CapturedProcess)
   ReplayTimeout
   ReplaySpawnFailed(String)
 }
@@ -20,62 +23,109 @@ async fn run_capture(
   extra_env : Map[String, String],
   timeout_ms : Int32,
 ) -> ReplayOutcome {
-  let env : Map[String, String] = Map([])
-  match @env.get_env_var("PATH") {
-    Some(p) => env["PATH"] = p
-    None => ()
-  }
-  // DR-12 "最小必要变量"：Windows 上 Node 初始化（CSPRNG）需要 SystemRoot/WINDIR
-  for key in ["SystemRoot", "SYSTEMROOT", "WINDIR"] {
-    match @env.get_env_var(key) {
-      Some(value) => env[key] = value
-      None => ()
-    }
-  }
-  for entry in extra_env {
-    env[entry.0] = entry.1
-  }
-  let mut tmp_dir : String? = None
-  let stdin_input : @process.ProcessInput = if stdin_text.is_empty() {
-    @process.Empty
-  } else {
-    let dir = @fs.tmpdir(prefix="mbt-any-replay-") catch {
-      _ => return ReplaySpawnFailed("无法创建 stdin 临时目录")
-    }
-    let path = dir + "/stdin.txt"
-    @fs.write_text(path, stdin_text) catch {
-      _ => return ReplaySpawnFailed("无法写入 stdin 临时文件")
-    }
-    tmp_dir = Some(dir)
-    @process.FromFile(path)
-  }
-  let outcome = @async.with_timeout_opt(timeout_ms, async fn() {
-    let result = @process.run(
+  match
+    @proc_capture.run(
       program,
       args,
-      extra_env=env,
-      inherit_env=false,
-      stdin=stdin_input,
-      stdout=@process.Collect,
-      stderr=@process.Collect,
+      stdin_text~,
       cwd~,
-    )
-    let stdout = result.stdout_text() catch { _ => "" }
-    let stderr = result.stderr_text() catch { _ => "" }
-    let (out_text, out_total) = @model.truncate_capture(stdout, 1048576)
-    let (err_text, err_total) = @model.truncate_capture(stderr, 1048576)
-    ReplayDone(result.exit_code, out_text, err_text, out_total, err_total)
-  })
-  match tmp_dir {
-    Some(dir) =>
-      @fs.remove(dir, recursive=true, allow_missing=true) catch {
-        _ => ()
-      }
-    None => ()
+      extra_env~,
+      inherit_env=false,
+      timeout_ms~,
+    ) {
+    @proc_capture.CaptureCompleted(proc) => ReplayDone(proc)
+    @proc_capture.CaptureTimedOut => ReplayTimeout
+    @proc_capture.CaptureSpawnFailed(detail) => ReplaySpawnFailed(detail)
   }
-  match outcome {
-    Some(value) => value
-    None => ReplayTimeout
+}
+
+///|
+#cfg(target="native")
+fn push_observed_call(
+  observed : Array[String],
+  call : @model.ReplayCall,
+  proc : @proc_capture.CapturedProcess,
+) -> Unit {
+  let stdout_json = proc.stdout().to_json()
+  let stderr_json = proc.stderr().to_json()
+  let out_total = proc.stdout().truncated_bytes()
+  let err_total = proc.stderr().truncated_bytes()
+  if err_total > 0 {
+    observed.push(
+      @model.observed_call_line_json(
+        call,
+        proc.exit_code(),
+        stdout_json,
+        stderr_json,
+        truncated_stream="stderr",
+        truncated_bytes=err_total,
+      ),
+    )
+  } else if out_total > 0 {
+    observed.push(
+      @model.observed_call_line_json(
+        call,
+        proc.exit_code(),
+        stdout_json,
+        stderr_json,
+        truncated_stream="stdout",
+        truncated_bytes=out_total,
+      ),
+    )
+  } else {
+    observed.push(
+      @model.observed_call_line_json(
+        call,
+        proc.exit_code(),
+        stdout_json,
+        stderr_json,
+      ),
+    )
+  }
+}
+
+///|
+#cfg(target="native")
+fn push_observed_plan(
+  observed : Array[String],
+  item : @model.PlanItem,
+  proc : @proc_capture.CapturedProcess,
+) -> Unit {
+  let stdout_json = proc.stdout().to_json()
+  let stderr_json = proc.stderr().to_json()
+  let out_total = proc.stdout().truncated_bytes()
+  let err_total = proc.stderr().truncated_bytes()
+  if err_total > 0 {
+    observed.push(
+      @model.observed_plan_line_json(
+        item,
+        proc.exit_code(),
+        stdout_json,
+        stderr_json,
+        truncated_stream="stderr",
+        truncated_bytes=err_total,
+      ),
+    )
+  } else if out_total > 0 {
+    observed.push(
+      @model.observed_plan_line_json(
+        item,
+        proc.exit_code(),
+        stdout_json,
+        stderr_json,
+        truncated_stream="stdout",
+        truncated_bytes=out_total,
+      ),
+    )
+  } else {
+    observed.push(
+      @model.observed_plan_line_json(
+        item,
+        proc.exit_code(),
+        stdout_json,
+        stderr_json,
+      ),
+    )
   }
 }
 
@@ -99,7 +149,7 @@ async fn run_one_shot(
 
 ///|
 #cfg(target="native")
-async fn replay_to_observed_native(
+pub async fn replay_to_observed_native(
   recording_text : String,
   entry : String,
   timeout_ms : Int32,
@@ -124,35 +174,10 @@ async fn replay_to_observed_native(
         run_one_shot(entry, call.argv(), call, timeout_ms)
       }
     } catch {
-      err => ReplaySpawnFailed("回放进程异常：\{err}")
+      err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }
     match outcome {
-      ReplayDone(code, stdout, stderr, out_total, err_total) =>
-        if err_total > 0 {
-          observed.push(
-            @model.observed_call_line(
-              call,
-              code,
-              stdout,
-              stderr,
-              truncated_stream="stderr",
-              truncated_bytes=err_total,
-            ),
-          )
-        } else if out_total > 0 {
-          observed.push(
-            @model.observed_call_line(
-              call,
-              code,
-              stdout,
-              stderr,
-              truncated_stream="stdout",
-              truncated_bytes=out_total,
-            ),
-          )
-        } else {
-          observed.push(@model.observed_call_line(call, code, stdout, stderr))
-        }
+      ReplayDone(proc) => push_observed_call(observed, call, proc)
       ReplayTimeout =>
         observed.push(
           @model.observed_call_line(call, -1, "", "", error_code="timeout"),
@@ -188,17 +213,7 @@ async fn replay_stateful_native(
     entry.has_suffix(".cjs")
   let program = if is_js { "node" } else { entry }
   let args : Array[String] = if is_js { [entry] } else { [] }
-  let env : Map[String, String] = Map([])
-  match @env.get_env_var("PATH") {
-    Some(p) => env["PATH"] = p
-    None => ()
-  }
-  for key in ["SystemRoot", "SYSTEMROOT", "WINDIR"] {
-    match @env.get_env_var(key) {
-      Some(value) => env[key] = value
-      None => ()
-    }
-  }
+  let env = @proc_capture.minimal_env()
   let spawn_failed : Array[String] = []
   @async.with_task_group(async fn(group) {
     try {
@@ -280,10 +295,10 @@ async fn replay_stateful_native(
       proc.cancel()
       ignore(proc.wait() catch { _ => 0 })
     } catch {
-      err => spawn_failed.push("\{err}")
+      err => spawn_failed.push(@debug.to_string(err))
     }
   }) catch {
-    err => spawn_failed.push("\{err}")
+    err => spawn_failed.push(@debug.to_string(err))
   }
   if spawn_failed.length() > 0 {
     // spawn 失败：每个动作记 spawn-failed（旧 driver 行为），不伪造响应
@@ -303,7 +318,7 @@ async fn replay_stateful_native(
 ///|
 /// `--plan` 模式（DR-16…DR-19）：逐条执行 input-set，header 取自录制（DR-17）。
 #cfg(target="native")
-async fn replay_plan_native(
+pub async fn replay_plan_native(
   recording_text : String,
   plan_text : String,
   entry : String,
@@ -328,35 +343,10 @@ async fn replay_plan_native(
       item.env(),
       timeout_ms,
     ) catch {
-      err => ReplaySpawnFailed("回放进程异常：\{err}")
+      err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }
     match outcome {
-      ReplayDone(code, stdout, stderr, out_total, err_total) =>
-        if err_total > 0 {
-          observed.push(
-            @model.observed_plan_line(
-              item,
-              code,
-              stdout,
-              stderr,
-              truncated_stream="stderr",
-              truncated_bytes=err_total,
-            ),
-          )
-        } else if out_total > 0 {
-          observed.push(
-            @model.observed_plan_line(
-              item,
-              code,
-              stdout,
-              stderr,
-              truncated_stream="stdout",
-              truncated_bytes=out_total,
-            ),
-          )
-        } else {
-          observed.push(@model.observed_plan_line(item, code, stdout, stderr))
-        }
+      ReplayDone(proc) => push_observed_plan(observed, item, proc)
       ReplayTimeout =>
         observed.push(
           @model.observed_plan_line(item, -1, "", "", error_code="timeout"),
@@ -380,7 +370,7 @@ async fn replay_plan_native(
 ///|
 /// DR-13：先写 `.tmp` 再重命名，失败不留半成品（`replay` 命令用）。
 #cfg(target="native")
-async fn write_replay_output(
+pub async fn write_replay_output(
   out_path : String,
   text : String,
 ) -> Unit raise @model.EngineError {

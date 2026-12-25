@@ -2,22 +2,29 @@
 /// 工具链版本探测（ADR-0012）：只被 info/record/diff/gate/confidence 调用。
 /// 探测失败返回空串，由 `@model.resolve_moon_version` 回落为 `unknown`，不阻断主流程。
 #cfg(target="native")
-async fn probe_moon_version_output() -> String {
-  let result = @process.run(
-    "moon",
-    ["version"],
-    stdin=@process.Empty,
-    stdout=@process.Collect,
-    stderr=@process.Collect,
-  ) catch {
-    _ => return ""
-  }
-  if result.exit_code != 0 {
-    return ""
-  }
-  result.stdout_text() catch {
+async fn probe_version_output(program : String, args : Array[String]) -> String {
+  match
+    @proc_capture.run(
+      program,
+      args,
+      inherit_env=true,
+      timeout_ms=5000,
+      limit_bytes=65536,
+    ) {
+    @proc_capture.CaptureCompleted(proc) =>
+      if proc.exit_code() == 0 {
+        proc.stdout().text_lossy()
+      } else {
+        ""
+      }
     _ => ""
   }
+}
+
+///|
+#cfg(target="native")
+async fn probe_moon_version_output() -> String {
+  probe_version_output("moon", ["version"])
 }
 
 ///|
@@ -42,21 +49,7 @@ async fn probe_moon_version_output() -> String {
 ///|
 #cfg(target="native")
 async fn probe_node_version_output() -> String {
-  let result = @process.run(
-    "node",
-    ["--version"],
-    stdin=@process.Empty,
-    stdout=@process.Collect,
-    stderr=@process.Collect,
-  ) catch {
-    _ => return ""
-  }
-  if result.exit_code != 0 {
-    return ""
-  }
-  result.stdout_text() catch {
-    _ => ""
-  }
+  probe_version_output("node", ["--version"])
 }
 
 ///|

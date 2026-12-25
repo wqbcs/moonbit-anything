@@ -1,7 +1,7 @@
 ///|
 /// js 后端没有 core/async/process：内建回放器只声明 native（ADR-0004 / ADR-0010）。
 #cfg(target="js")
-async fn replay_to_observed_native(
+pub async fn replay_to_observed_native(
   _recording_text : String,
   _entry : String,
   _timeout_ms : Int32,
@@ -14,7 +14,7 @@ async fn replay_to_observed_native(
 
 ///|
 #cfg(target="js")
-async fn replay_plan_native(
+pub async fn replay_plan_native(
   _recording_text : String,
   _plan_text : String,
   _entry : String,
@@ -28,7 +28,7 @@ async fn replay_plan_native(
 
 ///|
 #cfg(target="js")
-async fn write_replay_output(
+pub async fn write_replay_output(
   _out_path : String,
   _text : String,
 ) -> Unit raise @model.EngineError {

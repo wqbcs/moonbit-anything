@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-anything/moonbit-anything/src/core/proc_capture"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn captured_stream_info(Bytes, Int32) -> CapturedStreamInfo
+
+pub fn minimal_env(extra_env? : Map[String, String]) -> Map[String, String]
+
+pub async fn run(String, Array[String], stdin_text? : String, cwd? : String, extra_env? : Map[String, String], inherit_env? : Bool, timeout_ms? : Int32, limit_bytes? : Int32) -> CaptureOutcome
+
+// Errors
+
+// Types and methods
+pub(all) enum CaptureOutcome {
+  CaptureCompleted(CapturedProcess)
+  CaptureTimedOut
+  CaptureSpawnFailed(String)
+}
+
+pub struct CapturedProcess(Int32, CapturedStreamInfo, CapturedStreamInfo)
+pub fn CapturedProcess::exit_code(Self) -> Int32
+pub fn CapturedProcess::stderr(Self) -> CapturedStreamInfo
+pub fn CapturedProcess::stdout(Self) -> CapturedStreamInfo
+
+pub(all) enum CapturedStream {
+  StreamText(String)
+  StreamBinary(String)
+}
+pub fn CapturedStream::to_json(Self) -> @json.Json
+
+pub struct CapturedStreamInfo(CapturedStream, Int32)
+pub fn CapturedStreamInfo::stream(Self) -> CapturedStream
+pub fn CapturedStreamInfo::text_lossy(Self) -> String
+pub fn CapturedStreamInfo::to_json(Self) -> @json.Json
+pub fn CapturedStreamInfo::truncated_bytes(Self) -> Int32
+
+// Type aliases
+
+// Traits

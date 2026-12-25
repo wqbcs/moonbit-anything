@@ -96,6 +96,8 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/reduction`（IP-12） | 完成 | RD-01…RD-07：`ReduceInput` 及纯助手、`reduce_plan_text`（单 item）、`expect_of_observed_line`、`expects_differ`、`reduction_json`；`cmd/.../reduce_runner.mbt` 以回放器为 oracle 做 ddmin + 独立确认 |
 | `core/model/trace`（IP-15） | 完成 | CS-27：规则 ID 定义/引用扫描（已知前缀白名单 + 可选后缀字母）、静态测试数、traceability 悬空检查；`trace_report_json`/`trace_summary_lines`；`cmd/.../trace_runner.mbt` native 遍历 |
 | `core/model/http_proxy`（IP-13） | 完成 | RF-17/18/20/31/39…RF-44：显式代理捕获的纯函数层（`$PORT` 占位、目标解析、头归一、body 哈希/明文、http 动作渲染、`--save-cases`/`--target` 校验）；`cmd/.../http_proxy_runner.mbt` native 代理监听与缓冲转发 |
+| `core/proc_capture`（组件 C4 / IP-16） | 完成 | RF-14/RF-15/DR-07/DR-12：`captured_stream_info`（文本/b64/截断/多字节边界）、`minimal_env`、native `run`（超时、临时 stdin、启动失败）；js 报 spawn-failed；独立包不依赖 CLI 与 model |
+| `core/harness`（组件 C1 / IP-16） | 完成 | DR-04…DR-24：回放共享层（one-shot / `--plan` / stateful / `write_replay_output`），复用 `proc_capture`；CLI 仅做参数接线；js 报 Toolchain |
 | `core/model/selftest` | 完成（M2 范围） | VR-21 的 7 类全部可执行并被拒：6 类基于行为差异 + `hardcode` 启发式；第 7 类 `tamper-record` 基于契约校验 |
 | `core/model/fixtures` | 完成 | 真实 `moon build/test` 输出夹具（TS-13 的 oracle） |
 | `core/model/mooniface` | 完成（纯解析） | BR-13/VR-30：解析 `moon build`/`moon test` 输出，失败取首条错误；无法识别一律判失败 |

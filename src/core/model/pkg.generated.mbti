@@ -144,9 +144,13 @@ pub fn numbers_equal(Double, Double, strict? : Bool) -> Bool
 
 pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
+pub fn observed_call_line_json(ReplayCall, Int32, @json.Json, @json.Json, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
+
 pub fn observed_file() -> String
 
 pub fn observed_plan_line(PlanItem, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
+
+pub fn observed_plan_line_json(PlanItem, Int32, @json.Json, @json.Json, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
 pub fn observed_stateful_line(StatefulAction, @json.Json) -> String
 

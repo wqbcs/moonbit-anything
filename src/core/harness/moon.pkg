@@ -1,0 +1,18 @@
+import {
+  "moonbit-anything/moonbit-anything/src/core/model",
+}
+
+#cfg(target="native")
+import {
+  "moonbit-anything/moonbit-anything/src/core/proc_capture",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+}
+
+#cfg(target="js")
+import {
+  "moonbitlang/core/async",
+}

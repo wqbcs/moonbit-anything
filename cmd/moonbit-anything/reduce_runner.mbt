@@ -74,12 +74,12 @@ async fn reduce_try(
   let plan = @model.reduce_plan_text(header_line, candidate) catch {
     err => die_engine(err)
   }
-  let original_lines = replay_plan_native(
+  let original_lines = @harness.replay_plan_native(
     recording_text, plan, original_entry, timeout_ms,
   ) catch {
     err => die_engine(err)
   }
-  let port_lines = replay_plan_native(
+  let port_lines = @harness.replay_plan_native(
     recording_text, plan, port_entry, timeout_ms,
   ) catch {
     err => die_engine(err)

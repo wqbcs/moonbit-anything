@@ -13,30 +13,22 @@ async fn run_moon_command(
   args : Array[String],
   timeout_ms : Int32,
 ) -> MoonRun {
-  let outcome : MoonRun? = @async.with_timeout_opt(timeout_ms, async fn() {
-    let result = @process.run(
-      "moon",
-      args,
-      stdin=@process.Empty,
-      stdout=@process.Collect,
-      stderr=@process.Collect,
-      cwd=port_dir,
-    ) catch {
-      err => return MoonError("moon 无法启动：" + err.to_string())
-    }
-    let stdout = result.stdout_text() catch { _ => "" }
-    let stderr = result.stderr_text() catch { _ => "" }
-    MoonRan(result.exit_code, stdout + "\n" + stderr)
-  })
-  match outcome {
-    Some(result) => result
-    None =>
+  match
+    @proc_capture.run("moon", args, cwd=port_dir, inherit_env=true, timeout_ms~) {
+    @proc_capture.CaptureCompleted(proc) =>
+      MoonRan(
+        proc.exit_code(),
+        proc.stdout().text_lossy() + "\n" + proc.stderr().text_lossy(),
+      )
+    @proc_capture.CaptureTimedOut =>
       MoonError(
         "moon 命令超时（" +
         timeout_ms.to_string() +
         "ms）：moon " +
         args.join(" "),
       )
+    @proc_capture.CaptureSpawnFailed(detail) =>
+      MoonError("moon 无法启动：" + detail)
   }
 }
 

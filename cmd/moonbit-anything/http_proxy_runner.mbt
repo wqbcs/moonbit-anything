@@ -252,10 +252,7 @@ async fn http_proxy_capture_native(
     })
     let proxy_url = "http://127.0.0.1:\{port}"
     let env : Map[String, String] = Map([])
-    for
-      key in [
-        "PATH", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "HOME", "USERPROFILE",
-      ] {
+    for key in ["TEMP", "TMP", "HOME", "USERPROFILE"] {
       match @env.get_env_var(key) {
         Some(value) => env[key] = value
         None => ()
@@ -270,33 +267,23 @@ async fn http_proxy_capture_native(
       entry.has_suffix(".cjs")
     let program = if is_js { "node" } else { entry }
     let args : Array[String] = if is_js { [entry] } else { [] }
-    let ran = @async.with_timeout_opt(timeout_ms, async fn() {
-      @process.run(
+    match
+      @proc_capture.run(
         program,
         args,
         extra_env=env,
         inherit_env=false,
-        stdin=@process.Empty,
-        stdout=@process.Collect,
-        stderr=@process.Collect,
-      )
-    }) catch {
-      err => {
+        timeout_ms~,
+      ) {
+      @proc_capture.CaptureCompleted(proc) => {
+        child_exit = proc.exit_code()
+        child_stderr = proc.stderr().text_lossy()
+      }
+      @proc_capture.CaptureTimedOut => timed_out = true
+      @proc_capture.CaptureSpawnFailed(detail) =>
         failure.val = Some(
-          "http-proxy: 无法运行入口程序 \{entry}: \{@debug.to_string(err)}",
+          "http-proxy: 无法运行入口程序 \{entry}: \{detail}",
         )
-        None
-      }
-    }
-    match ran {
-      Some(result) => {
-        child_exit = result.exit_code
-        child_stderr = result.stderr_text() catch { _ => "" }
-      }
-      None => ()
-    }
-    if ran is None && failure.val is None {
-      timed_out = true
     }
     stop.val = true
     http_proxy_wake(listen_addr)

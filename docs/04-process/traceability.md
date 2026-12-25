@@ -116,15 +116,16 @@
 | `manifest.port` + `paths.resolve_port_dir` + `gate_runner`（IP-19） | MF-16 / CS-23 / VR-30 / VR-35：`--port` > manifest.port；`moon build --target T --release` → `moon test --target T`（300s）；`kind=build` 带 `$.build` 首条错误/摘要；未声明 → `not_proven` 缺口行；Toolchain 3 + `context.command` | `manifest_test` 1 则 + `paths_test` 1 则 + `run_test` 1 则；CLI 实测见 status-audit §6（good/broken/testfail/notests/missing-dir/js 后端） |
 | `reduction.*` + `reduce` 子命令（IP-12） | RD-01…RD-07 / CS-26：首个分歧项扫描、`ReduceInput` 纯助手、`reduce_plan_text`（单 item c9999）、`expects_differ`、`reduction_json`（候选/确认/预算/steps）、ddmin + 独立确认 + 预算耗尽 | `reduction_test.mbt` 3 则；CLI 实测：examples/fuzz 归约到 `argv=[] stdin="x"` confirmed、no-divergence、budget=1、用法错误、js 后端 Toolchain 3（见 status-audit §6） |
 | `trace.*` + `trace` 子命令（IP-15） | CS-27：规则定义/静态测试数统计、traceability 悬空规则与悬空测试文件检测（`...`/`*`/`?` 通配跳过） | `trace_test.mbt` 4 则 + `cli_args_test` 1 则；CLI 实测 `trace --root .` 与 `--json`（CI 运行 `trace --check`） |
+| `src/core/proc_capture/`（组件 C4 / IP-16） | RF-14/RF-15/DR-07/DR-12：`captured_stream_info` 纯函数（UTF-8 文本 / 非法 UTF-8 → b64 / 超限截断 + 原始字节数 / 多字节边界回退 3 字节）、`minimal_env`、native `run`（超时、临时 stdin 文件与清理、启动失败；js 报 spawn-failed）；CLI 的 replay/gate/version/record --http-proxy 共用 | `proc_capture_test.mbt` 4 则（js 3 + native 1） |
+| `src/core/harness/`（组件 C1 / IP-16） | DR-04…DR-24：`replay_to_observed_native` / `replay_plan_native` / `write_replay_output`（复用 C4；二进制经 `observed_call_line_json`/`observed_plan_line_json`）；js 报 Toolchain | `replay_test.mbt` + CI replay/gate/fuzz/stateful；CLI 实测见 status-audit §6 |
 | `analysis`（真实覆盖）+ VR-37 error 归类（IP-14） | VR-26 / VR-37 / VR-38 / CS-07…CS-09：`summarize_coverage` 真实 dimensions/surfaces；`analyze_coverage(observed~)` 的 error_covered 与 evidence；`valid_evidence`；`coverage_json`（coverage@1）；`error_diff_case_ids`；`compare_expect` 的 error/error-missing 优先归类 | `analysis_test` +5 则、`compare_test` +2 则；CLI 实测：`coverage hello --json`（schema/unit/target/observed/dims 0/1/surfaces exit+stdout/evidence 2/fuzz not run）、`confidence hello --json`（+verdict pass+not_proven）、临时单元 error 分支 1/2 与证据限制、无 observed → covered 0 且无 error-branch 证据、confidence `错误分支未覆盖 (1/2)` |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**271 个共享测试**（js 271/271、native 272/272；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 271/271、native 272/272；静态统计（`trace`）tests=273 files=49、rules=340、mentioned=113、untraced=227、dangling_rules=0、dangling_test_files=0（含 js-only 与 native-only 各 1）。
+合计：**275 个共享测试**（js 275/275、native 277/277；差异来自平台专属 `#cfg` 用例：native-only 3 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 275/275、native 277/277；静态统计（`trace`）tests=277 files=50、rules=340、mentioned=116、untraced=224、dangling_rules=0、dangling_test_files=0。
 
-> 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
-> 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。
+> 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 
 
 ## 4. 与规模估算的关系（回应 contest-fit §3）

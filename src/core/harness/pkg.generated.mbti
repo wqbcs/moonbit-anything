@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-anything/moonbit-anything/src/core/harness"
+
+import {
+  "moonbit-anything/moonbit-anything/src/core/model",
+}
+
+// Values
+pub async fn replay_plan_native(String, String, String, Int32) -> Array[String] raise @model.EngineError
+
+pub async fn replay_to_observed_native(String, String, Int32) -> Array[String] raise @model.EngineError
+
+pub async fn write_replay_output(String, String) -> Unit raise @model.EngineError
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

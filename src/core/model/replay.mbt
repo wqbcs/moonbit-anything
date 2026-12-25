@@ -159,8 +159,8 @@ pub fn parse_replay_calls(
 ///|
 fn capture_expect(
   exit_code : Int32,
-  stdout : String,
-  stderr : String,
+  stdout : Json,
+  stderr : Json,
   error_code? : String,
   detail? : String,
   truncated_stream? : String,
@@ -168,8 +168,8 @@ fn capture_expect(
 ) -> Json {
   let expect : Map[String, Json] = Map([])
   expect["exit"] = Json::number(exit_code.to_double())
-  expect["stdout"] = Json::string(stdout)
-  expect["stderr"] = Json::string(stderr)
+  expect["stdout"] = stdout
+  expect["stderr"] = stderr
   match error_code {
     Some(code) => expect["error"] = Json::string(code)
     None => ()
@@ -192,11 +192,12 @@ fn capture_expect(
 
 ///|
 /// 生成一行 `observed`（DR-05/DR-06/DR-10/DR-11）：保留原 input，expect 至少含 exit/stdout/stderr。
-pub fn observed_call_line(
+/// `stdout`/`stderr` 为 Json：文本流是字符串，二进制流是 `{"b64":"..."}`（RF-14）。
+pub fn observed_call_line_json(
   call : ReplayCall,
   exit_code : Int32,
-  stdout : String,
-  stderr : String,
+  stdout : Json,
+  stderr : Json,
   error_code? : String,
   detail? : String,
   truncated_stream? : String,
@@ -216,6 +217,30 @@ pub fn observed_call_line(
     truncated_bytes?,
   )
   Json::object(obj).stringify()
+}
+
+///|
+/// 文本便捷版：`stdout`/`stderr` 都是字符串（保持既有调用方与测试的 API）。
+pub fn observed_call_line(
+  call : ReplayCall,
+  exit_code : Int32,
+  stdout : String,
+  stderr : String,
+  error_code? : String,
+  detail? : String,
+  truncated_stream? : String,
+  truncated_bytes? : Int32,
+) -> String {
+  observed_call_line_json(
+    call,
+    exit_code,
+    Json::string(stdout),
+    Json::string(stderr),
+    error_code?,
+    detail?,
+    truncated_stream?,
+    truncated_bytes?,
+  )
 }
 
 ///|
@@ -501,11 +526,12 @@ pub fn parse_plan_items(
 
 ///|
 /// 生成 `--plan` 模式的 observed 行（DR-16）：`input` 固定为 `{argv, stdin}`。
-pub fn observed_plan_line(
+/// `stdout`/`stderr` 为 Json（文本字符串或 `{"b64":"..."}`，RF-14）。
+pub fn observed_plan_line_json(
   item : PlanItem,
   exit_code : Int32,
-  stdout : String,
-  stderr : String,
+  stdout : Json,
+  stderr : Json,
   error_code? : String,
   detail? : String,
   truncated_stream? : String,
@@ -532,4 +558,28 @@ pub fn observed_plan_line(
     truncated_bytes?,
   )
   Json::object(obj).stringify()
+}
+
+///|
+/// 文本便捷版：`stdout`/`stderr` 都是字符串。
+pub fn observed_plan_line(
+  item : PlanItem,
+  exit_code : Int32,
+  stdout : String,
+  stderr : String,
+  error_code? : String,
+  detail? : String,
+  truncated_stream? : String,
+  truncated_bytes? : Int32,
+) -> String {
+  observed_plan_line_json(
+    item,
+    exit_code,
+    Json::string(stdout),
+    Json::string(stderr),
+    error_code?,
+    detail?,
+    truncated_stream?,
+    truncated_bytes?,
+  )
 }
