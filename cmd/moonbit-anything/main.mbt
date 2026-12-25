@@ -643,6 +643,14 @@ async fn main {
         }
       None => ()
     }
+    // CS-29 / VR-26 ④：gate 读取 fuzz.json（缺失 → 未跑；非法 → InvalidFormat 4）
+    let fuzz_summary = if command == "gate" {
+      @model.load_fuzz_summary(fs, dir, unit) catch {
+        err => die_engine(err)
+      }
+    } else {
+      @model.FuzzSummary::none()
+    }
     // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
     if all_targets {
       let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
@@ -676,6 +684,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           target=t,
           build_detail=stage_build_detail,
+          fuzz=fuzz_summary,
         ) catch {
           err => die_engine(err)
         }
@@ -747,6 +756,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           target=t,
           build_detail=stage_build_detail,
+          fuzz=fuzz_summary,
         ) catch {
           err => die_engine(err)
         }
@@ -763,6 +773,7 @@ async fn main {
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
           build_detail=stage_build_detail,
+          fuzz=fuzz_summary,
         ) catch {
           err => die_engine(err)
         }

@@ -9,7 +9,7 @@
 ```bash
 # 1) 代理捕获并生成 recording.jsonl / manifest.json / contract.json / observed.jsonl
 moon run --target native cmd/moonbit-anything -- record http-crud --dir examples/http-crud \
-  --http-proxy --save-cases --synthetic \
+  --http-proxy --save-cases --synthetic --target native \
   --entry examples/http-crud/client.mjs --observed examples/http-crud/observed.jsonl
 
 # 2) 再捕获一次作为 observed（date/etag 每次不同），再 diff
@@ -40,9 +40,14 @@ VR-01 第 8 步（丢弃 `date`/`etag` 等易变头）、`http-status`/`http-bod
 ```bash
 moon build --target native examples/http-crud/port
 # Windows 为 port.exe；Linux/macOS 为 port
+PORT_BIN=_build/native/debug/build/examples/http-crud/port/port.exe
 moon run --target native cmd/moonbit-anything -- diff http-crud --dir examples/http-crud \
-  --replay _build/native/debug/build/examples/http-crud/port/port.exe
+  --replay "$PORT_BIN"
 # 期望：verdict=pass cases=2 matched=2（loosened 含 http-headers：date/etag 为易变头）
+
+# gate：manifest.port 已声明端口包 → 真实执行 moon build/test；verdict=pass 且无构建缺口行
+moon run --target native cmd/moonbit-anything -- gate http-crud --dir examples/http-crud \
+  --replay "$PORT_BIN"
 ```
 
 不监听 `PORT` 的入口会被显式记为 `{"error":"port-exited"}`（未就绪 → `ready-timeout`），`diff` 必失败，不会静默通过。
@@ -61,4 +66,5 @@ moon run --target native cmd/moonbit-anything -- fuzz http-crud --dir .ci-http-f
 ```
 
 变异配方（`variant % 4`）：0 请求体加 `x`、1 删末字符、2 URL 追加 `/__fuzz__`、3 方法改 `OPTIONS` 且体置空。
+`gate` 读取 `fuzz.json`：mismatches>0 即 `verdict=fail`；passed 时 `not_proven` 第四维写实况（已运行 N 条，无/发现 M 处不一致）。
 `reduce` 暂不支持 HTTP 计划（`InvalidFormat` 4）。
