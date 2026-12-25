@@ -84,6 +84,9 @@ async fn replay_to_observed_native(
   entry : String,
   timeout_ms : Int32,
 ) -> Array[String] raise @model.EngineError {
+  if @model.recording_is_stateful(recording_text) {
+    return replay_stateful_native(recording_text, entry, timeout_ms)
+  }
   let calls = @model.parse_replay_calls(recording_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
@@ -145,6 +148,133 @@ async fn replay_to_observed_native(
             detail~,
           ),
         )
+    }
+  }
+  observed
+}
+
+///|
+/// stateful 回放（DR-20…DR-24）：启动一个端口进程，逐条发送 JSON 行并读回一行响应。
+#cfg(target="native")
+async fn replay_stateful_native(
+  recording_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  let actions = @model.parse_stateful_actions(recording_text)
+  let observed : Array[String] = [@model.replay_header_line(recording_text)]
+  let is_js = entry.has_suffix(".js") ||
+    entry.has_suffix(".mjs") ||
+    entry.has_suffix(".cjs")
+  let program = if is_js { "node" } else { entry }
+  let args : Array[String] = if is_js { [entry] } else { [] }
+  let env : Map[String, String] = Map([])
+  match @env.get_env_var("PATH") {
+    Some(p) => env["PATH"] = p
+    None => ()
+  }
+  for key in ["SystemRoot", "SYSTEMROOT", "WINDIR"] {
+    match @env.get_env_var(key) {
+      Some(value) => env[key] = value
+      None => ()
+    }
+  }
+  let spawn_failed : Array[String] = []
+  @async.with_task_group(async fn(group) {
+    try {
+      let (incoming, writer) = @process.write_to_process()
+      let (reader, outgoing) = @process.read_from_process()
+      let proc = @process.spawn(
+        group,
+        program,
+        args,
+        extra_env=env,
+        inherit_env=false,
+        stdin=@process.Shared(incoming),
+        stdout=@process.Shared(outgoing),
+        stderr=@process.Inherit,
+      )
+      let mut stopped = false
+      let mut index = 0
+      while index < actions.length() {
+        let action = actions[index]
+        if stopped {
+          observed.push(
+            @model.observed_stateful_line(
+              action,
+              @model.stateful_error_expect("not-executed"),
+            ),
+          )
+          index = index + 1
+          continue
+        }
+        let req = @model.stateful_request_line(action)
+        writer.write(@utf8.encode((req + "\n").clamped_view())) catch {
+          _ => ()
+        }
+        let response = @async.with_timeout_opt(timeout_ms, async fn() {
+          reader.text.read_line() catch {
+            _ => None
+          }
+        })
+        match response {
+          None => {
+            observed.push(
+              @model.observed_stateful_line(
+                action,
+                @model.stateful_error_expect("timeout"),
+              ),
+            )
+            stopped = true
+          }
+          Some(inner) =>
+            match inner {
+              Some(line) =>
+                match @model.parse_response_json(line) {
+                  Some(value) =>
+                    observed.push(@model.observed_stateful_line(action, value))
+                  None =>
+                    observed.push(
+                      @model.observed_stateful_line(
+                        action,
+                        @model.stateful_error_expect(
+                          "bad-response",
+                          detail=line,
+                        ),
+                      ),
+                    )
+                }
+              None =>
+                observed.push(
+                  @model.observed_stateful_line(
+                    action,
+                    @model.stateful_err_expect("port-exited"),
+                  ),
+                )
+            }
+        }
+        index = index + 1
+      }
+      writer.close()
+      reader.close()
+      proc.cancel()
+      ignore(proc.wait() catch { _ => 0 })
+    } catch {
+      err => spawn_failed.push("\{err}")
+    }
+  }) catch {
+    err => spawn_failed.push("\{err}")
+  }
+  if spawn_failed.length() > 0 {
+    // spawn 失败：每个动作记 spawn-failed（旧 driver 行为），不伪造响应
+    let detail = spawn_failed[0]
+    for action in actions {
+      observed.push(
+        @model.observed_stateful_line(
+          action,
+          @model.stateful_error_expect("spawn-failed", detail~),
+        ),
+      )
     }
   }
   observed

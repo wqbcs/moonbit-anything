@@ -112,3 +112,64 @@ test "DR-07 truncate_capture：超 1 MiB 截断并记录原始字节数，observ
   assert_eq(stream, "stderr")
   assert_eq(total_bytes.to_int(), 2097152)
 }
+
+///|
+test "DR-20…DR-23 stateful 解析、请求行与响应 expect" {
+  let text = "{\"t\":\"header\"}\n{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"TextStats\",\"args\":[\"\\t\"]},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}\n{\"t\":\"method\",\"id\":\"c0002\",\"input\":{\"handle\":\"h1\",\"method\":\"add\",\"args\":[\"a.b.c\"]},\"expect\":{\"ok\":1}}\n"
+  assert_true(@model.recording_is_stateful(text))
+  let actions = @model.parse_stateful_actions(text)
+  assert_eq(actions.length(), 2)
+  let ctor_req = @json.parse(
+    @model.stateful_request_line(actions[0]).clamped_view(),
+  )
+  guard ctor_req
+    is { "op": String(op), "class": String(cls), "args": Array(args), .. } else {
+    fail("bad ctor request")
+  }
+  assert_eq(op, "ctor")
+  assert_eq(cls, "TextStats")
+  assert_eq(args.length(), 1)
+  let method_req = @json.parse(
+    @model.stateful_request_line(actions[1]).clamped_view(),
+  )
+  guard method_req
+    is {
+      "op": String(mop),
+      "handle": String(handle),
+      "method": String(mname),
+      "args": Array(margs),
+      ..
+    } else {
+    fail("bad method request")
+  }
+  assert_eq(mop, "method")
+  assert_eq(handle, "h1")
+  assert_eq(mname, "add")
+  assert_eq(margs.length(), 1)
+  let expect = @model.parse_response_json("{\"ok\":1}")
+  assert_true(expect is Some(_))
+  assert_true(@model.parse_response_json("not-json") is None)
+  let line = @model.observed_stateful_line(
+    actions[0],
+    @model.stateful_error_expect("timeout"),
+  )
+  let parsed = @json.parse(line.clamped_view())
+  guard parsed
+    is {
+      "t": String(t),
+      "id": String(id),
+      "input": Object(_),
+      "expect": { "error": String(err), .. },
+      ..
+    } else {
+    fail("bad stateful observed")
+  }
+  assert_eq(t, "ctor")
+  assert_eq(id, "c0001")
+  assert_eq(err, "timeout")
+  assert_true(
+    @model.stateful_err_expect("port-exited")
+    .stringify()
+    .contains("\"err\":\"port-exited\""),
+  )
+}

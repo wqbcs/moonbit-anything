@@ -126,6 +126,8 @@ pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : Strin
 
 pub fn observed_file() -> String
 
+pub fn observed_stateful_line(StatefulAction, @json.Json) -> String
+
 pub fn one_line(String) -> String
 
 pub fn parse_actions(Array[String], validate_handles? : Bool) -> Array[Action] raise EngineError
@@ -146,11 +148,17 @@ pub fn parse_node_version(String) -> String
 
 pub fn parse_replay_calls(String) -> Array[ReplayCall] raise EngineError
 
+pub fn parse_response_json(String) -> @json.Json?
+
+pub fn parse_stateful_actions(String) -> Array[StatefulAction] raise EngineError
+
 pub fn parse_test_output(String) -> TestOutcome
 
 pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
+
+pub fn recording_is_stateful(String) -> Bool raise EngineError
 
 pub fn replay_header_line(String) -> String raise EngineError
 
@@ -171,6 +179,12 @@ pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 pub fn scan_secrets(String) -> Array[SecretFinding]
 
 pub fn split_text_lines(String) -> Array[String]
+
+pub fn stateful_err_expect(String) -> @json.Json
+
+pub fn stateful_error_expect(String, detail? : String) -> @json.Json
+
+pub fn stateful_request_line(StatefulAction) -> String
 
 pub fn strip_ansi(String) -> String
 
@@ -397,6 +411,11 @@ pub fn Sentinel::allowed_on_native(Self) -> Bool
 pub fn Sentinel::classify(@json.Json) -> Self
 pub fn Sentinel::equal(Self, Self) -> Bool
 pub fn Sentinel::to_string(Self) -> String
+
+pub struct StatefulAction(String, String, @json.Json)
+pub fn StatefulAction::id(Self) -> String
+pub fn StatefulAction::input(Self) -> @json.Json
+pub fn StatefulAction::kind(Self) -> String
 
 pub(all) enum Tactic {
   Hardcode

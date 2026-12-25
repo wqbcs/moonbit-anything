@@ -198,5 +198,5 @@ moonbit-anything info [--json]
 | CS-17 | 选项面 fail-fast（ADR-0011）：每个子命令只接受其已实现选项白名单（见各命令小节与实现中的 `validate_flags`）；未知选项、未接线选项与 v0.2+ 保留命令一律 `Usage`（退出码 2），消息必须包含选项名；不得静默忽略 |
 | CS-18 | `--help` / `-h` 与 `help` 子命令：打印用法到 stdout 并以 0 退出；对所有子命令生效（包括未知选项旁），且不受 CS-17 限制；不得写 stderr；用法应列出全部子命令与退出码 |
 | CS-19 | `--max-report <n>`（仅 diff；默认 50；正整数，否则 `Usage` 2）：report@1 的 `diffs[]` 截断到 n 条（gate 固定用默认 50）；`counts` 仍为真实计数；发生截断时在报告新增 `truncated: {shown, total}`（只增不改，兼容 report@1）；人读差异明细同样按 n 条用例上限展示，超出时打印省略条数提示 |
-| CS-20 | `--replay <entry>`（IP-06 / ADR-0010）：先由内建回放器把录制中的 `call` 动作打到端口上生成本次 `observed`（**不写盘**，用 `FileSystem.with_override` 覆盖给判定），再走正常 diff/gate；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行；暂不支持 stateful `ctor`/`method`（明确 `InvalidFormat` 退出码 4，不静默跳过）；仅 native 后端可用（js 后端报 Toolchain 错误） |
+| CS-20 | `--replay <entry>`（IP-06 / ADR-0010）：先由内建回放器把录制动作打到端口上生成本次 `observed`（**不写盘**，用 `FileSystem.with_override` 覆盖给判定），再走正常 diff/gate；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行；**支持两类录制**：① one-shot `call` 逐条子进程（DR-04…DR-12，含 1 MiB 截断）；② stateful `ctor`/`method` 同一端口的 JSON 行协议（DR-20…DR-24，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，端口早退→`{"err":"port-exited"}`）；仅 native 后端可用（js 后端报 Toolchain 错误） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

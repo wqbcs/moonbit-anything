@@ -209,3 +209,157 @@ pub fn truncate_capture(text : String, limit_bytes : Int32) -> (String, Int32) {
     (@utf8.decode_lossy(head), bytes.length())
   }
 }
+
+///|
+/// 有状态协议动作（DR-20…DR-24）：`ctor` / `method`，走同一个端口的 JSON 行协议。
+pub struct StatefulAction(String, String, Json)
+
+///|
+pub fn StatefulAction::id(self : StatefulAction) -> String {
+  self.0
+}
+
+///|
+pub fn StatefulAction::kind(self : StatefulAction) -> String {
+  self.1
+}
+
+///|
+pub fn StatefulAction::input(self : StatefulAction) -> Json {
+  self.2
+}
+
+///|
+fn replay_action_json(line : String, index : Int32) -> Json raise EngineError {
+  @json.parse(line.clamped_view()) catch {
+    _ =>
+      raise error_invalid_format(
+        "recording",
+        "录制第 \{index + 1} 行不是合法 JSON",
+      )
+  }
+}
+
+///|
+/// 录制是否包含 stateful 动作（`ctor` / `method`）；解析失败报 InvalidFormat。
+pub fn recording_is_stateful(recording_text : String) -> Bool raise EngineError {
+  let lines = split_text_lines(recording_text)
+  if lines.length() == 0 {
+    raise error_invalid_format("recording", "录制为空")
+  }
+  let mut index = 1
+  while index < lines.length() {
+    let parsed = replay_action_json(lines[index], index)
+    match parsed {
+      { "t": String(kind), .. } =>
+        if kind == "ctor" || kind == "method" {
+          return true
+        }
+      _ => ()
+    }
+    index = index + 1
+  }
+  false
+}
+
+///|
+/// 解析 stateful 回放动作；出现非 ctor/method 动作明确报错（不静默跳过）。
+pub fn parse_stateful_actions(
+  recording_text : String,
+) -> Array[StatefulAction] raise EngineError {
+  let lines = split_text_lines(recording_text)
+  if lines.length() == 0 {
+    raise error_invalid_format("recording", "录制为空")
+  }
+  let actions : Array[StatefulAction] = []
+  let mut index = 1
+  while index < lines.length() {
+    let parsed = replay_action_json(lines[index], index)
+    guard parsed is { "t": String(kind), "id": String(id), .. } else {
+      raise error_invalid_format(
+        "recording",
+        "录制第 \{index + 1} 行缺少 t 或 id",
+      )
+    }
+    if kind != "ctor" && kind != "method" {
+      raise error_invalid_format(
+        "recording",
+        "stateful 录制只允许 ctor/method 动作（遇到 t=\{kind}）",
+      )
+    }
+    let input = match parsed {
+      Object(map) =>
+        match map.get("input") {
+          Some(value) => value
+          None => Json::object(Map([]))
+        }
+      _ => Json::object(Map([]))
+    }
+    actions.push(StatefulAction(id, kind, input))
+    index = index + 1
+  }
+  actions
+}
+
+///|
+/// 生成发往端口的协议请求行（DR-20…DR-22）：ctor → op=ctor/class/args；method → op=method/handle/method/args。
+pub fn stateful_request_line(action : StatefulAction) -> String {
+  let input = action.input()
+  let req : Map[String, Json] = Map([])
+  if action.kind() == "ctor" {
+    req["op"] = Json::string("ctor")
+    req["class"] = Json::string(replay_string_field(input, "class"))
+  } else {
+    req["op"] = Json::string("method")
+    req["handle"] = Json::string(replay_string_field(input, "handle"))
+    req["method"] = Json::string(replay_string_field(input, "method"))
+  }
+  let args : Array[Json] = match input {
+    Object(map) =>
+      match map.get("args") {
+        Some(Array(items)) => items
+        _ => []
+      }
+    _ => []
+  }
+  req["args"] = Json::array(args)
+  Json::object(req).stringify()
+}
+
+///|
+/// 生成 stateful 的 observed 行：`{t, id, input, expect}`（expect 为端口响应或错误对象）。
+pub fn observed_stateful_line(action : StatefulAction, expect : Json) -> String {
+  let obj : Map[String, Json] = Map([])
+  obj["t"] = Json::string(action.kind())
+  obj["id"] = Json::string(action.id())
+  obj["input"] = action.input()
+  obj["expect"] = expect
+  Json::object(obj).stringify()
+}
+
+///|
+/// `{"error":"<code>"}`（+可选 detail）：timeout / spawn-failed / bad-response / protocol-desync / not-executed。
+pub fn stateful_error_expect(code : String, detail? : String) -> Json {
+  let obj : Map[String, Json] = Map([])
+  obj["error"] = Json::string(code)
+  match detail {
+    Some(text) => obj["detail"] = Json::string(text)
+    None => ()
+  }
+  Json::object(obj)
+}
+
+///|
+/// `{"err":"<code>"}`：端口早退（DR-24）等协议内错误。
+pub fn stateful_err_expect(code : String) -> Json {
+  let obj : Map[String, Json] = Map([])
+  obj["err"] = Json::string(code)
+  Json::object(obj)
+}
+
+///|
+/// 解析端口响应行；非法 JSON 返回 None（DR-23 → bad-response）。
+pub fn parse_response_json(line : String) -> Json? {
+  let parsed = @json.parse(line.clamped_view()) catch { _ => return None }
+  Some(parsed)
+}

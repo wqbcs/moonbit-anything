@@ -82,7 +82,8 @@ node driver.mjs --plan <input-set.json> --recording <recording.jsonl> --entry <p
 `driver/driver.mjs` 已实现 DR-01…DR-25（DR-25 的 JS 包装入口仍由使用者提供）；CI 覆盖 DR-T01/DR-T02 以及 `--plan`、有状态协议、端口早退四条链路。
 
 > **2026-12-25 进展（ADR-0010 / IP-06 第一阶段）**：MoonBit 内建回放器已支持一-shot `call` 动作，由 `diff/gate --replay <entry> [--timeout ms]` 调用（`src/core/model/replay.mbt` + `cmd/.../replay_runner.mbt`）：
-> 实现 DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；`--plan` 与有状态协议仍由 `driver.mjs` 承担，后续阶段迁入；`examples/hello` 已用 `--replay` 实测 exit 0。
+> 实现 DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；**有状态协议（DR-20…DR-24）也已迁入**（`replay_stateful_native`：spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 继续，早退→`{err:"port-exited"}`）；`examples/hello` 与 `examples/stateful` 均已用 `--replay` 实测 exit 0。
+> 仍由 `driver.mjs` 承担：`--plan` 模式（DR-16…DR-19）；另：同步逐行读在“端口每请求多写一行”时会把多余行留给下一动作，旧 driver 则记 `protocol-desync` 并清空缓冲——该差异后续对齐。
 
 ## 5. 对应测试
 

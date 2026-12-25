@@ -73,6 +73,9 @@ jobs:
       - name: built-in replay (diff --replay, expect exit 0)
         run: moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello --replay examples/hello/port.js
 
+      - name: built-in stateful replay (diff --replay, expect exit 0)
+        run: moon run --target native cmd/moonbit-anything -- diff stateful --dir examples/stateful --replay examples/stateful/port.js
+
       - name: CLI fail case (expect exit 1)
         run: |
           set +e
