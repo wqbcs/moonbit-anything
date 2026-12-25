@@ -485,6 +485,17 @@ pub fn parse_plan_items(
             "计划项的 id 不满足 RF-10（c+≥4 位数字）: \{id}",
           )
         }
+        let kind = match map.get("kind") {
+          Some(String(text)) => text
+          Some(_) => "__non_string__"
+          None => "argv"
+        }
+        if kind != "argv" {
+          raise error_invalid_format(
+            "plan",
+            "parse_plan_items 仅支持 argv 计划项（遇到 kind=\{kind}；HTTP 计划请走 HTTP 回放 / DR-31）",
+          )
+        }
         let argv : Array[String] = []
         match map.get("argv") {
           Some(Array(values)) =>

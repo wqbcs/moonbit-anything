@@ -104,3 +104,44 @@ test "CS-33 / DR-29：observed body 形态镜像 + 响应头归一 + observed �
   let err2 = @model.http_replay_error_expect("request-failed", detail="boom")
   assert_true(err2.stringify().contains("\"detail\":\"boom\""))
 }
+
+///|
+test "DR-31 / RF-46 HTTP 计划解析：kind=http 项校验与 argv 计划区分" {
+  let argv_plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"u\",\"items\":[{\"id\":\"c9001\",\"kind\":\"argv\",\"argv\":[\"a\"]}]}"
+  assert_true(!@model.plan_is_http(argv_plan))
+  let http_plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"u\",\"items\":[{\"id\":\"c9001\",\"kind\":\"http\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:$PORT/posts\",\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"title\\\":\\\"a\\\"}\"},{\"id\":\"c9002\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\",\"body\":{\"b64\":\"aGk=\"}}]}"
+  assert_true(@model.plan_is_http(http_plan))
+  let actions = @model.parse_http_plan_actions(http_plan) catch { _ => [] }
+  assert_eq(actions.length(), 2)
+  assert_eq(actions[0].id(), "c9001")
+  assert_eq(actions[0].request_method(), "POST")
+  assert_eq(actions[0].request_headers(), [("content-type", "application/json")])
+  assert_eq(actions[0].request_body_bytes().length(), 13)
+  assert_eq(actions[1].request_body_bytes().length(), 2)
+  // argv 项混进 HTTP 计划 → InvalidFormat（4）
+  let mixed = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"u\",\"items\":[{\"id\":\"c9001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"},{\"id\":\"c9002\",\"kind\":\"argv\",\"argv\":[]}]}"
+  let mixed_code = try {
+    ignore(@model.parse_http_plan_actions(mixed))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(mixed_code, 4)
+  // 坏 id / 缺 method → 4
+  let bad_id = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"u\",\"items\":[{\"id\":\"x1\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"}]}"
+  let bad_id_code = try {
+    ignore(@model.parse_http_plan_actions(bad_id))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(bad_id_code, 4)
+  let no_method = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"u\",\"items\":[{\"id\":\"c9001\",\"kind\":\"http\",\"url\":\"http://127.0.0.1:$PORT/x\"}]}"
+  let no_method_code = try {
+    ignore(@model.parse_http_plan_actions(no_method))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(no_method_code, 4)
+}

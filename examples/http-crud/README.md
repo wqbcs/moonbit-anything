@@ -46,3 +46,19 @@ moon run --target native cmd/moonbit-anything -- diff http-crud --dir examples/h
 ```
 
 不监听 `PORT` 的入口会被显式记为 `{"error":"port-exited"}`（未就绪 → `ready-timeout`），`diff` 必失败，不会静默通过。
+
+## HTTP 输入变异（IP-21 / CS-37）
+
+`server-port.js` 是原程序（Node）的 `PORT` 契约入口；`fuzz` 对 `t=http` 录制生成确定性变异请求，
+两侧（Node 原服务与 MoonBit 端口）各跑一遍并写 `fuzz.json`：
+
+```bash
+moon run --target native cmd/moonbit-anything -- fuzz http-crud --dir .ci-http-fuzz \
+  --plan .ci-http-fuzz/plan.json \
+  --original examples/http-crud/server-port.js \
+  --port _build/native/debug/build/examples/http-crud/port/port.exe --per-input 2
+# 期望：fuzz: cases=4 mismatches=0 status=passed -> .ci-http-fuzz/fuzz.json
+```
+
+变异配方（`variant % 4`）：0 请求体加 `x`、1 删末字符、2 URL 追加 `/__fuzz__`、3 方法改 `OPTIONS` 且体置空。
+`reduce` 暂不支持 HTTP 计划（`InvalidFormat` 4）。

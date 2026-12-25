@@ -1172,6 +1172,12 @@ async fn main {
     let plan_text = @model.build_fuzz_plan(lines, per_input~) catch {
       err => die_engine(err)
     }
+    let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
+    if plan_is_http {
+      die(
+        4, "reduce 仅支持 call 录制（HTTP 输入归约尚未支持；fuzz 可执行 HTTP 计划）",
+      )
+    }
     let items = @model.parse_plan_items(plan_text) catch {
       err => die_engine(err)
     }

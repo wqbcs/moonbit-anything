@@ -205,6 +205,22 @@ jobs:
             --dir examples/http-crud --replay "$PORT_BIN" --json > .ci-http-gate.json
           grep -q '"verdict": "pass"' .ci-http-gate.json
           grep -q '端口构建/测试：未执行' .ci-http-gate.json
+          # HTTP fuzz：变异请求在 Node 原服务（PORT 契约）与 MoonBit 端口上结果一致
+          rm -rf .ci-http-fuzz && mkdir -p .ci-http-fuzz
+          cp examples/http-crud/recording.jsonl examples/http-crud/manifest.json \
+            examples/http-crud/contract.json .ci-http-fuzz/
+          moon run --target native cmd/moonbit-anything -- fuzz http-crud \
+            --dir .ci-http-fuzz --plan .ci-http-fuzz/plan.json \
+            --original examples/http-crud/server-port.js --port "$PORT_BIN" \
+            --per-input 2
+          grep -q '"status":"passed"' .ci-http-fuzz/fuzz.json
+          grep -q '"cases":4' .ci-http-fuzz/fuzz.json
+          # 端口不响应请求时 fuzz 必须报 mismatches（不静默通过）
+          moon run --target native cmd/moonbit-anything -- fuzz http-crud \
+            --dir .ci-http-fuzz --plan .ci-http-fuzz/plan2.json \
+            --original examples/http-crud/server-port.js \
+            --port examples/hello/port.js --per-input 2
+          grep -q '"status":"mismatches"' .ci-http-fuzz/fuzz.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
           moon run --target native cmd/moonbit-anything -- replay \
             .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \
@@ -285,13 +301,13 @@ jobs:
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
-          # fuzz 仅支持 call 录制：http 录制 → 4 invalid-format 且不写 plan
-          rm -f .ci-fuzz-http.json
-          rec fuzz http-crud --dir examples/http-crud --plan .ci-fuzz-http.json
+          # fuzz 不支持 stateful 录制 → 4 invalid-format 且不写 plan
+          rm -f .ci-fuzz-stateful.json
+          rec fuzz stateful --dir examples/stateful --plan .ci-fuzz-stateful.json
           test "$code" -eq 4
           test -z "$out"
-          grep -q "fuzz 仅支持 call 录制" .ci-err.txt
-          test ! -f .ci-fuzz-http.json
+          grep -q "fuzz 仅支持 call 或 http 录制" .ci-err.txt
+          test ! -f .ci-fuzz-stateful.json
           # bridge 录制模式仅支持 call：http 录制 → 4 且不写骨架
           rm -rf .ci-bridge-http && mkdir -p .ci-bridge-http
           rec bridge http-crud --dir examples/http-crud --out .ci-bridge-http

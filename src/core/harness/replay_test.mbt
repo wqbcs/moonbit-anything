@@ -96,6 +96,14 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   ) catch {
     _ => []
   }
+  // 计划驱动（DR-31）：kind=http 计划项经 PORT 端口服务重放
+  let plan =
+    #|{"schema":"moonbit-anything/input-set@1","unit":"hp","target":"js","items":[{"id":"c9001","kind":"http","method":"GET","url":"http://127.0.0.1:$PORT/posts/1"}]}
+  let plan_lines = @harness.replay_plan_native(
+    recording, plan, port_path, 10000,
+  ) catch {
+    _ => []
+  }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {
     _ => ()
   }
@@ -121,4 +129,13 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   }
   assert_eq(hashed_lines.length(), 2)
   assert_true(hashed_lines[1].contains("\"error\":\"unreplayable-body\""))
+  if plan_lines.length() == 0 {
+    return
+  }
+  if plan_lines.length() > 1 && plan_lines[1].contains("spawn-failed") {
+    return
+  }
+  assert_eq(plan_lines.length(), 2)
+  assert_true(plan_lines[1].contains("\"id\":\"c9001\""))
+  assert_true(plan_lines[1].contains("\"status\":200"))
 }

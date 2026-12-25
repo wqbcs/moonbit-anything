@@ -359,6 +359,9 @@ pub async fn replay_plan_native(
   entry : String,
   timeout_ms : Int32,
 ) -> Array[String] raise @model.EngineError {
+  if @model.plan_is_http(plan_text) {
+    return replay_http_plan_native(recording_text, plan_text, entry, timeout_ms)
+  }
   let items = @model.parse_plan_items(plan_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   let is_js = entry.has_suffix(".js") ||
@@ -514,17 +517,18 @@ async fn http_wait_ready(
 }
 
 ///|
-/// HTTP 回放（DR-26…DR-30）：以 `PORT` 环境变量启动 `--entry` 作为端口服务，按录制顺序
-/// 重放每条 `t=http` 请求，把响应写成 observed 的 `expect{status,headers,body}`。
-/// 端口提前退出 / 就绪超时 / 不可重放 URL / 单条超时 / 请求失败都显式记入 expect，不静默跳过。
+/// HTTP 回放引擎（DR-26…DR-31）：以 `PORT` 环境变量启动 `--entry` 作为端口服务，按顺序重放
+/// 每条 `t=http` 动作，把响应写成 observed 的 `expect{status,headers,body}`。
+/// 录制驱动（`replay`/`diff --replay`）与计划驱动（`replay --plan`/`fuzz --original/--port`）共用。
+/// 端口提前退出 / 就绪超时 / 不可重放 URL / 不可重放 body / 单条超时 / 请求失败都显式记入 expect，不静默跳过。
 #cfg(target="native")
-async fn replay_http_native(
-  recording_text : String,
+async fn replay_http_actions_native(
+  header_line : String,
+  actions : Array[@model.HttpReplayAction],
   entry : String,
   timeout_ms : Int32,
-) -> Array[String] raise @model.EngineError {
-  let actions = @model.parse_http_actions(recording_text)
-  let observed : Array[String] = [@model.replay_header_line(recording_text)]
+) -> Array[String] noraise {
+  let observed : Array[String] = [header_line]
   let is_js = entry.has_suffix(".js") ||
     entry.has_suffix(".mjs") ||
     entry.has_suffix(".cjs")
@@ -707,4 +711,40 @@ async fn replay_http_native(
     }
   }
   observed
+}
+
+///|
+/// 由录制驱动的 HTTP 回放（DR-26…DR-30；`replay` / `diff --replay` / `gate --replay`）。
+#cfg(target="native")
+async fn replay_http_native(
+  recording_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  let actions = @model.parse_http_actions(recording_text)
+  replay_http_actions_native(
+    @model.replay_header_line(recording_text),
+    actions,
+    entry,
+    timeout_ms,
+  )
+}
+
+///|
+/// 由计划驱动的 HTTP 回放（DR-31 / CS-37；`replay --plan` / `fuzz --original/--port`）。
+/// 计划项必须全部 `kind=http`；混合或其它 kind → `InvalidFormat`（RF-46）。
+#cfg(target="native")
+async fn replay_http_plan_native(
+  recording_text : String,
+  plan_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  let actions = @model.parse_http_plan_actions(plan_text)
+  replay_http_actions_native(
+    @model.replay_header_line(recording_text),
+    actions,
+    entry,
+    timeout_ms,
+  )
 }

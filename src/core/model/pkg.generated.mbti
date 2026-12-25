@@ -192,6 +192,8 @@ pub fn parse_header(String) -> RecordingHeader raise EngineError
 
 pub fn parse_http_actions(String) -> Array[HttpReplayAction] raise EngineError
 
+pub fn parse_http_plan_actions(String) -> Array[HttpReplayAction] raise EngineError
+
 pub fn parse_known_diffs(String) -> (Array[Exemption], Array[(String, String)]) raise EngineError
 
 pub fn parse_manifest(String, String) -> Manifest raise EngineError
@@ -209,6 +211,8 @@ pub fn parse_response_json(String) -> @json.Json?
 pub fn parse_stateful_actions(String) -> Array[StatefulAction] raise EngineError
 
 pub fn parse_test_output(String) -> TestOutcome
+
+pub fn plan_is_http(String) -> Bool raise EngineError
 
 pub fn proxy_body_json(Bytes, save_cases? : Bool) -> @json.Json
 

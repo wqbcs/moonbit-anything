@@ -1,7 +1,7 @@
 // 极简 HTTP 服务：用于 http-crud 样例（合成数据）
 import { createServer } from "node:http";
 
-export function startServer() {
+export function startServer(port = 0) {
   const server = createServer((req, res) => {
     if (req.method === "POST" && req.url === "/posts") {
       res.writeHead(201, { "content-type": "application/json", date: new Date().toUTCString(), etag: `"${Date.now()}"` });
@@ -17,7 +17,7 @@ export function startServer() {
     res.end("not found");
   });
   return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => resolve(server));
+    server.listen(port, "127.0.0.1", () => resolve(server));
   });
 }
 

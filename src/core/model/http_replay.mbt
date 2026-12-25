@@ -274,3 +274,120 @@ pub fn parse_http_actions(
   }
   actions
 }
+
+///|
+/// 计划是否含 `kind=http` 项（解析失败报 InvalidFormat）。
+pub fn plan_is_http(plan_text : String) -> Bool raise EngineError {
+  let parsed = @json.parse(plan_text.clamped_view()) catch {
+    _ => raise error_invalid_format("plan", "不是合法 JSON")
+  }
+  let items_json : Array[Json] = match parsed {
+    Object(map) =>
+      match map.get("items") {
+        Some(Array(items)) => items
+        _ => raise error_invalid_format("plan", "缺少 items 数组")
+      }
+    _ => raise error_invalid_format("plan", "根必须是对象")
+  }
+  for raw in items_json {
+    match raw {
+      Object(map) =>
+        match map.get("kind") {
+          Some(String(kind)) => if kind == "http" { return true }
+          _ => ()
+        }
+      _ => ()
+    }
+  }
+  false
+}
+
+///|
+/// 解析 HTTP 计划（DR-31 / RF-46）：每项必须 `kind=http`、id 满足 RF-10、含非空 method/url；
+/// 可选 `headers`（对象）与 `body`（字符串或 `{"b64"}`）。混合或其它 kind → `InvalidFormat`。
+pub fn parse_http_plan_actions(
+  plan_text : String,
+) -> Array[HttpReplayAction] raise EngineError {
+  let parsed = @json.parse(plan_text.clamped_view()) catch {
+    _ => raise error_invalid_format("plan", "不是合法 JSON")
+  }
+  let items_json : Array[Json] = match parsed {
+    Object(map) =>
+      match map.get("items") {
+        Some(Array(items)) => items
+        _ => raise error_invalid_format("plan", "缺少 items 数组")
+      }
+    _ => raise error_invalid_format("plan", "根必须是对象")
+  }
+  let actions : Array[HttpReplayAction] = []
+  for raw in items_json {
+    let obj = match raw {
+      Object(map) => map
+      _ => raise error_invalid_format("plan", "items 元素必须是对象")
+    }
+    let id = match obj.get("id") {
+      Some(String(text)) => text
+      _ => raise error_invalid_format("plan", "计划项缺少 id")
+    }
+    if !is_valid_action_id(id) {
+      raise error_invalid_format(
+        "plan",
+        "计划项的 id 不满足 RF-10: \{id}",
+      )
+    }
+    let kind = match obj.get("kind") {
+      Some(String(text)) => text
+      _ => "argv"
+    }
+    if kind != "http" {
+      raise error_invalid_format(
+        "plan",
+        "HTTP 计划只允许 kind=http 项（遇到 kind=\{kind}）",
+      )
+    }
+    let input : Map[String, Json] = Map([])
+    let verb = match obj.get("method") {
+      Some(String(text)) => text
+      _ => raise error_invalid_format(id, "http 计划项缺少 method")
+    }
+    let url_text = match obj.get("url") {
+      Some(String(text)) => text
+      _ => raise error_invalid_format(id, "http 计划项缺少 url")
+    }
+    if verb.trim().is_empty() || url_text.trim().is_empty() {
+      raise error_invalid_format(
+        id, "http 计划项的 method/url 不能为空",
+      )
+    }
+    input["method"] = Json::string(verb)
+    input["url"] = Json::string(url_text)
+    match obj.get("headers") {
+      Some(Object(headers)) => input["headers"] = Json::object(headers)
+      Some(_) =>
+        raise error_invalid_format(id, "http 计划项 headers 必须是对象")
+      None => ()
+    }
+    match obj.get("body") {
+      Some(String(text)) => input["body"] = Json::string(text)
+      Some(Object(body_obj)) =>
+        match body_obj.get("b64") {
+          Some(String(text)) => {
+            let b64 : Map[String, Json] = Map([])
+            b64["b64"] = Json::string(text)
+            input["body"] = Json::object(b64)
+          }
+          _ =>
+            raise error_invalid_format(
+              id, "http 计划项 body 对象只支持 {\"b64\"}",
+            )
+        }
+      Some(_) =>
+        raise error_invalid_format(
+          id, "http 计划项 body 必须是字符串或 {\"b64\"}",
+        )
+      None => ()
+    }
+    actions.push(HttpReplayAction(id, Json::object(input), null))
+  }
+  actions
+}

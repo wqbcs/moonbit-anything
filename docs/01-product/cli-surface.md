@@ -103,7 +103,7 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 | --- | --- |
 | `--entry <path>` | 端口入口（js/cjs/mjs 经 `node` 运行，其余直接执行） |
 | `--out <observed.jsonl>` | 输出路径；先写 `.tmp` 再重命名（DR-13，失败不留半成品） |
-| `--plan <input-set.json>` | fuzz 计划模式（DR-16…DR-19）：逐条执行 `items[]`，不用录制的动作列表 |
+| `--plan <input-set.json>` | fuzz 计划模式（DR-16…DR-19 / DR-31）：逐条执行 `items[]`，不用录制的动作列表；支持 `kind=argv` 与 `kind=http` 计划（全为 `kind=http` 时走 HTTP 端口服务回放） |
 | `--timeout <ms>` | 单条子进程超时（默认 30000；正整数，否则 `Usage` 2） |
 
 自动分流：录制含 `t=http` 动作时走 HTTP 回放（DR-26…DR-30 / CS-33：以 `PORT` 启动 `--entry` 作为 HTTP 端口服务，`$PORT` 改写为新端口并逐条重放请求）；首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24）；否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。
@@ -120,7 +120,7 @@ moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write]
 ```
 moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]
 ```
-fuzz 归约（IP-12，规格见 `03-spec/reduction.md` RD-01…RD-07）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）。
+fuzz 归约（IP-12，规格见 `03-spec/reduction.md` RD-01…RD-07）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）；仅支持 `call` 录制（`t=http`/`ctor`/`method` → `InvalidFormat` 4，CS-35）。
 `--budget` 默认 50（正整数，否则 Usage 2）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。
 
 ### `trace`
@@ -136,8 +136,8 @@ moonbit-anything trace [--root <dir>] [--json] [--check]
 ```
 moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--per-input N] [--original <entry> --port <entry>]
 ```
-生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32）；仅支持 `call` 录制（`t=http`/`ctor`/`method` → `InvalidFormat` 4，CS-35）；`--per-input N` 为正整数（非法 → Usage 2）。
-提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）。
+生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32/RF-46/RF-47）；支持 `call`（argv/stdin 变异）与 `t=http`（请求 method/url/headers/body 变异，`kind=http` 计划项）录制；stateful（`ctor`/`method`）或 call+http 混合 → `InvalidFormat` 4（CS-35/CS-37）；`--per-input N` 为正整数（非法 → Usage 2）。
+提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）；HTTP 计划执行时两侧入口均为 `PORT` 契约的 HTTP 端口服务（DR-26/DR-31，样例 `examples/http-crud/server-port.js` 与 `examples/http-crud/port/`）。
 `coverage` / `confidence` 读 `<dir>/fuzz.json`（缺失 → 未跑；非法 → `InvalidFormat` 4）：`fuzz` 字段与 `not_proven` 的「新输入探测」行使用真实数据（CS-09 / CS-29）。
 
 ### `selftest`
@@ -294,5 +294,6 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-32 | `record --inputs <input-set.json>`（输入集驱动录制，RF-32）：读入 `input-set@1`（schema/unit/items 非空校验；unit 必须等于命令给出的 unit；`items[].id` 须为 `i`/`c` + ≥4 位数字；仅支持 `kind=argv`，其它 kind → `InvalidFormat` 4 并提示改用 `--http-proxy`）→ 按 items 顺序把 id 重编号为 `c0001…` 生成内建回放器 plan，以合成 header（unit/target/entry/pins.clock）调用 `@harness.replay_plan_native` 驱动 `--entry` 产出 observed（`--observed` 为**输出路径**），再走 `record_from_observed` 生成 recording/manifest/contract；`--target <js\|native>`（缺省 js；wasm-gc/其它 → Usage 2）、`--pin-clock` 生效；与 `--http-proxy` 互斥（→ Usage 2）；`--save-cases`/`--synthetic` 不接受（→ Usage 2）；仅 native 后端（js 报 Toolchain 3） |
 | CS-33 | HTTP 录制回放（IP-20，DR-26…DR-30）：`replay` / `diff --replay` / `gate --replay` 遇 `t=http` 录制时，以环境变量 `PORT` 启动 `--entry` 作为 `127.0.0.1` 上的 HTTP 端口服务（空闲端口，就绪探测 ≤ `--timeout`；提前退出 → `port-exited`，未就绪 → `ready-timeout`，启动失败 → `spawn-failed`）；逐条重放录制请求（仅 `http://127.0.0.1:$PORT`/`localhost:$PORT` 可改写，其余 → `unreplayable-url`；请求体为哈希形态 → `unreplayable-body`；单条超时 → `timeout`；请求异常 → `request-failed`）；observed 的 `expect{status,headers,body}` 与录制形态镜像（哈希/明文/b64）；混合动作 → `InvalidFormat` 4；仅 native（js 报 `Toolchain` 3） |
 | CS-34 | `record --from-tests` 已撤回（ADR-0014）：不在任何子命令白名单内，传入即 `Usage` 2 且 stderr 含选项名（CS-17）；输入集唯一入口为 `input-set@1` + `record --inputs`（CS-32）；工具不解析语言内测试源码 |
-| CS-35 | `fuzz` / `reduce` 的输入变异仅支持 `call` 录制（argv/stdin）；录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写 plan/reduction 文件（不静默生成无意义的 argv 变体；RF-45） |
+| CS-35 | `fuzz` / `reduce` 的输入变异：`fuzz` 支持 `call` 与 `http` 录制（其余 stateful `ctor`/`method`、call+http 混合 → `InvalidFormat` 4）；`reduce` 仅支持 `call`（http/stateful → `InvalidFormat` 4）；错误均不写 plan/reduction 文件（不静默生成无意义变体；RF-45） |
+| CS-37 | HTTP 输入变异与计划回放（IP-21 / RF-46 / RF-47 / DR-31）：`fuzz` 对 `t=http` 录制生成 `kind=http` 计划项（`method`/`url`/`headers`/`body` + `from`/`variant`，id 用 `c9xxx` 号段，配方确定性：0 体加 `x`、1 删末字符、2 URL 加 `/__fuzz__`、3 改 `OPTIONS` 且体置空）；`replay --plan` / `fuzz --original/--port` 以 `PORT` 启动端口服务逐项重放并比对（错误码同 DR-27/DR-28）；计划必须全为 `kind=http`（混入 argv → `InvalidFormat` 4）；`reduce` 不支持 HTTP 计划（→ 4） |
 | CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |
