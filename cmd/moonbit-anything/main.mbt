@@ -463,17 +463,39 @@ async fn main {
   if command == "info" {
     let moon_version = resolve_moon_version_now()
     let node_version = probe_node_version()
+    let offline = @model.offline_from_env(@env.get_env_var("MBT_ANY_OFFLINE"))
+    let positionals = parsed.positionals()
+    let unit_opt : String? = if positionals.length() > 0 {
+      Some(positionals[0])
+    } else {
+      None
+    }
+    let manifest_json = match unit_opt {
+      None => Json::null()
+      Some(unit) => {
+        let dir = match parsed.flag("dir") {
+          Some(custom) => custom
+          None => resolve_root_dir(parsed, unit)
+        }
+        let fs = @model.default_filesystem()
+        let text = fs.read(dir + "/" + @model.manifest_file()) catch {
+          err => die_engine(err)
+        }
+        @model.manifest_summary_json(text, unit) catch {
+          err => die_engine(err)
+        }
+      }
+    }
     if parsed.has_flag("json") {
-      let info : Map[String, Json] = Map([])
-      info["moon"] = Json::string(moon_version)
-      info["mbt_any"] = Json::string("0.0.1")
-      info["node"] = Json::string(node_version)
-      info["targets_supported"] = Json::array([
-        Json::string("js"),
-        Json::string("native"),
-      ])
-      info["manifest"] = null
-      println(Json::object(info).stringify(indent=2))
+      let info = @model.info_json(
+        moon=moon_version,
+        mbt_any="0.0.1",
+        node=node_version,
+        targets_supported=["js", "native"],
+        manifest_json~,
+        offline~,
+      )
+      println(info.stringify(indent=2))
     } else {
       println(
         "moonbit-anything 0.0.1 (moon " +
@@ -482,8 +504,14 @@ async fn main {
         current_target() +
         "; node " +
         node_version +
+        "; offline=" +
+        offline.to_string() +
         ")",
       )
+      match unit_opt {
+        Some(_) => println("manifest: " + manifest_json.stringify())
+        None => ()
+      }
     }
     exit_with(0)
   }

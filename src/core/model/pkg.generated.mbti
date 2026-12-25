@@ -108,6 +108,8 @@ pub fn human_diff_lines(Array[CaseDiff], Int32) -> Array[String]
 
 pub fn human_not_proven_line(Array[String]) -> String
 
+pub fn info_json(moon~ : String, mbt_any~ : String, node~ : String, targets_supported~ : Array[String], manifest_json~ : @json.Json, offline~ : Bool) -> @json.Json
+
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
 
 pub fn is_valid_action_id(String) -> Bool
@@ -121,6 +123,8 @@ pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
 pub fn load_fuzz_summary(FileSystem, String, String) -> FuzzSummary raise EngineError
 
 pub fn manifest_file() -> String
+
+pub fn manifest_summary_json(String, String) -> @json.Json raise EngineError
 
 pub fn mutate(String, Int32) -> String
 
@@ -161,6 +165,8 @@ pub fn observed_plan_line(PlanItem, Int32, String, String, error_code? : String,
 pub fn observed_plan_line_json(PlanItem, Int32, @json.Json, @json.Json, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
 pub fn observed_stateful_line(StatefulAction, @json.Json) -> String
+
+pub fn offline_from_env(String?) -> Bool
 
 pub fn one_line(String) -> String
 

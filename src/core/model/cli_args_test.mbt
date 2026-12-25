@@ -65,7 +65,7 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
       "--from-tests",
     ),
     (["selftest", "--bogus"], "--bogus"),
-    (["info", "--root", "/x"], "--root"),
+    (["info", "--no-such"], "--no-such"),
     (["bridge", "hello", "--no-such"], "--no-such"),
     (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--no-such"], "--no-such"),
     (["scan", "u", "--dir", "d", "--save-cases"], "--save-cases"),
@@ -123,6 +123,8 @@ test "CS-17 已实现选项白名单通过校验" {
     ["selftest"],
     ["info"],
     ["info", "--json"],
+    ["info", "hello", "--dir", "examples/hello", "--json"],
+    ["info", "hello", "--root", ".ci-root"],
     ["coverage", "u", "--dir", "d", "--json"],
     [
       "confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1", "--allow-fallback",

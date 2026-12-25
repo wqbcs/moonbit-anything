@@ -11,7 +11,7 @@
 | 输出 | 默认人读；`--json` 输出机器可读（schema 见 §5） |
 | 日志 | 一律 stderr；stdout 只放结果（便于管道） |
 | 工作目录 | `.mbt-anything/`，可用 `--root <dir>` 覆盖 |
-| 网络 | 默认离线；需要时显式 `--allow-network` |
+| 网络 | 工具本体不发起网络请求（离线）；`MBT_ANY_OFFLINE=0` 仅把 `info --json` 的 `offline` 置 `false`（预留）；`--allow-network` 尚未实现（保留） |
 | 遥测 | 无（ADR-0005） |
 | 彩色 | 自动检测 TTY；`--no-color` 关闭；遵守 `NO_COLOR`。**实现现状**：工具当前不输出 ANSI 彩色；`--no-color`（全局选项）/`NO_COLOR`/`MBT_ANY_NO_COLOR` 被接受但无效果（保留开关） |
 | 帮助 | `--help` / `-h`（及 `help` 子命令）打印用法到 stdout，退出码 0；不受 CS-17 限制 |
@@ -22,7 +22,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → `fuzz --original/--port` 两侧各跑一次并写 `fuzz.json`（或手工 `replay --plan` + `diff`，见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`reduce` 子命令（CS-26）、`contract` 子命令（CS-24）、`trace` 子命令（CS-27）、`record --http-proxy/--save-cases/--synthetic/--target`（CS-28，IP-13，仅 native）、`record --pin-clock`、`selftest --only`、`bridge --lang/--target`（CS-30）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`reduce` 子命令（CS-26）、`contract` 子命令（CS-24）、`trace` 子命令（CS-27）、`record --http-proxy/--save-cases/--synthetic/--target`（CS-28，IP-13，仅 native）、`record --pin-clock`、`selftest --only`、`bridge --lang/--target`（CS-30）、`info <unit>` 的 manifest 摘要与 `offline` 字段（CS-31）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 已读取（`info --json` 的 `offline` 字段，CS-31）；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
 
 ### `record`
 ```
@@ -189,18 +189,20 @@ moonbit-anything confidence <unit> [--json]
 | CS-08 | `evidence[]` 每条必须能回指一个真实 `case_id`；无法回指的条目视为无效并丢弃（`valid_evidence`）。`supports` 取值：`error-branch:<ErrorKind>`（仅已覆盖的错误分支）、`dimension:<argv|stdin|env>`、`surface:<files|http|exit|stdout|stderr>`；每个维度/观测面最多一条代表证据 |
 | CS-09 | `confidence` 与 `coverage` 的区别：前者在覆盖之上叠加 `verdict` 与 `not_proven[]`（与 gate 同源的评估结果，error 分支未覆盖数取 `evaluation.cases()` 中的 `error`/`error-missing`），并保留 `fuzz` 状态（读取 `<dir>/fuzz.json`：缺失 → `ran=false,status="not run"`；存在 → `ran=true,cases,mismatches,status="ran"`，CS-29）；`coverage` 同样读取 `fuzz.json`；`confidence` 的评估将 `mismatches>0` 判 `verdict=fail` 且 `not_proven` 写入「已运行 N 条，发现 M 处不一致」 |
 
-> 实现状态（2026-12-25，IP-14）：`coverage` 读录制 + 可选 `observed.jsonl`（用 `diff_recordings` 推导错误分支差异）；`confidence` 跑 `run_unit` 并把 `verdict`/`not_proven` 合入同一 JSON；`--json` 均输出 `coverage@1`；人读输出 `unit/target/observed`、`error_branches`、`dimensions`、`surfaces`、`evidence` 摘要行。fuzz 结果持久化（使 `fuzz.ran=true` 可被 confidence 消费）仍是后续工作。
+> 实现状态（2026-12-25，IP-14）：`coverage` 读录制 + 可选 `observed.jsonl`（用 `diff_recordings` 推导错误分支差异）；`confidence` 跑 `run_unit` 并把 `verdict`/`not_proven` 合入同一 JSON；`--json` 均输出 `coverage@1`；人读输出 `unit/target/observed`、`error_branches`、`dimensions`、`surfaces`、`evidence` 摘要行（含 `fuzz=cases:…,mismatches:…` 或 `fuzz=not-run`）。fuzz 结果持久化已在 CS-29 接线（读取 `<dir>/fuzz.json`）。
 
 ### `info`
 ```
-moonbit-anything info [--json]
+moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 ```
-打印工具链版本、MoonBit 版本、支持的 target、当前 unit 的 manifest 摘要。
-> 实现状态（2026-12-25，ADR-0012）：`moon`/`mbt_any`/`node` 为运行时探测值；`manifest` 目前恒为 `null`；支持 `--json`（CS-10）；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）。
+打印工具链版本、MoonBit 版本、支持的 target、离线标志；给出 `<unit>` 时附该 unit 的 manifest 摘要
+（读 `<unit目录>/manifest.json` 并经 `parse_manifest` 校验；文件缺失 → `Io` 3；unit/格式不符 → `InvalidFormat` 4）。
+> 实现状态（2026-12-25，ADR-0012 / CS-31）：`moon`/`mbt_any`/`node` 为运行时探测值；`offline` 读 `MBT_ANY_OFFLINE`（默认 true）；`--json` 按 CS-10 输出；`manifest` 无 `<unit>` 时为 `null`，有 `<unit>` 时为 `{unit, targets}`；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）。
 
 | 规则 | 内容 |
 | --- | --- |
-| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "node": "...", "targets_supported": ["js","native"], "manifest": { "unit": "...", "targets": [...] } \| null }`；`targets_supported` 以 `platform-matrix.md` 为准（PM-02/PM-05：wasm-gc 当前为 **N**，不得声明；`node` 字段按 BR-17 新增，向后兼容只增不改） |
+| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "node": "...", "targets_supported": ["js","native"], "manifest": { "unit": "...", "targets": [...] } \| null, "offline": true\|false }`；`targets_supported` 以 `platform-matrix.md` 为准（PM-02/PM-05：wasm-gc 当前为 **N**，不得声明；`node`/`offline` 字段按 BR-17/CS-31 新增，向后兼容只增不改） |
+| CS-31 | `info [<unit>] [--dir <dir>] [--root <dir>] [--json]`：给出 `<unit>` 时读该 unit 目录的 `manifest.json` 并以 `{unit, targets}` 作为 `manifest` 摘要（缺失 → `Io` 3，校验失败 → `InvalidFormat` 4）；未给出 → `manifest=null`；`offline` 读 `MBT_ANY_OFFLINE`（缺省 true；`0`/`false`/`no`/`off`（忽略大小写与空白）→ false）；人读输出行包含 `offline=` 并在给出 unit 时追加 `manifest: <json>` |
 
 ## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
 
@@ -214,7 +216,7 @@ moonbit-anything info [--json]
 | --- | --- |
 | `MBT_ANY_ROOT` | 等价 `--root` |
 | `MBT_ANY_NO_COLOR` | 等价 `--no-color`（保留开关；当前不输出 ANSI 彩色） |
-| `MBT_ANY_OFFLINE=1` | 强制离线（默认） |
+| `MBT_ANY_OFFLINE` | 离线标志（默认 true；`0`/`false`/`no`/`off` → false），写入 `info --json` 的 `offline`（CS-31）；工具本体不发起网络请求 |
 | `MBT_ANY_MOON_VERSION` | 覆盖探测到的 `moon` 版本（ADR-0012；只影响报告/工具链元数据，不影响判定） |
 | `MOON_HOME` | 透传给 `moon`，用于 native 构建 |
 
