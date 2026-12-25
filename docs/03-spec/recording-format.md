@@ -171,5 +171,5 @@
 | RF-T15 | 代理目标解析与 HTTP 方法映射（absolute-form / origin-form+Host / CONNECT 拒绝）（RF-40） | `http_proxy_test.mbt` |
 | RF-T16 | `record --http-proxy` 端到端：两次捕获 → `diff` 通过（易变头不导致失败）（RF-43） | CI `http-crud` 步骤；`examples/http-crud/client.mjs` |
 | RF-T17 | 输入集 → 回放 plan：`iNNNN`/`cNNNN` 按 items 顺序重编号为 `c0001…`、字段透传（argv/stdin/cwd/env）；schema/unit 不一致/空 items/非 argv kind/坏 id/argv 非字符串 → `InvalidFormat` 4（RF-32 / CS-32） | `input_set_test.mbt` 2 则；CI `record --inputs drives entry from an input-set` |
-| RF-T18 | HTTP 录制回放：`$PORT` 重写仅 loopback、body 形态镜像（sha256/明文/b64）、响应头归一；非 loopback URL → `unreplayable-url`（RF-31 / DR-28/DR-29） | `http_replay_test.mbt` 3 则 + `harness/replay_test.mbt` 1 则（native；无 node 跳过）；CI `HTTP port replay` 步骤 |
+| RF-T18 | HTTP 录制回放：`$PORT` 重写仅 loopback、body 形态镜像（sha256/明文/b64）、响应头归一；非 loopback URL → `unreplayable-url`；请求体哈希形态 → `unreplayable-body`（RF-31 / DR-28/DR-29） | `http_replay_test.mbt` 3 则 + `harness/replay_test.mbt` 1 则（native；含 unreplayable-body；无 node 跳过）；CI `HTTP port replay` 步骤 |
 | RF-T19 | fuzz 拒绝非 call 录制：http 动作与 stateful `ctor` → `InvalidFormat` 4（RF-45 / CS-35） | `fuzz_test.mbt` 1 则；CI `CLI failure paths`（fuzz http-crud → 4，不写 plan） |

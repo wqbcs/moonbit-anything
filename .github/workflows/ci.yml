@@ -201,6 +201,10 @@ jobs:
           grep -q '"verdict": "pass"' .ci-http-port.json
           grep -q '"cases": 2' .ci-http-port.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
+          moon run --target native cmd/moonbit-anything -- replay \
+            .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \
+            --out .ci-http-hash/port-observed.jsonl --timeout 10000
+          grep -q '"error":"unreplayable-body"' .ci-http-hash/port-observed.jsonl
           rm -rf .ci-http-bad && mkdir -p .ci-http-bad
           cp examples/http-crud/recording.jsonl examples/http-crud/manifest.json \
             examples/http-crud/contract.json .ci-http-bad/

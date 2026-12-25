@@ -87,6 +87,15 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   let lines = @harness.replay_to_observed_native(recording, port_path, 10000) catch {
     _ => []
   }
+  // 未开 --save-cases 的录制：请求体只有哈希，无法重放 → 显式 unreplayable-body（不猜明文）
+  let hashed_recording =
+    #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"hp","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+    #|{"t":"http","id":"c0001","input":{"method":"POST","url":"http://127.0.0.1:$PORT/posts","body":{"sha256":"x","bytes":13}},"expect":{"status":201,"headers":{},"body":{"sha256":"y","bytes":17}}}
+  let hashed_lines = @harness.replay_to_observed_native(
+    hashed_recording, port_path, 10000,
+  ) catch {
+    _ => []
+  }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {
     _ => ()
   }
@@ -104,4 +113,12 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   )
   assert_true(lines[2].contains("\"status\":200"))
   assert_true(!lines[1].contains("\"error\""))
+  if hashed_lines.length() == 0 {
+    return
+  }
+  if hashed_lines.length() > 1 && hashed_lines[1].contains("spawn-failed") {
+    return
+  }
+  assert_eq(hashed_lines.length(), 2)
+  assert_true(hashed_lines[1].contains("\"error\":\"unreplayable-body\""))
 }

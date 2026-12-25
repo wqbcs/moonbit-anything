@@ -628,7 +628,7 @@ async fn replay_http_native(
                 @model.observed_http_line_json(
                   action.id(),
                   @model.http_replay_error_expect(
-                    "request-failed",
+                    "unreplayable-body",
                     detail=err.message(),
                   ),
                 ),
