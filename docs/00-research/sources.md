@@ -43,6 +43,19 @@
 | S-28 | `moonbit-community/piediff` 仓库与 README | https://github.com/moonbit-community/piediff | 2026-12-22 | patience + Myers 的 MoonBit 实现；`Diff(old~, new~)`/`edits` API；带 stable check CI → M1 的 `core/diff` 降级首选 |
 | S-27 | 本机 `moon -h` 全量子命令表 + `moon runwasm -h` + `moon test -h` + `moon bundle -h` + `~/.moon/lib/core/quickcheck/pkg.generated.mbti` | 本机 `moon 0.1.20260703` / `moonc v0.10.3` | 2026-12-22 | **无** `search/view/testcli/deprecate/fix` 子命令；有 `runwasm`（`--experimental-policy`）；`test -u/--test-failure-json/-j/--no-parallelize`；`bundle --all`；quickcheck 仅 `Arbitrary/gen/samples` |
 | S-34 | 本机工具链复核（`moon version --all` + 临时工程探针，native/js 双目标） | 本机 `moon 0.1.20261207 (454d7df 2026-12-07)` / `moonc v1.0.0-rc2+ca74ebe6d` / `moonrun 0.1.20261207`；`pkgtype(kind: "executable")` 编译通过；**有效 core 为 `<SeekMoon>/toolchains/moonbit/windows-x64/lib/core`（77 包，含 `async` / `diff` / `path` / `lexbuf` / `compress`）**；scratch 工程在 native 目标 import `moonbitlang/core/async/process` + `fs` 并 `@process.run("moon", ["version"], …)` 成功；js 目标同样 import 失败（两包用 `#cfg(any(target="native", target="wasm"))` 门控） | 2026-12-25 | 复核 S-15 / S-23 / S-27 / S-30：版本升到 `0.1.20261207`；`pkgtype` 已可用（`is-main: true` 报弃用警告）；**`core/async` 与 `core/diff` 现随工具链提供（native/wasm）**，`~/.moon/lib/core` 是旧副本（70 包、无 async/diff）不可作判据；`StringBuilder::new()` / `.view()` 报弃用 |
+| S-35 | `rust-anything` v6.0.0 / v5.x 发布说明 | https://newreleases.io/project/github/erkamyaman/rust-anything/release/v6.0.0 | 2026-12-25 | 对标能力演进：差异首定位（行/列、JSON path、状态变化）、coverage/confidence/mutate/next、held-out 检查、contract SHA-256、录制削弱需显式接受 |
+| S-36 | rust-anything CLI reference | https://rustanything.ai/docs/reference/cli | 2026-12-25 | 命令面与产品边界（analyze/record/diff/gate/contract/coverage/confidence/next 等）；不照抄整应用/shadow |
+| S-37 | rust-anything how-it-works / the-loop | https://raw.githubusercontent.com/erkamyaman/rust-anything/refs/heads/main/docs/how-it-works.md | 2026-12-25 | 闭环叙事（record → port → diff → gate）与"录制是唯一事实来源"原则 |
+| S-38 | `thinx-pro/port-diff` | https://github.com/thinx-pro/port-diff | 2026-12-25 | CLI 黑盒差分：归一化噪音（时间/路径/指针/JSON 键序）后逐条评级 |
+| S-39 | `pgchangeling`（PyPI） | https://pypi.org/project/pgchangeling/0.2.0/ | 2026-12-25 | 库级录制回放：JSONL 一行一次调用、错误类型比较、mismatch 聚类与匹配率 |
+| S-40 | `behave` MCP（CLI 行为录制） | https://mcp-marketplace.io/server/io-github-emirmrkaljevic-behave | 2026-12-25 | 从 `--help` 自动生成 CLI 用例（flag/边界/坏值/缺文件）并回放对比 |
+| S-41 | `socialgouv/iterion` golden-master 技能 | https://github.com/socialgouv/iterion/blob/main/bots/golden-master/skills/golden-master.md | 2026-12-25 | golden master 方法论："证明罗网不是瞎的"、确定性工程、状态 quo（含 bug）忠实保留 |
+| S-42 | `kaigeliang/casekit` | https://github.com/kaigeliang/moonbit-casekit | 2026-12-25 | MoonBit 同语言跨后端（native/js/wasm/wasm-gc）行为录制对比；相邻但不同层，边界说明 |
+| S-43 | `zrr1999/moonsmith` | https://mooncakes.io/docs/zrr1999/moonsmith | 2026-12-25 | MoonBit 差分执行 + 首次分歧自动归约（候选/确认/存证流程）→ 借鉴到 IP-12 |
+| S-44 | `f4ah6o/turtles` | https://mooncakes.io/docs/f4ah6o/turtles@0.2.0 | 2026-12-25 | MoonBit 变异测试（cargo-mutants 思路）→ 与我们的 selftest 互为边界 |
+| S-45 | `moonbitlang/awesome-moonbit` | https://github.com/moonbitlang/awesome-moonbit | 2026-12-25 | 生态索引；找可复用组件入口 |
+| S-46 | `moonbitstack/moontest` | https://mooncakes.io/docs/moonbitstack/moontest@0.2.0 | 2026-12-25 | 语言内统一测试（fixture DI、属性收缩、四维差分、报告格式）；边界：不重复实现 |
+| S-47 | `golden-parity` 技能（gitweb-rs 生态） | https://tessl.io/registry/skills/github/igouss/gitweb-rs/golden-parity/quality | 2026-12-25 | golden-master 差分对拍技能的要点：两层 oracle、capture 期确定性、分歧围栏、golden ratchet |
 
 ## 待补来源（Phase 1 前完成）
 

@@ -72,6 +72,8 @@
 | [0007](adr/0007-component-extraction.md) | 组件拆包与生态贡献优先 | Accepted |
 | [0008](adr/0008-m1-file-io-first.md) | M1 不依赖异步运行时（纯文件 IO + 宿主驱动） | Accepted |
 | [0009](adr/0009-cli-last.md) | CLI 后置：先交付纯函数判定核心 | Accepted |
+| [0010](adr/0010-driver-in-moonbit.md) | 回放驱动迁入 MoonBit native（driver.mjs 降级为兼容层） | Accepted |
+| [0011](adr/0011-cli-option-fail-fast.md) | CLI 选项面 fail-fast：未实现选项一律 Usage 错误 | Accepted |
 
 ## 06 生态（贡献）
 
@@ -86,6 +88,7 @@
 | 文档 | 状态 | 说明 |
 | --- | --- | --- |
 | [milestones.md](05-roadmap/milestones.md) | Approved | M0–M5 里程碑与验收门槛 |
+| [improvement-plan.md](05-roadmap/improvement-plan.md) | Approved | 2026-12 改进清单（IP-01…IP-18）、定位自审与外部调研复用决策 |
 
 ## 追踪矩阵（规格 ↔ 测试）
 
