@@ -200,6 +200,11 @@ jobs:
             --dir examples/http-crud --replay "$PORT_BIN" --json > .ci-http-port.json
           grep -q '"verdict": "pass"' .ci-http-port.json
           grep -q '"cases": 2' .ci-http-port.json
+          # gate --replay 同样按 HTTP 端口裁决（contract 校验 + not_proven 诚实缺口）
+          moon run --target native cmd/moonbit-anything -- gate http-crud \
+            --dir examples/http-crud --replay "$PORT_BIN" --json > .ci-http-gate.json
+          grep -q '"verdict": "pass"' .ci-http-gate.json
+          grep -q '端口构建/测试：未执行' .ci-http-gate.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
           moon run --target native cmd/moonbit-anything -- replay \
             .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \
@@ -287,6 +292,13 @@ jobs:
           test -z "$out"
           grep -q "fuzz 仅支持 call 录制" .ci-err.txt
           test ! -f .ci-fuzz-http.json
+          # bridge 录制模式仅支持 call：http 录制 → 4 且不写骨架
+          rm -rf .ci-bridge-http && mkdir -p .ci-bridge-http
+          rec bridge http-crud --dir examples/http-crud --out .ci-bridge-http
+          test "$code" -eq 4
+          test -z "$out"
+          grep -q "bridge 录制模式仅支持 call 录制" .ci-err.txt
+          test ! -f .ci-bridge-http/src/port.mbt
 
       - name: gate pass case (expect 0)
         run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello

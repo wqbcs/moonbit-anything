@@ -169,7 +169,7 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 生成端口骨架与回放驱动（详见 `02-architecture/binding-strategy.md`）。
 **v0.1 仅支持 `--lang js`。**
 
-> 实现状态（2026-12-25，ADR-0010 / IP-07）：CLI 形式为 `bridge <unit> [--dir <dir>] [--root <dir>] [--out <dir>] [--ir <bridge-ir.json> | --entry <ts/js>] [--force] [--lang js] [--target <js|native>]`；`--entry` 用 MoonBit 内建文本提取器（`parser.name = moonbit-text-extractor`），旧 `bridge/extract-ir.mjs` 已删除；`--lang` 仅支持 `js`（缺省 js；其它 → Usage 2）；`--target` 缺省 `js`，`js`/`native` 写入 `moon.mod` 的 `preferred_target`（wasm-gc/其它 → Usage 2）（CS-30）。
+> 实现状态（2026-12-25，ADR-0010 / IP-07）：CLI 形式为 `bridge <unit> [--dir <dir>] [--root <dir>] [--out <dir>] [--ir <bridge-ir.json> | --entry <ts/js>] [--force] [--lang js] [--target <js|native>]`；`--entry` 用 MoonBit 内建文本提取器（`parser.name = moonbit-text-extractor`），旧 `bridge/extract-ir.mjs` 已删除；`--lang` 仅支持 `js`（缺省 js；其它 → Usage 2）；`--target` 缺省 `js`，`js`/`native` 写入 `moon.mod` 的 `preferred_target`（wasm-gc/其它 → Usage 2）（CS-30）；录制模式仅支持 `call` 录制（`t=http`/`ctor`/`method` → `InvalidFormat` 4、不写骨架，BG-18 / CS-36）。
 
 ### `coverage` / `confidence`
 ```
@@ -295,3 +295,4 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-33 | HTTP 录制回放（IP-20，DR-26…DR-30）：`replay` / `diff --replay` / `gate --replay` 遇 `t=http` 录制时，以环境变量 `PORT` 启动 `--entry` 作为 `127.0.0.1` 上的 HTTP 端口服务（空闲端口，就绪探测 ≤ `--timeout`；提前退出 → `port-exited`，未就绪 → `ready-timeout`，启动失败 → `spawn-failed`）；逐条重放录制请求（仅 `http://127.0.0.1:$PORT`/`localhost:$PORT` 可改写，其余 → `unreplayable-url`；请求体为哈希形态 → `unreplayable-body`；单条超时 → `timeout`；请求异常 → `request-failed`）；observed 的 `expect{status,headers,body}` 与录制形态镜像（哈希/明文/b64）；混合动作 → `InvalidFormat` 4；仅 native（js 报 `Toolchain` 3） |
 | CS-34 | `record --from-tests` 已撤回（ADR-0014）：不在任何子命令白名单内，传入即 `Usage` 2 且 stderr 含选项名（CS-17）；输入集唯一入口为 `input-set@1` + `record --inputs`（CS-32）；工具不解析语言内测试源码 |
 | CS-35 | `fuzz` / `reduce` 的输入变异仅支持 `call` 录制（argv/stdin）；录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写 plan/reduction 文件（不静默生成无意义的 argv 变体；RF-45） |
+| CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |

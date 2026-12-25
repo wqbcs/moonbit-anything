@@ -98,7 +98,7 @@
 | CLI `--report-*` | 四路投影接线（JUnit/TAP/SARIF/CTRF） | CI `report projections` 步骤断言文件非空与退出码 1 |
 | 性能基线 | 1,000 条动作 < 60s（实测 260/214 ms） | `status-audit.md` 记录复现方式；未进 CI（避免跑时抖动） |
 | `src/core/model/secrets.mbt` | RF-23：PEM/sk-/AKIA/ghp_/hex≥40、词边界不误报 | `secrets_test.mbt` 6 个；CLI `scan` 实测 clean=0 / dirty=1 |
-| `src/core/model/bridge.mbt` | BG-01…BG-15：两模式、桩必 raise、类型映射、untyped 报告、class→struct | `bridge_test.mbt` 8 个；CI 断言 `UNTYPED.md` 与生成物可编译 |
+| `src/core/model/bridge.mbt` | BG-01…BG-18 / CS-36：两模式、桩必 raise、类型映射、untyped 报告、class→struct；录制模式仅支持 `call`（`t=http`/`ctor`/`method` → `InvalidFormat` 4） | `bridge_test.mbt` 9 个；CI 断言 `UNTYPED.md` 与生成物可编译 + `CLI failure paths`（bridge http-crud → 4） |
 | `src/core/model/fuzz.mbt` | RF-32 / RF-45 / CS-35：录制 → input-set 计划（确定性变异、每 action N 变体）；仅支持 `call` 录制（`t=http`/`ctor`/`method` → `InvalidFormat` 4） | `fuzz_test.mbt` 4 个；CI 断言计划文件非空 + `CLI failure paths`（fuzz http-crud → 4） |
 | `replay --plan`（`parse_plan_items` / `observed_plan_line`） | DR-16…DR-19：计划执行、两侧比对、非法 id → `InvalidFormat`(4) | `replay_test.mbt` 1 则；CI `fuzz loop detects divergence`（期望退出码 1） |
 | `analysis.FuzzSummary` | VR-26 ④ 文案（含零样本"无法计算"）与 fail 规则 | `analysis_test.mbt` 5 个、`pipeline_test.mbt` 14 个 |
@@ -129,7 +129,7 @@
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**292 个共享测试**（js 292/292、native 296/296；差异来自平台专属 `#cfg` 用例：native-only 5 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1 + HTTP 回放 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 292/292、native 296/296；静态统计（`trace`）tests=295 files=56、rules=354、mentioned=128、untraced=226、dangling_rules=0、dangling_test_files=0、docs=54（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**294 个共享测试**（js 294/294、native 298/298；差异来自平台专属 `#cfg` 用例：native-only 5 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1 + HTTP 回放 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 294/294、native 298/298；静态统计（`trace`）tests=296 files=56、rules=356、mentioned=129、untraced=227、dangling_rules=0、dangling_test_files=0、docs=54（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

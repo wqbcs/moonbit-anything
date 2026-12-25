@@ -211,3 +211,29 @@ test "CS-30 bridge --lang/--target 校验与 preferred_target 输出" {
   }
   assert_true(ir_mod.contains("preferred_target = \"native\""))
 }
+
+///|
+test "BG-18 bridge 录制模式仅支持 call：http / stateful → InvalidFormat（4）" {
+  let http_rec : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"h\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"},\"expect\":{\"status\":200}}",
+  ]
+  let http_status = try {
+    ignore(@model.generate_port(http_rec, unit="h"))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(http_status, 4)
+  let stateful_rec : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"s\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"T\"},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
+  ]
+  let stateful_status = try {
+    ignore(@model.generate_port(stateful_rec, unit="s"))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(stateful_status, 4)
+}

@@ -15,6 +15,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | BG-02 | 输出目录缺省 `moonbit-anything/port`，**必须已存在**（bridge 不创建目录）；目标文件已存在时**拒绝**（除非 `--force`）；是逐文件判断，不是目录级判空 |
 | BG-03 | 生成文件固定为四个：`moon.mod`、`moon.pkg`、`src/port.mbt`、`README.md` |
 | BG-04 | 生成物不得包含录制里的任何字面量值（防 VR-19 的硬编码） |
+| BG-18 | 录制模式（`generate_port`）仅支持 `call` 录制；录制含 `t=http` / `ctor` / `method` → `InvalidFormat`（退出码 4），不写任何骨架文件（HTTP/stateful 端口请按对应回放契约手写入口，或用 `--entry`/`--ir` 由源码生成）（CS-36） |
 
 ## 2. 文件内容
 
@@ -70,3 +71,4 @@ moonbit-anything bridge text --entry src/text.ts --out port
 | BG-T02 | 桩函数体是 `raise`，不是默认返回 |
 | BG-T03 | 生成物不含录制字面量 |
 | BG-T04 | 目标目录非空时拒绝（`--force` 才覆盖） |
+| BG-T05 | 录制模式拒绍非 call：http 动作与 stateful `ctor` → `InvalidFormat` 4（BG-18） | `bridge_test.mbt` 1 则；CI `CLI failure paths`（bridge http-crud → 4，不写骨架） |
