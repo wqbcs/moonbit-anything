@@ -20,7 +20,7 @@
 
 > 另有 `scan`（RF-23 的落地命令）：扫描 unit 目录里的录制/观测/已知差异，发现疑似密钥即退出码 1。
 >
-> **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → 内建 `replay --plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
+> **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → `fuzz --original/--port` 两侧各跑一次并写 `fuzz.json`（或手工 `replay --plan` + `diff`，见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
 > **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`reduce` 子命令（CS-26）、`contract` 子命令（CS-24）、`trace` 子命令（CS-27）、`record --http-proxy/--save-cases/--synthetic/--target`（CS-28，IP-13，仅 native）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
 
@@ -122,6 +122,14 @@ moonbit-anything trace [--root <dir>] [--json] [--check]
 `--json` 输出 `{schema:"moonbit-anything/trace@1", root, tests:{total,files[]}, rules:{total,prefixes{}}, traceability:{mentioned_rules, untraced_rules[], dangling_rules[], dangling_test_files[], test_files_without_traceability[]}}`。
 `--check`：存在悬空规则或悬空测试文件时退出码 1（可用于 CI）；否则 0。缺 `--root` 默认 `.`；根目录不存在 → `NotFound`（2）；js 后端报 `Toolchain`（3，需要目录遍历）。
 
+### `fuzz`
+```
+moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--per-input N] [--original <entry> --port <entry>]
+```
+生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32）；`--per-input N` 为正整数（非法 → Usage 2）。
+提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）。
+`coverage` / `confidence` 读 `<dir>/fuzz.json`（缺失 → 未跑；非法 → `InvalidFormat` 4）：`fuzz` 字段与 `not_proven` 的「新输入探测」行使用真实数据（CS-09 / CS-29）。
+
 ### `selftest`
 ```
 moonbit-anything selftest [--only <tactic>]
@@ -177,7 +185,7 @@ moonbit-anything confidence <unit> [--json]
 | --- | --- |
 | CS-07 | `error_branches` / `dimensions` / `surfaces` 三项必须齐全，直接喂给 VR-26 的 `not_proven` 四维度；`dimensions` 固定三项（`argv`/`stdin`/`env`，`covered` = 非空喂过该维度的 action 数，`total` = action 总数）；`surfaces` 固定五项（`files`/`http`/`exit`/`stdout`/`stderr`，`checked` = 录制是否校验了对应观测面）；`error_branches.covered` 按 VR-26 口径（总数 = 带 `error` 键的 action 数；未覆盖 = 其中出现在 `error`/`error-missing` 差异里的用例数），**无 `observed.jsonl` 时 `observed=false` 且 `covered=0`**（不伪造覆盖） |
 | CS-08 | `evidence[]` 每条必须能回指一个真实 `case_id`；无法回指的条目视为无效并丢弃（`valid_evidence`）。`supports` 取值：`error-branch:<ErrorKind>`（仅已覆盖的错误分支）、`dimension:<argv|stdin|env>`、`surface:<files|http|exit|stdout|stderr>`；每个维度/观测面最多一条代表证据 |
-| CS-09 | `confidence` 与 `coverage` 的区别：前者在覆盖之上叠加 `verdict` 与 `not_proven[]`（与 gate 同源的评估结果，error 分支未覆盖数取 `evaluation.cases()` 中的 `error`/`error-missing`），并保留 `fuzz` 状态（当前持久化尚未定义 → `status: "not run"`；`ran=true` 时为 `"ran"`）；`coverage` 固定 `fuzz.status="not run"` |
+| CS-09 | `confidence` 与 `coverage` 的区别：前者在覆盖之上叠加 `verdict` 与 `not_proven[]`（与 gate 同源的评估结果，error 分支未覆盖数取 `evaluation.cases()` 中的 `error`/`error-missing`），并保留 `fuzz` 状态（读取 `<dir>/fuzz.json`：缺失 → `ran=false,status="not run"`；存在 → `ran=true,cases,mismatches,status="ran"`，CS-29）；`coverage` 同样读取 `fuzz.json`；`confidence` 的评估将 `mismatches>0` 判 `verdict=fail` 且 `not_proven` 写入「已运行 N 条，发现 M 处不一致」 |
 
 > 实现状态（2026-12-25，IP-14）：`coverage` 读录制 + 可选 `observed.jsonl`（用 `diff_recordings` 推导错误分支差异）；`confidence` 跑 `run_unit` 并把 `verdict`/`not_proven` 合入同一 JSON；`--json` 均输出 `coverage@1`；人读输出 `unit/target/observed`、`error_branches`、`dimensions`、`surfaces`、`evidence` 摘要行。fuzz 结果持久化（使 `fuzz.ran=true` 可被 confidence 消费）仍是后续工作。
 
@@ -265,5 +273,6 @@ moonbit-anything info [--json]
 | CS-25 | 人读差异上下文（IP-08）：对 `$.stdout` / `$.stderr` / `$.body`（可解码为字符串的文本差异）在 `path=… loc=…` 行之后追加 unified 风格上下文块（`@@ -a,b +c,d @@` + `-`/`+`/` ` 行；基于 `core/diff` 的 Myers，`context=2` 行，最多 3 个差异块，超出追加 `… 省略 N 个差异块`；行切分后相同而文本不同（如仅末尾换行）退化为转义单行 `-`/`+`）；上下文行与 `expected=`/`actual=` 均截断到 120 字符并加 `…`；**报告 JSON 不加 context 字段**（保持紧凑，JSON 消费者用 `fields[]` + `loc`） |
 | CS-26 | `reduce <unit> --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]`（IP-12 / RD-01…RD-07）：从 fuzz 计划取首个两侧分歧项，确定性归约（argv 删除→argv 文本 ddmin→stdin ddmin→独立确认），输出 `reduction@1`（source/reduced/diverges/confirmed/evaluations/budget/budget_exhausted/steps）；`--budget` 默认 50 且须正整数（否则 Usage 2）；无分歧时 `diverges=false` 仍 exit 0；仅 native 后端（js 报 Toolchain 3）；短参错误 exit 2 |
 | CS-27 | `trace [--root <dir>] [--json] [--check]`（IP-15）：静态统计规则定义（文档表格首格）/测试函数数（`_test.mbt` 的 `test "` 行），对照 traceability 报告 untraced/dangling；`--check` 仅在悬空规则或悬空测试文件时 exit 1；仅 native 后端（js 报 Toolchain 3） |
+| CS-29 | `fuzz --original <entry> --port <entry>`（IP-18）：两选项必须成对（否则 `Usage` 2）；执行计划后写 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：schema/unit/target/cases/mismatches/status；`status` 由 mismatches 唯一决定，不一致即 `InvalidFormat` 4）；退出码 0（分歧由 status 反映）；仅 native（js 报 `Toolchain` 3）；`coverage`/`confidence` 读取该文件（缺失 → 未跑；非法 → `InvalidFormat` 4）；`confidence` 将 mismatches>0 判 `verdict=fail`；`fuzz.json` 存在时纳入 `contract.json` 指纹（record / contract --write / gate 校验） |
 | CS-28 | `record --http-proxy`（IP-13 / RF-39…RF-44）：仅 native 后端（js 报 `Toolchain` 3）；启动 `127.0.0.1` 临时端口显式 HTTP 代理并以 `HTTP_PROXY`/`http_proxy`（清空 `NO_PROXY`）运行 `--entry` 程序；只支持 `http://`，`CONNECT`/`https://` 回 501 并令采集失败（`Toolchain` 3，不做 MITM）；子进程非 0 退出或超时（30s）→ `Toolchain` 3；未捕获到任何往返 → 失败且不写产物；录制中 loopback 端口写 `$PORT`；`--save-cases` 与 `--synthetic` 必须成对（否则 `Usage` 2，RF-20）；`--target` 仅在此模式生效（缺省 `js`；`wasm-gc`/其它 → `Usage` 2） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

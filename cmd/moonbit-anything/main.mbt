@@ -194,6 +194,10 @@ fn gate_verify_contract(
   if fs.exists(kd) {
     present.push((@model.known_diffs_file(), fs.read(kd)))
   }
+  let fz = dir + "/" + @model.fuzz_file()
+  if fs.exists(fz) {
+    present.push((@model.fuzz_file(), fs.read(fz)))
+  }
   let mismatches = @model.verify_contract(contract_text, unit, present)
   if mismatches.length() > 0 {
     raise @model.error_contract(
@@ -316,6 +320,7 @@ fn print_coverage_human(
   target : String,
   observed : Bool,
   analysis : @model.CoverageAnalysis,
+  fuzz : @model.FuzzSummary,
 ) -> Unit {
   let cov = analysis.coverage()
   println(
@@ -354,6 +359,16 @@ fn print_coverage_human(
     (if cov.checks_stderr() { "checked" } else { "unchecked" }),
   )
   println("evidence=" + analysis.evidence().length().to_string())
+  if fuzz.ran() {
+    println(
+      "fuzz=cases:" +
+      fuzz.cases().to_string() +
+      ",mismatches:" +
+      fuzz.mismatches().to_string(),
+    )
+  } else {
+    println("fuzz=not-run")
+  }
 }
 
 ///|
@@ -908,6 +923,11 @@ async fn main {
       let kd = fs.read(kd_path) catch { err => die_engine(err) }
       signed.push((@model.known_diffs_file(), kd))
     }
+    let fz_path = dir + "/" + @model.fuzz_file()
+    if fs.exists(fz_path) {
+      let fz = fs.read(fz_path) catch { err => die_engine(err) }
+      signed.push((@model.fuzz_file(), fz))
+    }
     @model.write_text_file(contract_path, @model.contract_text(unit, signed)) catch {
       err => die_io("无法写入 " + contract_path + ": " + err.message())
     }
@@ -972,6 +992,11 @@ async fn main {
     if fs.exists(kd_path) {
       let kd = fs.read(kd_path) catch { err => die_engine(err) }
       files.push((@model.known_diffs_file(), kd))
+    }
+    let fz_path = dir + "/" + @model.fuzz_file()
+    if fs.exists(fz_path) {
+      let fz = fs.read(fz_path) catch { err => die_engine(err) }
+      files.push((@model.fuzz_file(), fz))
     }
     let contract_path = dir + "/contract.json"
     if parsed.has_flag("write") {
@@ -1146,6 +1171,9 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
+    let fuzz = @model.load_fuzz_summary(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
     let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
       fs, dir,
     ) catch {
@@ -1159,11 +1187,13 @@ async fn main {
         error_covered=analysis.error_covered(),
         evidence=analysis.evidence(),
         observed=observed_present,
-        fuzz=@model.FuzzSummary::none(),
+        fuzz~,
       )
       println(json.stringify(indent=2))
     } else {
-      print_coverage_human(rec_unit, rec_target, observed_present, analysis)
+      print_coverage_human(
+        rec_unit, rec_target, observed_present, analysis, fuzz,
+      )
     }
     exit_with(0)
   }
@@ -1183,6 +1213,9 @@ async fn main {
       None => 0
     }
     let fs = @model.default_filesystem()
+    let fuzz = @model.load_fuzz_summary(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
     let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
       fs,
@@ -1194,6 +1227,7 @@ async fn main {
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
+      fuzz~,
     ) catch {
       err => die_engine(err)
     }
@@ -1226,7 +1260,7 @@ async fn main {
         error_covered=analysis.error_covered(),
         evidence=analysis.evidence(),
         observed=true,
-        fuzz=@model.FuzzSummary::none(),
+        fuzz~,
       )
       let out_json = match base {
         Object(map) => {
@@ -1251,6 +1285,7 @@ async fn main {
         rec_header.target(),
         true,
         analysis,
+        fuzz,
       )
     }
     exit_with(exit_code_for(evaluation.verdict()))
@@ -1357,6 +1392,59 @@ async fn main {
     }
     @model.write_text_file(plan_path, plan) catch {
       err => die_io("无法写入 " + plan_path + ": " + err.message())
+    }
+    match (parsed.flag("original"), parsed.flag("port")) {
+      (Some(original_entry), Some(port_entry)) => {
+        // CS-29：执行计划（原程序 vs 端口）并把汇总写入 fuzz.json
+        let header = @model.parse_header(lines[0]) catch {
+          err => die_engine(err)
+        }
+        let timeout_ms = 30000
+        let original_lines = @harness.replay_plan_native(
+          recording_text, plan, original_entry, timeout_ms,
+        ) catch {
+          err => die_engine(err)
+        }
+        let port_lines = @harness.replay_plan_native(
+          recording_text, plan, port_entry, timeout_ms,
+        ) catch {
+          err => die_engine(err)
+        }
+        let diffs = @model.diff_recordings(original_lines, port_lines) catch {
+          err => die_engine(err)
+        }
+        let cases = if original_lines.length() > 0 {
+          original_lines.length() - 1
+        } else {
+          0
+        }
+        let mismatches = diffs.length()
+        let report_path = dir + "/" + @model.fuzz_file()
+        @model.write_text_file(
+          report_path,
+          @model.fuzz_report_json(
+            unit=header.unit(),
+            target=header.target(),
+            cases~,
+            mismatches~,
+          ),
+        ) catch {
+          err => die_io("无法写入 " + report_path + ": " + err.message())
+        }
+        println(
+          "fuzz: cases=" +
+          cases.to_string() +
+          " mismatches=" +
+          mismatches.to_string() +
+          " status=" +
+          @model.fuzz_status(mismatches) +
+          " -> " +
+          report_path,
+        )
+        exit_with(0)
+      }
+      (None, None) => ()
+      _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
     }
     println(
       "fuzz: wrote plan -> " +

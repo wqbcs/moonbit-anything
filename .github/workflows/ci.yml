@@ -126,7 +126,7 @@ jobs:
 
       - name: fuzz loop detects divergence
         run: |
-          mkdir -p .ci-fuzz
+          rm -rf .ci-fuzz && mkdir -p .ci-fuzz
           moon run --target native cmd/moonbit-anything -- fuzz fuzz             --dir examples/fuzz --per-input 2 --plan .ci-fuzz/plan.json
           moon run --target native cmd/moonbit-anything -- replay examples/fuzz/recording.jsonl --plan .ci-fuzz/plan.json --entry examples/fuzz/original.js --out .ci-fuzz/recording.jsonl
           moon run --target native cmd/moonbit-anything -- replay examples/fuzz/recording.jsonl --plan .ci-fuzz/plan.json --entry examples/fuzz/port.js --out .ci-fuzz/observed.jsonl
@@ -135,6 +135,28 @@ jobs:
           moon run --target native cmd/moonbit-anything -- diff fuzz --dir .ci-fuzz
           code=$?
           test "$code" -eq 1
+          set -e
+          moon run --target native cmd/moonbit-anything -- fuzz fuzz --dir .ci-fuzz \
+            --per-input 2 --plan .ci-fuzz/plan.json \
+            --original examples/fuzz/original.js --port examples/fuzz/port.js
+          grep -q '"status":"mismatches"' .ci-fuzz/fuzz.json
+
+      - name: fuzz summary persists and feeds confidence/coverage
+        run: |
+          rm -rf .ci-fuzz-sum && mkdir -p .ci-fuzz-sum
+          cp examples/hello/manifest.json examples/hello/recording.jsonl .ci-fuzz-sum/
+          moon run --target native cmd/moonbit-anything -- replay .ci-fuzz-sum/recording.jsonl \
+            --entry examples/hello/port.js --out .ci-fuzz-sum/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- fuzz hello --dir .ci-fuzz-sum \
+            --per-input 1 --plan .ci-fuzz-sum/plan.json \
+            --original examples/hello/port.js --port examples/hello/port.js
+          test -s .ci-fuzz-sum/fuzz.json
+          grep -q '"status":"passed"' .ci-fuzz-sum/fuzz.json
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-fuzz-sum --json > .ci-fuzz-sum/confidence.json
+          grep -q '"ran": true' .ci-fuzz-sum/confidence.json
+          grep -q '新输入探测：已运行 1 条，无不一致' .ci-fuzz-sum/confidence.json
+          moon run --target native cmd/moonbit-anything -- contract hello --dir .ci-fuzz-sum --write
+          grep -q 'fuzz.json' .ci-fuzz-sum/contract.json
 
       - name: bridge --entry (MoonBit IR extractor)
         run: |

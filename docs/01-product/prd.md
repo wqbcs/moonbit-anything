@@ -33,12 +33,15 @@
 
 | 已有项目 | 它做什么 | 与本项目的关系 |
 | --- | --- | --- |
-| `moonbitstack/moontest` [S-16] | **语言内**统一测试：fixture DI、属性收缩、四维差分仲裁、归一化器、假时钟、TAP/JUnit/CTRF/SARIF | 互补。它看不见"另一个语言的原程序"；我们复用它的报告格式习惯 |
+| `moonbitstack/moontest` [S-16][S-46] | **语言内**统一测试：fixture DI、属性收缩、四维差分仲裁、归一化器、假时钟、TAP/JUnit/CTRF/SARIF | 互补。它看不见"另一个语言的原程序"；我们沿用其报告格式习惯（JUnit/TAP/SARIF/CTRF） |
+| `kaigeliang/casekit` [S-42] | MoonBit 侧**同语言跨后端**（native/js/wasm/wasm-gc）录制并比较行为 | 不同层：同语言跨后端 vs 跨语言端口（原程序 vs MoonBit 端口）；报告字段约定互相借鉴，不重复实现 |
+| `zrr1999/moonsmith` [S-43] | MoonBit 差分执行框架：模板生成、多配置执行、**首次分歧自动归约** | 借鉴其"候选 → 独立确认 → 存证"流程；我们的 `reduce` 面向录制回放的 argv/stdin 最小化，不引入其引擎 |
+| `f4ah6o/turtles` [S-44] | MoonBit 变异测试（cargo-mutants 思路）：改源码找语言内测试盲点 | 互补：turtles 面向源码变异；我们的 `selftest` 是植假端口/篡改录制验证工具自身反造假；不重复造 `mutate` 子命令 |
 | `chenqi-arch/moonbit-project` [S-16] | MoonBit 侧 HTTP 录制/回放 | 互补。它不涉及外部进程与跨语言端口 |
 | `weopqrst/mooncassette` [S-16] | LLM 交互 cassette | 场景不同 |
 | `rust-anything` 家族 [S-01] | Rust 作为目标语言 | 同方法论、不同目标语言；赛道无重叠 |
 
-一句话边界：**语言内证据交给 `moon test` / `quickcheck` / `moontest`；跨语言证据由本项目提供。**
+一句话边界：**语言内/同语言跨后端的证据交给 `moon test` / `quickcheck` / `moontest` / `casekit`；源码变异盲点找 `turtles`；差分归约流程参考 `moonsmith`；跨语言端口（原程序 vs MoonBit）的录制回放与裁决由本项目提供。**
 
 ## 3. 价值主张
 

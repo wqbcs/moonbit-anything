@@ -125,6 +125,10 @@ test "CS-17 已实现选项白名单通过校验" {
     ["bridge", "u", "--dir", "d", "--out", "o", "--ir", "i.json", "--force"],
     ["bridge", "u", "--entry", "text.ts", "--out", "o"],
     ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--per-input", "2"],
+    [
+      "fuzz", "u", "--dir", "d", "--plan", "p.json", "--original", "o.js", "--port",
+      "p.js",
+    ],
     ["scan", "u", "--dir", "d"],
   ]
   for args in cases {

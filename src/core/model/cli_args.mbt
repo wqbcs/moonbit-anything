@@ -160,7 +160,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Coverage => ["dir", "root", "json"]
     Confidence =>
       ["dir", "root", "json", "accept-known-diffs", "allow-fallback"]
-    Fuzz => ["dir", "root", "plan", "per-input"]
+    Fuzz => ["dir", "root", "plan", "per-input", "original", "port"]
     Scan => ["dir", "root"]
     Replay => ["entry", "plan", "out", "timeout"]
     Reduce => ["dir", "root", "per-input", "original", "port", "out", "budget"]
@@ -219,7 +219,7 @@ pub fn help_text() -> String {
     "  selftest           植入造假端口并验证工具会拒绝（6 类）",
     "  info               打印工具链版本与支持的 target（--json）",
     "  coverage <unit>    录制覆盖的行为面（--json）", "  confidence <unit>  覆盖 + 新输入验证证据（--json）",
-    "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异输入计划（--plan / --per-input）",
+    "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",

@@ -7,7 +7,7 @@
 
 **当前阶段：纯函数判定核心 + CLI 已可端到端运行（14 个子命令）。**
 现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `bridge` / `fuzz` / `reduce` / `scan` / `replay` / `trace`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；`trace` 做仓库文档/测试自检；`record --http-proxy` 以本机显式 HTTP 代理捕获往返（仅 native，样例 `examples/http-crud`）；6 个样例 + CI。
-`moon test --target js` 275/275、`--target native` 277/277（2026-12-25 实测）。
+`moon test --target js` 279/279、`--target native` 281/281（2026-12-25 实测）。
 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
 
 > **现在可以真的跑一次**（native 后端）：
@@ -46,10 +46,13 @@
 
 ## 与既有项目的关系
 
-- **语言内**的验证（单元测试、属性测试、覆盖率、语言内差分仲裁）：交给 `moon test` / `core/quickcheck` / `moontest`。
-- **跨语言**的端口验证（拿另一个语言的原程序当 oracle）：由本项目提供。
-- 本项目的中间件（录制、非确定性钉住、绑定生成、发布自动化）会作为**独立组件**回馈生态，规则见
-  [`docs/06-ecosystem/contribution-charter.md`](docs/06-ecosystem/contribution-charter.md)。
+- **语言内**的验证（单元测试、属性测试、覆盖率、语言内差分仲裁、报告格式）：交给 `moon test` / `core/quickcheck` / `moontest` [S-46]；本项目不重复实现语言内测试。
+- **同语言跨后端**（native/js/wasm/wasm-gc）录制比较：交给 `casekit` [S-42]；本项目做的是**跨语言**（JS/TS 原程序 vs MoonBit 端口），两者分层互补。
+- **差分归约**：`moonsmith` [S-43] 提供 MoonBit 差分执行框架与首次分歧归约；本项目借鉴其"候选 → 独立确认 → 存证"流程，`reduce` 面向录制回放的 argv/stdin 最小化，不引入其引擎。
+- **变异测试**：`turtles` [S-44] 用源码变异找语言内测试盲点；本项目的 `selftest` 是植假端口/篡改录制验证工具自身反造假（互补，不重复造 `mutate` 子命令）。
+- **跨语言**的端口验证（拿另一个语言的原程序当 oracle）与裁决 gate：由本项目提供；报告投影沿用 JUnit/TAP/SARIF/CTRF 习惯。
+- 本项目的中间件（C4 `proc-capture`、C1 `harness`、录制、非确定性钉住、绑定生成、发布自动化）会作为**独立组件**回馈生态，规则见
+  [`docs/06-ecosystem/contribution-charter.md`](docs/06-ecosystem/contribution-charter.md)。来源编号见 [`docs/00-research/sources.md`](docs/00-research/sources.md)。
 
 ## 文档地图
 

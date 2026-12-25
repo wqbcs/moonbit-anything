@@ -1,0 +1,117 @@
+///|
+/// CS-29：fuzz 执行结果持久化（`fuzz.json`，schema `moonbit-anything/fuzz@1`）。
+/// 由 `fuzz --original <entry> --port <entry>` 写出；`coverage` / `confidence` 读取。
+/// 字段顺序：schema, unit, target, cases, mismatches, status。
+
+///|
+pub fn fuzz_file() -> String {
+  "fuzz.json"
+}
+
+///|
+/// status 由 mismatches 唯一决定：0 → "passed"；>0 → "mismatches"。
+pub fn fuzz_status(mismatches : Int32) -> String {
+  if mismatches == 0 {
+    "passed"
+  } else {
+    "mismatches"
+  }
+}
+
+///|
+pub fn fuzz_report_json(
+  unit~ : String,
+  target~ : String,
+  cases~ : Int32,
+  mismatches~ : Int32,
+) -> String {
+  let obj : Map[String, Json] = Map([])
+  obj["schema"] = Json::string("moonbit-anything/fuzz@1")
+  obj["unit"] = Json::string(unit)
+  obj["target"] = Json::string(target)
+  obj["cases"] = Json::number(cases.to_double())
+  obj["mismatches"] = Json::number(mismatches.to_double())
+  obj["status"] = Json::string(fuzz_status(mismatches))
+  Json::object(obj).stringify() + nl()
+}
+
+///|
+fn fuzz_report_nonneg_int(
+  map : Map[String, Json],
+  key : String,
+) -> Int32 raise EngineError {
+  match map.get(key) {
+    Some(Number(value, ..)) => {
+      let n = value.to_int()
+      if n < 0 || n.to_double() != value {
+        raise error_invalid_format("fuzz.json", key + " 必须是非负整数")
+      }
+      n
+    }
+    _ => raise error_invalid_format("fuzz.json", "缺少数字字段 " + key)
+  }
+}
+
+///|
+/// 解析并校验 `fuzz.json`（CS-29）。schema/unit/字段类型/status 与 mismatches 一致性
+/// 任一不满足 → `InvalidFormat`（4），不得静默当作"未跑"。
+pub fn parse_fuzz_report(
+  text : String,
+  unit~ : String,
+) -> FuzzSummary raise EngineError {
+  let parsed = @json.parse(text.clamped_view()) catch {
+    _ => raise error_invalid_format("fuzz.json", "不是合法 JSON")
+  }
+  let map = match parsed {
+    Object(value) => value
+    _ => raise error_invalid_format("fuzz.json", "根必须是对象")
+  }
+  let schema = match map.get("schema") {
+    Some(String(value)) => value
+    _ => raise error_invalid_format("fuzz.json", "缺少 schema")
+  }
+  if schema != "moonbit-anything/fuzz@1" {
+    raise error_invalid_format("fuzz.json", "不支持的 schema: " + schema)
+  }
+  let report_unit = match map.get("unit") {
+    Some(String(value)) => value
+    _ => raise error_invalid_format("fuzz.json", "缺少 unit")
+  }
+  if unit != "" && report_unit != unit {
+    raise error_invalid_format(
+      "fuzz.json",
+      "unit 不一致: \{report_unit} != \{unit}",
+    )
+  }
+  match map.get("target") {
+    Some(String(_)) => ()
+    _ => raise error_invalid_format("fuzz.json", "缺少 target")
+  }
+  let cases = fuzz_report_nonneg_int(map, "cases")
+  let mismatches = fuzz_report_nonneg_int(map, "mismatches")
+  let status = match map.get("status") {
+    Some(String(value)) => value
+    _ => raise error_invalid_format("fuzz.json", "缺少 status")
+  }
+  if status != fuzz_status(mismatches) {
+    raise error_invalid_format(
+      "fuzz.json",
+      "status=\"{status}\" 与 mismatches=\{mismatches} 不一致（CS-29）",
+    )
+  }
+  FuzzSummary::new(true, cases, mismatches)
+}
+
+///|
+/// 读取 unit 目录下的 `fuzz.json`；缺失 → `FuzzSummary::none()`（未跑）。
+pub fn load_fuzz_summary(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+) -> FuzzSummary raise EngineError {
+  let path = dir + "/" + fuzz_file()
+  if !fs.exists(path) {
+    return FuzzSummary::none()
+  }
+  parse_fuzz_report(fs.read(path), unit~)
+}

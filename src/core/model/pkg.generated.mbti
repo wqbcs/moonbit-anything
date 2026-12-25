@@ -66,7 +66,7 @@ pub fn error_usage(String) -> EngineError
 
 pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, build_detail? : String) -> Evaluation raise EngineError
 
-pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, build_detail? : String) -> Evaluation raise EngineError
+pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
 
 pub fn expect_of_observed_line(String) -> @json.Json?
 
@@ -84,7 +84,13 @@ pub fn fixture_test_fail() -> String
 
 pub fn fixture_test_ok() -> String
 
+pub fn fuzz_file() -> String
+
 pub fn fuzz_line(FuzzSummary) -> String
+
+pub fn fuzz_report_json(unit~ : String, target~ : String, cases~ : Int32, mismatches~ : Int32) -> String
+
+pub fn fuzz_status(Int32) -> String
 
 pub fn generate_port(Array[String], unit~ : String) -> Array[GeneratedFile] raise EngineError
 
@@ -111,6 +117,8 @@ pub fn judge(Array[CaseDiff], Array[Exemption], Int32, Bool, Bool, Bool) -> Judg
 pub fn known_diffs_file() -> String
 
 pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
+
+pub fn load_fuzz_summary(FileSystem, String, String) -> FuzzSummary raise EngineError
 
 pub fn manifest_file() -> String
 
@@ -161,6 +169,8 @@ pub fn parse_actions(Array[String], validate_handles? : Bool) -> Array[Action] r
 pub fn parse_args(Array[String]) -> ParsedArgs raise EngineError
 
 pub fn parse_build_output(String) -> BuildOutcome
+
+pub fn parse_fuzz_report(String, unit~ : String) -> FuzzSummary raise EngineError
 
 pub fn parse_header(String) -> RecordingHeader raise EngineError
 
@@ -224,7 +234,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError
 
 pub fn run_tactic(Tactic) -> TacticResult raise EngineError
 
-pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, target? : String, build_detail? : String) -> Evaluation raise EngineError
+pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, target? : String, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
 
 pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
