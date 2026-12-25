@@ -929,6 +929,7 @@ async fn main {
         unit~,
         target~,
         save_cases~,
+        clock~,
       )
     } else if inputs_mode {
       if parsed.has_flag("save-cases") || parsed.has_flag("synthetic") {

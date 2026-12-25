@@ -121,7 +121,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | RF-35 | `record` 以 driver 产出的 `observed.jsonl` 为输入，**不重新执行程序**；header 的 `unit` 必须与目标 unit 一致，否则 `InvalidFormat` |
-| RF-36 | 生成的 header 必须含 `entry`（`kind=exec` + 路径）与 `pins.clock`；`nondeterministic` 缺省为空数组 |
+| RF-36 | 生成的 header 必须含 `entry`（`kind=exec` + 路径）与 `pins.clock`；`nondeterministic` 缺省为空数组；`--http-proxy`/`--inputs` 模式的 observed header 写入同一 `pins.clock`（`record --pin-clock` 透传） |
 | RF-37 | 生成的 `manifest.json` 的 `targets`/`recordings` 必须自洽（MF-07），且能通过 `parse_manifest` 校验 |
 | RF-38 | 生成过程必须复用 `parse_actions` 的校验（RF-03/10/11/12）；校验失败不得写出半成品 |
 

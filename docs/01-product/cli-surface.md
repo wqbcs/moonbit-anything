@@ -35,7 +35,7 @@ moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observ
 | `--observed <file>` | 普通模式：输入 `observed.jsonl`；`--http-proxy` 模式：**捕获输出路径**（写入后再按 RF-35…RF-38 生成录制）；`--inputs` 模式：**观测输出路径**（先由内建回放器按输入集驱动 `--entry` 写入，再生成录制）（CS-32） |
 | `--entry <path>` | 普通模式：被测入口（写入 `manifest.entry.path`）；`--http-proxy` 模式：产生流量而被运行的捕获程序（`.js/.mjs/.cjs` 经 `node` 运行，其余直接执行） |
 | `--inputs <file>` | 输入集驱动录制（`input-set@1`，格式见 `03-spec/recording-format.md` §3.5；CS-32）：按 items 顺序重编号为 `c0001…` 并经内建回放器驱动 `--entry` 产出 observed，再生成录制；仅 `kind=argv`（其它 kind → `InvalidFormat` 4）；与 `--http-proxy` 互斥（Usage 2）；仅 native 后端（js 报 `Toolchain` 3） |
-| `--pin-clock <iso8601>` | 固定时间源：提供时须为 ISO-8601（`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`，非法 → Usage 2），写入录制 header 的 `pins.clock`；缺省 `2026-01-01T00:00:00Z`（可复现；与 RF-36 一致），`nondeterministic` 缺省空数组（CS-30） |
+| `--pin-clock <iso8601>` | 固定时间源：提供时须为 ISO-8601（`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`，非法 → Usage 2），写入录制 header 的 `pins.clock`（`--http-proxy`/`--inputs` 模式同时写入 observed header）；缺省 `2026-01-01T00:00:00Z`（可复现；与 RF-36 一致），`nondeterministic` 缺省空数组（CS-30） |
 | `--target <js\|native>` | `--http-proxy` / `--inputs` 模式下观测头/录制的 `target`（缺省 `js`）；**wasm-gc 为 v0.2 实验，传该值返回 Usage 2**；两种模式之外使用 → Usage 2（不静默忽略）（CS-28/CS-32） |
 | `--http-proxy` | 启动本地显式 HTTP 代理（`127.0.0.1` 临时端口），以 `HTTP_PROXY`/`http_proxy` 指向它运行 `--entry` 程序并捕获 HTTP 往返（CS-28 / RF-39…RF-44；仅 native 后端） |
 | `--save-cases` | 保存明文请求/响应（body）；**仅允许合成数据**，缺 `--synthetic` 时 `Usage` 2 |

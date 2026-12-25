@@ -146,6 +146,16 @@ test "proxy_observed_text 生成 header + 多条动作（id 递增）" {
   assert_true(lines[0].contains("\"unit\":\"u\""))
   assert_true(lines[1].contains("\"id\":\"c0001\""))
   assert_true(lines[2].contains("\"id\":\"c0002\""))
+  // pin-clock 透传到 observed header（与录制 pins.clock 一致，RF-36）
+  let timed = @model.proxy_observed_text(
+    [mk()],
+    unit="u",
+    target="js",
+    save_cases=true,
+    clock="2026-02-03T04:05:06Z",
+  )
+  let timed_lines = timed.split("\n").collect().map(s => s.to_owned())
+  assert_true(timed_lines[0].contains("\"clock\":\"2026-02-03T04:05:06Z\""))
 }
 
 ///|

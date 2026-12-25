@@ -333,12 +333,13 @@ pub fn resolve_proxy_target(raw : String?) -> String raise EngineError {
 }
 
 ///|
-/// 生成代理捕获的 `observed.jsonl` 文本（header + http 动作）。
+/// 生成代理捕获的 `observed.jsonl` 文本（header + http 动作）；`clock` 写入 `pins.clock`（与录制一致，RF-36）。
 pub fn proxy_observed_text(
   unit~ : String,
   target~ : String,
   captures : Array[ProxyCapture],
   save_cases~ : Bool = false,
+  clock~ : String = "2026-01-01T00:00:00Z",
 ) -> String {
   let header : Map[String, Json] = Map([])
   header["t"] = Json::string("header")
@@ -347,7 +348,7 @@ pub fn proxy_observed_text(
   header["target"] = Json::string(target)
   header["entry"] = Json::object(Map([]))
   let pins : Map[String, Json] = Map([])
-  pins["clock"] = Json::string("2026-01-01T00:00:00Z")
+  pins["clock"] = Json::string(clock)
   header["pins"] = Json::object(pins)
   let lines : Array[String] = [Json::object(header).stringify()]
   for line in proxy_capture_actions(captures, save_cases~) {

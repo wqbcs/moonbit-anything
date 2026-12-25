@@ -218,7 +218,7 @@ pub fn proxy_normalize_request_headers(Array[(String, String)]) -> Array[(String
 
 pub fn proxy_normalize_response_headers(Array[(String, String)]) -> Array[(String, String)]
 
-pub fn proxy_observed_text(unit~ : String, target~ : String, Array[ProxyCapture], save_cases? : Bool) -> String
+pub fn proxy_observed_text(unit~ : String, target~ : String, Array[ProxyCapture], save_cases? : Bool, clock? : String) -> String
 
 pub fn proxy_rewrite_url_port(String) -> String
 
