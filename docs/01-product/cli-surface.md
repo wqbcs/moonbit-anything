@@ -140,21 +140,30 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 moonbit-anything coverage <unit> [--json]
 moonbit-anything confidence <unit> [--json]
 ```
-报告录制覆盖的行为面与缺口。两者共用同一证据结构：
+报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）：
 
 ```json
-{ "unit": "my-cli", "target": "js",
+{ "schema": "moonbit-anything/coverage@1", "unit": "my-cli", "target": "js", "observed": true,
   "error_branches": { "covered": 4, "total": 6 },
-  "dimensions": [ { "name": "argv", "covered": 12, "total": 12 } ],
-  "surfaces": [ { "name": "files", "checked": false } ],
-  "evidence": [ { "case_id": "c0003", "supports": "error-branch:TypeError" } ] }
+  "dimensions": [
+    { "name": "argv", "covered": 12, "total": 12 },
+    { "name": "stdin", "covered": 3, "total": 12 },
+    { "name": "env", "covered": 0, "total": 12 } ],
+  "surfaces": [
+    { "name": "files", "checked": false }, { "name": "http", "checked": false },
+    { "name": "exit", "checked": true }, { "name": "stdout", "checked": true },
+    { "name": "stderr", "checked": false } ],
+  "evidence": [ { "case_id": "c0003", "supports": "error-branch:TypeError" } ],
+  "fuzz": { "ran": false, "cases": 0, "mismatches": 0, "status": "not run" } }
 ```
 
 | 规则 | 内容 |
 | --- | --- |
-| CS-07 | `error_branches` / `dimensions` / `surfaces` 三项必须齐全，直接喂给 VR-26 的 `not_proven` 四维度 |
-| CS-08 | `evidence[]` 每条必须能回指一个真实 `case_id`；无法回指的条目视为无效并丢弃 |
-| CS-09 | `confidence` 与 `coverage` 的区别：前者在覆盖之上叠加"录制是否被新输入验证过"（`fuzz` 未运行则该项记 `not run`） |
+| CS-07 | `error_branches` / `dimensions` / `surfaces` 三项必须齐全，直接喂给 VR-26 的 `not_proven` 四维度；`dimensions` 固定三项（`argv`/`stdin`/`env`，`covered` = 非空喂过该维度的 action 数，`total` = action 总数）；`surfaces` 固定五项（`files`/`http`/`exit`/`stdout`/`stderr`，`checked` = 录制是否校验了对应观测面）；`error_branches.covered` 按 VR-26 口径（总数 = 带 `error` 键的 action 数；未覆盖 = 其中出现在 `error`/`error-missing` 差异里的用例数），**无 `observed.jsonl` 时 `observed=false` 且 `covered=0`**（不伪造覆盖） |
+| CS-08 | `evidence[]` 每条必须能回指一个真实 `case_id`；无法回指的条目视为无效并丢弃（`valid_evidence`）。`supports` 取值：`error-branch:<ErrorKind>`（仅已覆盖的错误分支）、`dimension:<argv|stdin|env>`、`surface:<files|http|exit|stdout|stderr>`；每个维度/观测面最多一条代表证据 |
+| CS-09 | `confidence` 与 `coverage` 的区别：前者在覆盖之上叠加 `verdict` 与 `not_proven[]`（与 gate 同源的评估结果，error 分支未覆盖数取 `evaluation.cases()` 中的 `error`/`error-missing`），并保留 `fuzz` 状态（当前持久化尚未定义 → `status: "not run"`；`ran=true` 时为 `"ran"`）；`coverage` 固定 `fuzz.status="not run"` |
+
+> 实现状态（2026-12-25，IP-14）：`coverage` 读录制 + 可选 `observed.jsonl`（用 `diff_recordings` 推导错误分支差异）；`confidence` 跑 `run_unit` 并把 `verdict`/`not_proven` 合入同一 JSON；`--json` 均输出 `coverage@1`；人读输出 `unit/target/observed`、`error_branches`、`dimensions`、`surfaces`、`evidence` 摘要行。fuzz 结果持久化（使 `fuzz.ran=true` 可被 confidence 消费）仍是后续工作。
 
 ### `info`
 ```

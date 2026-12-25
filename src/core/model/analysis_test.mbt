@@ -69,25 +69,162 @@ test "VR-27 跑了但零样本必须写无法计算" {
 }
 
 ///|
-test "CS-07 coverage_json 字段齐全" {
-  let coverage = @model.Coverage::new(2, false, false)
-  let json = @model.coverage_json(coverage, @model.FuzzSummary::new(true, 5, 0))
-  let text = json.stringify()
-  assert_true(text.contains("error_branches"))
-  assert_true(text.contains("dimensions_uncovered"))
-  assert_true(text.contains("surfaces_unchecked"))
-  assert_true(text.contains("fuzz"))
-  let parsed = @json.parse(text.clamped_view())
-  match parsed {
-    Object(root) =>
-      match root.get("error_branches") {
-        Some(Object(branches)) =>
-          match branches.get("total") {
-            Some(value) => assert_eq(value.stringify(), "2")
-            _ => assert_true(false)
-          }
-        _ => assert_true(false)
-      }
-    _ => assert_true(false)
+fn rich_recording() -> Array[String] {
+  [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\"}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"--x\"],\"stdin\":\"in\",\"env\":{\"A\":\"1\"}},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"error\":\"RangeError\"}}",
+    "{\"t\":\"call\",\"id\":\"c0004\",\"input\":{},\"expect\":{\"status\":200,\"headers\":{\"x\":\"y\"},\"body\":\"{}\",\"stderr\":\"e\",\"files\":{\"out.txt\":\"x\"}}}",
+  ]
+}
+
+///|
+test "IP-14 summarize_coverage 真实统计 dimensions/surfaces" {
+  let cov = @model.summarize_coverage(rich_recording(), false) catch {
+    _ => fail("summarize failed")
   }
+  assert_eq(cov.actions(), 4)
+  assert_eq(cov.argv_covered(), 1)
+  assert_eq(cov.stdin_covered(), 1)
+  assert_eq(cov.env_covered(), 1)
+  assert_eq(cov.error_total(), 2)
+  assert_true(cov.checks_files())
+  assert_true(cov.checks_http())
+  assert_true(cov.checks_exit())
+  assert_true(cov.checks_stdout())
+  assert_true(cov.checks_stderr())
+}
+
+///|
+test "IP-14 analyze_coverage evidence 与 error_covered（CS-07…CS-09）" {
+  let lines = rich_recording()
+  let analysis = @model.analyze_coverage(lines, false, ["c0002"], observed=true) catch {
+    _ => fail("analyze failed")
+  }
+  assert_eq(analysis.error_covered(), 1)
+  let evidence = analysis.evidence()
+  let mut has_error_branch = false
+  let mut has_dim_argv = false
+  let mut has_surface_http = false
+  for pair in evidence {
+    if pair.1 == "error-branch:RangeError" && pair.0 == "c0003" {
+      has_error_branch = true
+    }
+    if pair.1 == "dimension:argv" && pair.0 == "c0001" {
+      has_dim_argv = true
+    }
+    if pair.1 == "surface:http" && pair.0 == "c0004" {
+      has_surface_http = true
+    }
+    assert_true(["c0001", "c0002", "c0003", "c0004"].contains(pair.0))
+  }
+  assert_true(has_error_branch)
+  assert_true(has_dim_argv)
+  assert_true(has_surface_http)
+  for pair in evidence {
+    assert_false(pair.0 == "c0002" && pair.1.has_prefix("error-branch"))
+  }
+}
+
+///|
+test "CS-08 valid_evidence 丢弃无法回指真实 case_id 的条目" {
+  let kept = @model.valid_evidence(
+    [("c0001", "dimension:argv"), ("c9999", "surface:http")],
+    ["c0001"],
+  )
+  assert_eq(kept.length(), 1)
+  assert_eq(kept[0].0, "c0001")
+}
+
+///|
+test "CS-07 coverage_json 字段齐全（真实数据，IP-14）" {
+  let lines = rich_recording()
+  let analysis = @model.analyze_coverage(lines, false, ["c0002"], observed=true) catch {
+    _ => fail("analyze failed")
+  }
+  let json = @model.coverage_json(
+    unit="u",
+    target="js",
+    coverage=analysis.coverage(),
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=true,
+    fuzz=@model.FuzzSummary::new(true, 5, 0),
+  )
+  guard json
+    is {
+      "schema": String(schema),
+      "unit": String(unit),
+      "target": String(target),
+      "observed": True,
+      "error_branches": {
+        "covered": Number(covered, ..),
+        "total": Number(total, ..),
+        ..
+      },
+      "dimensions": Array(dims),
+      "surfaces": Array(surfaces),
+      "evidence": Array(evidence),
+      "fuzz": { "ran": True, "status": String(fuzz_status), .. },
+      ..
+    } else {
+    fail("bad coverage json")
+  }
+  assert_eq(schema, "moonbit-anything/coverage@1")
+  assert_eq(unit, "u")
+  assert_eq(target, "js")
+  assert_eq(covered.to_int(), 1)
+  assert_eq(total.to_int(), 2)
+  assert_eq(dims.length(), 3)
+  assert_eq(surfaces.length(), 5)
+  assert_true(evidence.length() >= 3)
+  assert_eq(fuzz_status, "ran")
+}
+
+///|
+test "IP-14 空录制（只有 header）：零样本不伪造覆盖" {
+  let lines : Array[String] = ["{\"t\":\"header\"}"]
+  let analysis = @model.analyze_coverage(lines, false, [], observed=false) catch {
+    _ => fail("analyze failed")
+  }
+  let cov = analysis.coverage()
+  assert_eq(cov.actions(), 0)
+  assert_eq(cov.error_total(), 0)
+  assert_eq(cov.argv_covered(), 0)
+  assert_eq(analysis.error_covered(), 0)
+  assert_eq(analysis.evidence().length(), 0)
+  let json = @model.coverage_json(
+    unit="u",
+    target="js",
+    coverage=cov,
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=false,
+    fuzz=@model.FuzzSummary::none(),
+  )
+  guard json
+    is {
+      "observed": False,
+      "dimensions": Array(dims),
+      "fuzz": { "status": String(status), .. },
+      ..
+    } else {
+    fail("bad empty coverage json")
+  }
+  assert_eq(dims.length(), 3)
+  assert_eq(status, "not run")
+}
+
+///|
+test "IP-14 error_diff_case_ids 去重并保留 error/error-missing" {
+  let empty : Array[@model.FieldDiff] = []
+  let cases : Array[@model.CaseDiff] = [
+    @model.CaseDiff::new("c0002", @model.Error, empty),
+    @model.CaseDiff::new("c0002", @model.ErrorMissing, empty),
+    @model.CaseDiff::new("c0001", @model.Stdout, empty),
+  ]
+  let ids = @model.error_diff_case_ids(cases)
+  assert_eq(ids.length(), 1)
+  assert_eq(ids[0], "c0002")
 }

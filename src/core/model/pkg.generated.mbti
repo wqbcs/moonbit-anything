@@ -10,6 +10,8 @@ pub fn all_green(Array[TacticResult]) -> Bool
 
 pub fn allowed_flag_names(Command) -> Array[String]
 
+pub fn analyze_coverage(Array[String], Bool, Array[String], observed~ : Bool) -> CoverageAnalysis raise EngineError
+
 pub fn apply_exemptions(Array[CaseDiff], Array[Exemption], Int32) -> ExemptionResult raise EngineError
 
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
@@ -32,7 +34,7 @@ pub fn contract_text(String, Array[(String, String)]) -> String
 
 pub fn count_hits(String, Array[String]) -> Int32
 
-pub fn coverage_json(Coverage, FuzzSummary) -> @json.Json
+pub fn coverage_json(unit~ : String, target~ : String, coverage~ : Coverage, error_covered~ : Int32, evidence~ : Array[(String, String)], observed~ : Bool, fuzz~ : FuzzSummary) -> @json.Json
 
 pub fn decide(Array[DiffKind], Bool, Bool, Bool) -> Verdict
 
@@ -45,6 +47,8 @@ pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict?
 pub fn drop_argv(ReduceInput, Int32) -> ReduceInput
 
 pub fn error_contract(String) -> EngineError
+
+pub fn error_diff_case_ids(Array[CaseDiff]) -> Array[String]
 
 pub fn error_internal(String) -> EngineError
 
@@ -240,6 +244,8 @@ pub fn truncate_capture(String, Int32) -> (String, Int32)
 
 pub fn untyped_report(String) -> String raise EngineError
 
+pub fn valid_evidence(Array[(String, String)], Array[String]) -> Array[(String, String)]
+
 pub fn validate_flags(ParsedArgs) -> Unit raise EngineError
 
 pub fn verdict_of_report(@json.Json) -> Verdict
@@ -310,11 +316,24 @@ pub fn Counts::matched(Self) -> Int32
 pub fn Counts::new(Int32, Int32, Int32, Int32, Int32) -> Self
 pub fn Counts::skipped(Self) -> Int32
 
-pub struct Coverage(Int32, Bool, Bool)
+pub struct Coverage(Int32, Int32, Bool, Int32, Int32, Int32, Bool, Bool, Bool, Bool)
+pub fn Coverage::actions(Self) -> Int32
+pub fn Coverage::argv_covered(Self) -> Int32
+pub fn Coverage::checks_exit(Self) -> Bool
 pub fn Coverage::checks_files(Self) -> Bool
+pub fn Coverage::checks_http(Self) -> Bool
+pub fn Coverage::checks_stderr(Self) -> Bool
+pub fn Coverage::checks_stdout(Self) -> Bool
+pub fn Coverage::env_covered(Self) -> Int32
 pub fn Coverage::error_total(Self) -> Int32
 pub fn Coverage::has_stdin(Self) -> Bool
 pub fn Coverage::new(Int32, Bool, Bool) -> Self
+pub fn Coverage::stdin_covered(Self) -> Int32
+
+pub struct CoverageAnalysis(Coverage, Int32, Array[(String, String)])
+pub fn CoverageAnalysis::coverage(Self) -> Coverage
+pub fn CoverageAnalysis::error_covered(Self) -> Int32
+pub fn CoverageAnalysis::evidence(Self) -> Array[(String, String)]
 
 pub(all) enum DiffKind {
   Stdout

@@ -280,6 +280,83 @@ async fn gate_build_test(
 }
 
 ///|
+/// IP-14：读录制（+ 可选 observed）得到真实覆盖分析；返回 (analysis, unit, target, observed_present)。
+fn analyze_unit_coverage(
+  fs : @model.FileSystem,
+  dir : String,
+) -> (@model.CoverageAnalysis, String, String, Bool) raise @model.EngineError {
+  let recording_text = fs.read(dir + "/recording.jsonl")
+  let lines = @model.split_text_lines(recording_text)
+  if lines.length() == 0 {
+    raise @model.error_invalid_format("recording", "录制不能为空")
+  }
+  let header = @model.parse_header(lines[0])
+  let observed_path = dir + "/observed.jsonl"
+  let mut observed_present = false
+  let mut error_diffs : Array[String] = []
+  if fs.exists(observed_path) {
+    observed_present = true
+    let observed_lines = @model.split_text_lines(fs.read(observed_path))
+    let diffs = @model.diff_recordings(lines, observed_lines)
+    error_diffs = @model.error_diff_case_ids(diffs)
+  }
+  let analysis = @model.analyze_coverage(
+    lines,
+    false,
+    error_diffs,
+    observed=observed_present,
+  )
+  (analysis, header.unit(), header.target(), observed_present)
+}
+
+///|
+/// IP-14：coverage/confidence 人读摘要（稳定顺序，便于扫读）。
+fn print_coverage_human(
+  unit : String,
+  target : String,
+  observed : Bool,
+  analysis : @model.CoverageAnalysis,
+) -> Unit {
+  let cov = analysis.coverage()
+  println(
+    "unit=" + unit + " target=" + target + " observed=" + observed.to_string(),
+  )
+  println(
+    "error_branches=" +
+    analysis.error_covered().to_string() +
+    "/" +
+    cov.error_total().to_string(),
+  )
+  println(
+    "dimensions=argv:" +
+    cov.argv_covered().to_string() +
+    "/" +
+    cov.actions().to_string() +
+    ",stdin:" +
+    cov.stdin_covered().to_string() +
+    "/" +
+    cov.actions().to_string() +
+    ",env:" +
+    cov.env_covered().to_string() +
+    "/" +
+    cov.actions().to_string(),
+  )
+  println(
+    "surfaces=files:" +
+    (if cov.checks_files() { "checked" } else { "unchecked" }) +
+    ",http:" +
+    (if cov.checks_http() { "checked" } else { "unchecked" }) +
+    ",exit:" +
+    (if cov.checks_exit() { "checked" } else { "unchecked" }) +
+    ",stdout:" +
+    (if cov.checks_stdout() { "checked" } else { "unchecked" }) +
+    ",stderr:" +
+    (if cov.checks_stderr() { "checked" } else { "unchecked" }),
+  )
+  println("evidence=" + analysis.evidence().length().to_string())
+}
+
+///|
 /// 打印裁决摘要（人读模式）：首行必须是未证明内容（VR-15）；`--target` 模式下额外标出 target
 fn print_human(
   unit : String,
@@ -968,25 +1045,24 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+    let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
+      fs, dir,
+    ) catch {
       err => die_engine(err)
     }
-    let lines = @model.split_text_lines(recording_text)
-    let coverage = @model.summarize_coverage(lines, false) catch {
-      err => die_engine(err)
-    }
-    let json = @model.coverage_json(coverage, @model.FuzzSummary::none())
     if parsed.has_flag("json") {
+      let json = @model.coverage_json(
+        unit=rec_unit,
+        target=rec_target,
+        coverage=analysis.coverage(),
+        error_covered=analysis.error_covered(),
+        evidence=analysis.evidence(),
+        observed=observed_present,
+        fuzz=@model.FuzzSummary::none(),
+      )
       println(json.stringify(indent=2))
     } else {
-      println("error_branches=" + coverage.error_total().to_string())
-      println(
-        "stdin=" + (if coverage.has_stdin() { "covered" } else { "uncovered" }),
-      )
-      println(
-        "files=" +
-        (if coverage.checks_files() { "checked" } else { "unchecked" }),
-      )
+      print_coverage_human(rec_unit, rec_target, observed_present, analysis)
     }
     exit_with(0)
   }
@@ -1005,9 +1081,10 @@ async fn main {
       Some(raw) => @string.parse_int(raw) catch { _ => 0 }
       None => 0
     }
+    let fs = @model.default_filesystem()
     let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
-      @model.default_filesystem(),
+      fs,
       dir,
       unit,
       true,
@@ -1017,23 +1094,63 @@ async fn main {
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
     ) catch {
-      err =>
-        die(
-          if err.exit_code() == 0 {
-            3
-          } else {
-            err.exit_code()
-          },
-          err.message(),
-        )
+      err => die_engine(err)
+    }
+    // IP-14：confidence = 真实覆盖/证据 + evaluation 的 verdict/not_proven（CS-07…CS-09）
+    let rec_lines = @model.split_text_lines(
+      fs.read(dir + "/recording.jsonl") catch {
+        err => die_engine(err)
+      },
+    )
+    let rec_header = if rec_lines.length() == 0 {
+      die_engine(@model.error_invalid_format("recording", "录制不能为空"))
+    } else {
+      @model.parse_header(rec_lines[0]) catch {
+        err => die_engine(err)
+      }
+    }
+    let analysis = @model.analyze_coverage(
+      rec_lines,
+      false,
+      @model.error_diff_case_ids(evaluation.cases()),
+      observed=true,
+    ) catch {
+      err => die_engine(err)
     }
     if parsed.has_flag("json") {
-      println(evaluation.report().stringify(indent=2))
+      let base = @model.coverage_json(
+        unit=rec_header.unit(),
+        target=rec_header.target(),
+        coverage=analysis.coverage(),
+        error_covered=analysis.error_covered(),
+        evidence=analysis.evidence(),
+        observed=true,
+        fuzz=@model.FuzzSummary::none(),
+      )
+      let out_json = match base {
+        Object(map) => {
+          map["verdict"] = Json::string(evaluation.verdict().to_string())
+          let np : Array[Json] = []
+          for line in evaluation.not_proven() {
+            np.push(Json::string(line))
+          }
+          map["not_proven"] = Json::array(np)
+          Json::object(map)
+        }
+        other => other
+      }
+      println(out_json.stringify(indent=2))
     } else {
       for line in evaluation.not_proven() {
         println(line)
       }
       println("verdict=" + evaluation.verdict().to_string())
+      print_coverage_human(
+        rec_header.unit(),
+        rec_header.target(),
+        true,
+        analysis,
+      )
     }
     exit_with(exit_code_for(evaluation.verdict()))
   }

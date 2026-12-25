@@ -327,3 +327,65 @@ test "VR-01 第 5 步：环境根已知时占位符与真实路径等价" {
   let roots = @model.PathRoots::new("/home/alice", "", "")
   assert_eq(@model.diff_recordings(expected, observed, roots~).length(), 0)
 }
+
+///|
+test "VR-37 error-missing：录制有错误、端口正常返回只产出 error-missing" {
+  let hdr = header_line("u", "js")
+  let expected : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+  ]
+  let observed : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
+  ]
+  let diffs = @model.diff_recordings(expected, observed) catch {
+    _ => fail("diff failed")
+  }
+  assert_eq(diffs.length(), 1)
+  assert_eq(diffs[0].kind().to_string(), "error-missing")
+  assert_eq(diffs[0].fields()[0].path(), "$.error")
+  assert_eq(diffs[0].fields()[0].expected(), "\"TypeError\"")
+  assert_eq(diffs[0].fields()[0].actual(), "<absent>")
+}
+
+///|
+test "VR-37 error：端口抛错而录制未抛；类别不同归类 error；相同 error 继续比其它键" {
+  let hdr = header_line("u", "js")
+  // 端口抛错而录制正常返回
+  let expected : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let observed : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"RangeError\"}}",
+  ]
+  let diffs = @model.diff_recordings(expected, observed) catch {
+    _ => fail("diff failed")
+  }
+  assert_eq(diffs.length(), 1)
+  assert_eq(diffs[0].kind().to_string(), "error")
+  assert_eq(diffs[0].fields()[0].actual(), "\"RangeError\"")
+  // 两侧 error 类别不同 → error，字段为两值
+  let expected2 : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+  ]
+  let observed2 : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"RangeError\"}}",
+  ]
+  let diffs2 = @model.diff_recordings(expected2, observed2) catch {
+    _ => fail("diff failed")
+  }
+  assert_eq(diffs2.length(), 1)
+  assert_eq(diffs2[0].kind().to_string(), "error")
+  assert_eq(diffs2[0].fields()[0].path(), "$.error")
+  // 相同 error + stdout 不同 → 继续比较并报 stdout
+  let expected3 : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\",\"stdout\":\"a\"}}",
+  ]
+  let observed3 : Array[String] = [
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\",\"stdout\":\"b\"}}",
+  ]
+  let diffs3 = @model.diff_recordings(expected3, observed3) catch {
+    _ => fail("diff failed")
+  }
+  assert_eq(diffs3.length(), 1)
+  assert_eq(diffs3[0].kind().to_string(), "stdout")
+}

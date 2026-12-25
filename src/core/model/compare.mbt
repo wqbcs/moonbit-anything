@@ -197,6 +197,33 @@ fn compare_expect(
     Object(map) => map
     _ => Map([])
   }
+  // RF-34 / VR-37：expect.error 语义优先——存在性/取值不同直接产出 error / error-missing 单条，
+  // 不再比较其它键；两侧 error 相同（或都无）时才继续逐键比较（error 与 exit 可共存）。
+  match (expected_obj.get("error"), actual_obj.get("error")) {
+    (Some(left), Some(right)) =>
+      if left.stringify() != right.stringify() {
+        let fields : Array[FieldDiff] = [
+          FieldDiff::new("$.error", left.stringify(), right.stringify()),
+        ]
+        out.push(CaseDiff::new("", Error, fields))
+        return out
+      }
+    (Some(left), None) => {
+      let fields : Array[FieldDiff] = [
+        FieldDiff::new("$.error", left.stringify(), "<absent>"),
+      ]
+      out.push(CaseDiff::new("", ErrorMissing, fields))
+      return out
+    }
+    (None, Some(right)) => {
+      let fields : Array[FieldDiff] = [
+        FieldDiff::new("$.error", "<absent>", right.stringify()),
+      ]
+      out.push(CaseDiff::new("", Error, fields))
+      return out
+    }
+    (None, None) => ()
+  }
   // 固定顺序遍历 kind，便于报告稳定（VR-05）
   let ordered : Array[(String, DiffKind)] = [
     ("exit", Exit),
@@ -266,7 +293,7 @@ fn compare_expect(
   let others : Array[FieldDiff] = []
   for entry in expected_obj {
     let key = entry.0
-    if kind_of_key(key).to_string() == "body-field" {
+    if kind_of_key(key).to_string() == "body-field" && key != "error" {
       match actual_obj.get(key) {
         Some(actual_value) =>
           for
@@ -283,7 +310,7 @@ fn compare_expect(
   for entry in actual_obj {
     let key = entry.0
     let is_special = kind_of_key(key).to_string() != "body-field"
-    if !is_special && expected_obj.get(key) is None {
+    if !is_special && expected_obj.get(key) is None && key != "error" {
       others.push(FieldDiff::new("$." + key, "<absent>", entry.1.stringify()))
     }
   }

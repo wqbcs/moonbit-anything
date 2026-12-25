@@ -115,6 +115,8 @@
 | VR-30 | `moon build` / `moon test` 失败（编译错误、断言失败）→ `verdict=fail`、退出码 `1`，差异列表附 `kind=build`；`moon` 可执行文件无法启动或超时 → `verdict=error`、退出码 `3` |
 | VR-35 | `gate` 构建/测试端口包（IP-19 / CS-23）：来源 `--port` > manifest.port；声明后在端口包目录执行 `moon build --target T --release` 与 `moon test --target T`（BR-01/BR-02）。构建失败/测试失败（含 `moon test` 未跑用例 total=0）→ `verdict=fail`、退出码 1、`diffs[]` 追加 `kind=build` 且 `fields[]` 含 `$.build`（expected=ok，actual=首条错误/摘要）；`moon` 无法启动/超时（固定 300s）→ `verdict=error`、退出码 3（`Toolchain`；`--json` 时 `error.context.command` 记录命令）。未声明端口包 → 不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」，`pass` 不含构建/测试证据 |
 | VR-36 | 录制完整性契约（IP-11 / CT-03）：unit 目录存在 `contract.json` 时，`gate` 必须校验 manifest 列出的全部录制与存在的 `known-diffs.jsonl`；不匹配/缺失 → `verdict=error`（`Contract`，退出码 4，`error.code=contract-mismatch`），不得 `pass`；`--accept-known-diffs` 不能绕过；缺失 `contract.json` → 不失败但 `not_proven` 追加「录制完整性：未签名（缺少 contract.json；contract --write 可生成）」 |
+| VR-37 | `expect.error` 归类优先（RF-34）：两侧 error 存在性不同或 error 取值不同 → 只产出 **单条** 差异（录制有错而端口正常返回 → `kind=error-missing`；端口抛错而录制未抛、或类别不同 → `kind=error`），`fields=[{path:"$.error", expected, actual}]`（缺失侧写 `<absent>`），不再比较其它键；两侧 error 相同（或都无）时继续逐键比较（`error` 与 `exit`/`stdout` 可共存） |
+| VR-38 | 覆盖/置信度统计口径（IP-14 / CS-07…CS-09）：`dimensions` 为 `argv`/`stdin`/`env` 的非空输入 action 计数（`total` = action 总数）；`surfaces` 为 `files`/`http`/`exit`/`stdout`/`stderr` 是否被录制校验；`error_branches.covered` 仅在 `observed.jsonl` 存在时按 VR-26 计算（无 observed 记 0 且 `observed=false`）；`evidence` 仅使用真实 `case_id` 且 `error-branch` 证据仅给已覆盖的错误分支 |
 | VR-31 | 计数恒等式：`cases = matched + diff + skipped`；`fallback ≤ matched`；五项计数均须 ≥ 0；违反任一条件即 `verdict=error`（实现缺陷） |
 | VR-32 | 术语映射：录制文件中的 `id` 即报告中的 `case_id`（同一标识，两处命名不同仅因为上下文；实现必须一一对应） |
 
