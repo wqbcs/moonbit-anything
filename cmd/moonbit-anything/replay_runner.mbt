@@ -1,10 +1,10 @@
 ///|
 /// 内建回放器（ADR-0010 / DR-04…DR-12 / IP-06 第一阶段）：
 /// one-shot `call` 动作逐条 spawn；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行（native 端口）。
-/// 1 MiB 截断与 stateful 协议（ctor/method）仍由 driver.mjs 兼容层承担（后续阶段迁入）。
+/// 1 MiB 截断由 `@model.truncate_capture` 实现（DR-07）；stateful 协议（ctor/method）仍由 driver.mjs 兼容层承担（后续阶段迁入）。
 #cfg(target="native")
 enum ReplayOutcome {
-  ReplayDone(Int32, String, String)
+  ReplayDone(Int32, String, String, Int32, Int32)
   ReplayTimeout
   ReplaySpawnFailed(String)
 }
@@ -60,7 +60,9 @@ async fn run_one_shot(
     )
     let stdout = result.stdout_text() catch { _ => "" }
     let stderr = result.stderr_text() catch { _ => "" }
-    ReplayDone(result.exit_code, stdout, stderr)
+    let (out_text, out_total) = @model.truncate_capture(stdout, 1048576)
+    let (err_text, err_total) = @model.truncate_capture(stderr, 1048576)
+    ReplayDone(result.exit_code, out_text, err_text, out_total, err_total)
   })
   match tmp_dir {
     Some(dir) =>
@@ -102,8 +104,32 @@ async fn replay_to_observed_native(
       err => ReplaySpawnFailed("回放进程异常：\{err}")
     }
     match outcome {
-      ReplayDone(code, stdout, stderr) =>
-        observed.push(@model.observed_call_line(call, code, stdout, stderr))
+      ReplayDone(code, stdout, stderr, out_total, err_total) =>
+        if err_total > 0 {
+          observed.push(
+            @model.observed_call_line(
+              call,
+              code,
+              stdout,
+              stderr,
+              truncated_stream="stderr",
+              truncated_bytes=err_total,
+            ),
+          )
+        } else if out_total > 0 {
+          observed.push(
+            @model.observed_call_line(
+              call,
+              code,
+              stdout,
+              stderr,
+              truncated_stream="stdout",
+              truncated_bytes=out_total,
+            ),
+          )
+        } else {
+          observed.push(@model.observed_call_line(call, code, stdout, stderr))
+        }
       ReplayTimeout =>
         observed.push(
           @model.observed_call_line(call, -1, "", "", error_code="timeout"),

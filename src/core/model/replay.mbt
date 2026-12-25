@@ -165,6 +165,8 @@ pub fn observed_call_line(
   stderr : String,
   error_code? : String,
   detail? : String,
+  truncated_stream? : String,
+  truncated_bytes? : Int32,
 ) -> String {
   let expect : Map[String, Json] = Map([])
   expect["exit"] = Json::number(exit_code.to_double())
@@ -178,10 +180,32 @@ pub fn observed_call_line(
     Some(text) => expect["detail"] = Json::string(text)
     None => ()
   }
+  match (truncated_stream, truncated_bytes) {
+    (Some(stream), Some(total)) => {
+      let info : Map[String, Json] = Map([])
+      info["stream"] = Json::string(stream)
+      info["bytes"] = Json::number(total.to_double())
+      expect["truncated"] = Json::object(info)
+    }
+    _ => ()
+  }
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string("call")
   obj["id"] = Json::string(call.id())
   obj["input"] = call.input()
   obj["expect"] = Json::object(expect)
   Json::object(obj).stringify()
+}
+
+///|
+/// DR-07：超过 1 MiB 的输出截断并记录原始字节数（与旧 driver 的 Buffer.subarray 行为一致）。
+/// 返回 `(截断后的文本, 原始字节数)`；未超限时字节数为 0。
+pub fn truncate_capture(text : String, limit_bytes : Int32) -> (String, Int32) {
+  let bytes = @utf8.encode(text.clamped_view())
+  if bytes.length() <= limit_bytes {
+    (text, 0)
+  } else {
+    let head = bytes.clamped_view(end=limit_bytes)
+    (@utf8.decode_lossy(head), bytes.length())
+  }
 }

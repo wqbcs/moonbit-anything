@@ -1,11 +1,7 @@
 import {
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
-}
-
-#cfg(target="native")
-import {
-  "moonbitlang/core/encoding/utf8",
 }
 
 import {

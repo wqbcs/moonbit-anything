@@ -72,3 +72,43 @@ test "IP-06 FileSystem.with_override：只覆盖目标文件，其余委派原 F
   assert_true(overlayed.exists("observed.jsonl"))
   assert_false(overlayed.exists("missing.txt"))
 }
+
+///|
+test "DR-07 truncate_capture：超 1 MiB 截断并记录原始字节数，observed 带 truncated" {
+  let small = "hello"
+  let (same, total) = @model.truncate_capture(small, 1024)
+  assert_eq(same, small)
+  assert_eq(total, 0)
+  let big = "é".repeat(4)
+  // "é" UTF-8 为 2 字节：总共 8 字节，截断到 5 字节时会落在字符边界前
+  let (head, bytes) = @model.truncate_capture(big, 5)
+  assert_eq(bytes, 8)
+  // 5 字节 = 2 个完整 é（4 字节）+ 1 个不完整字节，decode_lossy 会补一个替换字符
+  assert_true(head.length() <= 3)
+  let text = "{\"t\":\"header\"}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  let call = @model.parse_replay_calls(text)[0]
+  let line = @model.observed_call_line(
+    call,
+    0,
+    "out",
+    "err",
+    truncated_stream="stderr",
+    truncated_bytes=2097152,
+  )
+  guard @json.parse(line.clamped_view())
+    is {
+      "expect": {
+        "truncated": {
+          "stream": String(stream),
+          "bytes": Number(total_bytes, ..),
+          ..
+        },
+        ..
+      },
+      ..
+    } else {
+    fail("missing truncated field")
+  }
+  assert_eq(stream, "stderr")
+  assert_eq(total_bytes.to_int(), 2097152)
+}

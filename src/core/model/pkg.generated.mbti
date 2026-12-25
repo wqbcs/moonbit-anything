@@ -122,7 +122,7 @@ pub fn not_proven_from(Coverage, Int32, Bool) -> NotProven
 
 pub fn numbers_equal(Double, Double, strict? : Bool) -> Bool
 
-pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : String, detail? : String) -> String
+pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
 pub fn observed_file() -> String
 
@@ -189,6 +189,8 @@ pub fn to_junit(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : A
 pub fn to_sarif(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff]) -> @json.Json
 
 pub fn to_tap(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String]) -> String
+
+pub fn truncate_capture(String, Int32) -> (String, Int32)
 
 pub fn untyped_report(String) -> String raise EngineError
 
