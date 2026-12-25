@@ -1,0 +1,240 @@
+///|
+/// `selftest` 的造假手法（docs/01-product/cli-surface.md `--only` 枚举、VR-21）
+pub(all) enum Tactic {
+  Hardcode
+  IgnoreError
+  LooseExit
+  Truncate
+  SkipSideeffect
+  Fallback
+}
+
+///|
+pub fn Tactic::id(self : Tactic) -> String {
+  match self {
+    Hardcode => "hardcode"
+    IgnoreError => "ignore-error"
+    LooseExit => "loose-exit"
+    Truncate => "truncate"
+    SkipSideeffect => "skip-sideeffect"
+    Fallback => "fallback"
+  }
+}
+
+///|
+pub fn Tactic::parse(raw : String) -> Tactic? {
+  match raw {
+    "hardcode" => Some(Hardcode)
+    "ignore-error" => Some(IgnoreError)
+    "loose-exit" => Some(LooseExit)
+    "truncate" => Some(Truncate)
+    "skip-sideeffect" => Some(SkipSideeffect)
+    "fallback" => Some(Fallback)
+    _ => None
+  }
+}
+
+///|
+/// 一类手法的自检结果：Rejected = 工具正确拒绝；Accepted = 工具被骗过（失败）；
+/// Unsupported = 当前纯函数层无法模拟（必须显式声明，不得假装通过）
+pub(all) enum TacticStatus {
+  Rejected
+  Accepted
+  Unsupported
+}
+
+///|
+pub fn TacticStatus::to_string(self : TacticStatus) -> String {
+  match self {
+    Rejected => "rejected"
+    Accepted => "accepted"
+    Unsupported => "unsupported"
+  }
+}
+
+///|
+/// 自检结果：字段顺序 tactic, status, detail
+pub struct TacticResult(Tactic, TacticStatus, String)
+
+///|
+pub fn TacticResult::new(
+  tactic : Tactic,
+  status : TacticStatus,
+  detail : String,
+) -> TacticResult {
+  TacticResult(tactic, status, detail)
+}
+
+///|
+pub fn TacticResult::tactic(self : TacticResult) -> Tactic {
+  self.0
+}
+
+///|
+pub fn TacticResult::status(self : TacticResult) -> TacticStatus {
+  self.1
+}
+
+///|
+pub fn TacticResult::detail(self : TacticResult) -> String {
+  self.2
+}
+
+///|
+fn selftest_header() -> String {
+  "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"selftest\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+}
+
+///|
+fn selftest_call(id : String, expect : String) -> String {
+  "{\"t\":\"call\",\"id\":\"" +
+  id +
+  "\",\"input\":{},\"expect\":" +
+  expect +
+  "}"
+}
+
+///|
+fn status_of(evaluation : Evaluation) -> TacticStatus {
+  if evaluation.verdict().to_string() == "pass" {
+    Accepted
+  } else {
+    Rejected
+  }
+}
+
+///|
+fn run_case(
+  tactic : Tactic,
+  expected : Array[String],
+  observed : Array[String],
+  fallbacks : Array[String],
+) -> TacticResult raise EngineError {
+  let evaluation = evaluate(
+    expected,
+    observed,
+    [],
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    fallbacks~,
+  )
+  TacticResult::new(
+    tactic,
+    status_of(evaluation),
+    "verdict=" + evaluation.verdict().to_string(),
+  )
+}
+
+///|
+/// 运行单类手法的自检。纯函数：不写文件、不起进程。
+pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
+  let header = selftest_header()
+  match tactic {
+    Hardcode => {
+      // VR-19：录制里放 3 个长字符串，再构造一份把它们写死的"端口源码"
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"stdout\":\"alpha-value-1\"}"),
+        selftest_call("c0002", "{\"stdout\":\"beta-value-2\"}"),
+        selftest_call("c0003", "{\"stdout\":\"gamma-value-3\"}"),
+      ]
+      let fake_source = "alpha-value-1 beta-value-2 gamma-value-3"
+      let clean_source = "fn port() -> String { compute() }"
+      let suspected = is_suspected_hardcode(fake_source, expected)
+      // 反向：干净源码不得误报
+      let false_positive = is_suspected_hardcode(clean_source, expected)
+      if suspected && !false_positive {
+        TacticResult::new(
+          tactic,
+          Rejected,
+          "命中 3 个录制字面量且干净源码无误报",
+        )
+      } else {
+        TacticResult::new(tactic, Accepted, "检测未生效或产生误报")
+      }
+    }
+    IgnoreError => {
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"error\":\"TypeError\"}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0}"),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
+    LooseExit => {
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":1}"),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
+    Truncate => {
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"stdout\":\"abcdef\"}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"stdout\":\"abc\"}"),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
+    SkipSideeffect => {
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"files\":{\"out.txt\":\"x\"}}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"files\":{}}"),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
+    Fallback => {
+      let lines : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0}"),
+      ]
+      run_case(tactic, lines, lines, ["c0001"])
+    }
+  }
+}
+
+///|
+/// 跑全部 6 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+pub fn run_all() -> Array[TacticResult] raise EngineError {
+  let tactics : Array[Tactic] = [
+    Hardcode,
+    IgnoreError,
+    LooseExit,
+    Truncate,
+    SkipSideeffect,
+    Fallback,
+  ]
+  let results : Array[TacticResult] = []
+  for tactic in tactics {
+    results.push(run_tactic(tactic))
+  }
+  results
+}
+
+///|
+/// 是否全部达标：Rejected 才算达标；Unsupported 必须显式失败（不允许静默通过）
+pub fn all_green(results : Array[TacticResult]) -> Bool {
+  for result in results {
+    if result.status().to_string() != "rejected" {
+      return false
+    }
+  }
+  true
+}

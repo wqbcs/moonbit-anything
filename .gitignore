@@ -1,0 +1,23 @@
+_build/
+.moon/
+*.core
+*.mi
+*.obj
+*.exe
+
+# local evidence (may contain sensitive data; see docs/03-spec/recording-format.md)
+.mbt-anything/
+
+# CI 临时产物
+.ci-*/
+*.ci.jsonl
+.ci-*.json
+
+# 本地生成的端口骨架 / 计划
+moonbit-anything/port/
+plan.json
+
+# 会话/工具本地目录与临时文件
+.openseek/
+.homegraph/
+*.tmp

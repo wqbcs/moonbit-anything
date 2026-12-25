@@ -1,0 +1,3 @@
+{"t":"header","schema":"moonbit-anything/recording@1","unit":"http-crud","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+{"t":"http","id":"c0001","input":{"method":"POST","url":"/posts","body":"{\"title\":\"a\"}"},"expect":{"status":201,"headers":{"content-type":"application/json","date":"Tue, 22 Dec 2026 19:04:47 GMT","etag":"\"1797966287795\"","transfer-encoding":"chunked"},"body":"{\"id\":1,\"title\":\"a\"}"}}
+{"t":"http","id":"c0002","input":{"method":"GET","url":"/posts/1","body":""},"expect":{"status":200,"headers":{"content-type":"application/json","date":"Tue, 22 Dec 2026 19:04:47 GMT","etag":"\"1797966287806\"","transfer-encoding":"chunked"},"body":"{\"id\":1,\"title\":\"a\"}"}}

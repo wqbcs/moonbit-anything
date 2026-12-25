@@ -1,0 +1,80 @@
+///|
+/// 统一错误类型（docs/03-spec/errors-and-diagnostics.md ER-01，封闭集）
+pub suberror EngineError {
+  Usage(String)
+  NotFound(String)
+  InvalidFormat(String, String)
+  Io(String)
+  Toolchain(String)
+  Internal(String)
+}
+
+///|
+/// 错误 → 退出码（ER-04 为唯一权威表）
+pub fn EngineError::exit_code(self : EngineError) -> Int32 {
+  match self {
+    Usage(_) => 2
+    NotFound(_) => 2
+    InvalidFormat(_, _) => 4
+    Io(_) => 3
+    Toolchain(_) => 3
+    Internal(_) => 4
+  }
+}
+
+///|
+/// 错误 → 报告里的 error.code（ER-02/ER-04）
+pub fn EngineError::code(self : EngineError) -> String {
+  match self {
+    Usage(_) => "usage"
+    NotFound(_) => "not-found"
+    InvalidFormat(_, _) => "invalid-format"
+    Io(_) => "io"
+    Toolchain(_) => "toolchain"
+    Internal(_) => "internal"
+  }
+}
+
+///|
+/// 人读消息统一前缀（ER-09 / PL-10）
+pub fn EngineError::message(self : EngineError) -> String {
+  match self {
+    Usage(m) => m
+    NotFound(m) => m
+    InvalidFormat(loc, why) => "\{loc}: \{why}"
+    Io(m) => m
+    Toolchain(m) => m
+    Internal(m) => m
+  }
+}
+
+///|
+/// 构造器工厂：suberror 的构造在包外不可直接调用，统一由此暴露。
+pub fn error_usage(message : String) -> EngineError {
+  Usage(message)
+}
+
+///|
+pub fn error_not_found(message : String) -> EngineError {
+  NotFound(message)
+}
+
+///|
+pub fn error_invalid_format(location : String, reason : String) -> EngineError {
+  InvalidFormat(location, reason)
+}
+
+///|
+pub fn error_io(message : String) -> EngineError {
+  Io(message)
+}
+
+///|
+pub fn error_toolchain(message : String) -> EngineError {
+  Toolchain(message)
+}
+
+///|
+pub fn error_internal(message : String) -> EngineError {
+  Internal(message)
+}

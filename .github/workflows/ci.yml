@@ -1,0 +1,223 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  check-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit
+        uses: hustcer/setup-moonbit@v1
+
+      - name: Toolchain evidence
+        run: moon version --all
+
+      - name: Cache MoonBit home
+        uses: actions/cache@v4
+        with:
+          path: ~/.moon
+          key: ${{ runner.os }}-moon-${{ hashFiles('moon.mod', 'moon.pkg', '**/moon.pkg') }}
+          restore-keys: |
+            ${{ runner.os }}-moon-
+
+      - name: Check (js)
+        run: moon check --target js
+
+      - name: Check (native)
+        run: moon check --target native
+
+      - name: Test (js)
+        run: moon test --target js
+
+      - name: Test (native)
+        run: moon test --target native
+
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hustcer/setup-moonbit@v1
+      - name: Format check
+        run: |
+          moon fmt
+          git diff --exit-code
+
+  cli-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit
+        uses: hustcer/setup-moonbit@v1
+
+      - name: Cache MoonBit home
+        uses: actions/cache@v4
+        with:
+          path: ~/.moon
+          key: ${{ runner.os }}-moon-e2e-${{ hashFiles('moon.mod', '**/moon.pkg') }}
+          restore-keys: |
+            ${{ runner.os }}-moon-
+
+      - name: CLI pass case (expect exit 0)
+        run: moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello
+
+      - name: CLI fail case (expect exit 1)
+        run: |
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello-fail
+          code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "expected exit 1, got $code"
+            exit 1
+          fi
+
+      - name: CLI selftest (expect exit 0)
+        run: moon run --target native cmd/moonbit-anything -- selftest
+
+      - name: stateful example (driver replay + diff)
+        run: |
+          node driver/driver.mjs --recording examples/stateful/recording.jsonl             --entry examples/stateful/port.js --out examples/stateful/observed.ci.jsonl
+          mkdir -p .ci-stateful
+          cp examples/stateful/manifest.json examples/stateful/recording.jsonl .ci-stateful/
+          cp examples/stateful/observed.ci.jsonl .ci-stateful/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff stateful --dir .ci-stateful
+
+      - name: CLI on js backend (expect exit 0)
+        run: moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
+
+      - name: report projections (JUnit/TAP/SARIF/CTRF)
+        run: |
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello-fail             --report-junit .ci-report.xml --report-tap .ci-report.tap             --report-sarif .ci-report.sarif --report-ctrf .ci-report.ctrf
+          code=$?
+          test "$code" -eq 1
+          test -s .ci-report.xml
+          test -s .ci-report.tap
+          test -s .ci-report.sarif
+          test -s .ci-report.ctrf
+
+      - name: bridge generates a compilable skeleton
+        run: |
+          mkdir -p .ci-port/src
+          moon run --target native cmd/moonbit-anything -- bridge hello --dir examples/hello --out .ci-port
+          test -s .ci-port/moon.mod
+          test -s .ci-port/src/port.mbt
+          ( cd .ci-port && moon check --target js )
+
+      - name: fuzz plan generation
+        run: |
+          moon run --target native cmd/moonbit-anything -- fuzz hello             --dir examples/hello --per-input 2 --plan .ci-fuzz.json
+          test -s .ci-fuzz.json
+
+      - name: fuzz loop detects divergence
+        run: |
+          mkdir -p .ci-fuzz
+          moon run --target native cmd/moonbit-anything -- fuzz fuzz             --dir examples/fuzz --per-input 2 --plan .ci-fuzz/plan.json
+          node driver/driver.mjs --plan .ci-fuzz/plan.json             --recording examples/fuzz/recording.jsonl             --entry examples/fuzz/original.js --out .ci-fuzz/recording.jsonl
+          node driver/driver.mjs --plan .ci-fuzz/plan.json             --recording examples/fuzz/recording.jsonl             --entry examples/fuzz/port.js --out .ci-fuzz/observed.jsonl
+          cp examples/fuzz/manifest.json .ci-fuzz/manifest.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff fuzz --dir .ci-fuzz
+          code=$?
+          test "$code" -eq 1
+
+      - name: bridge --ir from TS exports
+        run: |
+          node bridge/extract-ir.mjs --entry examples/text/text.ts --unit text --out .ci-ir.json
+          mkdir -p .ci-ir-port/src
+          moon run --target native cmd/moonbit-anything -- bridge text --ir .ci-ir.json --out .ci-ir-port
+          grep -q "pub fn slugify" .ci-ir-port/src/port.mbt
+          ( cd .ci-ir-port && moon check --target js )
+          node bridge/extract-ir.mjs --entry examples/text/untyped.ts --unit untyped --out .ci-ir-untyped.json
+          mkdir -p .ci-ir-port2/src
+          moon run --target native cmd/moonbit-anything -- bridge untyped --ir .ci-ir-untyped.json --out .ci-ir-port2
+          test -s .ci-ir-port2/UNTYPED.md
+
+      - name: http-crud example (volatile headers must not fail)
+        run: |
+          node examples/http-crud/capture.mjs examples/http-crud/recording.jsonl
+          node examples/http-crud/capture.mjs examples/http-crud/observed.jsonl
+          mkdir -p .ci-http
+          cp examples/http-crud/manifest.json examples/http-crud/recording.jsonl .ci-http/
+          cp examples/http-crud/observed.jsonl .ci-http/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff http-crud --dir .ci-http --json > .ci-http/report.json
+          grep -q "http-headers" .ci-http/report.json
+
+      - name: gate pass case (expect 0)
+        run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello
+
+      - name: gate requires explicit known-diffs acceptance
+        run: |
+          mkdir -p .ci-gate
+          cat > .ci-gate/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"kd","entry":{"kind":"exec","path":"x.js"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20260703"}}
+          JSON
+          cat > .ci-gate/recording.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"kd","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"stdout":"a"}}
+          JSONL
+          cat > .ci-gate/observed.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"kd","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"stdout":"b"}}
+          JSONL
+          cat > .ci-gate/known-diffs.jsonl <<'JSONL'
+          {"case_id":"c0001","kind":"stdout","reason":"known","reviewer":"ci"}
+          JSONL
+          set +e
+          moon run --target native cmd/moonbit-anything -- gate kd --dir .ci-gate
+          code=$?
+          set -e
+          test "$code" -eq 4
+          moon run --target native cmd/moonbit-anything -- gate kd --dir .ci-gate --accept-known-diffs 1
+
+      - name: examples index consistency
+        run: |
+          for d in examples/*/; do
+            test -f "$d/README.md" || { echo "missing README: $d"; exit 1; }
+            name=$(basename "$d")
+            grep -q "($name/)" examples/README.md || { echo "not indexed: $name"; exit 1; }
+          done
+
+      - name: scan clean fixtures (expect exit 0)
+        run: moon run --target native cmd/moonbit-anything -- scan hello --dir examples/hello
+
+      - name: driver fails fast when port exits early
+        run: |
+          printf 'process.exit(0);
+' > .ci-dead-port.js
+          timeout 10 node driver/driver.mjs --recording examples/stateful/recording.jsonl             --entry .ci-dead-port.js --out .ci-dead-out.jsonl
+          grep -q "port-exited" .ci-dead-out.jsonl
+
+      - name: coverage / confidence smoke
+        run: |
+          moon run --target native cmd/moonbit-anything -- coverage hello --dir examples/hello
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir examples/hello
+
+      - name: driver produces observed.jsonl
+        run: |
+          node driver/driver.mjs             --recording examples/hello/recording.jsonl             --entry examples/hello/port.js             --out examples/hello/observed.ci.jsonl
+          test -s examples/hello/observed.ci.jsonl
+
+      - name: record produces manifest + recording
+        run: |
+          mkdir -p .ci-record
+          moon run --target native cmd/moonbit-anything -- record hello             --observed examples/hello/observed.jsonl             --entry examples/hello/port.js             --dir .ci-record
+          test -s .ci-record/recording.jsonl
+          test -s .ci-record/manifest.json
+
+      - name: record -> driver -> diff (expect exit 0)
+        run: |
+          node driver/driver.mjs             --recording .ci-record/recording.jsonl             --entry examples/hello/port.js             --out .ci-record/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-record
+
+      - name: CLI accepts driver output (expect exit 0)
+        run: |
+          mkdir -p .ci-unit
+          cp examples/hello/manifest.json examples/hello/recording.jsonl .ci-unit/
+          cp examples/hello/observed.ci.jsonl .ci-unit/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-unit

@@ -1,0 +1,62 @@
+///|
+fn manifest_text(targets : String, recordings : String) -> String {
+  "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{\"kind\":\"exec\",\"path\":\"dist/hello.js\"},\"targets\":" +
+  targets +
+  ",\"recordings\":" +
+  recordings +
+  ",\"watch_files\":[\"dist/**\"],\"toolchain\":{\"moon\":\"0.1.20260703\"}}"
+}
+
+///|
+test "MF-05…MF-10 合法 manifest 解析成功" {
+  let text = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  let manifest = @model.parse_manifest(text, "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_eq(manifest.unit(), "hello")
+  assert_eq(manifest.targets().length(), 1)
+  match manifest.recording_for("js") {
+    Some(file) => assert_eq(file, "recording.jsonl")
+    None => assert_true(false)
+  }
+  assert_eq(manifest.watch_files().length(), 1)
+  assert_eq(manifest.moon_version(), "0.1.20260703")
+}
+
+///|
+test "MF-06 unit 与目录名不一致必须被拒" {
+  let text = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  let status = try {
+    let _ = @model.parse_manifest(text, "other")
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(status, 4)
+}
+
+///|
+test "MF-07 targets 与 recordings 不一致必须被拒" {
+  let text = manifest_text(
+    "[\"js\",\"native\"]", "{\"js\":\"recording.jsonl\"}",
+  )
+  let status = try {
+    let _ = @model.parse_manifest(text, "hello")
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(status, 4)
+}
+
+///|
+test "manifest schema 不匹配必须被拒" {
+  let text = "{\"schema\":\"moonbit-anything/manifest@2\",\"unit\":\"hello\",\"targets\":[],\"recordings\":{},\"toolchain\":{\"moon\":\"x\"}}"
+  let status = try {
+    let _ = @model.parse_manifest(text, "hello")
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(status, 4)
+}

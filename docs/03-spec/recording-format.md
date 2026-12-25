@@ -1,0 +1,162 @@
+# 可执行规格：录制格式
+
+> 状态：Approved · 用例 ID 前缀 `RF-`（Recording Format）
+> 实现必须逐条满足；每条规则对应一个测试用例（追踪矩阵见 `docs/INDEX.md`）
+
+## 1. 文件与编码
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-01 | 录制文件为 **JSONL**（每行一个 JSON 对象，UTF-8，`\n` 结尾，无 BOM） |
+| RF-02 | 首行为 `header` 行，其后每行为一条 `action` |
+| RF-03 | 行序即执行序；回放必须保序 |
+| RF-04 | 单文件不写注释；额外信息只允许出现在 `header.meta` |
+| RF-05 | 空行非法（解析器必须报错，不得静默跳过） |
+| RF-33 | 写入一律 UTF-8 无 BOM、LF；读取时容忍 CRLF（不视为差异）与 BOM（自动剥离）；非 UTF-8 字节必须走 base64 表示（RF-14），不得用替换字符 `U+FFFD` 静默丢字节 |
+
+## 2. header 行
+
+```json
+{"t":"header","schema":"moonbit-anything/recording@1","unit":"my-cli",
+ "target":"js","created_at":"2026-12-22T10:00:00Z",
+ "entry":{"kind":"exec","path":"dist/index.js","argv":[]},
+ "toolchain":{"moon":"0.x.y","node":"22.0.0"},
+ "pins":{"clock":"2026-01-01T00:00:00Z","env":{"TZ":"UTC"}},
+ "nondeterministic":["time","pid"]}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-06 | 必填字段：`t`,`schema`,`unit`,`target`,`entry`。缺失即解析失败。**`schema` 必须是已知主版本全文**（当前仅 `moonbit-anything/recording@1`），`@2` 或 `@1junk` 一律拒绝 |
+| RF-07 | `target` ∈ {`js`,`wasm-gc`,`native`}；其他值报错 |
+| RF-08 | `pins.clock` 缺失时，必须在 `nondeterministic` 中声明 `time`。`pins` 必须是对象；`clock` 必须是非空字符串（`null`/空串视为缺失） |
+| RF-09 | `nondeterministic` 中声明的维度，比对时按 `verdict-rules.md` 的宽松规则处理 |
+
+## 3. action 行
+
+### 3.1 通用形状
+
+```json
+{"t":"call","id":"c0001","input":{...},"expect":{...}}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-10 | `id` 形如 `c` + 4 位以上十进制，文件内唯一，按序递增。比较按**数值**（忽略前导零：`c0001` 与 `c00001` 数值相等），且不得用定长整数解析（超长 id 必须安全） |
+| RF-11 | 未知 `t` 值 → 解析器报错（禁止忽略，避免录制被截断而不自知） |
+| RF-12 | `expect` 必须存在**且必须是 JSON 对象**，即使为空对象 `{}`（空即有意义的断言："无输出"）；`null`/数字/字符串一律拒绝 |
+
+### 3.2 `call`（进程 / 函数调用）
+
+```json
+{"t":"call","id":"c0001",
+ "input":{"kind":"argv","argv":["--version"],"stdin":"","env":{"TZ":"UTC"},"cwd":"."},
+ "expect":{"exit":0,"stdout":"1.2.3\n","stderr":"","files":{}}}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-13 | `expect.exit` 必填（整数）；信号退出记为负数（`-9`） |
+| RF-14 | `stdout`/`stderr` 以字符串保存；二进制输出必须以 `{"b64": "..."}` 形式保存 |
+| RF-15 | 超过 1 MiB 的 `stdout`/`stderr` 必须截断并在 `expect.truncated` 标注 `{"stream":"stdout","bytes":12345678}` |
+| RF-16 | `expect.files` 仅记录 `manifest.watch_files` 声明的路径前缀；未声明则必须为空 |
+| RF-34 | 错误分支的编码：`expect` 中出现 **`error` 键**（字符串，取值按 VR-07 的错误类别，如 `TypeError`）表示"该用例应当抛出"；不出现即表示应当正常返回。`error` 与 `exit` 可共存（先抛错后进程退出）。`not_proven` 的错误分支统计以本键为唯一依据 |
+
+### 3.3 `http`（代理捕获）
+
+```json
+{"t":"http","id":"c0002",
+ "input":{"method":"POST","url":"http://127.0.0.1:PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"},
+ "expect":{"status":200,"headers":{"content-type":"application/json"},"body":"{\"id\":1,\"title\":\"a\"}"}}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-17 | `input.body` / `expect.body` 明文保存时，录制必须由 `--save-cases --synthetic` 生成 |
+| RF-18 | 未开 `--save-cases` 时，body 只允许保存 `{"sha256":"..."}` 与长度 |
+| RF-19 | 头部归一化：丢弃 `date`、`etag`、`set-cookie`、`server`、`content-length`；**`--strict` 下不丢弃**（实现与规格一致） |
+
+### 3.4 `ctor` / `method`（有状态对象，源自对标格式 [S-20]）
+
+```json
+{"t":"ctor","id":"c0003","input":{"class":"TextStats","args":["\\t"]},"expect":{"ok":true}}
+{"t":"method","id":"c0004","input":{"handle":"h1","method":"add","args":["a.b.c"]},"expect":{"ok":3}}
+{"t":"method","id":"c0005","input":{"handle":"h1","method":"stats","args":[]},"expect":{"ok":{"$undefined":true}}}
+```
+
+对标项目的 `cases.jsonl` 用一条记录承载"构造器 + 调用序列 + 结果序列"（600 行样例）[S-20]；
+本项目保留其信息量，但**拆成独立 action 行**，原因是：
+- 每行可单独定位差异与 `id`，便于 `--max-report` 与增量回放；
+- 与 `call`/`http` 共用同一套 `id` 序列与保序语义。
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-27 | `ctor` 必须有非空 `input.class`；`method` 必须有 `input.handle` 与非空 `input.method`；缺失即 `InvalidFormat` |
+| RF-28 | `ctor` 必须在 `expect.handle` 中建立唯一 handle；`method` 的 `input.handle` 必须引用**先前** `ctor` 建立过的 handle，否则解析失败（`InvalidFormat`） |
+| RF-29 | `expect.ok` 为 `true` 表示无异常返回；为对象/字符串/数字时表示返回值；为 `{"err":{...}}` 表示抛出 |
+| RF-30 | 跨语言哨兵：`{"$undefined":true}`（JS `undefined`）、`{"$null":true}`（显式 null）、`{"$nan":true}`、`{"$inf":1}` / `{"$inf":-1}`（**`$inf` 只接受 ±1**，其余值视为普通对象而非哨兵）。除 `$undefined` 外，其余哨兵在 `native` target 下不得作为 `expect` 出现 |
+
+### 3.5 输入集（`--inputs` / `--from-tests` 的产物）
+
+```json
+{"schema":"moonbit-anything/input-set@1","unit":"my-cli",
+ "items":[{"id":"i0001","kind":"argv","argv":["--help"],"stdin":""},
+          {"id":"i0002","kind":"http","method":"POST","url":"http://127.0.0.1:$PORT/posts","body":"{\"title\":\"a\"}"}]}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-31 | 代理采集：监听端口必须写入录制时替换为 `$PORT` 占位符；回放时由 Replayer 绑定新端口并替换（RF-19 的头部归一化同时生效） |
+| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`i0001` → `c0001` 的映射由生成顺序保证）；`--from-tests` 只提取输入，不执行断言 |
+
+### 3.6 由 `record` 生成（observed → recording）
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-35 | `record` 以 driver 产出的 `observed.jsonl` 为输入，**不重新执行程序**；header 的 `unit` 必须与目标 unit 一致，否则 `InvalidFormat` |
+| RF-36 | 生成的 header 必须含 `entry`（`kind=exec` + 路径）与 `pins.clock`；`nondeterministic` 缺省为空数组 |
+| RF-37 | 生成的 `manifest.json` 的 `targets`/`recordings` 必须自洽（MF-07），且能通过 `parse_manifest` 校验 |
+| RF-38 | 生成过程必须复用 `parse_actions` 的校验（RF-03/10/11/12）；校验失败不得写出半成品 |
+
+## 4. 安全与合规
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-20 | 录制文件不得包含真实用户数据；`--save-cases` 未与 `--synthetic` 同用时必须拒绝执行（退出码 2） |
+| RF-21 | 录制中出现的绝对路径必须替换为占位符（`$ROOT`、`$TMP`） |
+| RF-22 | 环境变量白名单：仅保存 `TZ`、`LANG`、`NODE_ENV` 等显式声明项，禁止全量 `env` 快照 |
+| RF-23 | 录制文件入库前必须过 `moonbit-anything scan <unit>`：高精度匹配 PEM 私钥头、`sk-`、`AKIA…`、`ghp_`、**≥40 位**十六进制（sample 截断前 40 位）；**前缀必须位于词边界**（`task-…` 中的 `sk-` 不算）；命中即退出码 1 |
+
+## 5. 版本与兼容
+
+| 规则 | 内容 |
+| --- | --- |
+| RF-24 | `schema` 主版本不兼容变更时递增（`@1` → `@2`），旧解析器遇未知主版本必须拒绝并提示升级 |
+| RF-25 | 新增可选字段不递增主版本；解析器必须忽略未知字段 |
+| RF-26 | 录制与端口产物之间只通过本文件耦合，禁止隐式依赖目录结构 |
+
+## 6. 示例（最小可回放）
+
+```
+{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","created_at":"2026-12-22T00:00:00Z","entry":{"kind":"exec","path":"dist/hello.js","argv":[]},"toolchain":{"moon":"0.x.y","node":"22.0.0"},"pins":{"clock":"2026-01-01T00:00:00Z","env":{"TZ":"UTC"}},"nondeterministic":[]}
+{"t":"call","id":"c0001","input":{"kind":"argv","argv":[],"stdin":"","env":{},"cwd":"."},"expect":{"exit":0,"stdout":"hello\n","stderr":"","files":{}}}
+{"t":"call","id":"c0002","input":{"kind":"argv","argv":["--help"],"stdin":"","env":{},"cwd":"."},"expect":{"exit":0,"stdout":"usage: hello\n","stderr":"","files":{}}}
+```
+
+## 7. 对应测试（M1 交付）
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| RF-T01 | 空行 / 未知 `t` 必须报错 |
+| RF-T02 | 缺 `expect` 必须报错 |
+| RF-T03 | 二进制输出走 `b64` |
+| RF-T04 | >1MiB 截断 + `truncated` 标注 |
+| RF-T05 | `--save-cases` 无 `--synthetic` 被拒 |
+| RF-T06 | 绝对路径占位符替换 |
+| RF-T07 | 未知字段被忽略、主版本不符被拒 |
+| RF-T08 | `id` 唯一且递增；回放遇不连续即报错（RF-10/RF-03） |
+| RF-T09 | 信号退出记为负数（RF-13） |
+| RF-T10 | 未开 `--save-cases` 时 body 落 `sha256` + 长度（RF-18） |
+| RF-T11 | `method` 的 `handle` 未由 `ctor` 建立时被拒（RF-28） |
+| RF-T12 | 跨语言哨兵在 `native` target 下的禁用规则（RF-30） |
+| RF-T13 | `--http-proxy` 采集：端口替换为 `PORT` 占位符、头部归一化（RF-19/RF-31） |

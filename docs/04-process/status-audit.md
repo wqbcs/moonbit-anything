@@ -1,0 +1,101 @@
+# 状态审计（2026-12-22）
+
+> 目的：对照代码实际行为核实文档里的"已完成"声明，把夸大或过期表述改正。
+> 方法：逐项跑命令取证据，而不是读文档自证。
+
+## 1. 能力清单与证据
+
+| 能力 | 证据（可复现） | 结论 |
+| --- | --- | --- |
+| 判定链（parse → compare → judge → report） | `moon test` js 176 / native 177 | 完成 |
+| 归一化 | 1 CRLF / 2 ANSI / 3 行尾空白 / 4 收尾换行 / 5 路径占位符 / 6 时间戳 / 8 HTTP 头 / 9 路径排序 / 10 浮点 | **部分**（仅缺 7 数字） |
+| `record` | CI `record produces manifest + recording` | 完成 |
+| `diff` / `gate` | `examples/hello`→0、`hello-fail`→1（native/js） | 完成 |
+| `selftest` | CLI 实测 6/6 `rejected` | 完成 |
+| `coverage` / `confidence` | CLI 实测输出；CI smoke | 完成 |
+| `bridge`（录制模式） | 生成 4 文件，`moon check` 通过 | 完成 |
+| `bridge --ir` | `examples/text` 生成 `slugify(input : String)`、`add(a : Double, b : Double)`，编译通过 | 完成（文本级提取） |
+| `fuzz`（计划 + 执行） | `examples/fuzz` → CI 断言退出码 1 | 完成 |
+| 报告投影 | JUnit/TAP/SARIF/CTRF 四路文件非空（CI） | 完成 |
+| driver | `--recording` 与 `--plan` 两种模式 | 完成 |
+| 平台层 | native（libc）/ js（Node fs）/ 内存 三实现 | 完成 |
+
+## 2. 本次审计发现并修正的偏差
+
+| 偏差 | 修正 |
+| --- | --- |
+| M1 验收写"`diff` 必须 `<loc>` 定位准确"，但 CS-12 明确 M1 不产出 `loc` | 验收措辞改为"报出差异"，并注明 loc 的规格依据 |
+| M1.5 三条验收实际早已达成却未勾选 | 按证据勾选（真实文件、退出码 3、release 产物） |
+| M2 "6 类造假 100% 被拒"已达成却未勾选 | 勾选并附 CLI 实测证据 |
+| M2 "豁免 >20% 告警"文档读起来像已完成 | 改为"核心已实现，CLI/报告未呈现"，保持未勾选 |
+| `architecture.md` 说 `fuzz`"执行侧待 driver"，而 driver `--plan` 已实现 | 状态改为完成，并注明由 driver 承担 |
+| `cli-surface.md` 仍把 `fuzz` 列在"保留（未实现）" | 移出保留项，并说明 `bench` 仍未包装 |
+| `architecture.md` 说 bridge"只按 action id 生成桩" | 更正为"`--ir` 已按真实导出面造桩；录制模式仍按 id" |
+
+## 3. 仍然为真的"未完成"
+
+| 项 | 说明 |
+| --- | --- |
+| 归一化第 7 步 | 内存/耗时类数字（`<ms>`/`<mb>`）未实现 |
+| 归一化第 5 步（跨机还原） | 已支持 CLI 注入 `PathRoots`（HOME/ROOT/TMP），但正确性取决于用户提供的根与实际路径一致 |
+| `.mbti` 驱动签名 | 未实现（当前用源文件文本提取，ADR-0006 的宿主 IR 路径） |
+| MoonBit 端口的 JS 包装入口 | driver 只能执行 Node 脚本；`bridge` 尚未生成包装入口，需手写（DR-25） |
+| ~~bridge 非法类名~~ | **已修**（BG-16）：`3DThing` → `X3DThing`、`3d-render` → `x3d_render`、重名追加 `_2`；敌意输入生成物实测可编译 |
+| 代理录制 `--http-proxy` | HTTP 样例用直接抓取；代理/MITM 路径未实现（R-05） |
+| agent 30 分钟试用 | 工具链部分已测 ≈0.6 s；**实现耗时仍未做真实 agent 计时** |
+| skill 走查 | 3 个 skill 已写并过一轮评审，仍需真实使用者验证 |
+
+> §1 的"已完成"项不再重复出现在本表；曾列出但已完成的（豁免告警、压测、RF-28、driver 有状态回放、http-crud、scan、skills、class→struct）已移入 §1 证据清单。
+
+## 4. 纪律结论
+
+- **勾选即证据**：里程碑的每个 `[x]` 都必须能指到一条可复现命令或 CI 步骤；当前共 21 个勾选项，均满足。
+- **"部分完成"必须写明缺哪几步**（如归一化 10 步里只做了 3 步），禁止用"已完成"概括。
+- 本文件应随每次里程碑验收更新；发现文档与代码不一致时，**先改文档再改代码**（DDR §4）。
+
+## 5. 2026-12-25 复核与文档对齐
+
+> 触发：工具链从 `0.1.20260703` 升到 `0.1.20261207`；且 README / milestones / contest-fit / traceability 的首屏仍是"M0 无代码"口径。
+> 方法不变：逐项跑命令取证据。
+
+### 5.1 复核证据
+
+| 项 | 命令 / 方法 | 结果 |
+| --- | --- | --- |
+| 工具链 | `moon version --all` | `moon 0.1.20261207 (454d7df 2026-12-07)`、`moonc v1.0.0-rc2+ca74ebe6d`、`moonrun 0.1.20261207`（[S-34]） |
+| 随附 core | 查 `moon version --all` 指向的 SeekMoon 工具链 `lib/core` + scratch 工程实测 | **已含 `async` / `diff`**（77 包）；`~/.moon/lib/core`（70 包）是旧副本、不可作判据；native 可 import `core/async/process`+`fs` 并 `@process.run("moon", ["version"])` 成功，js 目标同 import 失败（`fs`/`process` 由 `#cfg(any(target="native", target="wasm"))` 门控）[S-34] |
+| 单元测试 | `moon test --target js` / `--target native` | js 211/211、native 212/212，均 exit 0 |
+| CLI 端到端 | `moon run --target native … -- diff hello --dir examples/hello` | exit 0，`verdict=pass cases=1 matched=1 diff=0`；首行 `未证明：…` |
+| CLI 端到端（差异） | 同上 `--dir examples/hello-fail` | exit 1，`verdict=fail diff=1` |
+| selftest | `… -- selftest` | 6/6 `rejected`，exit 0 |
+| js 后端 CLI | `moon run --target js … -- diff hello` | exit 0 |
+| `pkgtype` 能力 | 临时工程 `pkgtype(kind: "executable")` + `moon check --target native` | **已可用**（`0.1.20260703` 时被拒）；`is-main: true` 可用但报弃用警告 [0027] |
+| 弃用 API | `moon test` / `moon run` 警告输出 | `StringBuilder::new()`、`.view()` 报弃用 [0020]；`core/double`、`core/encoding/utf8` 未使用告警 [0029]；部分测试未限定包名 [0025] |
+| 本机前置 | `moon version --all`、`git --version`、Node `realpath`、`moon build --target native --release`、`moon fmt --check`、registry HTTP | moon 0.1.20261207 / moonc v1.0.0-rc2 / moonrun 0.1.20261207；Node 24.18.0（`C:\nvm4w\nodejs` → `D:\nvm\v24.18.0`，npm 11.16.0）；git 2.53.0.windows.2；release exe 已产出；`fmt --check` exit 0；mooncakes.io 可达（HTTP 200）；`~/.moon/bin` 另有一套旧工具链（PATH 中排在 SeekMoon 之后） |
+
+### 5.2 本轮对齐的文档
+
+| 文件 | 原偏差 | 已改 |
+| --- | --- | --- |
+| `README.md` | 首屏"Phase 0，只有文档没有代码"；第二个示例命令误用 `examples/hello` | 写当前阶段（M0–M2 完成 / M3 进行中）、实测命令与测试数；示例改为 `examples/hello-fail`；补上游参考范围与工具链复核日期 |
+| `05-roadmap/milestones.md` | M0 标"当前阶段"；M1 仍写"进行中"；M2 未标状态；工具链版本过期 | 顶部加"当前状态（2026-12-25）"；M0/M2 标已完成、M3 标进行中；M1 段落改为落点；工具链写复核值 |
+| `05-roadmap/contest-fit.md` | §1 现状表仍写"0 行代码 / 无 LICENSE / 无 CI / 无示例" | §1 逐行改成本机可核对现状；§2 冲突标已解决/未处置；§6 第 7 项更新 |
+| `04-process/traceability.md` | 首屏"M0 阶段无代码" | 改现状；测试数补 2026-12-25 复核 |
+| `INDEX.md` | 全部 `Approved` 且未说明为何没有 `Implemented` | 写 `Implemented` 的判定口径与当前结论（各前缀仍有 TODO） |
+| `01-product/cli-surface.md` | 未记选项面与探测的实现偏差 | 补"已知实现偏差（2026-12-25）" |
+| `02-architecture/build-and-run.md` | 环境前置写 `0.1.20260703` | 更新为复核版本并保留原验证版本 |
+| `00-research/sources.md` | 工具链实测只有 2026-12-22 的 [S-15] | 新增 [S-34]（2026-12-25 复核 + `pkgtype` 探针） |
+| `00-research/moonbit-capability-audit.md`、`06-ecosystem/toolchain-and-tools.md` | "本机不接受 `pkgtype`" 的结论已过时 | 加复核结论与修正记录行；历史实测保留 |
+| `00-research/blockers-and-risks.md` | R-19 只写"0 行代码" | 补"现状（2026-12-25）" |
+| `cmd/moonbit-anything/main.mbt` | `fuzz` 仍打印"执行侧待 driver 支持 `--plan`"，与 cli-surface / architecture 的"已端到端可用"矛盾 | 去掉过期括注（仅文案，无行为变化） |
+
+### 5.3 复核后仍未对齐（不得勾选）
+
+| 项 | 说明 |
+| --- | --- |
+| 工具链版本硬编码 | `main.mbt` 写死 `moon_version="0.1.20260703"`（`info` 输出与 `record`/`diff`/`confidence` 写入的 `toolchain.moon`）。**升级需与 `examples/*/manifest.json` 及规格示例联动**（`unit.mbt` 会比对 manifest 的 `toolchain.moon`），并应改为真实探测（CS-10 / BR-17 目前只部分满足） |
+| 编译警告 | 弃用 API（`StringBuilder::new`、`.view()`）、`is-main: true`、未用导入、测试未限定包名均未清理；CI 的 `moon check` 未加 `--deny-warn` |
+| 豁免 >20% 告警 | 核心、报告 `warnings[]` 与 CLI 人读首行都已呈现（`pipeline.mbt`、`report.mbt`、`print_human`），单测断言 `exemption-ratio`；**缺 CLI 级 >20% 样例的端到端覆盖**（§2 那条"CLI/报告未呈现"的修正已过时） |
+| 仓库卫生 | 工作区仍无 `.git`；根目录遗留 `fs_probe_test.tmp` / `fs_probe_empty.tmp`；`.mbt-anything/` 本地证据目录 |
+| ADR-0008 的前提 | "`core/async` 不可用"在 `0.1.20261207` 上只对 js 目标成立，native/wasm 已可用；是否把 `driver.mjs` / `extract-ir.mjs` 收进 MoonBit、是否替换 `platform_*` 的 FFI 用法属架构变更，**需新 ADR**（本轮只更正事实，不改架构） |
+| 覆盖统计 | `traceability.md` §3 仍是 2026-12-22 手工基线（无 `tools/` 脚本） |

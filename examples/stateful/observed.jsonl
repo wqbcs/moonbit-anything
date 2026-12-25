@@ -1,0 +1,4 @@
+{"t":"header","schema":"moonbit-anything/recording@1","unit":"stateful","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+{"t":"ctor","id":"c0001","input":{"class":"TextStats","args":["\t"]},"expect":{"ok":true,"handle":"h1"}}
+{"t":"method","id":"c0002","input":{"handle":"h1","method":"add","args":["a.b.c"]},"expect":{"ok":1}}
+{"t":"method","id":"c0003","input":{"handle":"h1","method":"stats","args":[]},"expect":{"ok":{"words":1,"lines":1}}}

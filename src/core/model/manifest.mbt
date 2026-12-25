@@ -1,0 +1,185 @@
+///|
+/// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-14）
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version
+pub struct Manifest(
+  String,
+  Array[String],
+  Map[String, String],
+  Array[String],
+  String,
+)
+
+///|
+pub fn Manifest::new(
+  unit : String,
+  targets : Array[String],
+  recordings : Map[String, String],
+  watch_files : Array[String],
+  moon_version : String,
+) -> Manifest {
+  Manifest(unit, targets, recordings, watch_files, moon_version)
+}
+
+///|
+pub fn Manifest::unit(self : Manifest) -> String {
+  self.0
+}
+
+///|
+pub fn Manifest::targets(self : Manifest) -> Array[String] {
+  self.1
+}
+
+///|
+pub fn Manifest::recording_for(self : Manifest, target : String) -> String? {
+  self.2.get(target)
+}
+
+///|
+pub fn Manifest::watch_files(self : Manifest) -> Array[String] {
+  self.3
+}
+
+///|
+pub fn Manifest::moon_version(self : Manifest) -> String {
+  self.4
+}
+
+///|
+fn manifest_string(
+  obj : Map[String, Json],
+  key : String,
+) -> String raise EngineError {
+  match obj.get(key) {
+    Some(value) =>
+      match value {
+        String(text) => text
+        _ =>
+          raise error_invalid_format(
+            "manifest",
+            "字段 \{key} 必须是字符串",
+          )
+      }
+    None => raise error_invalid_format("manifest", "缺少必填字段 \{key}")
+  }
+}
+
+///|
+fn manifest_string_array(
+  obj : Map[String, Json],
+  key : String,
+) -> Array[String] raise EngineError {
+  match obj.get(key) {
+    Some(value) =>
+      match value {
+        Array(items) => {
+          let out : Array[String] = []
+          for item in items {
+            match item {
+              String(text) => out.push(text)
+              _ =>
+                raise error_invalid_format(
+                  "manifest",
+                  "字段 \{key} 的元素必须是字符串",
+                )
+            }
+          }
+          out
+        }
+        _ =>
+          raise error_invalid_format(
+            "manifest",
+            "字段 \{key} 必须是数组",
+          )
+      }
+    None => raise error_invalid_format("manifest", "缺少必填字段 \{key}")
+  }
+}
+
+///|
+fn is_known_target(target : String) -> Bool {
+  target == "js" || target == "wasm-gc" || target == "native"
+}
+
+///|
+/// 解析并校验 manifest（MF-05…MF-10）。`expected_unit` 用于 MF-06 的目录名一致性检查。
+pub fn parse_manifest(
+  text : String,
+  expected_unit : String,
+) -> Manifest raise EngineError {
+  let json = @json.parse(text.view()) catch {
+    _ => raise error_invalid_format("manifest", "不是合法 JSON")
+  }
+  let obj = match json {
+    Object(map) => map
+    _ => raise error_invalid_format("manifest", "根必须是对象")
+  }
+  let schema = manifest_string(obj, "schema")
+  if schema != "moonbit-anything/manifest@1" {
+    raise error_invalid_format("manifest", "不支持的 schema: \{schema}")
+  }
+  let unit = manifest_string(obj, "unit")
+  if expected_unit != "" && unit != expected_unit {
+    raise error_invalid_format(
+      "manifest", "unit 与目录名不一致（MF-06）",
+    )
+  }
+  let targets = manifest_string_array(obj, "targets")
+  for target in targets {
+    if !is_known_target(target) {
+      raise error_invalid_format("targets", "不支持的后端: \{target}")
+    }
+  }
+  let recordings : Map[String, String] = Map([])
+  match obj.get("recordings") {
+    Some(value) =>
+      match value {
+        Object(map) =>
+          for entry in map {
+            match entry.1 {
+              String(file) => recordings[entry.0] = file
+              _ =>
+                raise error_invalid_format(
+                  "recordings", "值必须是文件名",
+                )
+            }
+          }
+        _ => raise error_invalid_format("recordings", "必须是对象")
+      }
+    None =>
+      raise error_invalid_format("manifest", "缺少必填字段 recordings")
+  }
+  // MF-07：targets 必须与 recordings 的键一致
+  if targets.length() != recordings.length() {
+    raise error_invalid_format(
+      "manifest", "targets 与 recordings 不一致（MF-07）",
+    )
+  }
+  for target in targets {
+    if recordings.get(target) is None {
+      raise error_invalid_format(
+        "manifest",
+        "targets 含无录制的后端: \{target}",
+      )
+    }
+  }
+  let watch_files = match obj.get("watch_files") {
+    Some(value) =>
+      match value {
+        Array(_) => manifest_string_array(obj, "watch_files")
+        _ =>
+          raise error_invalid_format("manifest", "watch_files 必须是数组")
+      }
+    None => []
+  }
+  let moon_version = match obj.get("toolchain") {
+    Some(value) =>
+      match value {
+        Object(map) => manifest_string(map, "moon")
+        _ => raise error_invalid_format("manifest", "toolchain 必须是对象")
+      }
+    None =>
+      raise error_invalid_format("manifest", "缺少必填字段 toolchain")
+  }
+  Manifest::new(unit, targets, recordings, watch_files, moon_version)
+}

@@ -1,0 +1,172 @@
+# 架构设计
+
+> 状态：Approved · 目标：v0.1（M1–M2）
+> 前提约束见 ADR-0003（JS/TS 先行）与 ADR-0004（工具本体仅 native）
+
+## 1. 组件划分
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│                    moonbit-anything (CLI)                     │
+│                    MoonBit / native 后端                       │
+├──────────────┬──────────────┬──────────────┬─────────────────┤
+│  cli/        │  harness/    │  compare/    │  mooniface/     │
+│  argparse    │  录制与回放   │  归一化与比对 │  调 moon 工具链  │
+│  输出/退出码  │  进程/HTTP    │  差异建模     │  build/test/info │
+└──────┬───────┴──────┬───────┴──────┬───────┴────────┬────────┘
+       │              │              │                │
+       │      core/async(process/    │  core/diff     │   外部进程 moon
+       │      stdio/fs/http/tls)     │  recollect     │
+       ▼              ▼              ▼                ▼
+   .mbt-anything/  recording.jsonl  diff report   _build/*.js|*.wasm|bin
+```
+
+### 1.0 依赖原则（ADR-0007）
+
+- 能用标准库的绝不自建：`core/argparse`（CLI）、`core/diff`（文本差异）、`core/quickcheck`（变异输入）、
+  `core/coverage`、`core/test`（快照）、`core/async`（进程/网络）、`core/json`。
+- 能用生态包的绝不重写：`tiye/recollect`（结构化 JSON diff）、`Omochice/schema`（schema 校验）、
+  `moonbitlang/parser`（反造假的 AST 判定）。
+- 自建的部分一律以独立组件形式存在（C1–C10），CLI 只做编排（ADR-0007）。
+
+### 1.1 `cli/`
+- 解析子命令与选项（对齐 `01-product/cli-surface.md`，逐项可对）
+- 统一退出码、stdout/stderr 分流、`--json` 渲染
+- 不做业务判断（判断下沉到 `compare/`）
+
+### 1.2 `harness/`
+- **record**：按输入集驱动被测程序；同时采集
+  - `stdout` / `stderr` 字节流（去 ANSI 可选）
+  - 退出码 / 信号
+  - 期望内的文件副作用（按 manifest 声明的路径前缀）
+  - HTTP 往返（代理模式，按顺序编号）
+- **replay**：把同一输入集打到端口产物上（js 用 Node 加载；native 用子进程；wasm-gc 走 `moon runwasm` 或 Node + WebAssembly，**v0.2 实验、未验证**）
+- 依赖：`core/async`（`process`/`stdio`/`fs`/`socket`/`http`/`tls`）
+
+### 1.3 `compare/`
+- 归一化管线（顺序固定，可 `--strict` 关闭）
+- 差异模型：`{case_id, kind, path, expected, actual, loc}`
+- 判定与裁决合成（规则表见 `03-spec/verdict-rules.md`）
+
+### 1.4 `mooniface/`
+- 封装 `moon build/check/test/info/coverage/bundle` 的调用与结果解析
+- 解析 `pkg.generated.mbti` 作为接口契约来源
+- 记录工具链版本，写入报告 `toolchain` 字段（R-02 缓解）
+
+### 1.5 平台抽象（用官方 `virtual` 机制）[S-19]
+
+不写 `#cfg` 散落分支，而是：
+
+```moonbit
+// platform/moon.pkg
+virtual(has_default: true)
+
+// platform_native/moon.pkg
+virtual(implement: "moonbit-anything/platform")
+
+// platform_test/moon.pkg（测试替身）
+virtual(implement: "moonbit-anything/platform")
+```
+
+- 生产：native 实现（真实进程/网络）
+- 测试：fake 实现（内存管道、假 HTTP），使 harness 自身可在 CI 无网络跑通
+- 覆盖方式：`options(overrides: ["moonbit-anything/platform_test"])`
+
+## 1.6 实现进度（2026-12-22 快照；2026-12-25 复核无变化）
+
+| 模块 | 状态 | 覆盖规格 |
+| --- | --- | --- |
+| `core/model/normalize` | 已完成（10 步中的 2 步） | VR-01（部分）、RF-33 |
+| `core/model/counts` | 已完成 | VR-31 |
+| `core/model/error` | 已完成 | ER-01/02/04/09 |
+| `core/model/diff_kind` | 已完成 | VR-04/VR-14 |
+| `core/model/recording_header` | 已完成 | RF-06/07/08、RF-24/VC-03 |
+| `core/model/action` + `action_id` | 已完成 | RF-03/05/10/11/12 |
+| `core/model/compare_json` | 已完成 | `body-field`、VR-23/33/34 |
+| `core/model/sentinel` | 已完成 | RF-30、VR-22 |
+| `core/model/compare` | 已完成（纯函数） | `missing`/`extra`/`stdout`/`stderr`/`exit`/`files`/`http-*` 路由、VR-25 |
+| `core/model/exemption` | 已完成 | VR-09…VR-12/VR-14 |
+| `core/model/judge` | 部分完成 | VR-13/14/18（VR-29 的 `worst` 在 `verdict`，未在 judge 内；VR-18 的 error 路径仅在 `format_ok=false` 时可触发） |
+| `core/model/report` | **部分完成** | `report@1` 结构与 VR-15；缺 `loc`、`fallback` 恒 false、`skipped_reasons` 已结构化（M2 补 JUnit/TAP 投影） |
+| `core/model/analysis` | **部分完成** | VR-26 的①（以 `expect.error` 为口径）与②（仅 stdin，缺 argv/env）、③（`files` 恒未校验） |
+| `core/model/manifest` | 完成 | MF-05…MF-10 |
+| `core/model/known_diffs` | 完成 | VR-09/VR-11/VR-28 |
+| `core/model/unit` | 完成 | 读入文本后的单入口编排 |
+| `core/model/selftest` | 完成（M2 范围） | VR-21 的 6 类全部可执行并被拒：5 类基于行为差异，`hardcode` 基于 VR-19 字面量启发式 |
+| `core/model/fixtures` | 完成 | 真实 `moon build/test` 输出夹具（TS-13 的 oracle） |
+| `core/model/mooniface` | 完成（纯解析） | BR-13/VR-30：解析 `moon build`/`moon test` 输出，失败取首条错误；无法识别一律判失败 |
+| `core/model/platform` | 完成（抽象 + 内存实现） | `FileSystem` 接口与 fake：测试与 CI 无需真实磁盘（R-20 缓解） |
+| `core/model/platform_js` | 完成（js only） | Node `fs`：`getBuiltinModule("fs")` + try/catch；读写均实现 |
+| `core/model/platform_native` | 完成（native only） | C FFI `fopen/fread/fwrite/fclose`；UTF-8 解码；FS-03/04 已实测 |
+| `driver/driver.mjs` | 完成 | DR-01…DR-23：三种模式（逐条 spawn / `--plan` / 有状态 JSON 行协议） |
+| `core/model/bridge` | 完成（两模式） | BG-01…BG-12：录制模式（按 action id）与 IR 模式（按真实导出面）；桩一律 `raise`；生成物可编译 |
+| `bridge/extract-ir.mjs` | 完成（文本级） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06） |
+| `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
+| `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
+| `cmd/moonbit-anything` | 完成（native only） | `diff`/`gate`/`selftest`/`info` 接线；`--dir`/`--json`；退出码 0/1/2/3/4；`supported_targets = "native"` |
+| `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2） |
+| `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
+| `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由 driver `--plan` 承担（CI 已端到端验证） |
+| `core/model/mutation` | 完成 | 确定性变异（4 种）与批量生成，供 fuzz 使用 |
+| `core/model/projections` | 完成（M2 范围） | JUnit（IO-02/03）、TAP 14（IO-03）、SARIF 2.1.0（IO-04）、CTRF |
+| `core/model/hardcode` | 完成 | VR-19：字面量提取（≥8 字符）、命中计数、命中明细（`HardcodeHit`）、≥3 判疑似、短串不误报 |
+| `core/model/pipeline` | 完成（M1 范围） | 端到端纯函数；VR-31 一致性、VR-30 `kind=build`、VR-02 `loosened[crlf]`、VR-05 排序、VR-28 `skipped`（剔除对应 missing）、VR-17 `fallback`、VR-19 疑似硬编码 → fail + `warnings[]` |
+
+> 已实现：纯函数层全部模块（含 manifest / known-diffs / unit 编排 / JUnit 投影 / report）。
+> 尚未实现：`bridge` 的 **`.mbti` 驱动签名推导**与 **class→struct 生成**；当前 `--ir` 模式已能按真实导出面造桩（文本级提取，见 R59），录制模式仍按 action id 造桩。
+> **已端到端可用**：`moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello`。
+> 已达成：参数解析、报告投影、判定链、unit 编排、内存文件系统下的端到端。`mooniface` 的**命令执行**部分随 CLI 一起落地，纯解析已实现。
+
+## 2. 数据流（一次 gate）
+
+```
+manifest.json ──┐
+                ├─> harness.replay(输入集) ──> observed[]
+recording.jsonl ┘                                   │
+                                                    ▼
+                                    compare.normalize(observed, expected)
+                                                    │
+                              ┌─────────────────────┼──────────────────┐
+                              ▼                     ▼                  ▼
+                        build/test 结果       diff 列表          覆盖率/置信度
+                              └─────────────────────┴──────────────────┘
+                                                    ▼
+                                              verdict + not_proven
+```
+
+## 3. 产物布局
+
+```
+.mbt-anything/
+├── units/
+│   └── <unit>/
+│       ├── manifest.json        # 单元元数据、target、入口、输入集来源
+│       ├── recording.jsonl      # 录制的行为（格式见 03-spec）
+│       ├── known-diffs.jsonl    # 人工复核过的差异
+│       └── cases/               # 可选：保存的输入（合成数据）
+└── cache/
+    └── <toolchain-version>/     # 绑定/回放驱动的构建缓存（版本变化即失效）
+```
+
+## 4. 关键设计决定
+
+| 决定 | 理由 |
+| --- | --- |
+| 录制与端口**分开存储**（不混进源仓库） | 录制可能含敏感样例；`--save-cases` 需显式安全闸 |
+| 录制**绑定 target** | 规避跨后端语义差异造成的假阳性（R-03） |
+| 归一化管线**固定顺序**且可关闭 | 可解释性优先于"通过率" |
+| 差分结论**必须**带 `not_proven` | 对齐 rust-anything 的置信度约定，防止"通过即安全"的误解 |
+| 绑定产物不入库、按工具链版本缓存 | ABI 不保证（R-02） |
+
+## 5. 不引入的东西
+
+- 不引入 Node/Python 作为工具运行时依赖（仅作为被测程序的运行时）
+- 不引入数据库；状态全在文件系统
+- 不引入网络服务端（除代理录制所需的本地监听）
+- 不用 LLVM 后端（不支持 FFI，见 S-05）
+
+## 6. 待验证 / 已知空白
+
+- [ ] wasm-gc 产物在 Node 中的加载方式与启动开销（未验证）
+- [ ] `async` 在 Windows 上 OpenSSL 依赖的分发方式（未验证）
+- [ ] 大录制（>10k 用例）下的内存与流式处理（待压测）

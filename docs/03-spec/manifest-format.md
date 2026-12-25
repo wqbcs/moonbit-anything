@@ -1,0 +1,72 @@
+# 可执行规格：manifest 格式
+
+> 状态：Approved · ID 前缀 `MF-` · 2026-12-22
+> 背景：`recording-format.md` RF-16 引用了 `manifest.watch_files`，`binding-strategy.md` 引用了 `manifest.targets[]`，
+> `cli-surface.md` 的 `gate` 默认 target 与 `info` 摘要也依赖它 —— 但此前没有单独定义。本文件补齐。
+
+## 1. 文件与位置
+
+| 规则 | 内容 |
+| --- | --- |
+| MF-01 | 每个 unit 一个 `manifest.json`，位于 `.mbt-anything/units/<unit>/manifest.json` |
+| MF-02 | 编码 UTF-8、无 BOM、两空格缩进；键按本文档顺序输出（便于 diff） |
+| MF-03 | manifest 是**目录的唯一索引**：`recording.jsonl`、`bridge-ir.json`、`known-diffs.jsonl` 的存在性以它为准 |
+| MF-04 | 缺失 manifest 的 unit 视为无效，`diff`/`gate` 直接 `raise`（不猜默认值） |
+
+## 2. 结构
+
+```json
+{
+  "schema": "moonbit-anything/manifest@1",
+  "unit": "my-node-cli",
+  "created_at": "2026-12-22T10:00:00Z",
+  "updated_at": "2026-12-22T10:00:00Z",
+  "entry": { "kind": "exec", "path": "dist/index.js", "argv": [] },
+  "targets": ["js"],
+  "recordings": { "js": "recording.jsonl" },
+  "watch_files": ["dist/**", "tmp/**"],
+  "input_source": { "kind": "tests", "spec": "test/**/*.test.js", "count": 42 },
+  "pins": { "clock": "2026-01-01T00:00:00Z", "env": { "TZ": "UTC" } },
+  "nondeterministic": ["time"],
+  "toolchain": { "moon": "0.1.20260703", "node": "22.0.0" },
+  "bridge": { "ir": "bridge-ir.json", "lang": "js" }
+}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| MF-05 | 必填：`schema`、`unit`、`entry`、`targets`、`recordings`、`toolchain` |
+| MF-06 | `unit` 必须与父目录名一致；不一致即 `raise` |
+| MF-07 | `targets` 是**已有录制**的后端集合；每项必须出现在 `recordings` 的键中 |
+| MF-08 | `recordings` 的键 ∈ {`js`,`wasm-gc`,`native`}；值必须是同目录下的相对文件名 |
+| MF-09 | `watch_files` 是副作用观测白名单（glob），未声明时为空数组；RF-16 只允许记录命中的路径 |
+| MF-10 | `input_source.kind` ∈ {`args`,`tests`,`file`}；`tests` 时必须给 `spec`（glob） |
+| MF-11 | `toolchain.moon` 与当前工具链不一致时，`gate` 必须警告；`targets` 中缺少请求的后端时直接失败 |
+| MF-12 | `bridge` 字段可选；存在时 `bridge.ir` 必须指向真实文件（BI-01） |
+| MF-13 | `nondeterministic` 必须与对应 `recording.jsonl` 的 header 一致；不一致以 recording 为准并警告 |
+| MF-14 | `updated_at` 由任何写操作更新；只读操作不得修改 manifest |
+
+## 3. 生命周期
+
+| 操作 | 对 manifest 的影响 |
+| --- | --- |
+| `record --target T` | 新增/覆盖 `recordings[T]`，加入 `targets`，更新 `updated_at` |
+| `bridge` | 写 `bridge` 字段 |
+| `diff` / `gate` | 只读（除 `--accept-known-diffs` 写 `known-diffs.jsonl`，且需更新 `updated_at`） |
+| `info` | 只读 |
+
+## 4. 与 `--target all` 的关系
+
+`gate --target all` 的遍历集合 = `manifest.targets`（MF-07 保证非空）。
+若 `targets` 为空 → `gate` 失败并提示先 `record`。
+
+## 5. 对应测试（M1 交付）
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| MF-T01 | 缺必填字段被拒（MF-05） |
+| MF-T02 | `unit` 与目录名不一致被拒（MF-06） |
+| MF-T03 | `targets` 与 `recordings` 不一致被拒（MF-07） |
+| MF-T04 | 未声明 `watch_files` 时录制不得出现 `expect.files`（MF-09 + RF-16） |
+| MF-T05 | 工具链不一致时 `gate` 出警告但继续（MF-11） |
+| MF-T06 | `record` 后 `targets`/`updated_at` 正确更新（MF-14） |

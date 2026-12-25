@@ -1,0 +1,68 @@
+# 可执行规格：bridge 产物
+
+> 状态：Approved · ID 前缀 `BG-` · 2026-12-22
+> 范围：v0.1 的 `bridge` **只生成端口骨架**，不做 TS/JS 语义分析（ADR-0006 的宿主 IR 属于 M3 后续）。
+
+## 1. 输入与输出
+
+```bash
+moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| BG-01 | 输入只需 `recording.jsonl`（不需要 `observed.jsonl`）；unit 目录由 `--dir` 指定，缺省 `.mbt-anything/units/<unit>` |
+| BG-02 | 输出目录缺省 `moonbit-anything/port`，**必须已存在**（bridge 不创建目录）；目标文件已存在时**拒绝**（除非 `--force`）；是逐文件判断，不是目录级判空 |
+| BG-03 | 生成文件固定为四个：`moon.mod`、`moon.pkg`、`src/port.mbt`、`README.md` |
+| BG-04 | 生成物不得包含录制里的任何字面量值（防 VR-19 的硬编码） |
+
+## 2. 文件内容
+
+| 文件 | 要求 |
+| --- | --- |
+| `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target = "js"`；`license = "Apache-2.0"` |
+| `moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（本机不支持，见 S-30，故默认不写） |
+| `src/port.mbt` | 每个 action 一个桩函数 `pub fn <case_id>(input : Json) -> Json raise EngineError`，函数体 `raise error_io("TODO: 实现 <case_id>")` |
+| `README.md` | 打印如何填桩、如何跑 driver 与 diff 的三条命令 |
+
+| 规则 | 内容 |
+| --- | --- |
+| BG-05 | 桩函数名直接使用 action 的 `id`（`c0001`），保证与录制一一对应 |
+| BG-06 | 桩函数只接收 `input`（录制里的 input 对象），返回 `Json`（端口产出的 expect 结构） |
+| BG-07 | 不得生成"看似实现"的默认返回值；必须 `raise`，让未实现的用例在 diff 中表现为 `error` |
+
+## 2.5 IR 模式（`--ir`）
+
+```bash
+node bridge/extract-ir.mjs --entry src/text.ts --unit text --out ir.json
+moonbit-anything bridge text --ir ir.json --out port
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| BG-10 | 提供 `--ir` 时**不需要录制**；函数名与参数来自 IR 的 `exports[]` |
+| BG-11 | 类型映射：`string→String`、`number→Double`、`boolean→Bool`、`array→Array[Json]`、其余→`Json` |
+| BG-12 | 函数名转 snake_case（MoonBit 命名要求）；`untyped[]` 中的项必须落 `Json` 而不是猜测 |
+
+> 宿主侧提取器为 `bridge/extract-ir.mjs`（文本级正则，**不做类型推断**，复杂导出落 `untyped[]`，见 BI-06）。
+
+| BG-13 | `--ir` 模式下，若 IR 的 `untyped[]` 非空，必须在输出目录写 `UNTYPED.md`（位置 + 原因），并在终端提示；没有项时不产生该文件 |
+| BG-14 | `UNTYPED.md` 必须明写"兜底为 `Json`，请人工确认"，不得把未推断类型当作已确定 |
+| BG-15 | IR 含 `classes[]` 时必须生成：`pub struct <Class>(Json)`（状态先由 `Json` 承载）、`<class>_new(...)` 构造桩、`<Class>::<method>(self, ...)` 方法桩；全部 `raise` |
+| BG-16 | 标识符必须清洗后才输出：只保留 `[A-Za-z0-9_]`、首字符不能是数字（数字开头加 `x`/`X` 前缀）、类型名首字母大写；函数/方法重名时追加 `_2`、`_3`；生成物必须可编译 |
+
+## 3. 与驱动的衔接
+
+| 规则 | 内容 |
+| --- | --- |
+| BG-08 | 端口包必须能被 js 后端构建（`moon build --target js`），产物由 driver 通过 `--entry` 指定 |
+| BG-09 | `bridge` 不生成 driver；driver 是通用件（`driver/driver.mjs`），由 `--entry` 指向端口入口 |
+
+## 4. 对应测试
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| BG-T01 | 生成四个文件，`src/port.mbt` 含每个 case 的桩 |
+| BG-T02 | 桩函数体是 `raise`，不是默认返回 |
+| BG-T03 | 生成物不含录制字面量 |
+| BG-T04 | 目标目录非空时拒绝（`--force` 才覆盖） |

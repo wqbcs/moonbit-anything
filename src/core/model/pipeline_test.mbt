@@ -1,0 +1,531 @@
+///|
+fn hdr() -> String {
+  "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+}
+
+///|
+fn no_exempt() -> Array[@model.Exemption] {
+  []
+}
+
+///|
+test "端到端：完全一致时 pass，且报告可解析" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Error,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+  assert_eq(evaluation.counts().cases(), 1)
+  assert_eq(evaluation.counts().matched(), 1)
+  assert_eq(evaluation.counts().diff(), 0)
+  let text = evaluation.report().stringify()
+  assert_true(text.contains("\"verdict\":\"pass\""))
+  assert_true(text.contains("\"not_proven\""))
+}
+
+///|
+test "端到端：退出码不同时 fail 且计数正确" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":1}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "fail")
+  assert_eq(evaluation.counts().cases(), 2)
+  assert_eq(evaluation.counts().matched(), 1)
+  assert_eq(evaluation.counts().diff(), 1)
+  assert_true(evaluation.counts().is_consistent())
+}
+
+///|
+test "端到端：not_proven 四维度必须出现在报告里" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    expected,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Error,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.not_proven().length(), 4)
+  assert_eq(evaluation.not_proven()[0], "错误分支：无（全部覆盖）")
+  assert_eq(evaluation.not_proven()[3], "新输入探测：未做")
+}
+
+///|
+test "端到端：构建失败一定 fail" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    false,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "fail")
+}
+
+///|
+test "VR-02 出现 CRLF 时报告 loosened=crlf" {
+  let crlf = "\r\n"
+  let expected : Array[String] = [
+    hdr(),
+    call_line_json("c0001", obj1("stdout", Json::string("a" + crlf))),
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    call_line_json("c0001", obj1("stdout", Json::string("a" + crlf))),
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Error,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  let text = evaluation.report().stringify()
+  assert_true(text.contains("crlf"))
+}
+
+///|
+test "extra 用例不扣减 matched，计数仍一致" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.counts().cases(), 1)
+  assert_eq(evaluation.counts().matched(), 1)
+  assert_eq(evaluation.counts().diff(), 0)
+  assert_true(evaluation.counts().is_consistent())
+  assert_eq(evaluation.verdict().to_string(), "fail")
+}
+
+///|
+test "VR-30 构建失败在 diffs 中出现 kind=build" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    false,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  let text = evaluation.report().stringify()
+  assert_true(text.contains("verdict"))
+  assert_true(text.contains("build"))
+}
+
+///|
+test "VR-28 跳过用例计入 skipped 且不产生 missing 差异" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let skips : Array[(String, String)] = [("c0002", "driver-skip")]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    skips~,
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.counts().cases(), 2)
+  assert_eq(evaluation.counts().matched(), 1)
+  assert_eq(evaluation.counts().diff(), 0)
+  assert_eq(evaluation.counts().skipped(), 1)
+  assert_true(evaluation.counts().is_consistent())
+  assert_true(evaluation.report().stringify().contains("driver-skip"))
+}
+
+///|
+test "VR-17 回退用例默认导致 fail 且计入 fallback" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let fallbacks : Array[String] = ["c0001"]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    fallbacks~,
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.counts().fallback(), 1)
+  assert_true(evaluation.counts().is_consistent())
+  assert_eq(evaluation.verdict().to_string(), "fail")
+}
+
+///|
+test "VR-17 --allow-fallback 时回退不再导致 fail" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let fallbacks : Array[String] = ["c0001"]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    fallbacks~,
+    allow_fallback=true,
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Fail,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+  assert_eq(evaluation.counts().fallback(), 1)
+}
+
+///|
+test "VR-19 端口源码含 3 个录制字面量时 verdict=fail 且报告含 warnings" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"beta-value-2\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"gamma-value-3\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    expected,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    port_source="alpha-value-1 beta-value-2 gamma-value-3",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "fail")
+  let text = evaluation.report().stringify()
+  assert_true(text.contains("suspected-hardcode"))
+  assert_true(text.contains("alpha-value-1"))
+  assert_true(text.contains("warnings"))
+}
+
+///|
+test "VR-19 干净源码不得导致 fail" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    port_source="fn port() -> String { compute() }",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Fail,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+}
+
+///|
+test "VR-26 ④ fuzz 有不一致时 verdict=fail 且 not_proven 反映实况" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    fuzz=@model.FuzzSummary::new(true, 8, 2),
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Pass,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "fail")
+  assert_true(evaluation.not_proven()[3].contains("2 处不一致"))
+}
+
+///|
+test "VR-26 ④ fuzz 已跑且无不一致时 pass" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    fuzz=@model.FuzzSummary::new(true, 8, 0),
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Fail,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+  assert_true(evaluation.not_proven()[3].contains("无不一致"))
+}
+
+///|
+test "VR-02 出现易变 HTTP 头时报告 loosened=http-headers" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"headers\":{\"date\":\"A\"}}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"headers\":{\"date\":\"B\"}}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Error,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  let text = evaluation.report().stringify()
+  assert_true(text.contains("http-headers"))
+}
+
+///|
+test "VR-12 豁免超过 20% 时报告可见告警且 not_proven 置顶" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"b\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+  ]
+  let ex = @model.Exemption::new(
+    "c0001",
+    @model.Stdout,
+    "版本差异",
+    "alice",
+  ) catch {
+    _ => @model.Exemption::new("", @model.Stdout, "", "")
+  }
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    [ex],
+    1,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ =>
+      @model.Evaluation::without_cases(
+        @model.Verdict::Error,
+        Json::null(),
+        [],
+        @model.Counts::new(0, 0, 0, 0, 0),
+      )
+  }
+  let text = evaluation.report().stringify()
+  assert_true(text.contains("exemption-ratio"))
+  assert_true(evaluation.not_proven()[0].contains("豁免面过大"))
+}

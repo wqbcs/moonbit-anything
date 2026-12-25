@@ -1,0 +1,59 @@
+# 来源台账
+
+> 规则：`docs/` 里任何"MoonBit 支持 X / 不支持 X"的断言，都必须能在这里找到对应编号。
+> 抓取日期为实际访问日。超过 60 天需复核后更新日期。
+
+| 编号 | 来源 | 链接 | 抓取日期 | 用于 |
+| --- | --- | --- | --- | --- |
+| S-01 | `erkamyaman/rust-anything` 仓库与 README | https://github.com/erkamyaman/rust-anything | 2026-12-22 | 对标命令面、方法论、selftest 案例、Pro 评估依据 |
+| S-02 | Rust Anything 官网 / 文档入口 | https://rustanything.ai | 2026-12-22 | 产品定位、Pro 能力边界 |
+| S-03 | `erkamyaman` 仓库列表（家族项目） | https://github.com/erkamyaman?tab=repositories | 2026-12-22 | 家族矩阵、`rattle-anything` 为第三方移植的先例 |
+| S-04 | 赛道查重（GitHub / Gitee / AtomGit / mooncakes.io） | GitHub API `q=moonbit-anything`、`q=topic:moonbit`；https://gitee.com/api/v5/search/repositories 、https://mooncakes.io | 2026-12-22 | 结论："moonbit-anything" 无同名/同类项目 |
+| S-05 | MoonBit 官方文档 `next/language/ffi.md` | https://github.com/moonbitlang/moonbit-docs/blob/main/next/language/ffi.md | 2026-12-22 | 五后端矩阵、`#external`/`#export_name`、静态库限制、ABI 免责声明、`moonbit_init` |
+| S-06 | MoonBit 官方文档 `next/toolchain/moon/commands.md` | https://github.com/moonbitlang/moonbit-docs/blob/main/next/toolchain/moon/commands.md | 2026-12-22 | `build/check/test/bench/coverage/info/install/publish/search/prove/testcli` 参数与语义 |
+| S-07 | `moonbitlang/async` README | https://github.com/moonbitlang/async | 2026-12-22 | process / stdio / pipe / fs / socket / tls / http(CONNECT) / signal / shell；平台与后端支持范围；将并入 `core/async` |
+| S-08 | MoonBit 生态快照（`topic:moonbit` 检索 + `moonbit-community` 组织仓库） | https://github.com/search?q=topic%3Amoonbit 、https://github.com/orgs/moonbit-community/repositories | 2026-12-22 | 755 仓库 / rabbita 137★ / 社区包清单（无 port/rewrite 工具） |
+| S-09 | `moonbitlang/moon` 仓库语言统计 | https://github.com/moonbitlang/moon | 2026-12-22 | 官方构建工具为 Rust 实现（Rust 8.59MB / MoonBit 0.41MB） |
+| S-10 | `moonbitlang/moonbit-agent-guide` | https://github.com/moonbitlang/moonbit-agent-guide | 2026-12-22 | 官方 SKILLs 先例（76★），agent 集成可行 |
+| S-11 | MoonBit 官方文档 `next/language/error-handling.md`、`fundamentals.md` | https://github.com/moonbitlang/moonbit-docs/tree/main/next/language | 2026-12-22 | `suberror`/`raise`/`try..catch` 语义；无 class 继承 |
+| S-12 | `moonbitlang/x` 包清单 | https://github.com/moonbitlang/x | 2026-12-22 | fs/sys/path/time/encoding 等基础件；无 process/net |
+| S-13 | mooncakes.io 检索接口 | https://mooncakes.io/api/v0/search?kw=port | 2026-12-22 | 包仓无 anything/rewrite 类工具，`re-mbt`/`moonantlr` 为普通移植/运行时 |
+| S-14 | ~~OSC 2026 参赛指引~~ | 与 S-24 重复，**以 S-24 为准**；本地路径不可复现，正式引用需补官方链接 | 2026-12-22 | — |
+| S-15 | 本机 `moon version` / `moon build -h` 实测 | 本机：`moon 0.1.20260703 (6fbf8c3 2026-07-03)` | 2026-12-22 | 校验 S-06：`--target` 可取 `wasm / wasm-gc / js / native / llvm / all`；`-g/--debug`、`--release`、`--strip/--no-strip`、`--enable-coverage`、`--output-wat` 均存在 |
+
+> **版本号口径提醒**：本机工具链报 `0.1.20260703`（日期式），而官方文档里出现的是 `v0.10.4` 这类编号 [S-05]。
+> 两者不是同一口径，任何"从某版本起行为变化"的断言在使用前必须用 `moon version` 现场核对。
+
+| S-16 | mooncakes.io 生态检索（12 组关键词：javascript / parser / ast / diff / record / replay / cassette / snapshot / golden / schema / patch / migrate） | https://mooncakes.io/api/v0/search?kw=&lt;kw&gt; | 2026-12-22 | 复用件清单（tree-sitter-javascript、js_engine、moonbitlang/parser、moondiff、recollect、schema、mooncassette、moontest）；缺口判定 |
+| S-17 | `moonbitlang/core` 包清单与 `diff`/`quickcheck`/`test`/`coverage`/`argparse`/`net` README | https://github.com/moonbitlang/core | 2026-12-22 | 标准库已有能力；**修正了"fuzz 底座缺失"的错误结论** |
+| S-18 | `moonbitlang/core/async` 子包清单（475 文件）与 `MIGRATION.md` | https://github.com/moonbitlang/core/tree/main/async | 2026-12-22 | process/fs/http/tls/socket/shell/stdio/signal/tty；与 `moonbitlang/async` 的关系 |
+| S-19 | MoonBit 文档 `next/toolchain/moon/package.md` | https://github.com/moonbitlang/moonbit-docs/blob/main/next/toolchain/moon/package.md | 2026-12-22 | `supported_targets` target-set、`targets`、`preferred_target`、`virtual`/`implement`/`overrides`、native `cc`/`cc-flags`/`cc-link-flags` |
+| S-20 | rust-anything 工程文件：`DECISIONS.md`、`CONTRIBUTING.md`、`demo/fixtures/classes-rs/{rust-anything.json,cases.jsonl}`、`action.yml`、`.mcp.json`、`.agents/plugins/marketplace.json`、`crates/js-compat` | https://github.com/erkamyaman/rust-anything | 2026-12-22 | 产品原则 D1–D6、用例格式与 `$undefined` 哨兵、交付形态（Action/MCP/插件/fixture） |
+| S-21 | `moonbitlang/core/CONTRIBUTING.md` | https://github.com/moonbitlang/core/blob/main/CONTRIBUTING.md | 2026-12-22 | 稳定通道要求、`moon check/test`、`moon bundle --all`、命名与格式化、文档测试要求、许可 |
+| S-22 | 分发/CI 工具：`hustcer/setup-moonbit`、`chawyehsu/moonup`、`moonbit-community/moonbit-overlay`、`extism/moonbit-pdk` | 各仓库 README | 2026-12-22 | CI 环境、版本管理、可复现构建、wasm 插件 |
+| S-23 | 本机实测：随附 core 包清单与 import 探针 | 本机 `moon 0.1.20260703`：`ls ~/.moon/lib/core`、`moon check --target native`（import async/process、diff、quickcheck）、`moon search`、`moon add moonbitlang/async` | 2026-12-22 | **随附 core 无 async/diff/net，有 quickcheck/test/coverage/argparse/json；`moon search` 不存在；registry 更新可能超时** |
+| S-24 | OSC 2026 参赛指引（本地技能文本） | `C:/Users/gwc/.agents/skills/osc2026-guide/SKILL.md` | 2026-12-22 | 4k–10k 行规模参考、CI/示例/测试/许可/mooncakes 就绪、申报书 ≤30 行、≤10 commits 高风险、2026-04-29 之后的开发价值 |
+| S-25 | `tiye/recollect` README | https://github.com/Cumulo/recollect.mbt | 2026-12-22 | PatchOp 面向状态同步，非"人读路径定位"→ 路径定位改用 RFC 6902 包 |
+| S-26 | `moonbitstack/moontest` 指南页 | https://moonbitstack.github.io/moontest/guide.html | 2026-12-22 | 八步测量链、`FakeClock`、四维差分仲裁、`for "test"` 条件导入、TAP/JUnit/CTRF/SARIF |
+| S-33 | 本机 FFI 与包类型探针 | 临时工程：`extern "C" fn c_puts(s : Bytes) -> Int = "puts"` + `#borrow(s)` 编译通过；`#external` 被判为 inline-wasm（报 `invalid_inline_wasm`）；main 包必须写 `options("is-main": true)` | 2026-12-22 | C FFI 可用（需 `#borrow`）；`pkgtype`/`is_main` 在本机均不可用；字符串需 NUL 结尾（`puts` 输出异常，**未完成验证**） |
+| S-32 | 本机 `moonbitlang/core/json` 数字解析行为（经本项目测试观察） | `@json.parse("10000000000000000000")` 等超范围整数返回 `Number(+inf, repr~=原文)`；`Json::Number` 的第二个字段保留原始字面量 | 2026-12-22 | 大整数比较必须用 `repr`，否则两个不同大整数会被判相等 |
+| S-31 | 本机标准库 `moon.pkg` 实例 | `~/.moon/lib/core/quickcheck/moon.pkg`、`core/builtin/moon.pkg`、`core/test/moon.pkg` | 2026-12-22 | 条件导入语法：多个 `import { ... } for "test"` 块；标准库未使用 `pkgtype` |
+| S-30 | 本机构建实测（脚手架 + 产物观察） | 本机 `moon 0.1.20260703`：`src/core/model` 包 `moon test --target js/native` 3/3 通过；库包 `moon build --target js --release` 只产出 `model.core`/`model.mi`（无 `.js`）；`moon.pkg` 写 `pkgtype(...)` 或 `is_main` 均报 `Unexpected key` | 2026-12-22 | 库包产物形态；**本机 moon.pkg 不接受 `pkgtype`/`is_main` 键**（文档描述的 `foreign_library` 导出在本机未验证） |
+| S-29 | MoonBit 文档 `next/toolchain/moon/module.md` | https://github.com/moonbitlang/moonbit-docs/blob/main/next/toolchain/moon/module.md | 2026-12-22 | **`moon.mod.json` 已不被普通命令接受**（`moon fmt` 迁移）；依赖版本必须在注册表存在；本地依赖推荐用 `moon.work` 工作区（`@version` 被忽略） |
+| S-28 | `moonbit-community/piediff` 仓库与 README | https://github.com/moonbit-community/piediff | 2026-12-22 | patience + Myers 的 MoonBit 实现；`Diff(old~, new~)`/`edits` API；带 stable check CI → M1 的 `core/diff` 降级首选 |
+| S-27 | 本机 `moon -h` 全量子命令表 + `moon runwasm -h` + `moon test -h` + `moon bundle -h` + `~/.moon/lib/core/quickcheck/pkg.generated.mbti` | 本机 `moon 0.1.20260703` / `moonc v0.10.3` | 2026-12-22 | **无** `search/view/testcli/deprecate/fix` 子命令；有 `runwasm`（`--experimental-policy`）；`test -u/--test-failure-json/-j/--no-parallelize`；`bundle --all`；quickcheck 仅 `Arbitrary/gen/samples` |
+| S-34 | 本机工具链复核（`moon version --all` + 临时工程探针，native/js 双目标） | 本机 `moon 0.1.20261207 (454d7df 2026-12-07)` / `moonc v1.0.0-rc2+ca74ebe6d` / `moonrun 0.1.20261207`；`pkgtype(kind: "executable")` 编译通过；**有效 core 为 `<SeekMoon>/toolchains/moonbit/windows-x64/lib/core`（77 包，含 `async` / `diff` / `path` / `lexbuf` / `compress`）**；scratch 工程在 native 目标 import `moonbitlang/core/async/process` + `fs` 并 `@process.run("moon", ["version"], …)` 成功；js 目标同样 import 失败（两包用 `#cfg(any(target="native", target="wasm"))` 门控） | 2026-12-25 | 复核 S-15 / S-23 / S-27 / S-30：版本升到 `0.1.20261207`；`pkgtype` 已可用（`is-main: true` 报弃用警告）；**`core/async` 与 `core/diff` 现随工具链提供（native/wasm）**，`~/.moon/lib/core` 是旧副本（70 包、无 async/diff）不可作判据；`StringBuilder::new()` / `.view()` 报弃用 |
+
+## 待补来源（Phase 1 前完成）
+
+- [x] `moon version` / `moon build -h` 本机实测（S-15）
+- [x] `moon test -h` / `moon info -h` / `moon coverage -h` / `moon bundle -h` 本机实测（S-27）
+- [x] `moonbitlang/core/async` 本机可用性 → 2026-12-22 判"不可用"（`ls ~/.moon/lib/core` 无 async）；**2026-12-25 复核：有效工具链 `0.1.20261207` 的 `lib/core` 已含 `async` / `diff`，native/wasm 可用（S-34）**
+- [ ] `moonbitlang/async` 能否在 registry 可达时安装成功（本环境超时，未验证）
+- [ ] `moonbit-community/piediff` / `bobzhang/difflib` 的实际 API 与许可证（M1 降级方案依赖）
+- [ ] `moonbitstack/moontest` 的实际 API 面（需读其 guide/api 站点，判断互操作成本）
+- [ ] `moonbit-community/tree-sitter-javascript` 的真实可用度（能否给出 TS 类型信息，见 ADR-0006）
+- [ ] `tiye/recollect` 的 PatchOp 语义是否满足 `body-field` 路径定位
+- [ ] `moonbitlang/core/async` 的包清单与迁移说明（MIGRATION.md）
+- [ ] wasm-gc 在 Node / Python(wasmtime) 宿主的可加载性实测
+- [ ] OpenSSL 依赖在 Windows 上的分发方式

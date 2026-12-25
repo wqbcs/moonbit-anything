@@ -1,0 +1,127 @@
+# 追踪矩阵（规格 ↔ 测试 ↔ 代码）
+
+> 状态：Approved · 2026-12-22 · 落实 `ddr.md` G2/G3 的"1:1 可查"
+> 现状（2026-12-25）：M0–M2 已完成、M3 进行中；§3.1 是代码↔规格对照，§3 覆盖统计仍为 2026-12-22 手工基线（`tools/trace.py` 未落地，代码变动后需重算）。每合并一个 PR 必须补行。
+
+## 1. 列定义
+
+| 列 | 含义 | 例 |
+| --- | --- | --- |
+| `ID` | 规格条目编号（RF-/VR-/MF-/BI-/HA-/ER-/VC-/PM-/BR-/PL-/TS-/IO-） | `VR-14` |
+| `测试` | 测试文件:测试名 | `src/core/judge/judge_test.mbt:fail_on_missing` |
+| `target` | 实际执行的 target | `native` / `js` / `both` |
+| `门禁` | 是否阻断合并 | `是` / `否` |
+| `绿于` | 最近一次通过的 commit 短哈希 | `a1b2c3d` |
+| `备注` | 降级/豁免原因 | `Windows 实验平台跳过` |
+
+## 2. 登记规则
+
+| 规则 | 内容 |
+| --- | --- |
+| TR-01 | 新增一条规格（RF/VR/MF/BI/HA/ER/VC/PM）必须在**同一个 PR** 内登记一行 |
+| TR-02 | 规格条目没有测试时，`测试` 列写 `TODO`，并且该条不得标 `门禁=是` |
+| TR-03 | 测试被删除/改名时，必须同步本表，否则视为破坏追踪 |
+| TR-04 | `绿于` 由 CI 自动回填（M1 起用脚本），人工不得手填 |
+| TR-05 | 里程碑验收时统计：`TODO` 数量必须为 0（对声明为 S 的平台） |
+
+## 3. 覆盖统计（M1 起自动生成）
+
+| 前缀 | 条目数 | 已测 | TODO |
+| --- | --- | --- | --- |
+| RF | 33 | 13 | 20 |
+| VR | 34 | 30 | 4 |
+| MF | 14 | 6 | 8 |
+| BI | 19 | 0 | 19 |
+| HA | 21 | 0 | 21 |
+| ER | 13 | 3 | 10 |
+| VC | 11 | 0 | 11 |
+| PM | 5 | 0 | 5 |
+| BR | 14 | 0 | 14 |
+| PL | 22 | 0 | 22 |
+| TS | 12 | 0 | 12 |
+| IO | 9 | 0 | 9 |
+
+> 数字由脚本统计（M1 实现 `tools/trace.py`），此处为 **2026-12-22 手工基线**（S-30 脚手架）。
+
+## 3.1 已实现清单（代码 ↔ 规格）
+
+| 文件 | 覆盖的规格条目 | 测试 |
+| --- | --- | --- |
+| `src/core/model/normalize.mbt` | VR-01 的 1/2/3/4/5/6 步、RF-33 | `normalize_test.mbt` 8 个 |
+| `compare.normalize_headers` | VR-01 第 8 步：易变 HTTP 头不参与比对 | `compare_test.mbt` +2 |
+| `src/core/model/counts.mbt` | VR-31（`cases = matched + diff + skipped`、`fallback ≤ matched`） | `counts_test.mbt` 2 个 |
+| `src/core/model/error.mbt` | ER-01/ER-02/ER-04/ER-09（错误封闭集、退出码表、消息前缀） | `error_test.mbt` 3 个 |
+| `src/core/model/diff_kind.mbt` | VR-04（封闭集与解析拒绝）、VR-14（硬失败集合） | `diff_kind_test.mbt` 3 个 |
+| `src/core/model/recording_header.mbt` | RF-06/RF-07/RF-08（必填字段、target 取值、clock 与 time 声明） | `recording_header_test.mbt` 6 个 |
+| `src/core/model/action.mbt` | RF-03（**部分**）、RF-05（空行非法）、RF-28（handle 建立与引用）、RF-10（id 形式/唯一/递增）、RF-11（未知 t）、RF-12（expect 必填） | `action_test.mbt` 6 个 |
+| `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
+| `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
+| `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
+| `src/core/model/number_eq.mbt` | VR-23（-0/0、NaN、1e-9 相对误差、严格模式） | `number_eq_test.mbt` 4 个 |
+| `src/core/model/verdict.mbt` | VR-13（无未豁免差异 + build/test）、VR-14（硬失败）、VR-18（格式失败优先）、VR-29（多 target 取最差） | `verdict_test.mbt` 5 个 |
+| `src/core/model/compare.mbt` | `missing`/`extra` 判定、`body-field` 聚合、VR-25（禁止跨 target）、unit 一致性 | `compare_test.mbt` 6 个 |
+| `src/core/model/action_id.mbt` | RF-10（数值序、忽略前导零、超长 id 安全） | `action_id_test.mbt` 3 个 |
+| `src/core/model/exemption.mbt` | VR-09/10/11/14 | `exemption_test.mbt` 5 个 |
+| `pipeline` 的豁免告警 | VR-12：`warnings[exemption-ratio]` + `not_proven` 置顶 | `pipeline_test.mbt` +1 |
+| `src/core/model/judge.mbt` | 组装层：先豁免后裁决（VR-13/14/18 的实际执行路径）、豁免计数错误传播 | `judge_test.mbt` 5 个 |
+| `src/core/model/report.mbt` | `report@1` 结构、`skipped_reasons` 结构化（CS-02）、VR-15 首行 | `report_test.mbt` 2 个 |
+| `src/core/model/junit.mbt` | IO-02/IO-03/IO-05：failure 含 kind+path、`not_proven` 进 skipped、XML 转义 | `junit_test.mbt` 3 个 |
+| 第 5 轮评审修复 | RF-06 schema 全文、RF-08 clock 类型、RF-12 expect 对象、RF-30 `$inf` ±1、VR-22/23 无穷与容差、VR-31 非负、VR-33 路径规则、重复 id/未知 t 入口校验、native 哨兵拒绝 | 分散在各 `*_test.mbt`（+14） |
+| `src/core/model/analysis.mbt` | VR-26 的①③（**部分**：错误分支以 `expect.error` 为口径；仅 stdin，缺 argv/env；`files` 恒未校验） | `analysis_test.mbt` 3 个 |
+| `src/core/model/pipeline.mbt` | 端到端纯函数；VR-31 一致性强制、VR-30 `kind=build`、VR-02 `loosened[crlf]`、VR-05 排序、VR-28 `skipped`、VR-17 `fallback` | `pipeline_test.mbt` 9 个 |
+| `src/core/model/manifest.mbt` | MF-05…MF-10（schema、unit 一致性、targets↔recordings、watch_files、toolchain） | `manifest_test.mbt` 4 个 |
+| `src/core/model/known_diffs.mbt` | VR-09/VR-11（条目结构、reviewer 必填、未知 kind 拒绝）、VR-28 skip 分流 | `known_diffs_test.mbt` 4 个 |
+| `src/core/model/unit.mbt` | unit 级入口：manifest→target 校验（MF-11）→已知差异→`evaluate`；VR-10 入口强制（豁免必须显式接受） | `unit_test.mbt` 4 个 |
+| `src/core/model/selftest.mbt` | VR-21：6 类造假全部可执行并被拒；`all_green` 要求全 `rejected` | `selftest_test.mbt` 4 个 |
+| `src/core/model/hardcode.mbt` | VR-19：字面量提取（≥8 字符、去重、排除 MIME 噪音）、命中计数与明细、≥3 判疑似 | `hardcode_test.mbt` 6 个 |
+| `src/core/model/mooniface.mbt` | VR-30/BR-13：构建输出判定与首条错误、测试汇总解析、无法识别默认失败 | `mooniface_test.mbt` 7 个 |
+| `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
+| `src/core/model/projections.mbt` | IO-03/IO-04/IO-10/IO-11：TAP、SARIF、CTRF 投影，多行文本压行、CTRF pass 兜底 | `projections_test.mbt` 6 个 |
+| `src/core/model/mutation.mbt` | VR-26 ④ 的前置件：确定性变异与批量生成 | `mutation_test.mbt` 3 个 |
+| `src/core/model/cli_args.mbt` | CLI 参数解析：子命令、`--flag value`、空/未知 → Usage | `cli_args_test.mbt` 4 个 |
+| `src/core/model/platform.mbt` | `FileSystem` 抽象与内存实现（C11 接口草案） | `run_test.mbt` 间接覆盖 |
+| `src/core/model/run.mbt` | `run_unit` 端到端（内存文件系统）：pass/fail/missing-observed/尾斜杠 | `run_test.mbt` 4 个 |
+| `src/core/model/platform_native.mbt` | FS-03/04/09：native 读写往返、缺失文件→Io、空文件→"" | `platform_native_test.mbt` 2 个（native only） |
+| `src/core/model/platform_js.mbt` | FS-03/04/09：js 读真实文件、缺失文件→Io | `platform_js_test.mbt` 1 个（js only） |
+| `cmd/moonbit-anything` | CLI 接线：退出码、`--dir`、`--json`、`not_proven` 首行 | `examples/hello`（0）与 `examples/hello-fail`（1）由 CI `cli-e2e` job 断言 |
+| `driver/driver.mjs` | DR-01…DR-23：逐条 spawn / `--plan` 变异 / 有状态 JSON 行协议 | CI：`cli-e2e`、`fuzz loop`、`stateful` 三条链路 |
+| `src/core/model/record.mbt` | RF-35…RF-38：observed → recording + manifest，复用 `parse_actions` 校验 | `record_test.mbt` 2 个 |
+| `analysis.coverage_json` | CS-07…CS-09：覆盖/置信度机器可读形态 | `analysis_test.mbt` +1；CLI `coverage`/`confidence` 由 CI smoke 覆盖 |
+| CLI `--report-*` | 四路投影接线（JUnit/TAP/SARIF/CTRF） | CI `report projections` 步骤断言文件非空与退出码 1 |
+| 性能基线 | 1,000 条动作 < 60s（实测 260/214 ms） | `status-audit.md` 记录复现方式；未进 CI（避免跑时抖动） |
+| `src/core/model/secrets.mbt` | RF-23：PEM/sk-/AKIA/ghp_/hex≥40、词边界不误报 | `secrets_test.mbt` 6 个；CLI `scan` 实测 clean=0 / dirty=1 |
+| `src/core/model/bridge.mbt` | BG-01…BG-15：两模式、桩必 raise、类型映射、untyped 报告、class→struct | `bridge_test.mbt` 8 个；CI 断言 `UNTYPED.md` 与生成物可编译 |
+| `src/core/model/fuzz.mbt` | RF-32：录制 → input-set 计划（确定性变异、每 action N 变体） | `fuzz_test.mbt` 3 个；CI 断言计划文件非空 |
+| `driver --plan` | DR-16…DR-19：计划执行、两侧比对 | CI `fuzz loop detects divergence`（期望退出码 1） |
+| `analysis.FuzzSummary` | VR-26 ④ 文案（含零样本"无法计算"）与 fail 规则 | `analysis_test.mbt` 5 个、`pipeline_test.mbt` 14 个 |
+| `compare_json` 增补 | VR-33（特殊字符键路径）、VR-34（浮点容差与 strict） | `compare_json_test.mbt` 2 个 |
+
+> 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
+> 不得在里程碑验收时算作完成。
+
+合计：**211 个共享测试**（js 211/211、native 212/212；差异来自平台专属的 `#cfg` 用例）。多出的 2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 211/211、native 212/212，数字未变。
+
+> 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
+> 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。
+
+
+## 4. 与规模估算的关系（回应 contest-fit §3）
+
+`contest-fit.md` 的 4k–10k 行估算是自述数字。本表提供**可核验替代**：
+
+- 每个 `ID` 对应一个实现点 + 至少一个测试；
+- 规模 = Σ(ID 的实现点行数) + 测试行数，可由代码统计得出；
+- 评审若质疑"凑行数"，直接指向本表的行级映射。
+
+| 规则 | 内容 |
+| --- | --- |
+| TR-06 | 申报书/README 中的规模数字必须能由本表推导，不得只写估算 |
+
+## 5. 维护时机
+
+| 时机 | 动作 |
+| --- | --- |
+| 新 PR | 补行 / 更新测试路径 |
+| 合并后 CI | 回填 `绿于` |
+| 里程碑验收（G4） | 统计 TODO，清零声明平台 |
+| 每次评审（`review-protocol.md`） | 核对阻断级规格是否都有测试 |

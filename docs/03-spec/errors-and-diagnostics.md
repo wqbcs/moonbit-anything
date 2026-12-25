@@ -1,0 +1,86 @@
+# 错误模型与诊断
+
+> 状态：Approved · ID 前缀 `ER-` · 2026-12-22
+> 关联：`cli-surface.md` §1（退出码）、`verdict-rules.md` VR-18/VR-30、`project-layout.md` PL-08…PL-14
+
+## 1. 错误类型（封闭集）
+
+```moonbit
+pub suberror EngineError {
+  Usage(String)                    // 参数/用法错误
+  NotFound(String)                 // unit/文件/驱动不存在
+  InvalidFormat(String, String)    // 位置, 原因（录制/IR/manifest/report 解析失败）
+  Io(String)                       // 读写失败
+  Toolchain(String)                // moon/node 不可用、构建失败、产物缺失
+  Internal(String)                 // 不变量被破坏（不应发生）
+}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| ER-01 | 只允许这 6 类；新增必须走 ADR 并同步本文件与 `cli-surface.md` |
+| ER-02 | `Internal` 不得用于可恢复情形；出现即视为实现缺陷，报告中必须带 `verdict=error` |
+| ER-03 | 错误消息不得包含录制正文、HTTP body、环境变量值（只允许长度/哈希前缀/`case_id`） |
+
+## 2. 错误 → 退出码 → 报告
+
+| 变体 | 退出码 | `verdict` | `error.code` |
+| --- | --- | --- | --- |
+| `Usage` | 2 | `error` | `usage` |
+| `NotFound` | 2 | `error` | `not-found` |
+| `InvalidFormat` | 4 | `error` | `invalid-format` |
+| `Io` | 3 | `error` | `io` |
+| `Toolchain` | 3 | `error` | `toolchain`（细分见 `build-and-run.md` §4） |
+| `Internal` | 4 | `error` | `internal` |
+
+| 规则 | 内容 |
+| --- | --- |
+| ER-04 | 退出码映射是**唯一权威表**；其它文档引用本表，不各自定义 |
+| ER-05 | 任何错误都不得输出 `pass`；也不得吞掉已有差异（先写 `diffs[]` 再报错） |
+| ER-06 | "工具错误（`error`）"与"证据不足（`pass` + `not_proven` 非空）"必须区分：前者退出码非 0，后者退出码 0 |
+
+## 3. `--json` 的错误形态
+
+```json
+{
+  "schema": "moonbit-anything/report@1",
+  "unit": "my-cli",
+  "target": "js",
+  "verdict": "error",
+  "error": { "code": "invalid-format", "message": "无法解析录制第 3 行", "context": { "file": "recording.jsonl", "line": 3 } },
+  "counts": { "cases": 0, "matched": 0, "diff": 0, "skipped": 0, "fallback": 0 },
+  "not_proven": ["未执行回放：录制解析失败"],
+  "toolchain": { "moon": "0.1.20260703", "mbt_any": "0.1.0" }
+}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| ER-07 | 错误形态仍必须满足 `report@1` 的必填字段（含 `counts` 与 `not_proven`） |
+| ER-08 | `error.context` 只允许：`file`、`line`、`case_id`、`command`（构建命令）四类键 |
+| ER-09 | 人读模式下一律 `moonbit-anything: <message>` 到 stderr；`--json` 时不得再往 stdout 混日志 |
+
+## 4. 日志与诊断
+
+| 级别 | 触发 | 内容 |
+| --- | --- | --- |
+| 结果 | 始终 | 一行摘要：`unit=… target=… verdict=… cases=… diff=… skipped=…` |
+| 进度（`-v`） | 显式 | 阶段：`record/replay/build/test/compare/judge` 的开始与耗时 |
+| 轨迹（`--trace`） | 显式 | 每个 action 一行：`case_id`、耗时、是否命中录制 |
+
+| 规则 | 内容 |
+| --- | --- |
+| ER-10 | 级别只有这三档；不引入 `--quiet`（默认已静默） |
+| ER-11 | `--trace` 不得打印 stdout/stderr 内容，只打印长度与哈希前缀（ER-03） |
+| ER-12 | 失败时自动收集诊断包（`--diagnose` 时输出到 `<unit>/diagnostics.json`）：`manifest` 摘要、`counts`、`toolchain`、`moon version --all`、平台（OS/arch）、最近 20 条 `case_id` 及其状态 |
+| ER-13 | 诊断包不得包含环境变量值，只允许变量名白名单（`TZ`/`LANG`/`NODE_ENV` 的**是否存在**） |
+
+## 5. 对应测试（M1）
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| ER-T01 | 6 类错误 → 退出码映射逐条正确 |
+| ER-T02 | 错误时仍输出 `counts`/`not_proven` |
+| ER-T03 | `--json` 错误对象键集合受限（ER-08） |
+| ER-T04 | `--trace` 不泄漏正文 |
+| ER-T05 | `error` 与 "pass + not_proven" 的区分（ER-06） |

@@ -1,0 +1,91 @@
+# 可执行规格：driver 契约（ADR-0008）
+
+> 状态：Approved · ID 前缀 `DR-` · 2026-12-22
+> 为什么需要：纯函数层不执行任何程序（ADR-0008）。"跑原程序/端口并采集观测"由宿主脚本承担，
+> 它的输出必须是 `observed.jsonl`，结构与本规格一致，否则 `diff` 无法消费。
+
+## 1. 调用方式
+
+```bash
+node driver.mjs --recording <recording.jsonl> --entry <path-to-port> --out <observed.jsonl> [--timeout 30000]
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-01 | 必填 `--recording`、`--entry`、`--out`；缺任一即退出码 2 且打印用法 |
+| DR-02 | 只读 `--recording`，只写 `--out`；不得修改录制与端口源码 |
+| DR-03 | 不依赖网络；不安装依赖；只用 Node 内置模块 |
+
+## 2. 输出格式
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-04 | `--out` 首行必须是录制里的 **header 原样复制**（保证 `diff_recordings` 的 unit/target 校验通过） |
+| DR-05 | 其后每个 action 一行：`{"t":"call","id":"<录制里的 id>","input":<原 input>,"expect":{...}}` |
+| DR-06 | `expect` 至少包含 `exit`（整数；信号退出为负数）与 `stdout`/`stderr`（字符串） |
+| DR-07 | 超过 1 MiB 的输出必须截断并加 `"truncated":{"stream":"stdout","bytes":N}`（与 RF-15 一致） |
+| DR-08 | 顺序必须与录制一致（RF-03）；不得跳过任何 action |
+
+## 3. 执行语义
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-09 | 每个 action 启动一个独立子进程（不复用状态），`cwd` 取 action.input.cwd（缺省为 `.`） |
+| DR-10 | 超时（默认 30s）→ 杀掉进程并写 `{"error":"timeout"}` 到 `expect`，不得静默跳过 |
+| DR-11 | 子进程启动失败 → `expect` 写 `{"error":"spawn-failed","detail":"..."}`（同时保留 `stderr` 原文），退出码仍为 0（由 `diff` 判失败） |
+| DR-12 | `env` 只传 action.input.env 与最小必要变量（`PATH`），不继承全部环境（RF-22） |
+| DR-13 | 驱动自身失败（参数错误/录制不可解析）→ 非 0 退出码，且**不写半成品** `--out` |
+
+## 4. 与 `diff` 的关系
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-14 | `diff` 只消费 `observed.jsonl` + `recording.jsonl`；两者 target 必须一致（VR-25） |
+| DR-15 | driver 不做任何判定，不比较、不归一化（归一化在 `compare`/`normalize`） |
+
+## 4.4 有状态协议（ctor / method）
+
+录制里出现 `ctor`/`method` 时，driver 不再逐条 spawn，而是**启动一次端口**，用 stdin/stdout 的 JSON 行协议交互：
+
+```
+-> {"op":"ctor","class":"TextStats","args":["	"]}
+<- {"ok":true,"handle":"h1"}
+-> {"op":"method","handle":"h1","method":"add","args":["a.b.c"]}
+<- {"ok":1}
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-20 | 端口必须逐行读取 stdin、逐行写 stdout；每行一个 JSON 对象，不得输出其它内容 |
+| DR-21 | `ctor` 响应必须含 `handle`（字符串）；`method` 响应必须含 `ok` 或 `err` |
+| DR-22 | driver 按录制顺序逐条发送并等待响应；超时按 DR-10 处理 |
+| DR-23 | 响应 JSON 非法时，driver 记 `error:"bad-response"` 并继续下一条，不中断整体回放 |
+| DR-25 | `--entry` 必须是**可被 Node 直接执行的脚本**；MoonBit 端口需要一层薄 JS 包装（import 产物 → 调用 → 输出），bridge 尚未生成该包装 |
+| DR-24 | 端口提前退出时，未完成的请求必须立刻记为 `{"err":"port-exited"}`，**不得**等到超时（否则每条用例白等 30s） |
+
+## 4.5 `--plan` 模式（fuzz）
+
+```bash
+node driver.mjs --plan <input-set.json> --recording <recording.jsonl> --entry <port> --out <observed.jsonl>
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-16 | `--plan` 模式下逐条执行 `items[]`，用 item 的 `argv`/`stdin`/`env`；输出 id 直接用 item 的 `id` |
+| DR-17 | 仍以 `--recording` 的 header 作为首行（unit/target 必须一致） |
+| DR-18 | 计划里的 `id` 必须满足 RF-10（`c` + ≥4 位数字），由 `fuzz` 生成时保证 |
+| DR-19 | 两侧（原程序 / 端口）各跑一次，产出两份 observed，用 `diff` 的 recording/observed 位置比对 |
+| DR-19a | `--plan` 模式同样适用 DR-07（>1 MiB 截断并标注 `truncated`）与 DR-10（超时） |
+
+## 5. 实现状态
+
+`driver/driver.mjs` 已实现 DR-01…DR-25（DR-25 的 JS 包装入口仍由使用者提供）；CI 覆盖 DR-T01/DR-T02 以及 `--plan`、有状态协议、端口早退四条链路。
+
+## 5. 对应测试
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| DR-T01 | 用 `examples/hello` 的录制跑驱动，输出与仓库内 `observed.jsonl` 等价 |
+| DR-T02 | 端口退出码非 0 时，`expect.exit` 如实记录 |
+| DR-T03 | 超时被记录为 `error=timeout` |
+| DR-T04 | 缺参数 → 退出码 2 |

@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/double",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/string",
+}
+
+// 纯函数包：归一化管线、计数恒等式、错误映射、录制头校验
+// 不引入任何 IO / platform 依赖，可在 js 与 native 两个后端下运行（PL-01）

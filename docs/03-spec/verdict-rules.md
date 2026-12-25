@@ -1,0 +1,144 @@
+# 可执行规格：判定规则
+
+> 状态：Approved · 用例 ID 前缀 `VR-`（Verdict Rules）
+> 本文件定义 `diff` 与 `gate` 的**全部**判定逻辑。实现里不允许出现本文件未列出的判定分支。
+
+## 1. 归一化管线（顺序固定，`--strict` 全关）
+
+| 序号 | 步骤 | 默认行为 |
+| --- | --- | --- |
+| 1 | 行尾归一 | `\r\n` → `\n` |
+| 2 | ANSI 转义剥离 | 剥离 CSI 序列 |
+| 3 | 末尾空白 | 每行尾随空格/制表符删除 |
+| 4 | 末尾换行 | 统一为"至多一个结尾 `\n`" |
+| 5 | 路径占位符 | `$ROOT` / `$TMP` / `$HOME` 还原后比对 |
+| 6 | 时间戳 | 命中 `nondeterministic` 的 `time` 时，按正则替换为 `<ts>` |
+| 7 | 内存/耗时类数字 | `<ms>` / `<mb>` 形式（仅当录制 header 声明该维度非确定） |
+| 8 | HTTP 头部 | 丢弃 `date`/`etag`/`set-cookie`/`server`/`content-length` |
+| 9 | JSON 键序 | 对象键排序后比对 |
+| 10 | 浮点 | 相对误差 ≤ 1e-9 视为相等（`--strict` 下精确比对） |
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-01 | 归一化步骤的顺序不可调整；每步必须可单独关闭（用于定位）。**实现进度**：1 CRLF、2 ANSI、3 行尾空白、4 收尾换行、6 时间戳（含日/时校验）、8 HTTP 头（strict 下不剥离）、9 差异路径排序、10 浮点容差已实现；**第 5 步为"部分"**——占位符与真实绝对路径目前不能互相还原（需要环境根，见 status-audit）；第 7 步未实现 |
+| VR-02 | 任何一步的放行都必须在报告中以 `loosened:["..."]` 显式列出；已实现的取值：`crlf`、`ansi`、`http-headers`。未发生的步骤不得登记；路径归一因所有非 strict 比对都会执行，暂不单独登记（见 status-audit 的未完成项） |
+| VR-03 | `--strict` 关闭 1–10 全部步骤，仅保留 5（路径占位符必须还原）。**M1 尚未实现第 5 步**，因此 strict 当前等价于"完全关闭归一化"；在实现路径还原前，含绝对路径的录制在 strict 下可能产生假差异（已在 traceability 标为部分覆盖） |
+
+## 2. 差异类型（`kind` 枚举，封闭集）
+
+| kind | 判定依据 |
+| --- | --- |
+| `stdout` | 归一化后 stdout 不等 |
+| `stderr` | 归一化后 stderr 不等 |
+| `exit` | 退出码/信号不等 |
+| `files` | 声明的副作用文件缺失/内容不等 |
+| `http-status` | 状态码不等 |
+| `http-header` | 归一化后头部不等 |
+| `http-body` | body 不等（JSON 时给出 `path`，如 `$.title`） |
+| `body-field` | JSON body 的字段级差异（`http-body` 的子类，用于精确定位） |
+| `missing` | 录制有该动作，回放未产生 |
+| `extra` | 回放产生了录制中不存在的动作 |
+| `error` | 端口抛出异常而录制未抛（反之为 `error-missing`） |
+| `error-missing` | 录制有错误、端口正常返回 |
+| `suspected-hardcode` | 端口源码中出现 ≥3 个录制值字面量（VR-19），属**可疑**而非确定差异 |
+| `timeout` | 单个 action 超过 `--timeout`（默认 30s），见 `project-layout.md` PL-20 |
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-04 | 新增 `kind` 必须走 ADR；报告中不允许出现未列出的 kind |
+| VR-05 | 同一 case 可有多个 kind；报告按 `case_id` 升序、kind 字典序输出 |
+
+## 3. 错误映射
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-06 | 源程序"抛出" ↔ MoonBit 端口的 `raise` 视为等价，前提是错误类别映射表命中 |
+| VR-07 | 错误类别映射表：`TypeError`→`InvalidArgument`、`RangeError`→`OutOfRange`、`SyntaxError`→`ParseError`、其余→`External`（表在 M1 冻结，扩展需 ADR） |
+| VR-08 | 错误消息文本默认**不比对**（各语言措辞差异）；`--strict` 下比对归一化后的首个断言片段 |
+
+## 4. 已知差异与豁免
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-09 | 已知差异存于 `known-diffs.jsonl`，每条形如 `{case_id, kind, path, reason, reviewer, date}` |
+| VR-10 | `--accept-known-diffs N` 仅在 `N` 等于当前计数时生效（防止静默扩大豁免面） |
+| VR-11 | 每条已知差异必须有人在 `reviewer` 字段留名；无留名的条目视为无效并被拒 |
+| VR-12 | 被接受差异的比例 > 20% 时，`gate` 必须：①在报告 `warnings[]` 写 `{code:"exemption-ratio"}`；②在 `not_proven` **首行**写"豁免面过大：已接受 N 条已知差异（>20%）" |
+
+## 5. 裁决
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-13 | `pass` 条件：无未豁免差异 **且** `moon build --target T` 成功 **且** `moon test` 通过 |
+| VR-14 | 存在任一 `missing`/`extra`/`exit`/`error`/`error-missing`/`timeout` 类差异 → 直接 `fail`，不受豁免影响 |
+| VR-15 | 首行输出必须是 `not_proven` 摘要；空则输出"未证明：无（全部录制覆盖）"，不得省略该行 |
+| VR-16 | `not_proven` 至少包含：录制未覆盖的错误分支数量、录制未覆盖的输入维度 |
+| VR-17 | 回放中出现"回退到原程序"的用例，默认计入 `fail`（`kind=extra` 且 `fallback=true`）；`--allow-fallback` 时改为单独计数并从裁决中剔除 |
+| VR-18 | 任何解析/IO 失败 → `verdict=error`，退出码 4，不输出 `pass` |
+
+## 6. 反造假（selftest 必测项）
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-19 | 端口源码中出现 ≥ 3 个**去重后**的录制值字面量（长度 ≥ 8，排除常见 MIME/协议噪音如 `application/json`、`utf-8`、`localhost`）→ 报告必须写 `warnings[]`（`code=suspected-hardcode`，含 `literals[]`），`not_proven` 追加一行，且 `verdict=fail`。**M1 不识别数值字面量**（需 AST），已在 traceability 标为部分 |
+| VR-20 | 录制回放全部命中但 `fuzz`（M3）全部不命中 → `confidence` 必须降级并给出证据 |
+| VR-21 | `selftest` 必须覆盖：硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序，共 6 类 |
+
+> 依据：rust-anything 的自动端口曾把 35 个录制值硬编码并通过了初始检查 [S-01]；
+> 植入捷径通过 4,308 项检查直到 504 条新输入才被抓出 [S-01] —— 因此 VR-19/VR-21 是硬要求。
+
+## 6.1 跨语言哨兵与值语义
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-22 | `{"$undefined":true}` 与 `{"$null":true}` **不等价**：前者表示"键不存在/无返回值"，后者表示"显式 null"。二者互判为差异，`kind=body-field` |
+| VR-23 | 数值比较：JS `number` 与 MoonBit `Double` 按 IEEE754 位模式比较（`--strict`），默认按相对误差 1e-9；`-0` 与 `0` 视为相等；`NaN` 只在双方都是 `$nan` 时相等；`$inf` 必须同号才相等（RF-30） |
+| VR-33 | `body-field` 的路径格式：仅 `[A-Za-z0-9_-]+` 的键可写成 `$.key`；其余键（空键、含点/方括号/空白/反斜杠/引号/控制字符）一律写成方括号带引号形式，内部按 JSON 字符串规则转义；数组下标用 `$[0]` |
+| VR-34 | 浮点比较：两侧绝对值都 < 1 时用 **1e-9 绝对容差**；否则用**相对容差**（基准取两者绝对值的较大者）。有限值与 ±∞ 永不相等；同号 ∞ 相等；`--strict` 下按值精确比较 |
+| VR-24 | 字符串比较按 Unicode 码点序列，**不**做 NFC/NFD 归一化（归一化会掩盖真实差异）；确需归一化时必须在 `nondeterministic` 中声明 `unicode-normalization` |
+| VR-25 | 一个 unit 只允许与**同 target** 的录制比对（见 `02-architecture/binding-strategy.md` §5）；跨 target 比对必须报 `error` 并提示用户 |
+
+## 6.2 `not_proven` 必含维度
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-26 | ④ 的实际文案：未跑 → `新输入探测：未做`；跑过且无不一致 → `已运行 N 条，无不一致`；有不一致 → `已运行 N 条，发现 M 处不一致`，且**裁决必须 fail** |
+| VR-26 | `not_proven` 至少逐项列出：①未覆盖的错误分支（`已覆盖/总数`；**口径**：总数 = `expect` 中带 `error` 键的用例数，未覆盖 = 其中出现在 `error`/`error-missing` 差异里的用例数）；②未覆盖的输入维度（参数、stdin、环境）；③未覆盖的观测面（如"未校验文件副作用"）；④未做的新输入探测（`fuzz` 未运行时必须写"未做"） |
+| VR-27 | 上述任一项无法计算时，必须写"无法计算 + 原因"，不允许省略或写"无" |
+
+## 6.3 计数、跳过与聚合
+
+| 规则 | 内容 |
+| --- | --- |
+| VR-28 | `skipped` 的判定：①该 action 未在本次回放中执行（驱动未声明）；②action 被 `known-diffs` 标记为 `skip`；③输入集缺失该 action。每种必须在报告 `skipped_reasons[]` 中给出 `{case_id, reason}` |
+| VR-29 | `gate --target all` 的报告为**分组结构**：`targets: { "<target>": <单 target 报告对象> }`，顶层 `verdict` 取各分组的**最差**（error > fail > pass）；`--json` 的单 target 形态不变 |
+| VR-30 | `moon build` / `moon test` 失败（编译错误、断言失败）→ `verdict=fail`、退出码 `1`，差异列表附 `kind=build`；`moon` 可执行文件无法启动或超时 → `verdict=error`、退出码 `3` |
+| VR-31 | 计数恒等式：`cases = matched + diff + skipped`；`fallback ≤ matched`；五项计数均须 ≥ 0；违反任一条件即 `verdict=error`（实现缺陷） |
+| VR-32 | 术语映射：录制文件中的 `id` 即报告中的 `case_id`（同一标识，两处命名不同仅因为上下文；实现必须一一对应） |
+
+## 7. 对应测试（M1–M2 交付）
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| VR-T01 | 管线顺序与逐级关闭 |
+| VR-T02 | `loosened` 必须显式列出 |
+| VR-T03 | 未知 kind 被拒 |
+| VR-T04 | 错误映射表命中/未命中 |
+| VR-T05 | `--accept-known-diffs` 计数不符被拒 |
+| VR-T06 | 豁免 >20% 触发 warning 且进 `not_proven` |
+| VR-T07 | `not_proven` 行不可省略 |
+| VR-T08 | fallback 用例默认 fail，`--allow-fallback` 后单列 |
+| VR-T09 | 6 类造假手法全部被 selftest 拒绝 |
+| VR-T10 | `$undefined` 与 `$null` 被判为差异；`-0`/`0` 判为相等；`NaN` 规则 |
+| VR-T11 | 跨 target 比对直接 `error` |
+| VR-T12 | `not_proven` 四维度齐全，缺一项即测试失败 |
+| VR-T13 | `--strict` 关闭 1–10 但保留路径占位符（VR-03） |
+| VR-T14 | 报告按 `case_id` 升序、`kind` 字典序（VR-05） |
+| VR-T15 | 错误消息默认不比对；`--strict` 下比对首段（VR-08） |
+| VR-T16 | `known-diffs` 缺 `reviewer` 被拒（VR-11） |
+| VR-T17 | `pass` 三条件缺一即 fail（VR-13） |
+| VR-T18 | 解析失败 → `verdict=error` + 退出码 4（VR-18） |
+| VR-T19 | `skipped` 三种原因与恒等式校验（VR-28/VR-31） |
+| VR-T20 | `gate --target all` 聚合取最差 + 退出码（VR-29）；build/test 失败映射（VR-30） |
+| VR-T21 | 含 `.`/`[`/`]` 的键使用 `$["key"]` 路径（VR-33） |
+| VR-T22 | 0 附近 1e-9 绝对容差的行为（VR-34） |

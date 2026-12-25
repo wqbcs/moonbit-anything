@@ -1,0 +1,163 @@
+///|
+fn bridge_recording() -> Array[String] {
+  [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"alpha-value-1\"]},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+}
+
+///|
+test "BG-03/BG-05 生成四个文件且每个 case 一个桩" {
+  let files = @model.generate_port(bridge_recording(), unit="hello") catch {
+    _ => []
+  }
+  assert_eq(files.length(), 4)
+  let mut port = ""
+  for file in files {
+    if file.path() == "src/port.mbt" {
+      port = file.content()
+    }
+  }
+  assert_true(port.contains("pub fn c0001("))
+  assert_true(port.contains("pub fn c0002("))
+}
+
+///|
+test "BG-07 桩函数体必须是 raise 而不是默认返回" {
+  let files = @model.generate_port(bridge_recording(), unit="hello") catch {
+    _ => []
+  }
+  let mut port = ""
+  for file in files {
+    if file.path() == "src/port.mbt" {
+      port = file.content()
+    }
+  }
+  assert_true(port.contains("raise error_io"))
+  assert_false(port.contains("Json::null()"))
+}
+
+///|
+test "BG-04 生成物不得包含录制字面量" {
+  let files = @model.generate_port(bridge_recording(), unit="hello") catch {
+    _ => []
+  }
+  for file in files {
+    assert_false(file.content().contains("alpha-value-1"))
+  }
+}
+
+///|
+fn sample_ir() -> String {
+  "{\"schema\":\"moonbit-anything/bridge-ir@1\",\"unit\":\"text\",\"source\":{\"lang\":\"ts\",\"entry\":\"text.ts\",\"files\":[\"text.ts\"]},\"parser\":{\"name\":\"regex-extractor\",\"version\":\"0.1.0\"},\"toolchain\":{\"moon\":\"0.1.20260703\"},\"exports\":[{\"name\":\"slugify\",\"kind\":\"function\",\"file\":\"text.ts\",\"line\":1,\"params\":[{\"name\":\"input\",\"ts_type\":\"string\",\"optional\":false,\"rest\":false}],\"returns\":\"string\",\"is_async\":false,\"is_generator\":false,\"type_params\":[],\"raises\":[]}],\"classes\":[],\"errors\":[],\"untyped\":[]}"
+}
+
+///|
+test "BI IR 驱动：函数名与参数类型映射" {
+  let files = @model.generate_port_from_ir(sample_ir(), unit="text") catch {
+    _ => []
+  }
+  let mut port = ""
+  for file in files {
+    if file.path() == "src/port.mbt" {
+      port = file.content()
+    }
+  }
+  assert_true(port.contains("pub fn slugify(input : String)"))
+  assert_true(port.contains("raise error_io"))
+}
+
+///|
+test "BI IR schema 不匹配必须报错" {
+  let status = try {
+    let _ = @model.generate_port_from_ir("{\"schema\":\"x\"}", unit="text")
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(status, 4)
+}
+
+///|
+fn untyped_ir() -> String {
+  "{\"schema\":\"moonbit-anything/bridge-ir@1\",\"unit\":\"t\",\"exports\":[],\"classes\":[],\"errors\":[],\"untyped\":[{\"where\":\"t:greet/name\",\"reason\":\"type-unknown\"}]}"
+}
+
+///|
+test "BG-13 untyped 报告列出位置与原因" {
+  let report = @model.untyped_report(untyped_ir()) catch { _ => "" }
+  assert_true(report.contains("t:greet/name"))
+  assert_true(report.contains("type-unknown"))
+  assert_true(report.contains("请人工确认"))
+}
+
+///|
+test "BG-13 没有 untyped 项时返回空串" {
+  let clean = "{\"schema\":\"moonbit-anything/bridge-ir@1\",\"unit\":\"t\",\"exports\":[],\"classes\":[],\"errors\":[],\"untyped\":[]}"
+  assert_eq(@model.untyped_report(clean) catch { _ => "x" }, "")
+}
+
+///|
+fn class_ir() -> String {
+  "{\"schema\":\"moonbit-anything/bridge-ir@1\",\"unit\":\"c\",\"exports\":[],\"errors\":[],\"untyped\":[],\"classes\":[{\"name\":\"Counter\",\"file\":\"c.ts\",\"line\":1,\"constructor\":[{\"name\":\"start\",\"ts_type\":\"number\",\"optional\":false,\"rest\":false}],\"methods\":[{\"name\":\"inc\",\"params\":[{\"name\":\"step\",\"ts_type\":\"number\",\"optional\":false,\"rest\":false}],\"returns\":\"unknown\",\"is_async\":false}]}]}"
+}
+
+///|
+test "BG-15 class 生成 struct + 构造器 + 方法桩" {
+  let files = @model.generate_port_from_ir(class_ir(), unit="c") catch {
+    _ => []
+  }
+  let mut port = ""
+  for file in files {
+    if file.path() == "src/port.mbt" {
+      port = file.content()
+    }
+  }
+  assert_true(port.contains("pub struct Counter(Json)"))
+  assert_true(port.contains("pub fn counter_new(start : Double)"))
+  assert_true(
+    port.contains("pub fn Counter::inc(self : Counter, step : Double)"),
+  )
+  assert_true(port.contains("raise error_io"))
+}
+
+///|
+test "BG-15 全大写缩写类名转 snake（URLParser → url_parser）" {
+  let ir = "{\"schema\":\"moonbit-anything/bridge-ir@1\",\"unit\":\"u\",\"exports\":[],\"errors\":[],\"untyped\":[],\"classes\":[{\"name\":\"URLParser\",\"file\":\"u.ts\",\"line\":1,\"constructor\":[],\"methods\":[{\"name\":\"parse\",\"params\":[],\"returns\":\"unknown\",\"is_async\":false}]}]}"
+  let files = @model.generate_port_from_ir(ir, unit="u") catch { _ => [] }
+  let mut port = ""
+  for file in files {
+    if file.path() == "src/port.mbt" {
+      port = file.content()
+    }
+  }
+  assert_true(port.contains("pub fn url_parser_new()"))
+  assert_true(port.contains("pub struct URLParser(Json)"))
+}
+
+///|
+fn hostile_ir() -> String {
+  "{\"schema\":\"moonbit-anything/bridge-ir@1\",\"unit\":\"h\",\"exports\":[{\"name\":\"3d-render\",\"kind\":\"function\",\"params\":[]},{\"name\":\"3d-render\",\"kind\":\"function\",\"params\":[]}],\"errors\":[],\"untyped\":[],\"classes\":[{\"name\":\"3DThing\",\"file\":\"h.ts\",\"line\":1,\"constructor\":[],\"methods\":[{\"name\":\"doIt\",\"params\":[]},{\"name\":\"do-it\",\"params\":[]}]}]}"
+}
+
+///|
+test "BG-15 非法标识符与重名必须被清洗/去重，生成物仍可解析" {
+  let files = @model.generate_port_from_ir(hostile_ir(), unit="h") catch {
+    _ => []
+  }
+  let mut port = ""
+  for file in files {
+    if file.path() == "src/port.mbt" {
+      port = file.content()
+    }
+  }
+  // 数字开头被加前缀，重名加 _2
+  assert_true(port.contains("pub fn x3d_render"))
+  assert_true(port.contains("x3d_render_2"))
+  // 类型名首字母大写
+  assert_true(port.contains("pub struct X3DThing(Json)"))
+  // 方法名清洗后不重名
+  assert_true(port.contains("::do_it("))
+  assert_true(port.contains("::do_it_2("))
+}

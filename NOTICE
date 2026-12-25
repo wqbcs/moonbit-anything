@@ -1,0 +1,32 @@
+moonbit-anything
+Copyright 2026 the moonbit-anything contributors
+
+This product references the following upstream projects. No source code has
+been copied from them; the references are methodological unless stated
+otherwise.
+
+1. rust-anything
+   - Owner: erkamyaman
+   - URL: https://github.com/erkamyaman/rust-anything
+   - License: MIT
+   - Scope of reference: record / replay / diff / gate workflow, the
+     "not proven" reporting convention, the selftest anti-hardcoding practice,
+     and the shape of per-language demo fixtures.
+   - Our implementation is independent; no code is copied.
+
+2. moonbitstack/moontest (ecosystem neighbour, not a dependency)
+   - URL: https://github.com/moonbitstack/moontest
+   - License: Apache-2.0
+   - Scope of reference: report format conventions (TAP / JUnit / CTRF / SARIF)
+     are aligned for interoperability only.
+
+3. MoonBit toolchain and standard library
+   - URL: https://github.com/moonbitlang/core
+   - License: Apache-2.0
+
+4. Third-party MoonBit packages listed in docs/00-research/ecosystem-inventory.md
+   are recorded with their own licenses; no code from them is vendored into
+   this repository at the time of writing.
+
+Test data: all recordings, fixtures and examples in this repository must be
+synthetic. See docs/03-spec/recording-format.md RF-20…RF-23.

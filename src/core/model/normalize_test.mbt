@@ -1,0 +1,110 @@
+///|
+test "VR-T01 CRLF 归一为 LF" {
+  assert_eq(normalize_newlines("a\r\nb\r\n"), "a\nb\n")
+  assert_eq(normalize_newlines("a\nb\n"), "a\nb\n")
+}
+
+///|
+test "VR-01 结尾至多一个换行" {
+  assert_eq(normalize_final_newline("a\n\n\n"), "a\n")
+  assert_eq(normalize_final_newline("a"), "a")
+  assert_eq(normalize_final_newline("a\n"), "a\n")
+}
+
+///|
+test "RF-33 读取容忍 CRLF 后不产生差异" {
+  let recorded = "hello\n"
+  let observed_crlf = "hello\r\n"
+  assert_eq(normalize_minimal(observed_crlf), normalize_minimal(recorded))
+}
+
+///|
+test "VR-01 第 2 步：剥离 ANSI 颜色码" {
+  let esc = match (27).to_char() {
+    Some(ch) => String::from_array([ch])
+    None => ""
+  }
+  let colored = esc + "[31mred" + esc + "[0m"
+  assert_eq(@model.strip_ansi(colored), "red")
+}
+
+///|
+test "VR-01 第 3 步：删除行尾空白" {
+  assert_eq(
+    @model.strip_trailing_spaces("a  " + @model.nl() + "b\t"),
+    "a" + @model.nl() + "b",
+  )
+}
+
+///|
+test "VR-01 第 5 步：路径占位符归一" {
+  assert_true(@model.normalize_paths("/tmp/x/file").contains("<tmp>"))
+  assert_true(@model.normalize_paths("/home/u/f").contains("<home>"))
+}
+
+///|
+test "VR-01 第 6 步：时间戳归一" {
+  let text = "at 2026-01-01T00:00:00Z done"
+  assert_true(@model.normalize_timestamps(text).contains("<ts>"))
+  let no_ts = "no timestamp here"
+  assert_eq(@model.normalize_timestamps(no_ts), no_ts)
+}
+
+///|
+test "完整管线顺序固定且可关闭" {
+  let input = "a  "
+  let out = @model.normalize_pipeline(
+    input,
+    normalize_ansi_flag=false,
+    normalize_paths_flag=false,
+    normalize_time=false,
+  )
+  assert_eq(out, "a")
+}
+
+///|
+test "VR-01 第 2 步：OSC 标题序列也要剥离" {
+  let esc = match (27).to_char() {
+    Some(ch) => String::from_array([ch])
+    None => ""
+  }
+  let bel = match (7).to_char() {
+    Some(ch) => String::from_array([ch])
+    None => ""
+  }
+  let osc = esc + "]0;title" + bel + "body"
+  assert_eq(@model.strip_ansi(osc), "body")
+}
+
+///|
+test "VR-01 第 6 步：非法月份不被当作时间戳" {
+  let text = "2026-13-99T99:99:99Z"
+  assert_eq(@model.normalize_timestamps(text), text)
+}
+
+///|
+test "VR-01 未终止的 CSI/OSC 只丢控制字符，不吞后续内容" {
+  let esc = match (27).to_char() {
+    Some(ch) => String::from_array([ch])
+    None => ""
+  }
+  // `ESC[31X` 其实是合法 CSI（X 是终止字节），会被整体剥离
+  assert_eq(@model.strip_ansi("a" + esc + "[31X"), "a")
+  // 未终止：只丢 ESC，其余保留
+  assert_true(@model.strip_ansi("a" + esc + "[31").has_prefix("a["))
+  // OSC 未终止：仅丢 ESC，其余原样保留
+  let osc_open = @model.strip_ansi("a" + esc + "]0;title")
+  assert_true(osc_open.has_prefix("a"))
+}
+
+///|
+test "VR-01 第 6 步：非法日/时不归一" {
+  assert_eq(
+    @model.normalize_timestamps("2026-01-99T99:99:99Z"),
+    "2026-01-99T99:99:99Z",
+  )
+  assert_eq(
+    @model.normalize_timestamps("2026-00-10T00:00:00Z"),
+    "2026-00-10T00:00:00Z",
+  )
+}

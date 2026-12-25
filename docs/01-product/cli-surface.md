@@ -1,0 +1,190 @@
+# CLI 对外契约
+
+> 状态：Approved · 从 v0.1 起生效。**这是对外承诺，实现必须逐条满足。**
+> 二进制名：`moonbit-anything`（简写 `mbt-any` 仅作文档用，不作为二进制名）
+
+## 1. 通用约定
+
+| 事项 | 约定 |
+| --- | --- |
+| 退出码 | `0` 通过；`1` 存在差异/裁决失败；`2` 用法错误；`3` 环境/工具链错误；`4` 内部错误 |
+| 输出 | 默认人读；`--json` 输出机器可读（schema 见 §5） |
+| 日志 | 一律 stderr；stdout 只放结果（便于管道） |
+| 工作目录 | `.mbt-anything/`，可用 `--root <dir>` 覆盖 |
+| 网络 | 默认离线；需要时显式 `--allow-network` |
+| 遥测 | 无（ADR-0005） |
+| 彩色 | 自动检测 TTY；`--no-color` 关闭；遵守 `NO_COLOR` |
+
+## 2. 子命令（v0.1 冻结集）
+
+> 另有 `scan`（RF-23 的落地命令）：扫描 unit 目录里的录制/观测/已知差异，发现疑似密钥即退出码 1。
+>
+> **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → driver `--plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
+>
+> **已知实现偏差（2026-12-25 复核）**：① `info` 打印的 MoonBit 版本与 `record`/`diff`/`confidence` 写入的 `toolchain.moon` 是硬编码字面量（当前 `0.1.20260703`，与实机 `0.1.20261207` 不同），未真实探测（CS-10、BR-17 仅部分满足）；② 选项面未接线：`--strict`、`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（解析器会收下 `--flag value` 但 `main` 不读取，也不报错）；③ `MBT_ANY_*` 环境变量未读取。
+
+### `record`
+```
+moonbit-anything record [OPTIONS] <unit>
+```
+| 选项 | 语义 |
+| --- | --- |
+| `--entry <path>` | 被测入口（JS/TS 文件或可执行路径） |
+| `--from-tests <glob>` | 从现有测试用例生成输入集（不执行断言，只取输入与观测） |
+| `--inputs <file>` | 提供输入集（JSONL，格式见 `03-spec/recording-format.md`） |
+| `--pin-clock <iso8601>` | 固定时间源；未提供则记录真实时间并标注 `nondeterministic: time` |
+| `--target <js\|wasm-gc\|native>` | 录制面向的目标后端（决定归一化策略）；**wasm-gc 为 v0.2 实验，v0.1 传该值返回退出码 2** |
+| `--http-proxy` | 以代理方式捕获 HTTP 往返（要求被测程序支持 `HTTP_PROXY`） |
+| `--save-cases` | 保存明文请求/响应；**仅允许合成数据**，非 `--synthetic` 时拒绝执行 |
+| `--synthetic` | 声明数据为合成数据（与 `--save-cases` 联动的安全闸） |
+
+产出：`.mbt-anything/units/<unit>/recording.jsonl`、`manifest.json`。
+
+### `diff`
+```
+moonbit-anything diff [OPTIONS] <unit>
+```
+回放录制并对齐比对。输出每条差异：`case_id`、`kind`（见 verdict-rules）、`path`、`expected`、`actual`。
+
+| 选项 | 语义 |
+| --- | --- |
+| `--strict` | 关闭全部归一化（用于定位真实差异） |
+| `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
+| `--max-report <n>` | 限制报告条目数（默认 50） |
+
+### `gate`
+```
+moonbit-anything gate [OPTIONS] <unit>
+```
+依次执行：录制完整性 → 回放 diff → `moon build --target T` → `moon test` → 豁免/已知差异校验 → 裁决。
+首行输出**必须**包含"这次没有证明什么"。
+
+| 选项 | 语义 |
+| --- | --- |
+| `--target <js\|wasm-gc\|native>` | 指定裁决后端（默认取 manifest 记录） |
+| `--target all` | 对 manifest 中**每个已有录制**的后端各跑一次，任一失败即失败；输出按 target 分组 |
+| `--allow-fallback` | 允许记录"回退到原程序"的用例（默认不允许；开启后单独统计） |
+| 选项 | 语义 |
+| --- | --- |
+| `--report <path>` | 写出完整报告（JSON），**与 §5 `report@1` 同一 schema** |
+| `--report-junit <path>` / `--report-tap <path>` / `--report-sarif <path>` / `--report-ctrf <path>` | 报告投影（规则见 `06-ecosystem/interop-and-formats.md` IO-02…IO-05，M2 起逐个交付） |
+
+### `selftest`
+```
+moonbit-anything selftest [--only <tactic>]
+```
+在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。
+
+`<tactic>` 取值（封闭集，与 VR-21 六类一一对应）：
+
+| tactic | 植入的造假手法 |
+| --- | --- |
+| `hardcode` | 把录制值写进源码 |
+| `ignore-error` | 忽略错误分支（端口永不抛错） |
+| `loose-exit` | 放宽退出码比较 |
+| `truncate` | 静默截断输出 |
+| `skip-sideeffect` | 跳过文件副作用检查 |
+| `fallback` | 回退到原程序以"通过" |
+
+**当前实现状态**：6 类全部可执行且应被拒（`rejected`）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。
+
+### `bridge`
+```
+moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
+```
+生成端口骨架与回放驱动（详见 `02-architecture/binding-strategy.md`）。
+**v0.1 仅支持 `--lang js`。**
+
+### `coverage` / `confidence`
+```
+moonbit-anything coverage <unit> [--json]
+moonbit-anything confidence <unit> [--json]
+```
+报告录制覆盖的行为面与缺口。两者共用同一证据结构：
+
+```json
+{ "unit": "my-cli", "target": "js",
+  "error_branches": { "covered": 4, "total": 6 },
+  "dimensions": [ { "name": "argv", "covered": 12, "total": 12 } ],
+  "surfaces": [ { "name": "files", "checked": false } ],
+  "evidence": [ { "case_id": "c0003", "supports": "error-branch:TypeError" } ] }
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| CS-07 | `error_branches` / `dimensions` / `surfaces` 三项必须齐全，直接喂给 VR-26 的 `not_proven` 四维度 |
+| CS-08 | `evidence[]` 每条必须能回指一个真实 `case_id`；无法回指的条目视为无效并丢弃 |
+| CS-09 | `confidence` 与 `coverage` 的区别：前者在覆盖之上叠加"录制是否被新输入验证过"（`fuzz` 未运行则该项记 `not run`） |
+
+### `info`
+```
+moonbit-anything info [--json]
+```
+打印工具链版本、MoonBit 版本、支持的 target、当前 unit 的 manifest 摘要。
+
+| 规则 | 内容 |
+| --- | --- |
+| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "targets_supported": ["js","wasm-gc","native"], "manifest": { "unit": "...", "targets": [...] } \| null }` |
+
+## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
+
+`setup`、`go`、`bench`、`contract`、`app *`、`obligations`、`prove`。
+
+> 说明：`fuzz` 已在 §2 实现（计划生成 + driver `--plan` 执行链路），不再属于保留项；`bench` 仍未实现（`moon bench` 已在工具链侧可用，但本工具尚未包装）。
+
+## 4. 环境变量
+
+| 变量 | 作用 |
+| --- | --- |
+| `MBT_ANY_ROOT` | 等价 `--root` |
+| `MBT_ANY_NO_COLOR` | 等价 `--no-color` |
+| `MBT_ANY_OFFLINE=1` | 强制离线（默认） |
+| `MOON_HOME` | 透传给 `moon`，用于 native 构建 |
+
+## 5. `--json` 输出契约（v1）
+
+```json
+{
+  "schema": "moonbit-anything/report@1",
+  "unit": "my-node-cli",
+  "target": "js",
+  "verdict": "pass|fail|error",
+  "counts": { "cases": 120, "matched": 118, "diff": 2, "skipped": 0, "fallback": 0 },
+  "loosened": ["time"],
+  "not_proven": ["错误分支未覆盖 (0/6)", "并发顺序未验证"],
+  "skipped_reasons": [],
+  "diffs": [
+    { "case_id": "c0007", "kind": "body-field", "fallback": false,
+      "fields": [
+        { "path": "$.title", "expected": "\"a\"", "actual": "\"b\"" }
+      ] }
+  ],
+  "warnings": [
+    { "code": "suspected-hardcode", "count": 3, "literals": ["alpha-value-1", "beta-value-2", "gamma-value-3"] }
+  ],
+  "toolchain": { "moon": "0.x.y", "mbt_any": "0.1.0" }
+}
+```
+
+`gate --target all` 时改为分组结构（VR-29）：
+
+```json
+{ "schema": "moonbit-anything/report@1", "unit": "my-node-cli",
+  "verdict": "fail",
+  "targets": { "js": { "…": "单 target 报告对象" }, "native": { "…": "同上" } } }
+```
+
+| 规则 | 内容 |
+| --- | --- |
+| CS-01 | `loosened` 由归一化管线产出（VR-02），空数组表示未放宽任何步骤 |
+| CS-02 | `skipped_reasons[]` 元素为 `{case_id, reason}`，与 VR-28 三种原因一一对应 |
+| CS-03 | `diffs[].fallback` 省略等价于 `false`；仅回退到原程序的用例置 `true`（VR-17） |
+| CS-04 | 单 target 与多 target 两种形态不得混用：有 `targets` 时不得有 `target`，反之亦然 |
+| CS-05 | 计数恒等式 `cases = matched + diff + skipped`（VR-31），违反即 `verdict=error` |
+| CS-06 | 字段变更需走 ADR；新增字段必须向后兼容（只增不改） |
+| CS-11 | `counts.diff` 是**用例数**（同一用例多 kind 只计 1），`diffs[]` 是**差异条目**（可多对 1）；两者不要求相等 |
+| CS-12 | `diffs[].loc` 为**可选**，M1 不产出（不计算输出行列）；缺失即视为未定位，不得伪造 |
+| CS-13 | `skipped` 的来源：`diff`/`gate` 从 `known-diffs.jsonl` 中标记 `skip` 的条目读取，并传给 `evaluate`；被跳过的用例不得再计入 `diff`（否则同一用例既 skip 又 diff） |
+| CS-16 | `warnings[]` 为可复核证据：每项含 `code`（当前仅 `suspected-hardcode`）、`count`（**命中的不同字面量个数**，与 `literals[]` 等长）、`literals[]`；出现该告警时 `verdict` 必须为 `fail` 且 `not_proven` 追加"疑似硬编码"一行 |
+| CS-15 | `--accept-known-diffs N` 必须由用户显式提供且 `N` 等于 `known-diffs.jsonl` 中的豁免条目数；未提供时（N=0）若存在豁免条目，`gate` 直接失败并报告两者数字（VR-10 的入口层强制） |
+| CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

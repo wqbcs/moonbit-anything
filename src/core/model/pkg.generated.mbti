@@ -1,0 +1,399 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-anything/moonbit-anything/src/core/model"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn all_green(Array[TacticResult]) -> Bool
+
+pub fn apply_exemptions(Array[CaseDiff], Array[Exemption], Int32) -> ExemptionResult raise EngineError
+
+pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
+
+pub fn build_report(unit~ : String, target~ : String, verdict~ : Verdict, counts~ : Array[Int32], loosened~ : Array[String], not_proven~ : Array[String], skipped_reasons~ : Array[(String, String)], diffs~ : Array[CaseDiff], toolchain~ : @json.Json, warnings? : Array[@json.Json]) -> @json.Json
+
+pub fn child_path(String, String) -> String
+
+pub fn cli_arg_prefix() -> Int32
+
+pub fn collect_literals(Array[String]) -> Array[String] raise EngineError
+
+pub fn compare_action_ids(String, String) -> Int32
+
+pub fn compare_json(@json.Json, @json.Json, strict? : Bool) -> Array[FieldDiff]
+
+pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool) -> Array[FieldDiff]
+
+pub fn count_hits(String, Array[String]) -> Int32
+
+pub fn coverage_json(Coverage, FuzzSummary) -> @json.Json
+
+pub fn decide(Array[DiffKind], Bool, Bool, Bool) -> Verdict
+
+pub fn default_filesystem() -> FileSystem
+
+pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool) -> Array[CaseDiff] raise EngineError
+
+pub fn error_internal(String) -> EngineError
+
+pub fn error_invalid_format(String, String) -> EngineError
+
+pub fn error_io(String) -> EngineError
+
+pub fn error_not_found(String) -> EngineError
+
+pub fn error_toolchain(String) -> EngineError
+
+pub fn error_usage(String) -> EngineError
+
+pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool) -> Evaluation raise EngineError
+
+pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool) -> Evaluation raise EngineError
+
+pub fn fixture_build_fail() -> String
+
+pub fn fixture_build_ok() -> String
+
+pub fn fixture_test_fail() -> String
+
+pub fn fixture_test_ok() -> String
+
+pub fn fuzz_line(FuzzSummary) -> String
+
+pub fn generate_port(Array[String], unit~ : String) -> Array[GeneratedFile] raise EngineError
+
+pub fn generate_port_from_ir(String, unit~ : String) -> Array[GeneratedFile] raise EngineError
+
+pub fn generate_variants(Array[String], Int32) -> Array[String]
+
+pub fn human_not_proven_line(Array[String]) -> String
+
+pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
+
+pub fn is_valid_action_id(String) -> Bool
+
+pub fn judge(Array[CaseDiff], Array[Exemption], Int32, Bool, Bool, Bool) -> JudgeOutcome raise EngineError
+
+pub fn known_diffs_file() -> String
+
+pub fn manifest_file() -> String
+
+pub fn mutate(String, Int32) -> String
+
+pub fn native_exists(String) -> Bool
+
+pub fn native_read(String) -> String raise EngineError
+
+pub fn native_write(String, String) -> Unit raise EngineError
+
+pub fn nl() -> String
+
+pub fn normalize_final_newline(String) -> String
+
+pub fn normalize_minimal(String) -> String
+
+pub fn normalize_newlines(String) -> String
+
+pub fn normalize_paths(String) -> String
+
+pub fn normalize_paths_with(String, PathRoots) -> String
+
+pub fn normalize_pipeline(String, normalize_ansi_flag~ : Bool, normalize_paths_flag~ : Bool, normalize_time~ : Bool) -> String
+
+pub fn normalize_timestamps(String) -> String
+
+pub fn not_proven_from(Coverage, Int32, Bool) -> NotProven
+
+pub fn numbers_equal(Double, Double, strict? : Bool) -> Bool
+
+pub fn observed_file() -> String
+
+pub fn one_line(String) -> String
+
+pub fn parse_actions(Array[String], validate_handles? : Bool) -> Array[Action] raise EngineError
+
+pub fn parse_args(Array[String]) -> ParsedArgs raise EngineError
+
+pub fn parse_build_output(String) -> BuildOutcome
+
+pub fn parse_header(String) -> RecordingHeader raise EngineError
+
+pub fn parse_known_diffs(String) -> (Array[Exemption], Array[(String, String)]) raise EngineError
+
+pub fn parse_manifest(String, String) -> Manifest raise EngineError
+
+pub fn parse_test_output(String) -> TestOutcome
+
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String) -> RecordedFiles raise EngineError
+
+pub fn recording_file() -> String
+
+pub fn report_string_field(@json.Json, String) -> String
+
+pub fn run_all() -> Array[TacticResult] raise EngineError
+
+pub fn run_tactic(Tactic) -> TacticResult raise EngineError
+
+pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool) -> Evaluation raise EngineError
+
+pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
+
+pub fn scan_secrets(String) -> Array[SecretFinding]
+
+pub fn split_text_lines(String) -> Array[String]
+
+pub fn strip_ansi(String) -> String
+
+pub fn strip_bom(String) -> String
+
+pub fn strip_trailing_spaces(String) -> String
+
+pub fn summarize_coverage(Array[String], Bool) -> Coverage raise EngineError
+
+pub fn tail(Array[String]) -> Array[String]
+
+pub fn to_ctrf(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String]) -> @json.Json
+
+pub fn to_junit(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String], warnings? : Array[String]) -> String
+
+pub fn to_sarif(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff]) -> @json.Json
+
+pub fn to_tap(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String]) -> String
+
+pub fn untyped_report(String) -> String raise EngineError
+
+pub fn worst(Verdict, Verdict) -> Verdict
+
+pub fn write_text_file(String, String) -> Unit raise EngineError
+
+// Errors
+pub suberror EngineError {
+  Usage(String)
+  NotFound(String)
+  InvalidFormat(String, String)
+  Io(String)
+  Toolchain(String)
+  Internal(String)
+}
+pub fn EngineError::code(Self) -> String
+pub fn EngineError::exit_code(Self) -> Int32
+pub fn EngineError::message(Self) -> String
+
+// Types and methods
+pub struct Action(String, String)
+pub fn Action::id(Self) -> String
+pub fn Action::kind(Self) -> String
+
+pub struct BuildOutcome(Bool, String)
+pub fn BuildOutcome::first_error(Self) -> String
+pub fn BuildOutcome::new(Bool, String) -> Self
+pub fn BuildOutcome::ok(Self) -> Bool
+
+pub struct CaseDiff(String, DiffKind, Array[FieldDiff])
+pub fn CaseDiff::case_id(Self) -> String
+pub fn CaseDiff::fields(Self) -> Array[FieldDiff]
+pub fn CaseDiff::kind(Self) -> DiffKind
+pub fn CaseDiff::new(String, DiffKind, Array[FieldDiff]) -> Self
+
+pub(all) enum Command {
+  Record
+  Diff
+  Gate
+  Selftest
+  Info
+  Bridge
+  Coverage
+  Confidence
+  Fuzz
+  Scan
+  Unknown
+}
+pub fn Command::parse(String) -> Self
+pub fn Command::to_string(Self) -> String
+
+pub struct Counts(Int32, Int32, Int32, Int32, Int32)
+pub fn Counts::cases(Self) -> Int32
+pub fn Counts::diff(Self) -> Int32
+pub fn Counts::fallback(Self) -> Int32
+pub fn Counts::is_consistent(Self) -> Bool
+pub fn Counts::matched(Self) -> Int32
+pub fn Counts::new(Int32, Int32, Int32, Int32, Int32) -> Self
+pub fn Counts::skipped(Self) -> Int32
+
+pub struct Coverage(Int32, Bool, Bool)
+pub fn Coverage::checks_files(Self) -> Bool
+pub fn Coverage::error_total(Self) -> Int32
+pub fn Coverage::has_stdin(Self) -> Bool
+pub fn Coverage::new(Int32, Bool, Bool) -> Self
+
+pub(all) enum DiffKind {
+  Stdout
+  Stderr
+  Exit
+  Files
+  HttpStatus
+  HttpHeader
+  HttpBody
+  BodyField
+  Missing
+  Extra
+  Error
+  ErrorMissing
+  SuspectedHardcode
+  Timeout
+  Build
+}
+pub fn DiffKind::is_hard_failure(Self) -> Bool
+pub fn DiffKind::parse(String) -> Self?
+pub fn DiffKind::to_string(Self) -> String
+
+pub struct Evaluation(Verdict, @json.Json, Array[String], Counts, Array[CaseDiff])
+pub fn Evaluation::cases(Self) -> Array[CaseDiff]
+pub fn Evaluation::counts(Self) -> Counts
+pub fn Evaluation::new(Verdict, @json.Json, Array[String], Counts, Array[CaseDiff]) -> Self
+pub fn Evaluation::not_proven(Self) -> Array[String]
+pub fn Evaluation::report(Self) -> @json.Json
+pub fn Evaluation::verdict(Self) -> Verdict
+pub fn Evaluation::without_cases(Verdict, @json.Json, Array[String], Counts) -> Self
+
+pub struct Exemption(String, DiffKind, String, String)
+pub fn Exemption::case_id(Self) -> String
+pub fn Exemption::kind(Self) -> DiffKind
+pub fn Exemption::new(String, DiffKind, String, String) -> Self raise EngineError
+pub fn Exemption::reason(Self) -> String
+pub fn Exemption::reviewer(Self) -> String
+
+pub struct ExemptionResult(Array[CaseDiff], Array[CaseDiff], Bool)
+pub fn ExemptionResult::exempted(Self) -> Array[CaseDiff]
+pub fn ExemptionResult::new(Array[CaseDiff], Array[CaseDiff], Bool) -> Self
+pub fn ExemptionResult::ratio_warning(Self) -> Bool
+pub fn ExemptionResult::remaining(Self) -> Array[CaseDiff]
+
+pub struct FieldDiff(String, String, String)
+pub fn FieldDiff::actual(Self) -> String
+pub fn FieldDiff::expected(Self) -> String
+pub fn FieldDiff::new(String, String, String) -> Self
+pub fn FieldDiff::path(Self) -> String
+
+pub struct FileSystem((String) -> String raise EngineError, (String) -> Bool)
+pub fn FileSystem::exists(Self, String) -> Bool
+pub fn FileSystem::memory(Map[String, String]) -> Self
+pub fn FileSystem::native() -> Self
+pub fn FileSystem::new((String) -> String raise EngineError, (String) -> Bool) -> Self
+pub fn FileSystem::read(Self, String) -> String raise EngineError
+
+pub struct FuzzSummary(Bool, Int32, Int32)
+pub fn FuzzSummary::cases(Self) -> Int32
+pub fn FuzzSummary::mismatches(Self) -> Int32
+pub fn FuzzSummary::new(Bool, Int32, Int32) -> Self
+pub fn FuzzSummary::none() -> Self
+pub fn FuzzSummary::ran(Self) -> Bool
+
+pub struct GeneratedFile(String, String)
+pub fn GeneratedFile::content(Self) -> String
+pub fn GeneratedFile::path(Self) -> String
+
+pub struct HardcodeHit(String, Int32)
+pub fn HardcodeHit::count(Self) -> Int32
+pub fn HardcodeHit::literal(Self) -> String
+pub fn HardcodeHit::new(String, Int32) -> Self
+
+pub struct JudgeOutcome(Verdict, Array[CaseDiff], Bool)
+pub fn JudgeOutcome::new(Verdict, Array[CaseDiff], Bool) -> Self
+pub fn JudgeOutcome::remaining(Self) -> Array[CaseDiff]
+pub fn JudgeOutcome::verdict(Self) -> Verdict
+pub fn JudgeOutcome::warning(Self) -> Bool
+
+pub struct Manifest(String, Array[String], Map[String, String], Array[String], String)
+pub fn Manifest::moon_version(Self) -> String
+pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String) -> Self
+pub fn Manifest::recording_for(Self, String) -> String?
+pub fn Manifest::targets(Self) -> Array[String]
+pub fn Manifest::unit(Self) -> String
+pub fn Manifest::watch_files(Self) -> Array[String]
+
+pub struct NotProven(Int32, Int32, Array[String], Array[String], Bool)
+pub fn NotProven::lines(Self) -> Array[String]
+pub fn NotProven::new(Int32, Int32, Array[String], Array[String], Bool) -> Self
+
+pub struct ParsedArgs(Command, Map[String, String], Array[String])
+pub fn ParsedArgs::command(Self) -> Command
+pub fn ParsedArgs::flag(Self, String) -> String?
+pub fn ParsedArgs::has_flag(Self, String) -> Bool
+pub fn ParsedArgs::new(Command, Map[String, String], Array[String]) -> Self
+pub fn ParsedArgs::positionals(Self) -> Array[String]
+
+pub struct PathRoots(String, String, String)
+pub fn PathRoots::new(String, String, String) -> Self
+pub fn PathRoots::none() -> Self
+
+pub struct RecordedFiles(String, String)
+pub fn RecordedFiles::manifest_text(Self) -> String
+pub fn RecordedFiles::new(String, String) -> Self
+pub fn RecordedFiles::recording_text(Self) -> String
+
+pub struct RecordingHeader(String, String, Array[String])
+pub fn RecordingHeader::has_nondeterminism(Self, String) -> Bool
+pub fn RecordingHeader::target(Self) -> String
+pub fn RecordingHeader::unit(Self) -> String
+
+pub struct SecretFinding(String, String)
+pub fn SecretFinding::rule(Self) -> String
+pub fn SecretFinding::sample(Self) -> String
+
+pub(all) enum Sentinel {
+  Undefined
+  Null
+  Nan
+  InfPositive
+  InfNegative
+  Plain
+}
+pub fn Sentinel::allowed_on_native(Self) -> Bool
+pub fn Sentinel::classify(@json.Json) -> Self
+pub fn Sentinel::equal(Self, Self) -> Bool
+pub fn Sentinel::to_string(Self) -> String
+
+pub(all) enum Tactic {
+  Hardcode
+  IgnoreError
+  LooseExit
+  Truncate
+  SkipSideeffect
+  Fallback
+}
+pub fn Tactic::id(Self) -> String
+pub fn Tactic::parse(String) -> Self?
+
+pub struct TacticResult(Tactic, TacticStatus, String)
+pub fn TacticResult::detail(Self) -> String
+pub fn TacticResult::new(Tactic, TacticStatus, String) -> Self
+pub fn TacticResult::status(Self) -> TacticStatus
+pub fn TacticResult::tactic(Self) -> Tactic
+
+pub(all) enum TacticStatus {
+  Rejected
+  Accepted
+  Unsupported
+}
+pub fn TacticStatus::to_string(Self) -> String
+
+pub struct TestOutcome(Int32, Int32, Int32)
+pub fn TestOutcome::failed(Self) -> Int32
+pub fn TestOutcome::new(Int32, Int32, Int32) -> Self
+pub fn TestOutcome::ok(Self) -> Bool
+pub fn TestOutcome::passed(Self) -> Int32
+pub fn TestOutcome::total(Self) -> Int32
+
+pub(all) enum Verdict {
+  Pass
+  Fail
+  Error
+}
+pub fn Verdict::to_string(Self) -> String
+
+// Type aliases
+
+// Traits
