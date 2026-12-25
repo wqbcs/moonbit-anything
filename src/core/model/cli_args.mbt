@@ -140,7 +140,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Record =>
       [
         "observed", "entry", "dir", "root", "http-proxy", "save-cases", "synthetic",
-        "target",
+        "target", "pin-clock",
       ]
     Diff =>
       [
@@ -154,9 +154,9 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "replay", "timeout", "report-junit", "report-tap", "report-sarif", "report-ctrf",
         "target", "port",
       ]
-    Selftest => []
+    Selftest => ["only"]
     Info => ["json"]
-    Bridge => ["dir", "root", "out", "ir", "entry", "force"]
+    Bridge => ["dir", "root", "out", "ir", "entry", "force", "lang", "target"]
     Coverage => ["dir", "root", "json"]
     Confidence =>
       ["dir", "root", "json", "accept-known-diffs", "allow-fallback"]
@@ -213,13 +213,14 @@ pub fn help_text() -> String {
   let lines : Array[String] = [
     "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
-    "  record <unit>      从 observed.jsonl 生成 recording.jsonl + manifest.json（--http-proxy 显式代理捕获，仅 native）",
+    "  record <unit>      从 observed.jsonl 生成 recording.jsonl + manifest.json（--pin-clock 固定时钟；--http-proxy 显式代理捕获，仅 native）",
     "  diff <unit>        回放录制并比对端口（--json 输出 report@1）",
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>）",
-    "  selftest           植入造假端口并验证工具会拒绝（6 类）",
+    "  selftest           植入造假端口并验证工具会拒绝（7 类；--only <tactic> 只跑一类）",
     "  info               打印工具链版本与支持的 target（--json）",
     "  coverage <unit>    录制覆盖的行为面（--json）", "  confidence <unit>  覆盖 + 新输入验证证据（--json）",
-    "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json",
+    "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>）",
+    "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",

@@ -92,9 +92,9 @@ pub fn fuzz_report_json(unit~ : String, target~ : String, cases~ : Int32, mismat
 
 pub fn fuzz_status(Int32) -> String
 
-pub fn generate_port(Array[String], unit~ : String) -> Array[GeneratedFile] raise EngineError
+pub fn generate_port(Array[String], unit~ : String, target? : String) -> Array[GeneratedFile] raise EngineError
 
-pub fn generate_port_from_ir(String, unit~ : String) -> Array[GeneratedFile] raise EngineError
+pub fn generate_port_from_ir(String, unit~ : String, target? : String) -> Array[GeneratedFile] raise EngineError
 
 pub fn generate_variants(Array[String], Int32) -> Array[String]
 
@@ -206,7 +206,7 @@ pub fn proxy_rewrite_url_port(String) -> String
 
 pub fn proxy_target_url(String, String?) -> String?
 
-pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String) -> RecordedFiles raise EngineError
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
 
@@ -222,6 +222,10 @@ pub fn replay_header_line(String) -> String raise EngineError
 
 pub fn report_string_field(@json.Json, String) -> String
 
+pub fn resolve_bridge_lang(String?) -> String raise EngineError
+
+pub fn resolve_bridge_target(String?) -> String raise EngineError
+
 pub fn resolve_max_report(String?) -> Int32 raise EngineError
 
 pub fn resolve_moon_version(String?, String) -> String
@@ -231,6 +235,8 @@ pub fn resolve_port_dir(String?, String?) -> String?
 pub fn resolve_proxy_target(String?) -> String raise EngineError
 
 pub fn run_all() -> Array[TacticResult] raise EngineError
+
+pub fn run_only(String) -> Array[TacticResult] raise EngineError
 
 pub fn run_tactic(Tactic) -> TacticResult raise EngineError
 
@@ -289,6 +295,8 @@ pub fn untyped_report(String) -> String raise EngineError
 pub fn valid_evidence(Array[(String, String)], Array[String]) -> Array[(String, String)]
 
 pub fn validate_flags(ParsedArgs) -> Unit raise EngineError
+
+pub fn validate_pin_clock(String) -> String raise EngineError
 
 pub fn validate_save_cases(Bool, Bool) -> Unit raise EngineError
 

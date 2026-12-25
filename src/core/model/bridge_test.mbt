@@ -161,3 +161,53 @@ test "BG-15 非法标识符与重名必须被清洗/去重，生成物仍可解�
   assert_true(port.contains("::do_it("))
   assert_true(port.contains("::do_it_2("))
 }
+
+///|
+test "CS-30 bridge --lang/--target 校验与 preferred_target 输出" {
+  assert_eq(@model.resolve_bridge_lang(None), "js")
+  assert_eq(@model.resolve_bridge_lang(Some("js")), "js")
+  let lang_bad = try {
+    ignore(@model.resolve_bridge_lang(Some("ts")))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(lang_bad, 2)
+  assert_eq(@model.resolve_bridge_target(None), "js")
+  assert_eq(@model.resolve_bridge_target(Some("native")), "native")
+  let target_bad = try {
+    ignore(@model.resolve_bridge_target(Some("wasm-gc")))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(target_bad, 2)
+  let files = @model.generate_port(
+    bridge_recording(),
+    unit="hello",
+    target="native",
+  ) catch {
+    _ => []
+  }
+  let mut mod_text = ""
+  for file in files {
+    if file.path() == "moon.mod" {
+      mod_text = file.content()
+    }
+  }
+  assert_true(mod_text.contains("preferred_target = \"native\""))
+  let ir_files = @model.generate_port_from_ir(
+    sample_ir(),
+    unit="text",
+    target="native",
+  ) catch {
+    _ => []
+  }
+  let mut ir_mod = ""
+  for file in ir_files {
+    if file.path() == "moon.mod" {
+      ir_mod = file.content()
+    }
+  }
+  assert_true(ir_mod.contains("preferred_target = \"native\""))
+}

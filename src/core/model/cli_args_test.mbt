@@ -59,14 +59,14 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
     (["gate", "u", "--max-report", "5"], "--max-report"),
     (
       [
-        "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--pin-clock",
-        "2026-01-01T00:00:00Z",
+        "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--from-tests",
+        "t",
       ],
-      "--pin-clock",
+      "--from-tests",
     ),
-    (["selftest", "--only", "hardcode"], "--only"),
+    (["selftest", "--bogus"], "--bogus"),
     (["info", "--root", "/x"], "--root"),
-    (["bridge", "hello", "--lang", "js"], "--lang"),
+    (["bridge", "hello", "--no-such"], "--no-such"),
     (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--no-such"], "--no-such"),
     (["scan", "u", "--dir", "d", "--save-cases"], "--save-cases"),
     (["coverage", "u", "--dir", "d", "--max-report", "3"], "--max-report"),
@@ -93,6 +93,11 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
 test "CS-17 已实现选项白名单通过校验" {
   let cases : Array[Array[String]] = [
     ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d"],
+    [
+      "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--pin-clock", "2026-01-01T00:00:00Z",
+    ],
+    ["selftest", "--only", "hardcode"],
+    ["bridge", "u", "--lang", "js", "--target", "native", "--out", "o"],
     [
       "record", "u", "--http-proxy", "--save-cases", "--synthetic", "--target", "native",
       "--observed", "o.jsonl", "--entry", "client.mjs",

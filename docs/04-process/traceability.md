@@ -88,6 +88,7 @@
 | `src/core/model/record.mbt` | RF-35…RF-38：observed → recording + manifest，复用 `parse_actions` 校验 | `record_test.mbt` 2 个 |
 | `src/core/model/http_proxy.mbt` | RF-17/RF-18/RF-20/RF-31/RF-39…RF-44：URL `$PORT` 占位、代理目标解析、请求/响应头归一（hop-by-hop 丢弃、易变头保留）、body 哈希/明文/b64、http 动作渲染、`--save-cases`/`--synthetic` 与 `--target` 校验 | `http_proxy_test.mbt` 7 个 |
 | `src/core/model/fuzz_report.mbt`（IP-18） | CS-29 / CS-09：fuzz 报告生成与校验（schema/unit/status↔mismatches 一致性）、`load_fuzz_summary`；`run_unit`/`evaluate_unit` 透传 `fuzz?`（mismatches>0 → fail + 真实 `not_proven` 行）；`contract` 纳入 fuzz.json | `fuzz_report_test.mbt` 4 个；CI `fuzz summary persists and feeds confidence/coverage` |
+| CS-30 声明选项收口 | `selftest.run_only`、`bridge.resolve_bridge_lang`/`resolve_bridge_target` 与 `target~`（moon.mod preferred_target）、`record.validate_pin_clock` 与 `clock~`（pins.clock） | `selftest_test`/`bridge_test`/`record_test` 各 +1 则 + `cli_args_test` 更新；CLI 实测见 status-audit §6 |
 | `cmd/.../http_proxy_runner.mbt` + `examples/http-crud/client.mjs` | IP-13 显式代理捕获（native）：监听 127.0.0.1:0、`HTTP_PROXY` 运行入口、缓冲转发、`connection: close`、CONNECT → 501 失败、超时、哑连接唤醒收敛 | CI：`http-crud example (proxy capture)` 与 `record --http-proxy hashes bodies` |
 | `analysis.coverage_json` | CS-07…CS-09：覆盖/置信度机器可读形态 | `analysis_test.mbt` +1；CLI `coverage`/`confidence` 由 CI smoke 覆盖 |
 | CLI `--report-*` | 四路投影接线（JUnit/TAP/SARIF/CTRF） | CI `report projections` 步骤断言文件非空与退出码 1 |
@@ -124,7 +125,7 @@
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**279 个共享测试**（js 279/279、native 281/281；差异来自平台专属 `#cfg` 用例：native-only 3 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 279/279、native 281/281；静态统计（`trace`）tests=281 files=51、rules=341、mentioned=117、untraced=224、dangling_rules=0、dangling_test_files=0。
+合计：**282 个共享测试**（js 282/282、native 284/284；差异来自平台专属 `#cfg` 用例：native-only 3 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 282/282、native 284/284；静态统计（`trace`）tests=284 files=51、rules=343、mentioned=118、untraced=225、dangling_rules=0、dangling_test_files=0。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

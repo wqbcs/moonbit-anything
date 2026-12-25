@@ -34,6 +34,7 @@ pub fn record_from_observed(
   entry_path~ : String,
   watch_files~ : Array[String],
   moon_version~ : String,
+  clock~ : String = "2026-01-01T00:00:00Z",
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
   for raw in observed_text.split(nl()) {
@@ -80,7 +81,7 @@ pub fn record_from_observed(
   entry["path"] = Json::string(entry_path)
   recording_header["entry"] = Json::object(entry)
   let pins : Map[String, Json] = Map([])
-  pins["clock"] = Json::string("2026-01-01T00:00:00Z")
+  pins["clock"] = Json::string(clock)
   recording_header["pins"] = Json::object(pins)
   recording_header["nondeterministic"] = Json::array([])
   let recording_lines : Array[String] = [
@@ -109,4 +110,123 @@ pub fn record_from_observed(
     recording_lines.join(nl()) + nl(),
     json_line(Json::object(manifest)) + nl(),
   )
+}
+
+///|
+fn pin_clock_error(raw : String) -> EngineError {
+  error_usage(
+    "--pin-clock 需要 ISO-8601 时间（如 2026-01-01T00:00:00Z），实际: " +
+    raw,
+  )
+}
+
+///|
+fn pin_clock_two(text : String, start : Int32) -> Int32? {
+  match (text.get_char(start), text.get_char(start + 1)) {
+    (Some(a), Some(b)) => {
+      if !(a.is_ascii_digit() && b.is_ascii_digit()) {
+        return None
+      }
+      Some((a.to_int() - 48) * 10 + (b.to_int() - 48))
+    }
+    _ => None
+  }
+}
+
+///|
+fn pin_clock_is_digit(text : String, index : Int32) -> Bool {
+  match text.get_char(index) {
+    Some(c) => c.is_ascii_digit()
+    None => false
+  }
+}
+
+///|
+/// CS-30：`--pin-clock` 校验并归一（trim）：`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`；
+/// 非法 → `Usage`（2）。返回值写入录制 header 的 `pins.clock`（RF-08）。
+pub fn validate_pin_clock(raw : String) -> String raise EngineError {
+  let text = raw.trim().to_owned()
+  let len = text.length()
+  if len < 20 {
+    raise pin_clock_error(raw)
+  }
+  if !(text[4] == '-' &&
+    text[7] == '-' &&
+    (text[10] == 'T' || text[10] == 't') &&
+    text[13] == ':' &&
+    text[16] == ':') {
+    raise pin_clock_error(raw)
+  }
+  match pin_clock_two(text, 0) {
+    Some(_) => ()
+    None => raise pin_clock_error(raw)
+  }
+  let month = match pin_clock_two(text, 5) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  let day = match pin_clock_two(text, 8) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  let hour = match pin_clock_two(text, 11) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  let minute = match pin_clock_two(text, 14) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  let second = match pin_clock_two(text, 17) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  if month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59 {
+    raise pin_clock_error(raw)
+  }
+  let mut pos = 19
+  if pos < len && text[pos] == '.' {
+    pos = pos + 1
+    let frac_start = pos
+    while pos < len && pin_clock_is_digit(text, pos) {
+      pos = pos + 1
+    }
+    if pos == frac_start {
+      raise pin_clock_error(raw)
+    }
+  }
+  if pos >= len {
+    raise pin_clock_error(raw)
+  }
+  let zone = text[pos]
+  if zone == 'Z' || zone == 'z' {
+    if pos + 1 != len {
+      raise pin_clock_error(raw)
+    }
+    return text
+  }
+  if zone != '+' && zone != '-' {
+    raise pin_clock_error(raw)
+  }
+  if len - pos != 6 || text[pos + 3] != ':' {
+    raise pin_clock_error(raw)
+  }
+  let off_hour = match pin_clock_two(text, pos + 1) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  let off_min = match pin_clock_two(text, pos + 4) {
+    Some(v) => v
+    None => raise pin_clock_error(raw)
+  }
+  if off_hour > 23 || off_min > 59 {
+    raise pin_clock_error(raw)
+  }
+  text
 }

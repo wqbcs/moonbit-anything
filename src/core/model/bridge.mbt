@@ -23,6 +23,7 @@ fn gen_file(path : String, content : String) -> GeneratedFile {
 pub fn generate_port(
   expected : Array[String],
   unit~ : String,
+  target~ : String = "js",
 ) -> Array[GeneratedFile] raise EngineError {
   if expected.length() == 0 {
     raise error_invalid_format("recording", "录制不能为空")
@@ -37,7 +38,9 @@ pub fn generate_port(
     nl() +
     "license = \"Apache-2.0\"" +
     nl() +
-    "preferred_target = \"js\"" +
+    "preferred_target = \"" +
+    target +
+    "\"" +
     nl()
   let pkg_text = "import {" +
     nl() +
@@ -220,6 +223,7 @@ fn ir_exports(ir : Json) -> Array[Json] {
 pub fn generate_port_from_ir(
   ir_text : String,
   unit~ : String,
+  target~ : String = "js",
 ) -> Array[GeneratedFile] raise EngineError {
   let ir = @json.parse(ir_text.clamped_view()) catch {
     _ => raise error_invalid_format("bridge-ir", "不是合法 JSON")
@@ -440,7 +444,9 @@ pub fn generate_port_from_ir(
     nl() +
     "license = \"Apache-2.0\"" +
     nl() +
-    "preferred_target = \"js\"" +
+    "preferred_target = \"" +
+    target +
+    "\"" +
     nl()
   let pkg_text = "import {" +
     nl() +
@@ -514,4 +520,38 @@ pub fn untyped_report(ir_text : String) -> String raise EngineError {
     }
   }
   lines.join(nl()) + nl()
+}
+
+///|
+/// CS-30：`bridge --lang` 仅支持 `js`（v0.1）；缺省 `js`，其它值 → `Usage`（2）。
+pub fn resolve_bridge_lang(raw : String?) -> String raise EngineError {
+  match raw {
+    None => "js"
+    Some(text) =>
+      if text == "js" {
+        "js"
+      } else {
+        raise error_usage(
+          "bridge --lang 仅支持 js（v0.1），实际: " + text,
+        )
+      }
+  }
+}
+
+///|
+/// CS-30：`bridge --target` 缺省 `js`；仅 `js`/`native`（wasm-gc 为 v0.2 实验），
+/// 写入生成物 `moon.mod` 的 `preferred_target`。其它值 → `Usage`（2）。
+pub fn resolve_bridge_target(raw : String?) -> String raise EngineError {
+  match raw {
+    None => "js"
+    Some(text) =>
+      if text == "js" || text == "native" {
+        text
+      } else {
+        raise error_usage(
+          "bridge --target 仅支持 js/native（wasm-gc 为 v0.2 实验），实际: " +
+          text,
+        )
+      }
+  }
 }

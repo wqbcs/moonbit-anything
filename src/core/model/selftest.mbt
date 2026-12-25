@@ -284,3 +284,17 @@ pub fn all_green(results : Array[TacticResult]) -> Bool {
   }
   true
 }
+
+///|
+/// CS-30：`selftest --only <tactic>` 只跑指定类；未知 tactic → `Usage`（2）。
+pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
+  match Tactic::parse(raw) {
+    Some(tactic) => [run_tactic(tactic)]
+    None =>
+      raise error_usage(
+        "未知 tactic: " +
+        raw +
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record）",
+      )
+  }
+}

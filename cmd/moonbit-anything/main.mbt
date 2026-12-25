@@ -488,7 +488,10 @@ async fn main {
     exit_with(0)
   }
   if command == "selftest" {
-    let results = @model.run_all() catch { _ => [] }
+    let results = match parsed.flag("only") {
+      Some(raw) => @model.run_only(raw) catch { err => die_engine(err) }
+      None => @model.run_all() catch { _ => [] }
+    }
     let mut failed = 0
     for result in results {
       println(result.tactic().id() + ": " + result.status().to_string())
@@ -891,12 +894,20 @@ async fn main {
       }
       observed_text = fs.read(observed_path) catch { err => die_engine(err) }
     }
+    let clock = match parsed.flag("pin-clock") {
+      Some(raw) =>
+        @model.validate_pin_clock(raw) catch {
+          err => die_engine(err)
+        }
+      None => "2026-01-01T00:00:00Z"
+    }
     let files = @model.record_from_observed(
       observed_text,
       unit~,
       entry_path~,
       watch_files=watches,
       moon_version~,
+      clock~,
     ) catch {
       err => die_engine(err)
     }
@@ -1305,6 +1316,12 @@ async fn main {
       None => "moonbit-anything/port"
     }
     let fs = @model.default_filesystem()
+    let _lang = @model.resolve_bridge_lang(parsed.flag("lang")) catch {
+      err => die_engine(err)
+    }
+    let bridge_target = @model.resolve_bridge_target(parsed.flag("target")) catch {
+      err => die_engine(err)
+    }
     // IR 来源优先级：--ir <文件> > --entry <源文件>（MoonBit 内建提取，ADR-0010/IP-07）> 录制生成
     let ir_text_opt : String? = match parsed.flag("ir") {
       Some(ir_path) => Some(fs.read(ir_path) catch { err => die_engine(err) })
@@ -1326,7 +1343,7 @@ async fn main {
     }
     let files = match ir_text_opt {
       Some(ir_text) =>
-        @model.generate_port_from_ir(ir_text, unit~) catch {
+        @model.generate_port_from_ir(ir_text, unit~, target=bridge_target) catch {
           err => die_engine(err)
         }
       None => {
@@ -1334,7 +1351,7 @@ async fn main {
           err => die_engine(err)
         }
         let lines = @model.split_text_lines(recording_text)
-        @model.generate_port(lines, unit~) catch {
+        @model.generate_port(lines, unit~, target=bridge_target) catch {
           err => die_engine(err)
         }
       }

@@ -22,7 +22,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → `fuzz --original/--port` 两侧各跑一次并写 `fuzz.json`（或手工 `replay --plan` + `diff`，见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`reduce` 子命令（CS-26）、`contract` 子命令（CS-24）、`trace` 子命令（CS-27）、`record --http-proxy/--save-cases/--synthetic/--target`（CS-28，IP-13，仅 native）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`gate --port`、`replay` 子命令（CS-21）、`reduce` 子命令（CS-26）、`contract` 子命令（CS-24）、`trace` 子命令（CS-27）、`record --http-proxy/--save-cases/--synthetic/--target`（CS-28，IP-13，仅 native）、`record --pin-clock`、`selftest --only`、`bridge --lang/--target`（CS-30）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
 
 ### `record`
 ```
@@ -35,7 +35,7 @@ moonbit-anything record <unit> --http-proxy --entry <program> --observed <observ
 | `--entry <path>` | 普通模式：被测入口（写入 `manifest.entry.path`）；`--http-proxy` 模式：产生流量而被运行的捕获程序（`.js/.mjs/.cjs` 经 `node` 运行，其余直接执行） |
 | `--from-tests <glob>` | 从现有测试用例生成输入集（不执行断言，只取输入与观测）——**未接线**（CS-17 报 Usage 2） |
 | `--inputs <file>` | 提供输入集（JSONL，格式见 `03-spec/recording-format.md`）——**未接线**（CS-17） |
-| `--pin-clock <iso8601>` | 固定时间源；未提供则记录真实时间并标注 `nondeterministic: time`——**未接线**（CS-17） |
+| `--pin-clock <iso8601>` | 固定时间源：提供时须为 ISO-8601（`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`，非法 → Usage 2），写入录制 header 的 `pins.clock`；缺省 `2026-01-01T00:00:00Z`（可复现；与 RF-36 一致），`nondeterministic` 缺省空数组（CS-30） |
 | `--target <js\|native>` | `--http-proxy` 模式下观测头/录制的 `target`（缺省 `js`）；**wasm-gc 为 v0.2 实验，传该值返回 Usage 2**；无 `--http-proxy` 时使用 → Usage 2（不静默忽略） |
 | `--http-proxy` | 启动本地显式 HTTP 代理（`127.0.0.1` 临时端口），以 `HTTP_PROXY`/`http_proxy` 指向它运行 `--entry` 程序并捕获 HTTP 往返（CS-28 / RF-39…RF-44；仅 native 后端） |
 | `--save-cases` | 保存明文请求/响应（body）；**仅允许合成数据**，缺 `--synthetic` 时 `Usage` 2 |
@@ -148,6 +148,8 @@ moonbit-anything selftest [--only <tactic>]
 | `fallback` | 回退到原程序以"通过" |
 | `tamper-record` | 篡改已签名的录制（改 expected / 删文件） |
 
+`--only <tactic>`：只跑指定一类；`<tactic>` 不在上表 → `Usage`（2）（CS-30）。
+
 **当前实现状态**：7 类全部可执行且应被拒（`rejected`）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05）：篡改/删文件必须命中且未篡改对照不误报。
 
 ### `bridge`
@@ -157,7 +159,7 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 生成端口骨架与回放驱动（详见 `02-architecture/binding-strategy.md`）。
 **v0.1 仅支持 `--lang js`。**
 
-> 实现状态（2026-12-25，ADR-0010 / IP-07）：CLI 形式为 `bridge <unit> [--dir <dir>] [--root <dir>] [--out <dir>] [--ir <bridge-ir.json> | --entry <ts/js>] [--force]`；`--entry` 用 MoonBit 内建文本提取器（`parser.name = moonbit-text-extractor`），旧 `bridge/extract-ir.mjs` 已删除；`--lang` / `--target` 仍未接线。
+> 实现状态（2026-12-25，ADR-0010 / IP-07）：CLI 形式为 `bridge <unit> [--dir <dir>] [--root <dir>] [--out <dir>] [--ir <bridge-ir.json> | --entry <ts/js>] [--force] [--lang js] [--target <js|native>]`；`--entry` 用 MoonBit 内建文本提取器（`parser.name = moonbit-text-extractor`），旧 `bridge/extract-ir.mjs` 已删除；`--lang` 仅支持 `js`（缺省 js；其它 → Usage 2）；`--target` 缺省 `js`，`js`/`native` 写入 `moon.mod` 的 `preferred_target`（wasm-gc/其它 → Usage 2）（CS-30）。
 
 ### `coverage` / `confidence`
 ```
@@ -274,5 +276,6 @@ moonbit-anything info [--json]
 | CS-26 | `reduce <unit> --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]`（IP-12 / RD-01…RD-07）：从 fuzz 计划取首个两侧分歧项，确定性归约（argv 删除→argv 文本 ddmin→stdin ddmin→独立确认），输出 `reduction@1`（source/reduced/diverges/confirmed/evaluations/budget/budget_exhausted/steps）；`--budget` 默认 50 且须正整数（否则 Usage 2）；无分歧时 `diverges=false` 仍 exit 0；仅 native 后端（js 报 Toolchain 3）；短参错误 exit 2 |
 | CS-27 | `trace [--root <dir>] [--json] [--check]`（IP-15）：静态统计规则定义（文档表格首格）/测试函数数（`_test.mbt` 的 `test "` 行），对照 traceability 报告 untraced/dangling；`--check` 仅在悬空规则或悬空测试文件时 exit 1；仅 native 后端（js 报 Toolchain 3） |
 | CS-29 | `fuzz --original <entry> --port <entry>`（IP-18）：两选项必须成对（否则 `Usage` 2）；执行计划后写 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：schema/unit/target/cases/mismatches/status；`status` 由 mismatches 唯一决定，不一致即 `InvalidFormat` 4）；退出码 0（分歧由 status 反映）；仅 native（js 报 `Toolchain` 3）；`coverage`/`confidence` 读取该文件（缺失 → 未跑；非法 → `InvalidFormat` 4）；`confidence` 将 mismatches>0 判 `verdict=fail`；`fuzz.json` 存在时纳入 `contract.json` 指纹（record / contract --write / gate 校验） |
+| CS-30 | 声明选项收口（2026-12-25）：`record --pin-clock <iso8601>`（缺省 `2026-01-01T00:00:00Z`；须 `YYYY-MM-DDTHH:MM:SS[.fff](Z\|±HH:MM)`，非法 → Usage 2；写入 `pins.clock`）；`selftest --only <tactic>`（封闭集见 selftest 节，未知 → Usage 2）；`bridge --lang js`（缺省 js，其它 → Usage 2）与 `bridge --target <js\|native>`（缺省 js，wasm-gc/其它 → Usage 2，写入 `moon.mod` 的 `preferred_target`） |
 | CS-28 | `record --http-proxy`（IP-13 / RF-39…RF-44）：仅 native 后端（js 报 `Toolchain` 3）；启动 `127.0.0.1` 临时端口显式 HTTP 代理并以 `HTTP_PROXY`/`http_proxy`（清空 `NO_PROXY`）运行 `--entry` 程序；只支持 `http://`，`CONNECT`/`https://` 回 501 并令采集失败（`Toolchain` 3，不做 MITM）；子进程非 0 退出或超时（30s）→ `Toolchain` 3；未捕获到任何往返 → 失败且不写产物；录制中 loopback 端口写 `$PORT`；`--save-cases` 与 `--synthetic` 必须成对（否则 `Usage` 2，RF-20）；`--target` 仅在此模式生效（缺省 `js`；`wasm-gc`/其它 → `Usage` 2） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

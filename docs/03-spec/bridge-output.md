@@ -20,7 +20,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 
 | 文件 | 要求 |
 | --- | --- |
-| `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target = "js"`；`license = "Apache-2.0"` |
+| `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target` 缺省 `"js"`（`bridge --target <js\|native>` 可覆盖，BG-17）；`license = "Apache-2.0"` |
 | `moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（本机不支持，见 S-30，故默认不写） |
 | `src/port.mbt` | 每个 action 一个桩函数 `pub fn <case_id>(input : Json) -> Json raise EngineError`，函数体 `raise error_io("TODO: 实现 <case_id>")` |
 | `README.md` | 打印如何填桩、如何跑 driver 与 diff 的三条命令 |
@@ -52,6 +52,7 @@ moonbit-anything bridge text --entry src/text.ts --out port
 | BG-13 | `--ir` 模式下，若 IR 的 `untyped[]` 非空，必须在输出目录写 `UNTYPED.md`（位置 + 原因），并在终端提示；没有项时不产生该文件 |
 | BG-14 | `UNTYPED.md` 必须明写"兜底为 `Json`，请人工确认"，不得把未推断类型当作已确定 |
 | BG-15 | IR 含 `classes[]` 时必须生成：`pub struct <Class>(Json)`（状态先由 `Json` 承载）、`<class>_new(...)` 构造桩、`<Class>::<method>(self, ...)` 方法桩；全部 `raise` |
+| BG-17 | `--lang` 仅支持 `js`（v0.1，其它 → Usage 2）；`--target` 缺省 `js`，仅 `js`/`native`（wasm-gc/其它 → Usage 2），写入 `moon.mod` 的 `preferred_target`（CS-30） |
 | BG-16 | 标识符必须清洗后才输出：只保留 `[A-Za-z0-9_]`、首字符不能是数字（数字开头加 `x`/`X` 前缀）、类型名首字母大写；函数/方法重名时追加 `_2`、`_3`；生成物必须可编译 |
 
 ## 3. 与驱动的衔接

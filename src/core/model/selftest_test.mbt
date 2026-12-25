@@ -76,3 +76,18 @@ test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
     None => assert_true(true)
   }
 }
+
+///|
+test "CS-30 run_only 只跑指定手法；未知 tactic → Usage 2" {
+  let results = @model.run_only("tamper-record") catch { _ => [] }
+  assert_eq(results.length(), 1)
+  assert_eq(results[0].tactic().id(), "tamper-record")
+  assert_eq(results[0].status().to_string(), "rejected")
+  let code = try {
+    ignore(@model.run_only("nope"))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 2)
+}

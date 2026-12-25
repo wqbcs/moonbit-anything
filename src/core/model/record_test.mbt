@@ -49,3 +49,46 @@ test "record 的 unit 与观测不一致必须报错" {
   }
   assert_eq(status, 4)
 }
+
+///|
+test "CS-30 --pin-clock 校验与自定义 clock 写入录制头" {
+  assert_eq(
+    @model.validate_pin_clock(" 2026-02-03T04:05:06Z ") catch {
+      _ => ""
+    },
+    "2026-02-03T04:05:06Z",
+  )
+  assert_eq(
+    @model.validate_pin_clock("2026-02-03T04:05:06.789+08:00") catch {
+      _ => ""
+    },
+    "2026-02-03T04:05:06.789+08:00",
+  )
+  let bad_code = fn(raw : String) -> Int32 {
+    let code = try {
+      ignore(@model.validate_pin_clock(raw))
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    code
+  }
+  assert_eq(bad_code("not-a-time"), 2)
+  assert_eq(bad_code("2026-13-01T00:00:00Z"), 2)
+  assert_eq(bad_code("2026-01-01T24:00:00Z"), 2)
+  assert_eq(bad_code("2026-01-01T00:00:00"), 2)
+  let watches : Array[String] = []
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    clock="2026-02-03T04:05:06Z",
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  assert_true(
+    files.recording_text().contains("\"clock\":\"2026-02-03T04:05:06Z\""),
+  )
+}
