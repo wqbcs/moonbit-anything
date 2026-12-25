@@ -157,6 +157,71 @@ fn basename_of(path : String) -> String {
 }
 
 ///|
+/// IP-15：文档清单自检（文档状态/索引勾选脚本化）。
+/// 返回 `(total, missing_from_index, missing_status, index_dangling_links)`：
+/// - 每个 `docs/**.md`（除 `INDEX.md`）文件名必须出现在 `INDEX.md`；
+/// - 每个文档必须有状态行（含 `状态：` 或 `Status:`）；
+/// - `INDEX.md` 里的相对 `.md` 链接必须指向存在的文档。
+pub fn trace_docs_inventory(
+  docs : Array[(String, String)],
+) -> (Int32, Array[String], Array[String], Array[String]) {
+  let mut index_text = ""
+  for doc in docs {
+    if doc.0.has_suffix("INDEX.md") {
+      index_text = doc.1
+    }
+  }
+  let missing_index : Array[String] = []
+  let missing_status : Array[String] = []
+  for doc in docs {
+    let path = doc.0
+    let base = basename_of(path)
+    if base != "INDEX.md" && index_text != "" && !index_text.contains(base) {
+      missing_index.push(path)
+    }
+    if !doc.1.contains("状态：") && !doc.1.contains("Status:") {
+      missing_status.push(path)
+    }
+  }
+  let dangling_links : Array[String] = []
+  if index_text != "" {
+    let parts = index_text.split("](").collect()
+    let mut i = 1
+    while i < parts.length() {
+      let rest = parts[i].to_owned()
+      match rest.find(")") {
+        Some(end) => {
+          let raw_link = rest[:end].to_owned()
+          let link = match raw_link.find("#") {
+            Some(hash) => raw_link[:hash].to_owned()
+            None => raw_link
+          }
+          if link.has_suffix(".md") && !link.has_prefix("http") {
+            let target = if link.has_prefix("/") {
+              "docs" + link
+            } else {
+              "docs/" + link
+            }
+            let mut exists = false
+            for doc in docs {
+              if doc.0 == target || doc.0 == link {
+                exists = true
+              }
+            }
+            if !exists && !dangling_links.contains(link) {
+              dangling_links.push(link)
+            }
+          }
+        }
+        None => ()
+      }
+      i = i + 1
+    }
+  }
+  (docs.length(), missing_index, missing_status, dangling_links)
+}
+
+///|
 /// 生成 `trace@1` 报告（docs/tests/all_files 由 CLI 读入；纯函数便于测试）。
 pub fn trace_report_json(
   root~ : String,
@@ -263,12 +328,33 @@ pub fn trace_report_json(
   trace_obj["dangling_rules"] = Json::array(dangling_rules)
   trace_obj["dangling_test_files"] = Json::array(dangling_files)
   trace_obj["test_files_without_traceability"] = Json::array(untested_files)
+  let (docs_total, missing_index, missing_status, index_dangling) = trace_docs_inventory(
+    docs,
+  )
+  let docs_obj : Map[String, Json] = Map([])
+  docs_obj["total"] = Json::number(docs_total.to_double())
+  let missing_index_json : Array[Json] = []
+  for item in missing_index {
+    missing_index_json.push(Json::string(item))
+  }
+  docs_obj["missing_from_index"] = Json::array(missing_index_json)
+  let missing_status_json : Array[Json] = []
+  for item in missing_status {
+    missing_status_json.push(Json::string(item))
+  }
+  docs_obj["missing_status"] = Json::array(missing_status_json)
+  let dangling_links_json : Array[Json] = []
+  for item in index_dangling {
+    dangling_links_json.push(Json::string(item))
+  }
+  docs_obj["index_dangling_links"] = Json::array(dangling_links_json)
   let top : Map[String, Json] = Map([])
   top["schema"] = Json::string("moonbit-anything/trace@1")
   top["root"] = Json::string(root)
   top["tests"] = Json::object(tests_obj)
   top["rules"] = Json::object(rules_obj)
   top["traceability"] = Json::object(trace_obj)
+  top["docs"] = Json::object(docs_obj)
   Json::object(top)
 }
 
@@ -331,6 +417,24 @@ pub fn trace_summary_lines(report : Json) -> Array[String] {
         count_list(trace, "dangling_test_files").to_string() +
         " test_files_without_traceability=" +
         count_list(trace, "test_files_without_traceability").to_string(),
+      )
+      let docs_obj = match top.get("docs") {
+        Some(Object(m)) => m
+        _ => Map([])
+      }
+      let docs_total = match docs_obj.get("total") {
+        Some(Number(n, ..)) => n.to_int()
+        _ => 0
+      }
+      lines.push(
+        "docs: total=" +
+        docs_total.to_string() +
+        " missing_from_index=" +
+        count_list(docs_obj, "missing_from_index").to_string() +
+        " missing_status=" +
+        count_list(docs_obj, "missing_status").to_string() +
+        " index_dangling_links=" +
+        count_list(docs_obj, "index_dangling_links").to_string(),
       )
     }
     _ => ()

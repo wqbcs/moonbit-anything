@@ -86,6 +86,7 @@
 | [contribution-charter.md](06-ecosystem/contribution-charter.md) | Approved | 章程：使命、范围、三层结构、阶段与毕业条件、质量门槛、决策机制 |
 | [component-extraction.md](06-ecosystem/component-extraction.md) | Approved | 难题 → 可独立开源组件 C1–C10（含 API 草案与验收） |
 | [toolchain-and-tools.md](06-ecosystem/toolchain-and-tools.md) | Approved | 工具链与工具清单（含可直接复制的用法） |
+| [interop-and-formats.md](06-ecosystem/interop-and-formats.md) | Approved | 互操作与报告格式（IO-xx）：JUnit/TAP/SARIF/CTRF 投影规则 |
 
 ## 05 路线图
 
@@ -93,6 +94,7 @@
 | --- | --- | --- |
 | [milestones.md](05-roadmap/milestones.md) | Approved | M0–M5 里程碑与验收门槛 |
 | [improvement-plan.md](05-roadmap/improvement-plan.md) | Approved | 2026-12 改进清单（IP-01…IP-18）、定位自审与外部调研复用决策 |
+| [contest-fit.md](05-roadmap/contest-fit.md) | Approved | 参赛与交付适配（OSC 2026）与现状核查 |
 
 ## 追踪矩阵（规格 ↔ 测试）
 

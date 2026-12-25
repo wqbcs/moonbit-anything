@@ -81,3 +81,50 @@ test "IP-15 trace_report_json：统计与悬空引用（VR-99 / missing_test.mbt
   assert_true(summary[0].contains("tests=2"))
   assert_true(summary[2].contains("dangling_rules=1"))
 }
+
+///|
+test "IP-15 trace_docs_inventory：INDEX 覆盖/状态行/悬空链接与报告 docs 段" {
+  let docs : Array[(String, String)] = [
+    (
+      "docs/INDEX.md", "> 状态：Approved\n- [a](a.md)\n- [gone](gone.md)\n- [锚点](a.md#section)\n",
+    ),
+    ("docs/a.md", "> 状态：Approved\n| VR-01 | 规则 |\n"),
+    ("docs/b.md", "# 无状态\n"),
+  ]
+  let (total, missing_index, missing_status, dangling) = @model.trace_docs_inventory(
+    docs,
+  )
+  assert_eq(total, 3)
+  assert_eq(missing_index, ["docs/b.md"])
+  assert_eq(missing_status, ["docs/b.md"])
+  assert_eq(dangling, ["gone.md"])
+  let report = @model.trace_report_json(
+    root=".",
+    all_files=[],
+    docs~,
+    test_files=[],
+    traceability_text="",
+  )
+  guard report
+    is {
+      "docs": {
+        "total": Number(docs_total, ..),
+        "missing_from_index": Array(missing_from_index),
+        "missing_status": Array(missing_status),
+        "index_dangling_links": Array(dangling_links),
+        ..
+      },
+      ..
+    } else {
+    fail("missing docs section")
+  }
+  assert_eq(docs_total.to_int(), 3)
+  assert_eq(missing_from_index.length(), 1)
+  assert_eq(missing_status.length(), 1)
+  assert_eq(dangling_links.length(), 1)
+  let summary = @model.trace_summary_lines(report)
+  assert_true(summary.length() >= 4)
+  assert_true(summary[3].contains("missing_from_index=1"))
+  assert_true(summary[3].contains("missing_status=1"))
+  assert_true(summary[3].contains("index_dangling_links=1"))
+}

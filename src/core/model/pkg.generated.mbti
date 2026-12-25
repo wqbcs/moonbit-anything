@@ -286,6 +286,8 @@ pub fn trace_count_tests(String) -> Int32
 
 pub fn trace_defined_ids(Array[(String, String)]) -> Array[String]
 
+pub fn trace_docs_inventory(Array[(String, String)]) -> (Int32, Array[String], Array[String], Array[String])
+
 pub fn trace_mbt_refs(String) -> Array[String]
 
 pub fn trace_report_json(root~ : String, all_files~ : Array[String], docs~ : Array[(String, String)], test_files~ : Array[(String, String)], traceability_text~ : String) -> @json.Json

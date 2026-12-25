@@ -1181,7 +1181,7 @@ async fn main {
     }
     let mut dangling = 0
     match json {
-      Object(top) =>
+      Object(top) => {
         match top.get("traceability") {
           Some(Object(trace)) =>
             for key in ["dangling_rules", "dangling_test_files"] {
@@ -1192,6 +1192,20 @@ async fn main {
             }
           _ => ()
         }
+        match top.get("docs") {
+          Some(Object(docs)) =>
+            for
+              key in [
+                "missing_from_index", "missing_status", "index_dangling_links",
+              ] {
+              match docs.get(key) {
+                Some(Array(items)) => dangling = dangling + items.length()
+                _ => ()
+              }
+            }
+          _ => ()
+        }
+      }
       _ => ()
     }
     if parsed.has_flag("check") && dangling > 0 {

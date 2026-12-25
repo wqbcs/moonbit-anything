@@ -1,5 +1,7 @@
 # 状态审计（2026-12-22）
 
+> 状态：Approved · 2026-12-22 · 最近复核：2026-12-25
+
 > 目的：对照代码实际行为核实文档里的"已完成"声明，把夸大或过期表述改正。
 > 方法：逐项跑命令取证据，而不是读文档自证。
 
@@ -17,6 +19,7 @@
 | info manifest/offline（CS-31） | `info --json` 未给 unit → manifest=null/offline=true；给 unit → 读 manifest 摘要 `{unit,targets}`（缺失 → Io 3；校验失败 → InvalidFormat 4）；`MBT_ANY_OFFLINE` 已读取（0/false/no/off → offline=false）；`info_test.mbt` 3 则 | 完成 |
 | stateful 协议错位对齐（DR-22） | `harness/replay.mbt` 读完响应后非阻塞 `peek(0ms)` 探测已缓冲多余行 → 标记后续动作 `protocol-desync`（当前动作保留）；`harness/replay_test.mbt` 1 则（node 不可用则跳过）；`driver-contract` §5 与 ADR-0010 同步对齐；examples/stateful README 陈旧 RF-28 说明修正 | 完成 |
 | 性能基线警报 + CLI 失败路径反例（IP-18） | `perf_test.mbt`（1000 条动作解析+比对+裁决 < 5s，`@async.now`）；CI `CLI failure paths` 步骤覆盖：CS-17 未实现选项 exit 2/stdout 空/stderr 含选项名、缺 unit exit 2、缺 manifest + `--json` exit 3 且 `error.code=io`/stderr 空、非法录制 exit 4 `invalid-format`、fuzz 单侧参数与非法 `--per-input` exit 2 且不写 plan 文件、selftest 未知 tactic exit 2、info 缺 manifest exit 3 `io` | 完成 |
+| 文档状态/索引勾选脚本化（IP-15 剩余） | `trace` 新增 docs 清单自检（`missing_from_index`/`missing_status`/`index_dangling_links`）并纳入 `--check`；`status-audit.md`/`sources.md` 补状态行；`INDEX.md` 补 `contest-fit.md`/`interop-and-formats.md`；`trace --root . --check` docs total=53 全零；`trace_test.mbt` +1 则 | 完成 |
 | `diff` / `gate` | `examples/hello`→0、`hello-fail`→1（native/js） | 完成 |
 | `selftest` | CLI 实测 7/7 `rejected`（含 `tamper-record`） | 完成 |
 | `coverage` / `confidence` | 真实覆盖/证据（`coverage@1`）：`coverage hello --json` 与 `confidence hello --json` 实测；CI smoke | 完成（IP-14） |
@@ -144,5 +147,8 @@
 | W7 info manifest/offline（CS-31） | `model/info.mbt`（`offline_from_env`、`manifest_summary_json`、`info_json`）；`main` info 支持 `[<unit>] [--dir|--root] [--json]`（读 manifest 摘要，人读追加 `manifest: <json>`、`offline=`）；`cli_args` info 白名单加 `dir`/`root`、帮助更新；文档 cli-surface（CS-10 加 offline、CS-31、§1 网络行、§4 env、info 节、偏差③） | `info_test.mbt` 3 则；CLI 实测：`info --json` manifest=null/offline=true；`info hello --dir examples/hello --json` → manifest={unit:hello,targets:[js]}，人读含 manifest；`MBT_ANY_OFFLINE=0` → offline=false；`info nope --dir examples/hello` → exit 4 InvalidFormat；默认根缺文件 → exit 3 Io |
 | W8 stateful protocol-desync 对齐 | `harness/replay.mbt` 新增 `stateful_has_pending`（`peek` + 0ms 超时）并在状态机中处理 `protocol-desync`（后续动作不发送请求、直接记错）；`driver-contract` §5 改写、ADR-0010 注记对齐、`examples/stateful/README` 陈旧说明修正 | `harness/replay_test.mbt` 1 则：构造多写一行的端口，observed 为 c0001 ok、c0002/c0003 `{"error":"protocol-desync"}`；正常 stateful 示例回放仍 exit 0 |
 | W9 IP-18 剩余（性能基线 + CLI 失败路径） | `model/perf_test.mbt`（1000 条动作 < 5s，`@async.now`）；`main.fuzz_per_input` 非法 → Usage 2；fuzz `--original/--port` 校验前置（不写 plan 文件）；CI `CLI failure paths` 步骤覆盖七类错误路径（退出码 / stdout 空 / stderr 或 --json error.code） | `perf_test.mbt` 1 则（js/native 均通过）；本地实跑 7 条错误路径与 CI 断言一致；`moon test` js 286/286、native 289/289；0 warning |
+| W10 IP-15 剩余（文档状态/索引勾选脚本化） | `trace.mbt` 新增 `trace_docs_inventory`（INDEX 覆盖/状态行/INDEX 相对链接悬空）并加入 `trace@1` 的 `docs` 段与摘要行；`main` trace `--check` 将文档问题计入 exit 1；修复 `status-audit.md`/`sources.md` 缺状态行与 `INDEX.md` 缺 `contest-fit.md`/`interop-and-formats.md` 条目；文档 cli-surface（trace 节 + CS-27） | `trace_test.mbt` +1 则；CLI 实测 `trace --root . --check`：docs total=53 missing_from_index=0 missing_status=0 index_dangling_links=0；`moon test` js 287/287、native 290/290；0 warning |
 
-> 未完成（后续波次）：IP-15 勾选脚本化、已知差异清单（`--from-tests`/`--inputs`）。
+说明：W10 文档清单自检已落地（`trace --check` 覆盖 `missing_from_index`/`missing_status`/`index_dangling_links`）。
+
+> 未完成（后续波次）：已知差异清单（`--from-tests`/`--inputs`）与后续演进。
