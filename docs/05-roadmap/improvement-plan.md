@@ -80,7 +80,7 @@
 | IP-07 | **IR 提取器 MoonBit 化**：删除 `bridge/extract-ir.mjs`，用纯 MoonBit 文本级提取器 | 同上；`BI-06` 本来就只做文本级 | `bridge --ir examples/text` 产出与现有一致；`bridge_test` 绿；Node 依赖归零 | 待办 |
 | IP-08 | 差异定位（解禁 CS-12）：文本首差异行列 + 上下文、JSON path 已有基础上补字节/行列；报告 `diffs[].loc` 新增可选字段（向后兼容）；使用 `core/diff` | "每条 mismatch 说清在哪、是什么"是判定的可解释性与人读体验核心 [S-35] | `hello-fail` 输出能指出差异位置与上下文；单测覆盖文本/JSON 两种 | 待办 |
 | IP-09 | 规格已声明选项接线：`--strict`、`--max-report`、`--root`、`--target all`、`--report`、`--only` 等逐项接；不允许留下"文档有、实现无" | 契约一致；也是 IP-03 白名单扩容的前置 | 每个选项有单测或 CLI E2E；cli-surface 偏差段清零 | 进行中（`--strict`/`--root`/`--report` 已接；`--max-report`/`--target all` 等待办） |
-| IP-10 | 报告与错误 UX：`--max-report` 生效、缺口提示可操作（下一步命令）、`info --json`、`--no-color`/`NO_COLOR`、统一 `--help` 输出（评估 `core/argparse`） | 用户感知的"专业"来自错误是否可行动 | 手工 + 快照测试；`--help` 覆盖所有子命令 | 待办 |
+| IP-10 | 报告与错误 UX：`--max-report` 生效、缺口提示可操作（下一步命令）、`--no-color`/`NO_COLOR`、统一 `--help` 输出（评估 `core/argparse`）；**修 ER-09：人读错误当前经 `die` 用 `println` 打到 stdout，应改 stderr**（2026-12-25 复核发现） | 用户感知的"专业"来自错误是否可行动；ER-09 是已声明契约 | 手工 + 快照测试；`--help` 覆盖所有子命令；error exit 时 stdout 为空 | 待办 |
 
 ### C. 核心能力深化（P1–P2，差异化）
 
