@@ -103,7 +103,7 @@
 | `replay --plan`（`parse_plan_items` / `observed_plan_line`） | DR-16…DR-19：计划执行、两侧比对、非法 id → `InvalidFormat`(4) | `replay_test.mbt` 1 则；CI `fuzz loop detects divergence`（期望退出码 1） |
 | `analysis.FuzzSummary` | VR-26 ④ 文案（含零样本"无法计算"）与 fail 规则 | `analysis_test.mbt` 5 个、`pipeline_test.mbt` 14 个 |
 | `compare_json` 增补 | VR-33（特殊字符键路径）、VR-34（浮点容差与 strict） | `compare_json_test.mbt` 2 个 |
-| `cli_args.validate_flags` | CS-17 / ER-14（未实现选项 fail-fast，ADR-0011） | `cli_args_test.mbt` 2 个（拒绝 11 例 + 白名单 10 例）；CLI 未接线选项 exit 2 实测 |
+| `cli_args.validate_flags` | CS-17 / ER-14 / CS-34（未实现选项 fail-fast，ADR-0011；ADR-0014：`record --from-tests` 已撤回、不在白名单） | `cli_args_test.mbt` 2 个（拒绝 11 例 + 白名单 10 例）；CLI 未接线选项 exit 2 实测 |
 | `diff --strict` 接线 | VR-03 / VR-23 / VR-34 的 strict 模式（CLI 选项） | `compare_json_test` / `compare_test` / `number_eq_test` 已有 strict 断言；CLI 实测 `diff hello --strict` exit 0 |
 | `version.mbt` + `version_probe.mbt` | CS-10 / BR-17 / ADR-0012：`parse_moon_version` / `parse_node_version` / `resolve_moon_version`；`info --json` 与 `toolchain.moon` 运行时真实探测 | `version_test.mbt` 4 则；CLI 实测 native/js `info --json` 输出 moon=0.1.20261207、node=24.18.0；`diff hello --json` 的 `toolchain.moon` 同名 |
 | `paths.default_unit_dir` + `gate --report` | cli-surface §1（`--root`/`MBT_ANY_ROOT` 覆盖工作目录）、gate `--report <path>` | `paths_test.mbt` 1 则；CLI 实测 `diff hello --root .ci-root` 报 `.ci-root/.mbt-anything/units/hello/manifest.json`；`gate --report` 写出 461B `report@1` |
@@ -129,7 +129,7 @@
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**292 个共享测试**（js 292/292、native 296/296；差异来自平台专属 `#cfg` 用例：native-only 5 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1 + HTTP 回放 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 292/292、native 296/296；静态统计（`trace`）tests=294 files=56、rules=351、mentioned=125、untraced=226、dangling_rules=0、dangling_test_files=0、docs=53（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**292 个共享测试**（js 292/292、native 296/296；差异来自平台专属 `#cfg` 用例：native-only 5 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1 + HTTP 回放 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 292/292、native 296/296；静态统计（`trace`）tests=294 files=56、rules=352、mentioned=126、untraced=226、dangling_rules=0、dangling_test_files=0、docs=54（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

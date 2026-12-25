@@ -74,8 +74,8 @@
 ```
 # 1) 在原仓库里建立对比单元
 cd ~/my-node-cli
-moonbit-anything record --from-tests --pin-clock 2026-01-01T00:00:00Z --entry ./dist/index.js my-node-cli
-#  → .mbt-anything/units/my-node-cli/{manifest.json,recording.jsonl}
+moonbit-anything record my-node-cli --inputs inputs.json --pin-clock 2026-01-01T00:00:00Z --entry ./dist/index.js --observed observed.jsonl
+#  → .mbt-anything/units/my-node-cli/{recording.jsonl, manifest.json, contract.json}（inputs.json 为 input-set@1，ADR-0014）
 
 # 2) 在 MoonBit 侧实现端口
 moonbit-anything bridge --lang js --target js ./dist/index.js

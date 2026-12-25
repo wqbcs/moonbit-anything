@@ -102,7 +102,7 @@
 | RF-29 | `expect.ok` 为 `true` 表示无异常返回；为对象/字符串/数字时表示返回值；为 `{"err":{...}}` 表示抛出 |
 | RF-30 | 跨语言哨兵：`{"$undefined":true}`（JS `undefined`）、`{"$null":true}`（显式 null）、`{"$nan":true}`、`{"$inf":1}` / `{"$inf":-1}`（**`$inf` 只接受 ±1**，其余值视为普通对象而非哨兵）。除 `$undefined` 外，其余哨兵在 `native` target 下不得作为 `expect` 出现 |
 
-### 3.5 输入集（`--inputs` / `--from-tests` 的产物）
+### 3.5 输入集（`input-set@1`：`record --inputs` / `fuzz --plan` 使用）
 
 ```json
 {"schema":"moonbit-anything/input-set@1","unit":"my-cli",
@@ -113,7 +113,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | RF-31 | 代理采集：loopback 监听端口写入录制/观测时必须替换为 `$PORT` 占位符（RF-41）；**HTTP 回放侧**（`replay` / `diff --replay` / `gate --replay`，IP-20 / DR-26…DR-30）以 `PORT` 启动端口服务并把 `$PORT` 改写为新端口，逐条重放录制的 `t=http` 请求 |
-| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：仅 `kind=argv`，其它 kind → `InvalidFormat` 4）；`--from-tests` 只提取输入，不执行断言（仍未接线） |
+| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：仅 `kind=argv`，其它 kind → `InvalidFormat` 4）；`--from-tests` 已按 ADR-0014 撤回（CS-34，工具不解析测试源码；输入集由外部导出/手写后用 `--inputs` 提供） |
 
 ### 3.6 由 `record` 生成（observed → recording）
 

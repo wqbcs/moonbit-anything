@@ -78,6 +78,7 @@
 | [0011](adr/0011-cli-option-fail-fast.md) | CLI 选项面 fail-fast：未实现选项一律 Usage 错误 | Accepted |
 | [0012](adr/0012-runtime-toolchain-probe.md) | 工具链版本运行时探测（取代硬编码） | Accepted |
 | [0013](adr/0013-recording-integrity-contract.md) | 录制完整性契约（`contract.json` + SHA-256，依赖 `gmlewis/sha256`） | Accepted |
+| [0014](adr/0014-retire-record-from-tests.md) | 撤回 `record --from-tests`：输入集统一为 `input-set@1` + `--inputs` | Accepted |
 
 ## 06 生态（贡献）
 

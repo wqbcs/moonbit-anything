@@ -18,7 +18,7 @@
 | `setup` | 把 agent（Claude Code / Codex）接到项目上 |
 | `go -- <bench>` | 对给定 workload 做剖析并生成移植任务单；可切换调用方 |
 | `bridge` | 生成目标语言 crate 及其绑定（napi / pyo3） |
-| `record` | 录制原程序的返回、抛错、输出（`--inputs`、`--from-tests`、`--pin-clock`） |
+| `record` | 录制原程序的返回、抛错、输出（`--inputs`、`--pin-clock`；`--from-tests` 已按 ADR-0014 撤回） |
 | `build` | 构建端口产物 |
 | `diff` | 端口 vs 录制，给出差异 |
 | `bench` | 在录制用例上给原程序与端口计时（含 bridge 开销） |
@@ -85,7 +85,7 @@
 | --- | --- |
 | record / diff / gate 三件套 | 闭环最小集 |
 | selftest 反造假 | 没有它工具不可信 |
-| `--from-tests` 与 `--pin-clock` | 决定可重放性的关键开关 |
+| `--inputs` 与 `--pin-clock` | 决定可重放性的关键开关（`--from-tests` 已按 ADR-0014 撤回） |
 | "仅目标语言" 指标 | 防止端口偷偷回退 |
 | 置信度报告（coverage / confidence） | 决定用户敢不敢上线 |
 
