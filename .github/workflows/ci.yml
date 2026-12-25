@@ -276,6 +276,13 @@ jobs:
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
+          # fuzz 仅支持 call 录制：http 录制 → 4 invalid-format 且不写 plan
+          rm -f .ci-fuzz-http.json
+          rec fuzz http-crud --dir examples/http-crud --plan .ci-fuzz-http.json
+          test "$code" -eq 4
+          test -z "$out"
+          grep -q "fuzz 仅支持 call 录制" .ci-err.txt
+          test ! -f .ci-fuzz-http.json
 
       - name: gate pass case (expect 0)
         run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello

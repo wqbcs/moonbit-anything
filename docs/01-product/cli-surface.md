@@ -136,7 +136,7 @@ moonbit-anything trace [--root <dir>] [--json] [--check]
 ```
 moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--per-input N] [--original <entry> --port <entry>]
 ```
-生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32）；`--per-input N` 为正整数（非法 → Usage 2）。
+生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32）；仅支持 `call` 录制（`t=http`/`ctor`/`method` → `InvalidFormat` 4，CS-35）；`--per-input N` 为正整数（非法 → Usage 2）。
 提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）。
 `coverage` / `confidence` 读 `<dir>/fuzz.json`（缺失 → 未跑；非法 → `InvalidFormat` 4）：`fuzz` 字段与 `not_proven` 的「新输入探测」行使用真实数据（CS-09 / CS-29）。
 
@@ -294,3 +294,4 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-32 | `record --inputs <input-set.json>`（输入集驱动录制，RF-32）：读入 `input-set@1`（schema/unit/items 非空校验；unit 必须等于命令给出的 unit；`items[].id` 须为 `i`/`c` + ≥4 位数字；仅支持 `kind=argv`，其它 kind → `InvalidFormat` 4 并提示改用 `--http-proxy`）→ 按 items 顺序把 id 重编号为 `c0001…` 生成内建回放器 plan，以合成 header（unit/target/entry/pins.clock）调用 `@harness.replay_plan_native` 驱动 `--entry` 产出 observed（`--observed` 为**输出路径**），再走 `record_from_observed` 生成 recording/manifest/contract；`--target <js\|native>`（缺省 js；wasm-gc/其它 → Usage 2）、`--pin-clock` 生效；与 `--http-proxy` 互斥（→ Usage 2）；`--save-cases`/`--synthetic` 不接受（→ Usage 2）；仅 native 后端（js 报 Toolchain 3） |
 | CS-33 | HTTP 录制回放（IP-20，DR-26…DR-30）：`replay` / `diff --replay` / `gate --replay` 遇 `t=http` 录制时，以环境变量 `PORT` 启动 `--entry` 作为 `127.0.0.1` 上的 HTTP 端口服务（空闲端口，就绪探测 ≤ `--timeout`；提前退出 → `port-exited`，未就绪 → `ready-timeout`，启动失败 → `spawn-failed`）；逐条重放录制请求（仅 `http://127.0.0.1:$PORT`/`localhost:$PORT` 可改写，其余 → `unreplayable-url`；单条超时 → `timeout`；请求异常 → `request-failed`）；observed 的 `expect{status,headers,body}` 与录制形态镜像（哈希/明文/b64）；混合动作 → `InvalidFormat` 4；仅 native（js 报 `Toolchain` 3） |
 | CS-34 | `record --from-tests` 已撤回（ADR-0014）：不在任何子命令白名单内，传入即 `Usage` 2 且 stderr 含选项名（CS-17）；输入集唯一入口为 `input-set@1` + `record --inputs`（CS-32）；工具不解析语言内测试源码 |
+| CS-35 | `fuzz` / `reduce` 的输入变异仅支持 `call` 录制（argv/stdin）；录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写 plan/reduction 文件（不静默生成无意义的 argv 变体；RF-45） |

@@ -114,6 +114,7 @@
 | --- | --- |
 | RF-31 | 代理采集：loopback 监听端口写入录制/观测时必须替换为 `$PORT` 占位符（RF-41）；**HTTP 回放侧**（`replay` / `diff --replay` / `gate --replay`，IP-20 / DR-26…DR-30）以 `PORT` 启动端口服务并把 `$PORT` 改写为新端口，逐条重放录制的 `t=http` 请求 |
 | RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：仅 `kind=argv`，其它 kind → `InvalidFormat` 4）；`--from-tests` 已按 ADR-0014 撤回（CS-34，工具不解析测试源码；输入集由外部导出/手写后用 `--inputs` 提供） |
+| RF-45 | `fuzz` / `reduce` 的输入变异只支持 `call` 录制（argv/stdin）；遇到 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（退出码 4），不得静默生成无意义的 argv 变体（CS-35） |
 
 ### 3.6 由 `record` 生成（observed → recording）
 
@@ -171,3 +172,4 @@
 | RF-T16 | `record --http-proxy` 端到端：两次捕获 → `diff` 通过（易变头不导致失败）（RF-43） | CI `http-crud` 步骤；`examples/http-crud/client.mjs` |
 | RF-T17 | 输入集 → 回放 plan：`iNNNN`/`cNNNN` 按 items 顺序重编号为 `c0001…`、字段透传（argv/stdin/cwd/env）；schema/unit 不一致/空 items/非 argv kind/坏 id/argv 非字符串 → `InvalidFormat` 4（RF-32 / CS-32） | `input_set_test.mbt` 2 则；CI `record --inputs drives entry from an input-set` |
 | RF-T18 | HTTP 录制回放：`$PORT` 重写仅 loopback、body 形态镜像（sha256/明文/b64）、响应头归一；非 loopback URL → `unreplayable-url`（RF-31 / DR-28/DR-29） | `http_replay_test.mbt` 3 则 + `harness/replay_test.mbt` 1 则（native；无 node 跳过）；CI `HTTP port replay` 步骤 |
+| RF-T19 | fuzz 拒绝非 call 录制：http 动作与 stateful `ctor` → `InvalidFormat` 4（RF-45 / CS-35） | `fuzz_test.mbt` 1 则；CI `CLI failure paths`（fuzz http-crud → 4，不写 plan） |

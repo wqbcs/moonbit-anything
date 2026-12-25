@@ -30,6 +30,7 @@ fn plan_item(
 ///|
 /// 生成 fuzz 计划（纯函数）：对录制里每个 `call` 的 argv/stdin 做确定性变异，
 /// 产出 RF-32 的 input-set JSON 文本。执行侧（跑两侧程序）不在本函数内。
+/// 仅支持 `call` 录制：遇到 `t=http`/`ctor`/`method` 明确报 `InvalidFormat`（不静默产出无意义的 argv 变体）。
 pub fn build_fuzz_plan(
   expected : Array[String],
   per_input~ : Int32,
@@ -49,6 +50,16 @@ pub fn build_fuzz_plan(
     }
     match value {
       Object(map) => {
+        let kind = match map.get("t") {
+          Some(String(text)) => text
+          _ => ""
+        }
+        if kind != "call" {
+          raise error_invalid_format(
+            "fuzz",
+            "fuzz 仅支持 call 录制（遇到 t=\{kind}；HTTP/stateful 输入变异尚未支持）",
+          )
+        }
         let id = match map.get("id") {
           Some(String(text)) => text
           _ => ""
