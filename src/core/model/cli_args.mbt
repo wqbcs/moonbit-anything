@@ -176,3 +176,26 @@ pub fn validate_flags(parsed : ParsedArgs) -> Unit raise EngineError {
     )
   }
 }
+
+///|
+/// 帮助文本（CS-18）：用法写 stdout、退出码 0；内容以 docs/01-product/cli-surface.md 为准。
+pub fn help_text() -> String {
+  let lines : Array[String] = [
+    "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
+    "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
+    "  record <unit>      从 observed.jsonl 生成 recording.jsonl + manifest.json",
+    "  diff <unit>        回放录制并比对端口（--json 输出 report@1）",
+    "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异）",
+    "  selftest           植入造假端口并验证工具会拒绝（6 类）",
+    "  info               打印工具链版本与支持的 target（--json）",
+    "  coverage <unit>    录制覆盖的行为面（--json）", "  confidence <unit>  覆盖 + 新输入验证证据（--json）",
+    "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异输入计划（--plan / --per-input）",
+    "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  help               显示本帮助（同 --help / -h）",
+    "", "通用选项:", "  --dir <path>       unit 目录（优先于 --root）",
+    "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）", "  --json             机器可读输出（report@1）",
+    "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
+    "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
+    "详见 docs/01-product/cli-surface.md。",
+  ]
+  lines.join("\n")
+}

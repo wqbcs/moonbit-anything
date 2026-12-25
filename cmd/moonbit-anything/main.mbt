@@ -23,9 +23,40 @@ fn exit_with(code : Int32) -> Unit {
 }
 
 ///|
-/// 打印错误并以指定退出码终止（返回泛型以满足 catch 分支的类型要求）
+/// ER-09：人读错误一律写 stderr。native 直接用 fd 2（Windows `_write` / POSIX `write`）。
+#cfg(all(target="native", platform="windows"))
+#borrow(buf)
+extern "C" fn c_write_fd(fd : Int32, buf : Bytes, len : Int32) -> Int32 = "_write"
+
+///|
+#cfg(all(target="native", not(platform="windows")))
+#borrow(buf)
+extern "C" fn c_write_fd(fd : Int32, buf : Bytes, len : Int32) -> Int32 = "write"
+
+///|
+#cfg(target="native")
+fn eprint_line(line : String) -> Unit {
+  let data = @utf8.encode(line + "\n")
+  ignore(c_write_fd(2, data, data.length()))
+}
+
+///|
+#cfg(target="js")
+extern "js" fn js_eprintln(line : String) -> Unit =
+  #|(line) => {
+  #|  globalThis.process.stderr.write(line + "\n");
+  #|}
+
+///|
+#cfg(target="js")
+fn eprint_line(line : String) -> Unit {
+  js_eprintln(line)
+}
+
+///|
+/// 打印错误并以指定退出码终止（ER-09：人读错误写 stderr；返回泛型以满足 catch 分支的类型要求）
 fn[T] die(code : Int32, message : String) -> T {
-  println("moonbit-anything: " + message)
+  eprint_line("moonbit-anything: " + message)
   exit_with(code)
   panic()
 }
@@ -89,6 +120,17 @@ async fn main {
   while index < raw.length() {
     argv.push(raw[index])
     index = index + 1
+  }
+  // --help / -h / help：用法写 stdout、退出码 0（CS-18；不受 CS-17 限制）
+  if argv.length() > 0 && argv[0] == "help" {
+    println(@model.help_text())
+    exit_with(0)
+  }
+  for item in argv {
+    if item == "--help" || item == "-h" {
+      println(@model.help_text())
+      exit_with(0)
+    }
   }
   let parsed = @model.parse_args(argv) catch { err => die(2, err.message()) }
   @model.validate_flags(parsed) catch {

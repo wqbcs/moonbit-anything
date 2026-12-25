@@ -72,6 +72,8 @@ pub fn generate_port_from_ir(String, unit~ : String) -> Array[GeneratedFile] rai
 
 pub fn generate_variants(Array[String], Int32) -> Array[String]
 
+pub fn help_text() -> String
+
 pub fn human_not_proven_line(Array[String]) -> String
 
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError

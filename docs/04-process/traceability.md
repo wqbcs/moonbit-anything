@@ -99,11 +99,13 @@
 | `diff --strict` 接线 | VR-03 / VR-23 / VR-34 的 strict 模式（CLI 选项） | `compare_json_test` / `compare_test` / `number_eq_test` 已有 strict 断言；CLI 实测 `diff hello --strict` exit 0 |
 | `version.mbt` + `version_probe.mbt` | CS-10 / BR-17 / ADR-0012：`parse_moon_version` / `parse_node_version` / `resolve_moon_version`；`info --json` 与 `toolchain.moon` 运行时真实探测 | `version_test.mbt` 4 则；CLI 实测 native/js `info --json` 输出 moon=0.1.20261207、node=24.18.0；`diff hello --json` 的 `toolchain.moon` 同名 |
 | `paths.default_unit_dir` + `gate --report` | cli-surface §1（`--root`/`MBT_ANY_ROOT` 覆盖工作目录）、gate `--report <path>` | `paths_test.mbt` 1 则；CLI 实测 `diff hello --root .ci-root` 报 `.ci-root/.mbt-anything/units/hello/manifest.json`；`gate --report` 写出 461B `report@1` |
+| `help_text` + `--help`/`-h`/`help` | CS-18 帮助输出（stdout、exit 0、不受 CS-17 限制） | `cli_args_test.mbt` 1 则（含全部命令与通用选项）；CLI 实测 `--help` / `diff --help` / `help` 均 exit 0 且 stdout 含用法 |
+| 人读错误 stderr（ER-09） | `die` 不再写 stdout：native fd 2（`_write`/`write`）/ js `process.stderr` | CLI 实测 `diff hello --root .ci-root`：exit 3、stdout 为空、stderr 为 `moonbit-anything: 文件不存在: …` |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**218 个共享测试**（js 218/218、native 219/219；差异来自平台专属的 `#cfg` 用例）。多出的 1–2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 218/218、native 219/219（W1 新增 CS-17 两则 + IP-04 版本解析 4 则 + root 目录解析 1 则）。
+合计：**219 个共享测试**（js 219/219、native 220/220；差异来自平台专属的 `#cfg` 用例）。多出的 1–2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 219/219、native 220/220（W1 新增 CS-17 两则 + IP-04 版本解析 4 则 + root 目录解析 1 则 + help 1 则）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。

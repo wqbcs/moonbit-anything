@@ -116,3 +116,15 @@ test "CS-17 已实现选项白名单通过校验" {
     @model.validate_flags(parsed)
   }
 }
+
+///|
+test "CS-18 help_text 覆盖所有命令与通用选项" {
+  let text = @model.help_text()
+  let tokens : Array[String] = [
+    "record", "diff", "gate", "selftest", "info", "coverage", "confidence", "bridge",
+    "fuzz", "scan", "help", "--help", "--dir", "--root", "--json", "退出码",
+  ]
+  for token in tokens {
+    assert_true(text.contains(token))
+  }
+}

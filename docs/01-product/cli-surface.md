@@ -14,6 +14,7 @@
 | 网络 | 默认离线；需要时显式 `--allow-network` |
 | 遥测 | 无（ADR-0005） |
 | 彩色 | 自动检测 TTY；`--no-color` 关闭；遵守 `NO_COLOR` |
+| 帮助 | `--help` / `-h`（及 `help` 子命令）打印用法到 stdout，退出码 0；不受 CS-17 限制 |
 
 ## 2. 子命令（v0.1 冻结集）
 
@@ -190,4 +191,5 @@ moonbit-anything info [--json]
 | CS-16 | `warnings[]` 为可复核证据：每项含 `code`（当前仅 `suspected-hardcode`）、`count`（**命中的不同字面量个数**，与 `literals[]` 等长）、`literals[]`；出现该告警时 `verdict` 必须为 `fail` 且 `not_proven` 追加"疑似硬编码"一行 |
 | CS-15 | `--accept-known-diffs N` 必须由用户显式提供且 `N` 等于 `known-diffs.jsonl` 中的豁免条目数；未提供时（N=0）若存在豁免条目，`gate` 直接失败并报告两者数字（VR-10 的入口层强制） |
 | CS-17 | 选项面 fail-fast（ADR-0011）：每个子命令只接受其已实现选项白名单（见各命令小节与实现中的 `validate_flags`）；未知选项、未接线选项与 v0.2+ 保留命令一律 `Usage`（退出码 2），消息必须包含选项名；不得静默忽略 |
+| CS-18 | `--help` / `-h` 与 `help` 子命令：打印用法到 stdout 并以 0 退出；对所有子命令生效（包括未知选项旁），且不受 CS-17 限制；不得写 stderr；用法应列出全部子命令与退出码 |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

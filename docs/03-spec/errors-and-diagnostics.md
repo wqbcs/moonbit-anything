@@ -40,6 +40,8 @@ pub suberror EngineError {
 | ER-06 | "工具错误（`error`）"与"证据不足（`pass` + `not_proven` 非空）"必须区分：前者退出码非 0，后者退出码 0 |
 | ER-14 | 未知选项与未接线选项是 `Usage` 错误（对应 `cli-surface.md` CS-17）：退出码 2，消息含选项名；不得以警告替代，也不得静默继续 |
 
+> 实现状态（2026-12-25）：ER-09 人读错误已写 stderr（native fd 2 / js `process.stderr`），error 路径 stdout 为空；ER-07/ER-08 的 `--json` 错误对象仍待实现（IP-10）。
+
 ## 3. `--json` 的错误形态
 
 ```json
