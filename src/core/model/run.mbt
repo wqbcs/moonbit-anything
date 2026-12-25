@@ -56,6 +56,7 @@ pub fn run_unit(
   roots? : PathRoots,
   strict? : Bool,
   target? : String,
+  build_detail? : String,
 ) -> Evaluation raise EngineError {
   let dir = if unit_dir.has_suffix("/") {
     unit_dir[:unit_dir.length() - 1].to_owned()
@@ -150,5 +151,6 @@ pub fn run_unit(
     allow_fallback=allow_fb,
     roots=roots_unwrapped,
     strict=is_strict,
+    build_detail?,
   )
 }

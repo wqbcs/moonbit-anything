@@ -258,6 +258,7 @@ pub fn evaluate(
   fuzz? : FuzzSummary,
   roots? : PathRoots,
   strict? : Bool,
+  build_detail? : String,
 ) -> Evaluation raise EngineError {
   let is_strict = match strict {
     Some(flag) => flag
@@ -285,10 +286,17 @@ pub fn evaluate(
     roots=path_roots,
     strict=is_strict,
   )
-  // VR-30：构建/测试失败必须在差异列表里可见（kind=build）
+  // VR-30：构建/测试失败必须在差异列表里可见（kind=build，附首条错误/摘要）
   if !build_ok || !tests_ok {
-    let empty : Array[FieldDiff] = []
-    diffs.push(CaseDiff::new("", Build, empty))
+    let fields : Array[FieldDiff] = []
+    match build_detail {
+      Some(detail) =>
+        if !detail.is_empty() {
+          fields.push(FieldDiff::new("$.build", "ok", detail))
+        }
+      None => ()
+    }
+    diffs.push(CaseDiff::new("", Build, fields))
   }
   // VR-05：差异按 (case_id 升序, kind 字典序) 输出
   diffs.sort_by(fn(a : CaseDiff, b : CaseDiff) -> Int32 {

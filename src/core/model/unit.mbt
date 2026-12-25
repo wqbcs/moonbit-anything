@@ -15,6 +15,7 @@ pub fn evaluate_unit(
   allow_fallback? : Bool,
   roots? : PathRoots,
   strict? : Bool,
+  build_detail? : String,
 ) -> Evaluation raise EngineError {
   let manifest = parse_manifest(manifest_text, unit_dir_name)
   if expected.length() == 0 {
@@ -67,5 +68,6 @@ pub fn evaluate_unit(
     allow_fallback=allow_fb,
     roots=roots_unwrapped,
     strict=is_strict,
+    build_detail?,
   )
 }

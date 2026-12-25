@@ -18,6 +18,7 @@
 | `fuzz`（计划 + 执行） | `examples/fuzz` → CI 断言退出码 1 | 完成 |
 | 报告投影 | JUnit/TAP/SARIF/CTRF 四路文件非空（CI） | 完成 |
 | `replay` 子命令（原 driver） | `replay <recording> --entry <port> --out <observed>`：one-shot / `--plan` / stateful 三条路径实测；`driver/driver.mjs` 已删 | 完成 |
+| gate 构建/测试（IP-19） | `gate --port <dir>` / manifest.port：真实执行 `moon build --target T --release` + `moon test --target T`（native 与 js 后端均可）；失败 → `kind=build` + `$.build`；未声明端口包 → `not_proven` 缺口行 | 完成 |
 | 平台层 | native（libc）/ js（Node fs）/ 内存 三实现 | 完成 |
 
 ## 2. 本次审计发现并修正的偏差
@@ -40,7 +41,6 @@
 | 归一化第 5 步（跨机还原） | 已支持 CLI 注入 `PathRoots`（HOME/ROOT/TMP），但正确性取决于用户提供的根与实际路径一致 |
 | `.mbti` 驱动签名 | 未实现（当前用源文件文本提取，ADR-0006 的宿主 IR 路径） |
 | MoonBit 端口的 JS 包装入口 | 内建 `replay` 只能执行 Node 脚本或直接可执行入口；`bridge` 尚未生成包装入口，需手写（DR-25） |
-| gate 构建/测试未接线（IP-19） | `gate` 尚未执行 `moon build`/`moon test`；`build_ok`/`tests_ok` 恒真，现以 `not_proven` 固定行「端口构建/测试：未执行（IP-19；gate 当前不含构建证据）」诚实披露；待定义端口包声明（`--port` / manifest `port`）后接入 |
 | ~~bridge 非法类名~~ | **已修**（BG-16）：`3DThing` → `X3DThing`、`3d-render` → `x3d_render`、重名追加 `_2`；敌意输入生成物实测可编译 |
 | 代理录制 `--http-proxy` | HTTP 样例用直接抓取；代理/MITM 路径未实现（R-05） |
 | agent 30 分钟试用 | 工具链部分已测 ≈0.6 s；**实现耗时仍未做真实 agent 计时** |
@@ -123,6 +123,7 @@
 | IP-06 第一阶段（内建回放器：one-shot + stateful） | 新增 `replay.mbt`（one-shot 解析/observed 行/DR-07 截断 + stateful 解析/请求行/expect 助手）+ `replay_runner.mbt`（native `core/async/process`+`fs` 逐条 spawn、超时、启动失败、`--timeout`、1 MiB 截断；stateful 单端口 JSON 行协议：超时/not-executed、bad-response、port-exited、spawn-failed）+ `FileSystem::with_override`；`diff/gate --replay <entry>` 接线；CS-20 写入规格；CI 加两条 `--replay` 步骤 | `replay_test.mbt` 5 则；CLI 实测 `diff hello --replay port.js` exit 0（matched=1）、`diff stateful --replay port.js` exit 0（cases=3 matched=3）、`gate … --replay` exit 0、`--timeout 0` exit 2；`moon test` js 232/232、native 233/233；0 warning |
 | IP-06 完成（`replay` 子命令 + `--plan`，删 `driver.mjs`） | `replay.mbt` 新增 `PlanItem`/`parse_plan_items`（DR-16/DR-18，非法 id → `InvalidFormat` 4）/`observed_plan_line`；`replay_runner.mbt` 抽出 `run_capture` 供 one-shot/plan 共用，新增 `replay_plan_native` 与 `write_replay_output`（DR-13 `.tmp`+rename）；`cli_args` 新增 `Replay` 子命令（白名单 entry/plan/out/timeout）与帮助；`main.mbt` 接线；`driver/driver.mjs` 删除；CI 全部改走 `replay` | `replay_test.mbt` 6 则；CLI 实测 `replay examples/hello/recording.jsonl --entry port.js --out …` → exit 0（`wrote 1 action(s)`）、stateful → exit 0（3 actions，与 `observed.jsonl` 逐字相同）、`replay --plan` 双跑 fuzz → `diff` exit 1（`kind=stdout … loc=1:1`）；`diff hello/stateful --replay` exit 0；`moon test` js 233/233、native 234/234；0 warning |
 | IP-09/IP-10/IP-19 登记（`gate --target`、`--json` 错误对象、`--no-color`） | `run_unit(target?)` 按 manifest 选录制与 `observed.<T>.jsonl`；`report.error_report_json`/`group_target_reports`；`main` 的 `ErrorMode`/`die_with` 实现 ER-15；`gate --target <js\|native\|all>`（分组报告、最差 verdict、互斥校验）；gate `not_proven` 固定追加 IP-19 缺口行；`--no-color` 全局保留选项；`fuzz` 提示改为 `replay --plan` | `error_report_test` 2 则 + `run_test` 2 则；CLI 实测：`gate hello --json` verdict=pass 且 not_proven 含缺口行；`gate hello --target all --json` 分组；multi 双 target `--target all --json` exit 1（js pass/native fail）；`gate … --target native --json` exit 4 且 stdout 为 `invalid-format` 错误对象、stderr 空；`diff --json --max-report 0` exit 2 `usage`；`coverage --json` 缺失 exit 3 `io`；`--target wasm-gc`/`all --replay`/`all --report-junit` exit 2；`diff --no-color` exit 0；`moon test` js 237/237、native 238/238；0 warning |
+| IP-19 gate 真实构建/测试 | `manifest.mbt` 新增可选 `port`（MF-16）；`paths.resolve_port_dir`（`--port` > manifest.port）；`pipeline/unit/run` 透传 `build_detail`（`kind=build` 带 `$.build` 首条错误/摘要）；`cmd/.../gate_runner.mbt`（native `core/async/process` + `with_timeout_opt` 300s；js Node `spawnSync`）；`main.gate_build_test` 与单/多 target 接线；`die_with(context=…)` 给 `error.context.command`；`cli_args` gate 白名单加 `port` 与帮助；未声明端口包时 `not_proven` 改文案为「未声明端口包」 | `manifest_test` 1 则、`paths_test` 1 则、`run_test` 1 则；CLI 实测（临时端口包）：good → exit 0 且无缺口行；broken（类型错）→ exit 1 + `kind=build` + `path=$.build`；testfail → exit 1 + `moon test: total=1 passed=0 failed=1`；notests → exit 1（未跑用例不算通过）；manifest.port 路径 → exit 0；无 `--port` → 缺口行；`diff --port` → exit 2；js 后端 CLI `gate --port` → exit 0；缺失端口目录 + `--json` → exit 3 `Toolchain` 且 `error.context.command` 为 `moon build --target js --release`；`moon test` js 240/240、native 241/241；0 warning |
 
 
-> 未完成（后续波次）：IP-19 `gate` 真实构建/测试（端口包声明 + moon build/test → VR-13/VR-30）；IP-08 其余（上下文行/JSON 路径 loc）；IP-11…IP-18。
+> 未完成（后续波次）：IP-08 其余（上下文行/JSON 路径 loc）；IP-11…IP-18。

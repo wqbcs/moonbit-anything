@@ -46,6 +46,7 @@
 | MF-13 | `nondeterministic` 必须与对应 `recording.jsonl` 的 header 一致；不一致以 recording 为准并警告 |
 | MF-14 | `updated_at` 由任何写操作更新；只读操作不得修改 manifest |
 | MF-15 | `--target T` 时录制文件取 `recordings[T]`（相对 unit 目录）；观测文件优先 `observed.<T>.jsonl`，不存在时回退 `observed.jsonl`（CS-22）；`recordings[T]` 指向的录制 header 的 target 必须等于 T，否则 `InvalidFormat`（VR-25）；`T ∉ targets` 提示先 `record --target T`（MF-11） |
+| MF-16 | `port` 为可选字段（非空字符串，相对当前工作目录或绝对路径）：gate 的端口 MoonBit 包目录（CS-23）；空白或缺失视为未声明；非字符串 → `InvalidFormat`（4）；优先级：`--port` > `manifest.port` |
 
 ## 3. 生命周期
 

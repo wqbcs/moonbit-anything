@@ -89,7 +89,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/judge` | 部分完成 | VR-13/14/18（VR-29 的 `worst` 在 `verdict`，未在 judge 内；VR-18 的 error 路径仅在 `format_ok=false` 时可触发） |
 | `core/model/report` | **部分完成** | `report@1` 与 VR-15；`diffs[].loc`（CS-12）、`truncated`（CS-19）、人读差异明细；`error_report_json`（ER-07/08）与 `group_target_reports`（VR-29）；`fallback` 恒 false、`skipped_reasons` 已结构化（M2 补 JUnit/TAP 投影） |
 | `core/model/analysis` | **部分完成** | VR-26 的①（以 `expect.error` 为口径）与②（仅 stdin，缺 argv/env）、③（`files` 恒未校验） |
-| `core/model/manifest` | 完成 | MF-05…MF-10 |
+| `core/model/manifest` | 完成 | MF-05…MF-10、MF-16（可选 `port` 字段） |
 | `core/model/known_diffs` | 完成 | VR-09/VR-11/VR-28 |
 | `core/model/unit` | 完成 | 读入文本后的单入口编排 |
 | `core/model/selftest` | 完成（M2 范围） | VR-21 的 6 类全部可执行并被拒：5 类基于行为差异，`hardcode` 基于 VR-19 字面量启发式 |
@@ -103,7 +103,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
 | `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
-| `cmd/moonbit-anything` | 完成（native only） | `diff`/`gate`/`selftest`/`info`/`replay` 接线；`--dir`/`--json`/`gate --target <js|native|all>`；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"`；**gate 尚未执行 moon build/test（IP-19，not_proven 固定明示）** |
+| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay` 接线；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"` |
 | `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2）；`target?` 选择 `manifest.recordings[T]` + `observed.<T>.jsonl`（MF-15/CS-22） |
 | `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
 | `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由内建 `replay --plan` 承担（CI 已端到端验证） |
@@ -167,7 +167,7 @@ recording.jsonl ┘                                   │
 
 ## 6. 待验证 / 已知空白
 
-- [ ] **`gate` 的 `moon build --target T --release` / `moon test` 尚未接线（IP-19）**：当前只能靠 `not_proven` 的「端口构建/测试：未执行」诚实披露，`pass` 不含构建/测试证据
+- [ ] 端口包内 `moon test` 的超时/资源上限（当前固定 300s）与并行构建的交互（未验证）
 - [ ] wasm-gc 产物在 Node 中的加载方式与启动开销（未验证）
 - [ ] `async` 在 Windows 上 OpenSSL 依赖的分发方式（未验证）
 - [ ] 大录制（>10k 用例）下的内存与流式处理（待压测）

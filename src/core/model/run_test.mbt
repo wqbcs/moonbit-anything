@@ -190,3 +190,35 @@ test "MF-11 未声明的 target 直接失败（清除码 4）" {
   }
   assert_eq(code, 4)
 }
+
+///|
+test "VR-30 构建失败：kind=build 差异带 $.build 首条错误（build_detail）" {
+  let fs = run_fs("{\"exit\":0,\"stdout\":\"ok\"}")
+  let evaluation = @model.run_unit(
+    fs,
+    ".mbt-anything/units/hello",
+    "hello",
+    false,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    build_detail="Error: failed to run build for target Js",
+  )
+  assert_eq(evaluation.verdict().to_string(), "fail")
+  guard evaluation.report() is { "diffs": Array(diffs), .. } else {
+    fail("bad report")
+  }
+  let mut found = false
+  for d in diffs {
+    if d is { "kind": String(k), "fields": Array(fields), .. } && k == "build" {
+      for f in fields {
+        if f is { "path": String(p), "actual": String(a), .. } &&
+          p == "$.build" &&
+          a.contains("failed to run build") {
+          found = true
+        }
+      }
+    }
+  }
+  assert_true(found)
+}

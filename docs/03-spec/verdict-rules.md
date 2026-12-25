@@ -113,6 +113,7 @@
 | VR-28 | `skipped` 的判定：①该 action 未在本次回放中执行（驱动未声明）；②action 被 `known-diffs` 标记为 `skip`；③输入集缺失该 action。每种必须在报告 `skipped_reasons[]` 中给出 `{case_id, reason}` |
 | VR-29 | `gate --target all` 的报告为**分组结构**：`targets: { "<target>": <单 target 报告对象> }`，顶层 `verdict` 取各分组的**最差**（error > fail > pass）；`--json` 的单 target 形态不变 |
 | VR-30 | `moon build` / `moon test` 失败（编译错误、断言失败）→ `verdict=fail`、退出码 `1`，差异列表附 `kind=build`；`moon` 可执行文件无法启动或超时 → `verdict=error`、退出码 `3` |
+| VR-35 | `gate` 构建/测试端口包（IP-19 / CS-23）：来源 `--port` > manifest.port；声明后在端口包目录执行 `moon build --target T --release` 与 `moon test --target T`（BR-01/BR-02）。构建失败/测试失败（含 `moon test` 未跑用例 total=0）→ `verdict=fail`、退出码 1、`diffs[]` 追加 `kind=build` 且 `fields[]` 含 `$.build`（expected=ok，actual=首条错误/摘要）；`moon` 无法启动/超时（固定 300s）→ `verdict=error`、退出码 3（`Toolchain`；`--json` 时 `error.context.command` 记录命令）。未声明端口包 → 不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」，`pass` 不含构建/测试证据 |
 | VR-31 | 计数恒等式：`cases = matched + diff + skipped`；`fallback ≤ matched`；五项计数均须 ≥ 0；违反任一条件即 `verdict=error`（实现缺陷） |
 | VR-32 | 术语映射：录制文件中的 `id` 即报告中的 `case_id`（同一标识，两处命名不同仅因为上下文；实现必须一一对应） |
 

@@ -41,7 +41,7 @@ pub suberror EngineError {
 | ER-14 | 未知选项与未接线选项是 `Usage` 错误（对应 `cli-surface.md` CS-17）：退出码 2，消息含选项名；不得以警告替代，也不得静默继续 |
 | ER-15 | `--json` 且命令已声明支持 `--json`（diff/gate/info/coverage/confidence）时，任何 error 退出（2/3/4）只把 §3 的 report@1 错误对象写到 stdout（单一 JSON 文档），**不写 stderr**；`error_code` 取 ER-02/ER-04 的 `error.code`（`Usage`→usage、`InvalidFormat`→invalid-format、`Io`→io、`Toolchain`→toolchain、`NotFound`→not-found、`Internal`→internal）；`not_proven` 写「未执行回放：<message>」；**Usage 错误发生在 `--json` 被接受之前**（parse_args / validate_flags），仍按 ER-09 走人读 stderr（退出码 2）；不支持 `--json` 的命令一律人读 stderr |
 
-> 实现状态（2026-12-25）：ER-09 人读错误写 stderr（native fd 2 / js `process.stderr`）；ER-07/ER-08/ER-15 已实现（`@model.error_report_json` + `main.mbt` 的 `ErrorMode`/`die_with`），CLI 实测：`gate hello --target native --json` → exit 4、stdout 为错误对象、stderr 为空；`diff --json --max-report 0` → exit 2、`error.code=usage`；`coverage --json` 缺失目录 → exit 3、`error.code=io`；`diff --json --bogus` 仍人读 stderr（validate_flags 先于 json 接受）。
+> 实现状态（2026-12-25）：ER-09 人读错误写 stderr（native fd 2 / js `process.stderr`）；ER-07/ER-08/ER-15 已实现（`@model.error_report_json` + `main.mbt` 的 `ErrorMode`/`die_with`），CLI 实测：`gate hello --target native --json` → exit 4、stdout 为错误对象、stderr 为空；`diff --json --max-report 0` → exit 2、`error.code=usage`；`coverage --json` 缺失目录 → exit 3、`error.code=io`；`diff --json --bogus` 仍人读 stderr（validate_flags 先于 json 接受）；IP-19 的 `gate --port` 构建/测试不可启动或超时 → Toolchain 3 且 `error.context.command` 记录对应 moon 命令（ER-08 白名单内的 `command` 键）。
 
 ## 3. `--json` 的错误形态
 

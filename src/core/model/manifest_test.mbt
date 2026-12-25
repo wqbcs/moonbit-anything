@@ -60,3 +60,23 @@ test "manifest schema 不匹配必须被拒" {
   }
   assert_eq(status, 4)
 }
+
+///|
+test "MF-16 可选 port 字段解析与类型校验" {
+  let base = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  let without = @model.parse_manifest(base, "hello")
+  assert_eq(without.port(), None)
+  let with_port = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{\"kind\":\"exec\",\"path\":\"dist/hello.js\"},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"port\":\"port\",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let parsed = @model.parse_manifest(with_port, "hello")
+  assert_eq(parsed.port(), Some("port"))
+  let blank = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"port\":\"  \",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  assert_eq(@model.parse_manifest(blank, "hello").port(), None)
+  let bad = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"port\":123,\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let code = try {
+    let _ = @model.parse_manifest(bad, "hello")
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}

@@ -78,13 +78,19 @@ fn error_code_from_exit(code : Int32) -> String {
 
 ///|
 /// 打印错误并以指定退出码终止（ER-09：人读错误写 stderr；ER-15：`--json` 时只写 stdout 的 report@1 错误对象）
-fn[T] die_with(code : Int32, code_name : String, message : String) -> T {
+fn[T] die_with(
+  code : Int32,
+  code_name : String,
+  message : String,
+  context? : Array[(String, String)],
+) -> T {
   if g_error_mode.json {
     let report = @model.error_report_json(
       unit=g_error_mode.unit,
       target=g_error_mode.target,
       code=code_name,
       message~,
+      context?,
       not_proven=["未执行回放：" + message],
       toolchain=@model.toolchain_json(
         moon_version=g_error_mode.moon,
@@ -126,10 +132,10 @@ fn[T] die_engine(err : @model.EngineError) -> T {
 }
 
 ///|
-/// gate 已知未接线的构建/测试（IP-19）：必须在 not_proven 里明示，避免"pass 即已构建"的误解。
+/// gate 未声明端口包时的诚实披露（CS-23）：不执行构建/测试，必须在 not_proven 里明示。
 /// 同时写入人读数组与 report@1 JSON 的 `not_proven`。
 fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
-  let line = "端口构建/测试：未执行（IP-19；gate 当前不含构建证据）"
+  let line = "端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）"
   ev.not_proven().push(line)
   match ev.report() {
     Object(map) =>
@@ -138,6 +144,78 @@ fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
         _ => ()
       }
     _ => ()
+  }
+}
+
+///|
+/// 读取 recording.jsonl 的 header target（gate 未显式 --target 且声明端口包时用于构建/测试）。
+fn recording_header_target(
+  fs : @model.FileSystem,
+  dir : String,
+) -> String raise @model.EngineError {
+  let text = fs.read(dir + "/" + @model.recording_file())
+  let lines = @model.split_text_lines(text)
+  if lines.length() == 0 {
+    raise @model.error_invalid_format("recording", "录制不能为空")
+  }
+  @model.parse_header(lines[0]).target()
+}
+
+///|
+/// gate 构建/测试（IP-19 / CS-23）：未声明端口包 → (true, true, "")，由调用方追加缺口行；
+/// 声明后在端口包目录执行 `moon build --target T --release` → `moon test --target T`。
+async fn gate_build_test(
+  port_dir : String?,
+  target : String,
+) -> (Bool, Bool, String) {
+  match port_dir {
+    None => (true, true, "")
+    Some(dir) => {
+      let timeout_ms = 300000
+      let build_args = ["build", "--target", target, "--release"]
+      let build_cmd = "moon " + build_args.join(" ")
+      let (build_code, build_text) = match
+        run_moon_command(dir, build_args, timeout_ms) {
+        MoonRan(code, text) => (code, text)
+        MoonError(detail) =>
+          die_with(3, "toolchain", detail, context=[("command", build_cmd)])
+      }
+      let build_parsed = @model.parse_build_output(build_text)
+      if build_code != 0 || !build_parsed.ok() {
+        let detail = if build_parsed.first_error() != "" {
+          build_parsed.first_error()
+        } else {
+          "moon build 退出码 " + build_code.to_string()
+        }
+        return (false, false, detail)
+      }
+      let test_args = ["test", "--target", target]
+      let test_cmd = "moon " + test_args.join(" ")
+      let (test_code, test_text) = match
+        run_moon_command(dir, test_args, timeout_ms) {
+        MoonRan(code, text) => (code, text)
+        MoonError(detail) =>
+          die_with(3, "toolchain", detail, context=[("command", test_cmd)])
+      }
+      let test_parsed = @model.parse_test_output(test_text)
+      if test_code == 0 && test_parsed.ok() {
+        (true, true, "")
+      } else {
+        let detail = if test_parsed.total() == 0 {
+          "moon test 未运行任何用例（exit " +
+          test_code.to_string() +
+          "）"
+        } else {
+          "moon test: total=" +
+          test_parsed.total().to_string() +
+          " passed=" +
+          test_parsed.passed().to_string() +
+          " failed=" +
+          test_parsed.failed().to_string()
+        }
+        (true, false, detail)
+      }
+    }
   }
 }
 
@@ -355,6 +433,18 @@ async fn main {
     let max_report = @model.resolve_max_report(parsed.flag("max-report")) catch {
       err => die_engine(err)
     }
+    // CS-23：端口包目录（--port > manifest.port）；仅 gate 使用
+    let port_dir : String? = if is_gate {
+      let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
+        err => die_engine(err)
+      }
+      let manifest = @model.parse_manifest(manifest_text, unit) catch {
+        err => die_engine(err)
+      }
+      @model.resolve_port_dir(parsed.flag("port"), manifest.port())
+    } else {
+      None
+    }
     // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
     if all_targets {
       let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
@@ -372,22 +462,29 @@ async fn main {
       let grouped : Array[(String, Json)] = []
       for t in targets {
         g_error_mode.target = t
+        let (stage_build_ok, stage_tests_ok, stage_build_detail) = gate_build_test(
+          port_dir, t,
+        )
         let ev = @model.run_unit(
           fs,
           dir,
           unit,
-          true,
-          true,
+          stage_build_ok,
+          stage_tests_ok,
           moon_version~,
           mbt_any_version="0.0.1",
           accepted_count=accepted,
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
           target=t,
+          build_detail=stage_build_detail,
         ) catch {
           err => die_engine(err)
         }
-        append_gate_build_gap(ev)
+        match port_dir {
+          None => append_gate_build_gap(ev)
+          Some(_) => ()
+        }
         names.push(t)
         evaluations.push(ev)
         grouped.push((t, @model.limit_report_diffs(ev.report(), max_report)))
@@ -420,20 +517,35 @@ async fn main {
       Some(t) => t
       None => ""
     }
+    // IP-19 / CS-23：gate 声明端口包时先做 moon build/test（每 target 一次）
+    let (stage_build_ok, stage_tests_ok, stage_build_detail) = if command ==
+      "gate" {
+      let stage_target = match single_target {
+        Some(t) => t
+        None =>
+          recording_header_target(fs, dir) catch {
+            err => die_engine(err)
+          }
+      }
+      gate_build_test(port_dir, stage_target)
+    } else {
+      (true, true, "")
+    }
     let evaluation = match single_target {
       Some(t) =>
         @model.run_unit(
           fs,
           dir,
           unit,
-          true,
-          true,
+          stage_build_ok,
+          stage_tests_ok,
           moon_version~,
           mbt_any_version="0.0.1",
           accepted_count=accepted,
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
           target=t,
+          build_detail=stage_build_detail,
         ) catch {
           err => die_engine(err)
         }
@@ -442,19 +554,23 @@ async fn main {
           fs,
           dir,
           unit,
-          true,
-          true,
+          stage_build_ok,
+          stage_tests_ok,
           moon_version~,
           mbt_any_version="0.0.1",
           accepted_count=accepted,
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
+          build_detail=stage_build_detail,
         ) catch {
           err => die_engine(err)
         }
     }
     if command == "gate" {
-      append_gate_build_gap(evaluation)
+      match port_dir {
+        None => append_gate_build_gap(evaluation)
+        Some(_) => ()
+      }
     }
     let report_json = @model.limit_report_diffs(evaluation.report(), max_report)
     if parsed.has_flag("json") {

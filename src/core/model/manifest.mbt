@@ -1,12 +1,13 @@
 ///|
-/// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-14）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version
+/// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-16）
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port
 pub struct Manifest(
   String,
   Array[String],
   Map[String, String],
   Array[String],
   String,
+  String?,
 )
 
 ///|
@@ -16,8 +17,9 @@ pub fn Manifest::new(
   recordings : Map[String, String],
   watch_files : Array[String],
   moon_version : String,
+  port? : String,
 ) -> Manifest {
-  Manifest(unit, targets, recordings, watch_files, moon_version)
+  Manifest(unit, targets, recordings, watch_files, moon_version, port)
 }
 
 ///|
@@ -43,6 +45,12 @@ pub fn Manifest::watch_files(self : Manifest) -> Array[String] {
 ///|
 pub fn Manifest::moon_version(self : Manifest) -> String {
   self.4
+}
+
+///|
+/// MF-16：端口包目录（可选；gate 在该目录执行 moon build/test）。
+pub fn Manifest::port(self : Manifest) -> String? {
+  self.5
 }
 
 ///|
@@ -181,5 +189,13 @@ pub fn parse_manifest(
     None =>
       raise error_invalid_format("manifest", "缺少必填字段 toolchain")
   }
-  Manifest::new(unit, targets, recordings, watch_files, moon_version)
+  let port : String? = match obj.get("port") {
+    Some(v) =>
+      match v {
+        String(text) => if text.trim().is_empty() { None } else { Some(text) }
+        _ => raise error_invalid_format("manifest", "port 必须是字符串")
+      }
+    None => None
+  }
+  Manifest::new(unit, targets, recordings, watch_files, moon_version, port?)
 }

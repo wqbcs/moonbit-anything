@@ -22,3 +22,20 @@ pub fn default_unit_dir(root_dir : String?, unit : String) -> String {
     root + "/.mbt-anything/units/" + unit
   }
 }
+
+///|
+/// gate 构建/测试的端口包目录（CS-23）：`--port` > `manifest.port`；未声明/空白返回 None。
+pub fn resolve_port_dir(flag : String?, manifest_port : String?) -> String? {
+  let from_flag : String? = match flag {
+    Some(value) => if value.trim().is_empty() { None } else { Some(value) }
+    None => None
+  }
+  match from_flag {
+    Some(value) => Some(value)
+    None =>
+      match manifest_port {
+        Some(value) => if value.trim().is_empty() { None } else { Some(value) }
+        None => None
+      }
+  }
+}

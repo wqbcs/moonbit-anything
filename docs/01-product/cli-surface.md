@@ -22,7 +22,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → 内建 `replay --plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`replay` 子命令（CS-21）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 尚未执行 `moon build`/`moon test`（IP-19）**：当前 `build_ok`/`tests_ok` 恒为真，但 `not_proven` 固定追加「端口构建/测试：未执行（IP-19；gate 当前不含构建证据）」——`gate` 的 `pass` 不含构建/测试证据，待 IP-19 接入后移除该行。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`gate --target <js|native|all>`、`replay` 子命令（CS-21）、`--json` 错误形态（ER-15）已接线，旧 `driver.mjs` 已删）；③ `MBT_ANY_OFFLINE` 仍未读取；`MBT_ANY_NO_COLOR`/`NO_COLOR`/`--no-color` 为保留开关（工具不输出彩色）；④ **`gate` 构建/测试（IP-19，2026-12-25 已接线）**：声明端口包（`--port <dir>` 或 manifest `port`）后，在端口包目录实际执行 `moon build --target T --release` 与 `moon test --target T`（native 后端用 `core/async/process`，js 后端经 Node `spawnSync`）；失败 → `verdict=fail`（退出码 1，`kind=build` + `$.build` 首条错误/摘要）；`moon` 不可启动/超时（300s）→ `Toolchain`（3）；未声明端口包时不执行构建/测试，`not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」（此时 `pass` 不含构建/测试证据）。
 
 ### `record`
 ```
@@ -59,14 +59,15 @@ moonbit-anything diff [OPTIONS] <unit>
 ```
 moonbit-anything gate [OPTIONS] <unit>
 ```
-依次执行：录制完整性 → 回放 diff → `moon build --target T` → `moon test` → 豁免/已知差异校验 → 裁决。
-（构建/测试两步尚未接线，见偏差④ / IP-19：`not_proven` 会明示未执行。）
+依次执行：录制完整性 → 回放 diff → `moon build --target T --release` → `moon test --target T` → 豁免/已知差异校验 → 裁决。
+（构建/测试仅在声明端口包后执行；未声明时 `not_proven` 明示「未执行」，见 CS-23。）
 首行输出**必须**包含"这次没有证明什么"。
 
 | 选项 | 语义 |
 | --- | --- |
 | `--target <js\|native>` | 指定裁决后端（只读 `manifest.recordings[T]`；未提供时按既有方式读 `recording.jsonl`）；`wasm-gc` 为 v0.2 实验，传该值返回退出码 2 |
 | `--target all` | 对 `manifest.targets` 中**每个已有录制**的后端各跑一次，任一失败即失败；输出按 target 分组（VR-29 / CS-22）；与 `--replay`、投影选项互斥（Usage 2） |
+| `--port <dir>` | 端口 MoonBit 包目录：在该目录执行 `moon build --target T --release` → `moon test --target T`（CS-23；优先于 manifest.port） |
 | `--replay <entry>` / `--timeout <ms>` | 同 diff（回放后执行裁决；native 后端） |
 | `--allow-fallback` | 允许记录"回退到原程序"的用例（默认不允许；开启后单独统计） |
 | 选项 | 语义 |
@@ -218,4 +219,5 @@ moonbit-anything info [--json]
 | CS-20 | `--replay <entry>`（IP-06 / ADR-0010）：先由内建回放器把录制动作打到端口上生成本次 `observed`（**不写盘**，用 `FileSystem.with_override` 覆盖给判定），再走正常 diff/gate；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行；**支持两类录制**：① one-shot `call` 逐条子进程（DR-04…DR-12，含 1 MiB 截断）；② stateful `ctor`/`method` 同一端口的 JSON 行协议（DR-20…DR-24，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，端口早退→`{"err":"port-exited"}`）；仅 native 后端可用（js 后端报 Toolchain 错误） |
 | CS-21 | `replay` 子命令（IP-06 / ADR-0010）：`replay <recording.jsonl> --entry <path> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]`；缺 `<recording>`/`--entry`/`--out` 或 `--timeout` 非正整数一律 `Usage`（2）；`--plan` 的 `id` 必须满足 RF-10（`c` + ≥4 位数字），否则 `InvalidFormat`（4）；输出遵循 DR-01…DR-25，写盘走 `.tmp` + rename（DR-13）；仅 native 后端可用（js 报 `Toolchain` 3） |
 | CS-22 | `gate --target`（IP-09 / VR-29 / MF-11）：取值 `js`/`native`/`all`（`wasm-gc`、其它值 → `Usage` 2）；`--target T` 只读 `manifest.recordings[T]` 的录制（header target 必须等于 T，否则 `InvalidFormat` 4；T 不在 `manifest.targets` → `InvalidFormat` 4 并提示先 `record --target T`），观测文件优先 `observed.<T>.jsonl`、否则 `observed.jsonl`；`--target all` 遍历 `manifest.targets`（空 → `Usage` 2）：`--json` 输出 `{schema, unit, verdict, targets: {T: <单 target 报告>}}`（CS-04：不得混用顶层 `target`），顶层 `verdict` 取最差（error>fail>pass），退出码按最差 verdict；人读按 target 分组（每组首行仍为 `not_proven` 摘要，摘要行带 `target=<T>` 前缀）；`--target all` 与 `--replay`、投影选项（`--report-junit` 等）互斥 → `Usage` 2；`--report <path>` 写分组 JSON |
+| CS-23 | `gate --port <dir>` / manifest `port`（IP-19 / VR-35）：端口包目录声明 `--port` > `manifest.port`（空白视为未声明）；声明后在该目录执行 `moon build --target T --release` → `moon test --target T`（顺序固定，各超时 300s）；构建/测试失败 → `kind=build` 差异（`$.build`：expected=ok、actual=首条错误/摘要）且 `verdict=fail`；`moon` 不可启动/超时 → `Toolchain`（3；`--json` 的 `error.context.command` 为对应 moon 命令）；未声明 → 不执行构建/测试且 `not_proven` 追加「端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）」；`--port` 仅 gate 接受（其他子命令 → Usage 2） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

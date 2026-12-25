@@ -139,7 +139,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "report",
         "replay", "timeout", "report-junit", "report-tap", "report-sarif", "report-ctrf",
-        "target",
+        "target", "port",
       ]
     Selftest => []
     Info => ["json"]
@@ -210,6 +210,7 @@ pub fn help_text() -> String {
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
     "  --json             机器可读输出（report@1）", "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
     "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --target <t|all>   gate 指定裁决后端；all 对 manifest 每个 target 各跑一次（VR-29 分组报告）",
+    "  --port <dir>       gate 的端口 MoonBit 包目录（执行 moon build/test；优先于 manifest.port）",
     "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
     "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
