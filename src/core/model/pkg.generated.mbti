@@ -84,6 +84,8 @@ pub fn judge(Array[CaseDiff], Array[Exemption], Int32, Bool, Bool, Bool) -> Judg
 
 pub fn known_diffs_file() -> String
 
+pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
+
 pub fn manifest_file() -> String
 
 pub fn mutate(String, Int32) -> String
@@ -141,6 +143,8 @@ pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_
 pub fn recording_file() -> String
 
 pub fn report_string_field(@json.Json, String) -> String
+
+pub fn resolve_max_report(String?) -> Int32 raise EngineError
 
 pub fn resolve_moon_version(String?, String) -> String
 

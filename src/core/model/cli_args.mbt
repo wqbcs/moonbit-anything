@@ -129,7 +129,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Diff =>
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "strict",
-        "report-junit", "report-tap", "report-sarif", "report-ctrf",
+        "max-report", "report-junit", "report-tap", "report-sarif", "report-ctrf",
       ]
     Gate =>
       [
@@ -198,4 +198,21 @@ pub fn help_text() -> String {
     "详见 docs/01-product/cli-surface.md。",
   ]
   lines.join("\n")
+}
+
+///|
+/// 解析 `--max-report`（CS-19）：未提供默认 50；必须是正整数，否则 Usage（退出码 2）。
+pub fn resolve_max_report(raw : String?) -> Int32 raise EngineError {
+  match raw {
+    None => 50
+    Some(text) => {
+      let value = @string.parse_int(text.trim()) catch {
+        _ => raise error_usage("--max-report 需要正整数，实际: " + text)
+      }
+      if value <= 0 {
+        raise error_usage("--max-report 需要正整数，实际: " + text)
+      }
+      value
+    }
+  }
 }

@@ -57,7 +57,7 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
   let cases : Array[(Array[String], String)] = [
     (["gate", "u", "--strict"], "--strict"),
     (["gate", "u", "--target", "all"], "--target"),
-    (["diff", "u", "--max-report", "5"], "--max-report"),
+    (["gate", "u", "--max-report", "5"], "--max-report"),
     (
       [
         "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--pin-clock",
@@ -95,8 +95,8 @@ test "CS-17 已实现选项白名单通过校验" {
   let cases : Array[Array[String]] = [
     ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d"],
     [
-      "diff", "u", "--dir", "d", "--json", "--strict", "--accept-known-diffs", "2",
-      "--allow-fallback", "--report-junit", "a", "--report-tap", "b", "--report-sarif",
+      "diff", "u", "--dir", "d", "--json", "--strict", "--max-report", "5", "--accept-known-diffs",
+      "2", "--allow-fallback", "--report-junit", "a", "--report-tap", "b", "--report-sarif",
       "c", "--report-ctrf", "e",
     ],
     ["gate", "u", "--dir", "d", "--json", "--report", "r.json", "--root", "w"],

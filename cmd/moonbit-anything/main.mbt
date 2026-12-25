@@ -212,8 +212,12 @@ async fn main {
           err.message(),
         )
     }
+    let max_report = @model.resolve_max_report(parsed.flag("max-report")) catch {
+      err => die(err.exit_code(), err.message())
+    }
+    let report_json = @model.limit_report_diffs(evaluation.report(), max_report)
     if parsed.has_flag("json") {
-      println(evaluation.report().stringify(indent=2))
+      println(report_json.stringify(indent=2))
     } else {
       print_human(unit, evaluation)
     }
@@ -224,7 +228,7 @@ async fn main {
     // gate --report <path>：写出完整 report@1（与 --json 同一 schema）
     match parsed.flag("report") {
       Some(path) =>
-        @model.write_text_file(path, evaluation.report().stringify(indent=2)) catch {
+        @model.write_text_file(path, report_json.stringify(indent=2)) catch {
           err => die(3, "无法写入 " + path + ": " + err.message())
         }
       None => ()

@@ -100,3 +100,35 @@ pub fn report_string_field(report : Json, key : String) -> String {
     _ => ""
   }
 }
+
+///|
+/// `--max-report`（CS-19）：只截断报告中的 `diffs[]`（`counts` 不变）；
+/// 发生截断时新增 `truncated { shown, total }`（只增不改，兼容 report@1）。
+pub fn limit_report_diffs(report : Json, max_entries : Int32) -> Json {
+  match report {
+    Object(map) => {
+      let out : Map[String, Json] = Map([])
+      for key, value in map {
+        out[key] = value
+      }
+      let limit = if max_entries < 0 { 0 } else { max_entries }
+      match map.get("diffs") {
+        Some(Array(diffs)) =>
+          if diffs.length() > limit {
+            let shown : Array[Json] = []
+            for i in 0..<limit {
+              shown.push(diffs[i])
+            }
+            out["diffs"] = Json::array(shown)
+            let meta : Map[String, Json] = Map([])
+            meta["shown"] = Json::number(limit.to_double())
+            meta["total"] = Json::number(diffs.length().to_double())
+            out["truncated"] = Json::object(meta)
+          }
+        _ => ()
+      }
+      Json::object(out)
+    }
+    other => other
+  }
+}
