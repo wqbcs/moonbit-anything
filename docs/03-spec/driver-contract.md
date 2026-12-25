@@ -88,7 +88,7 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 - DR-13：`write_replay_output` 先写 `.tmp` 再 rename，失败不留半成品；`diff/gate --replay <entry>` 复用同一回放器（不写盘，经 `FileSystem::with_override` 注入）；
 - 仅 native 后端可用（js 后端报 `Toolchain` 退出码 3）。
 
-CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful）四条链路。已知与旧 driver 的唯一差异：同步逐行读在“端口每请求多写一行”时会把多余行留给下一动作，旧 driver 则记 `protocol-desync` 并清空缓冲——该差异登记为未对齐。
+CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful）四条链路。与旧 driver 对齐：同步逐行读在“端口每请求多写一行”时会用非阻塞探测（`peek`，0ms 超时）发现已缓冲的多余行，标记后续动作为 `{"error":"protocol-desync"}`（当前动作保留已读响应）；若多余行在探测之后才到达，则仍会被下一动作读到并表现为响应不一致（diff 可见，不会静默通过）。
 
 ## 5. 对应测试
 

@@ -199,6 +199,23 @@ pub async fn replay_to_observed_native(
 }
 
 ///|
+/// 非阻塞探测：读完一行响应后，若端口已经多写出下一行（已缓冲）即视为协议错位。
+#cfg(target="native")
+async fn stateful_has_pending(reader : @process.ReadFromProcess) -> Bool {
+  let outcome = @async.with_timeout_opt(0, async fn() {
+    let pending = reader.peek() catch { _ => return false }
+    match pending {
+      Some(_) => true
+      None => false
+    }
+  })
+  match outcome {
+    Some(value) => value
+    None => false
+  }
+}
+
+///|
 /// stateful 回放（DR-20…DR-24）：启动一个端口进程，逐条发送 JSON 行并读回一行响应。
 #cfg(target="native")
 async fn replay_stateful_native(
@@ -230,6 +247,7 @@ async fn replay_stateful_native(
         stderr=@process.Inherit,
       )
       let mut stopped = false
+      let mut desync = false
       let mut index = 0
       while index < actions.length() {
         let action = actions[index]
@@ -238,6 +256,16 @@ async fn replay_stateful_native(
             @model.observed_stateful_line(
               action,
               @model.stateful_error_expect("not-executed"),
+            ),
+          )
+          index = index + 1
+          continue
+        }
+        if desync {
+          observed.push(
+            @model.observed_stateful_line(
+              action,
+              @model.stateful_error_expect("protocol-desync"),
             ),
           )
           index = index + 1
@@ -264,7 +292,10 @@ async fn replay_stateful_native(
           }
           Some(inner) =>
             match inner {
-              Some(line) =>
+              Some(line) => {
+                if stateful_has_pending(reader) {
+                  desync = true
+                }
                 match @model.parse_response_json(line) {
                   Some(value) =>
                     observed.push(@model.observed_stateful_line(action, value))
@@ -279,6 +310,7 @@ async fn replay_stateful_native(
                       ),
                     )
                 }
+              }
               None =>
                 observed.push(
                   @model.observed_stateful_line(

@@ -73,5 +73,5 @@ ADR-0008 当时选择"纯文件 IO + 宿主脚本"的理由是 `core/async` 在 
 - `diff/gate --replay <entry>` 复用同一回放器，经 `FileSystem::with_override` 不写盘注入 observed（CS-20）。
 - `bridge/extract-ir.mjs` 亦已删除，由 `ir_extract.mbt` 取代（IP-07）。
 - 仓库内已无 Node 脚本；Node 仅作为“被测 js 端口”的运行时保留。
-- 已知唯一与旧脚本差异：端口每请求多写一行时旧脚本记 `protocol-desync` 并清空缓冲，新实现把多余行留给下一动作（登记于 driver-contract §5，待对齐）。
+- 协议错位（每请求多写一行）：**已对齐**（2026-12-25）——`replay_stateful_native` 读完响应后用非阻塞 `peek`（0ms 超时）发现已缓冲的多余行，标记当前动作保留、后续动作 `protocol-desync`（见 driver-contract §5 与 `src/core/harness/replay_test.mbt`）。
 - 测试：`replay_test.mbt` 6 则；CI 四条链路（one-shot / `--plan` / early-exit / stateful）全部走 `replay`。
