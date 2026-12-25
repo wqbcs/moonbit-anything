@@ -10,11 +10,14 @@ enum ReplayOutcome {
 }
 
 ///|
+/// 运行一次子进程并收集 stdout/stderr/exit（DR-06/07/09/10/12）；供 one-shot 与 --plan 复用。
 #cfg(target="native")
-async fn run_one_shot(
+async fn run_capture(
   program : String,
   args : Array[String],
-  call : @model.ReplayCall,
+  stdin_text : String,
+  cwd : String,
+  extra_env : Map[String, String],
   timeout_ms : Int32,
 ) -> ReplayOutcome {
   let env : Map[String, String] = Map([])
@@ -29,10 +32,9 @@ async fn run_one_shot(
       None => ()
     }
   }
-  for entry in call.env() {
+  for entry in extra_env {
     env[entry.0] = entry.1
   }
-  let stdin_text = call.stdin_text()
   let mut tmp_dir : String? = None
   let stdin_input : @process.ProcessInput = if stdin_text.is_empty() {
     @process.Empty
@@ -56,7 +58,7 @@ async fn run_one_shot(
       stdin=stdin_input,
       stdout=@process.Collect,
       stderr=@process.Collect,
-      cwd=call.cwd(),
+      cwd~,
     )
     let stdout = result.stdout_text() catch { _ => "" }
     let stderr = result.stderr_text() catch { _ => "" }
@@ -75,6 +77,24 @@ async fn run_one_shot(
     Some(value) => value
     None => ReplayTimeout
   }
+}
+
+///|
+#cfg(target="native")
+async fn run_one_shot(
+  program : String,
+  args : Array[String],
+  call : @model.ReplayCall,
+  timeout_ms : Int32,
+) -> ReplayOutcome {
+  run_capture(
+    program,
+    args,
+    call.stdin_text(),
+    call.cwd(),
+    call.env(),
+    timeout_ms,
+  )
 }
 
 ///|
@@ -278,4 +298,102 @@ async fn replay_stateful_native(
     }
   }
   observed
+}
+
+///|
+/// `--plan` 模式（DR-16…DR-19）：逐条执行 input-set，header 取自录制（DR-17）。
+#cfg(target="native")
+async fn replay_plan_native(
+  recording_text : String,
+  plan_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  let items = @model.parse_plan_items(plan_text)
+  let observed : Array[String] = [@model.replay_header_line(recording_text)]
+  let is_js = entry.has_suffix(".js") ||
+    entry.has_suffix(".mjs") ||
+    entry.has_suffix(".cjs")
+  let program = if is_js { "node" } else { entry }
+  for item in items {
+    let args : Array[String] = if is_js { [entry] } else { [] }
+    for extra in item.argv() {
+      args.push(extra)
+    }
+    let outcome = run_capture(
+      program,
+      args,
+      item.stdin_text(),
+      item.cwd(),
+      item.env(),
+      timeout_ms,
+    ) catch {
+      err => ReplaySpawnFailed("回放进程异常：\{err}")
+    }
+    match outcome {
+      ReplayDone(code, stdout, stderr, out_total, err_total) =>
+        if err_total > 0 {
+          observed.push(
+            @model.observed_plan_line(
+              item,
+              code,
+              stdout,
+              stderr,
+              truncated_stream="stderr",
+              truncated_bytes=err_total,
+            ),
+          )
+        } else if out_total > 0 {
+          observed.push(
+            @model.observed_plan_line(
+              item,
+              code,
+              stdout,
+              stderr,
+              truncated_stream="stdout",
+              truncated_bytes=out_total,
+            ),
+          )
+        } else {
+          observed.push(@model.observed_plan_line(item, code, stdout, stderr))
+        }
+      ReplayTimeout =>
+        observed.push(
+          @model.observed_plan_line(item, -1, "", "", error_code="timeout"),
+        )
+      ReplaySpawnFailed(detail) =>
+        observed.push(
+          @model.observed_plan_line(
+            item,
+            -1,
+            "",
+            detail,
+            error_code="spawn-failed",
+            detail~,
+          ),
+        )
+    }
+  }
+  observed
+}
+
+///|
+/// DR-13：先写 `.tmp` 再重命名，失败不留半成品（`replay` 命令用）。
+#cfg(target="native")
+async fn write_replay_output(
+  out_path : String,
+  text : String,
+) -> Unit raise @model.EngineError {
+  let tmp = out_path + ".tmp"
+  @fs.write_text(tmp, text) catch {
+    _ => raise @model.error_io("无法写入 " + tmp)
+  }
+  @fs.rename(tmp, out_path, replace=true) catch {
+    _ => {
+      @fs.remove(tmp, allow_missing=true) catch {
+        _ => ()
+      }
+      raise @model.error_io("无法重命名 " + tmp + " -> " + out_path)
+    }
+  }
 }

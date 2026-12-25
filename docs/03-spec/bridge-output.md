@@ -58,8 +58,8 @@ moonbit-anything bridge text --entry src/text.ts --out port
 
 | 规则 | 内容 |
 | --- | --- |
-| BG-08 | 端口包必须能被 js 后端构建（`moon build --target js`），产物由 driver 通过 `--entry` 指定 |
-| BG-09 | `bridge` 不生成 driver；driver 是通用件（`driver/driver.mjs`），由 `--entry` 指向端口入口 |
+| BG-08 | 端口包必须能被 js 后端构建（`moon build --target js`），产物由内建 `replay` 命令（或 `diff/gate --replay`）通过 `--entry` 指定 |
+| BG-09 | `bridge` 不生成驱动脚本；驱动是 CLI 内建 `replay` 子命令（原 `driver/driver.mjs`，2026-12-25 已删，ADR-0010），由 `--entry` 指向端口入口 |
 
 ## 4. 对应测试
 

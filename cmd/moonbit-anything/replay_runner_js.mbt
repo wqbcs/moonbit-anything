@@ -11,3 +11,29 @@ async fn replay_to_observed_native(
     "内建回放器仅支持 native 后端（ADR-0004）",
   )
 }
+
+///|
+#cfg(target="js")
+async fn replay_plan_native(
+  _recording_text : String,
+  _plan_text : String,
+  _entry : String,
+  _timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  @async.sleep(0)
+  raise @model.error_toolchain(
+    "内建回放器仅支持 native 后端（ADR-0004）",
+  )
+}
+
+///|
+#cfg(target="js")
+async fn write_replay_output(
+  _out_path : String,
+  _text : String,
+) -> Unit raise @model.EngineError {
+  @async.sleep(0)
+  raise @model.error_toolchain(
+    "内建回放器仅支持 native 后端（ADR-0004）",
+  )
+}

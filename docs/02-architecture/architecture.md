@@ -40,7 +40,7 @@
   - 退出码 / 信号
   - 期望内的文件副作用（按 manifest 声明的路径前缀）
   - HTTP 往返（代理模式，按顺序编号）
-- **replay**：把同一输入集打到端口产物上（js 用 Node 加载；native 用子进程；wasm-gc 走 `moon runwasm` 或 Node + WebAssembly，**v0.2 实验、未验证**）
+- **replay**：把同一输入集打到端口产物上（js 用 Node 加载；native 用子进程；wasm-gc 走 `moon runwasm` 或 Node + WebAssembly，**v0.2 实验、未验证**）；执行器是内建 `replay` 子命令（ADR-0010）
 - 依赖：`core/async`（`process`/`stdio`/`fs`/`socket`/`http`/`tls`）
 
 ### 1.3 `compare/`
@@ -98,15 +98,15 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/platform` | 完成（抽象 + 内存实现） | `FileSystem` 接口与 fake：测试与 CI 无需真实磁盘（R-20 缓解） |
 | `core/model/platform_js` | 完成（js only） | Node `fs`：`getBuiltinModule("fs")` + try/catch；读写均实现 |
 | `core/model/platform_native` | 完成（native only） | C FFI `fopen/fread/fwrite/fclose`；UTF-8 解码；FS-03/04 已实测 |
-| `driver/driver.mjs` | 完成 | DR-01…DR-23：三种模式（逐条 spawn / `--plan` / 有状态 JSON 行协议） |
+| `cmd/.../replay_runner.mbt` + `src/core/model/replay.mbt`（原 `driver/driver.mjs`，已删） | 完成（2026-12-25 迁入 MoonBit，ADR-0010 / IP-06） | DR-01…DR-25：one-shot 逐条 spawn / `--plan` / 有状态 JSON 行协议 / 1 MiB 截断 / `.tmp`+rename 原子写；CLI `replay` 子命令与 `diff/gate --replay` 共用 |
 | `core/model/bridge` | 完成（两模式） | BG-01…BG-12：录制模式（按 action id）与 IR 模式（按真实导出面）；桩一律 `raise`；生成物可编译 |
 | `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
 | `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
-| `cmd/moonbit-anything` | 完成（native only） | `diff`/`gate`/`selftest`/`info` 接线；`--dir`/`--json`；退出码 0/1/2/3/4；`supported_targets = "native"` |
+| `cmd/moonbit-anything` | 完成（native only） | `diff`/`gate`/`selftest`/`info`/`replay` 接线；`--dir`/`--json`；退出码 0/1/2/3/4；`supported_targets = "native"` |
 | `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2） |
 | `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
-| `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由 driver `--plan` 承担（CI 已端到端验证） |
+| `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由内建 `replay --plan` 承担（CI 已端到端验证） |
 | `core/model/mutation` | 完成 | 确定性变异（4 种）与批量生成，供 fuzz 使用 |
 | `core/model/projections` | 完成（M2 范围） | JUnit（IO-02/03）、TAP 14（IO-03）、SARIF 2.1.0（IO-04）、CTRF |
 | `core/model/hardcode` | 完成 | VR-19：字面量提取（≥8 字符）、命中计数、命中明细（`HardcodeHit`）、≥3 判疑似、短串不误报 |

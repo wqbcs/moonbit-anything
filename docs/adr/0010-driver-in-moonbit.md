@@ -1,6 +1,6 @@
 # ADR-0010 回放驱动迁入 MoonBit native（driver.mjs 降级为兼容层）
 
-- 状态：Accepted
+- 状态：Accepted（2026-12-25 实施完成：`replay` 子命令 + `--plan` + stateful 全部迁入，`driver/driver.mjs` 已删除）
 - 日期：2026-12-25
 - 相关：ADR-0004、ADR-0008、PRD §3、DR-01…DR-25、S-34、IP-06/IP-07
 
@@ -66,3 +66,12 @@ ADR-0008 当时选择"纯文件 IO + 宿主脚本"的理由是 `core/async` 在 
 - `core/async` 的 `process`/`fs` 在未来工具链版本中被移除或行为不兼容（需在 CI 钉版本并跑 E2E）；
 - 出现官方/生态的进程驱动组件能直接满足 DR-01…DR-25（优先复用）；
 - 若测量证明 native 驱动在 Windows 上无法稳定支持有状态协议，则该部分保留脚本兼容层并在 platform-matrix 标明。
+
+## 实施结果（2026-12-25）
+
+- `driver/driver.mjs` 已删除；回放能力由 CLI 内建 `replay` 子命令（`cmd/moonbit-anything/replay_runner.mbt`）与纯函数层 `src/core/model/replay.mbt` 承担：one-shot `call`、`--plan`（DR-16…DR-19）、有状态 JSON 行协议（DR-20…DR-24）、超时与 1 MiB 截断、DR-13 原子写（`.tmp` + rename）。
+- `diff/gate --replay <entry>` 复用同一回放器，经 `FileSystem::with_override` 不写盘注入 observed（CS-20）。
+- `bridge/extract-ir.mjs` 亦已删除，由 `ir_extract.mbt` 取代（IP-07）。
+- 仓库内已无 Node 脚本；Node 仅作为“被测 js 端口”的运行时保留。
+- 已知唯一与旧脚本差异：端口每请求多写一行时旧脚本记 `protocol-desync` 并清空缓冲，新实现把多余行留给下一动作（登记于 driver-contract §5，待对齐）。
+- 测试：`replay_test.mbt` 6 则；CI 四条链路（one-shot / `--plan` / early-exit / stateful）全部走 `replay`。

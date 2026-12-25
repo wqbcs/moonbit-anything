@@ -11,6 +11,7 @@ pub(all) enum Command {
   Confidence
   Fuzz
   Scan
+  Replay
   Unknown
 }
 
@@ -27,6 +28,7 @@ pub fn Command::to_string(self : Command) -> String {
     Confidence => "confidence"
     Fuzz => "fuzz"
     Scan => "scan"
+    Replay => "replay"
     Unknown => "unknown"
   }
 }
@@ -44,6 +46,7 @@ pub fn Command::parse(raw : String) -> Command {
     "confidence" => Confidence
     "fuzz" => Fuzz
     "scan" => Scan
+    "replay" => Replay
     _ => Unknown
   }
 }
@@ -145,6 +148,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       ["dir", "root", "json", "accept-known-diffs", "allow-fallback"]
     Fuzz => ["dir", "root", "plan", "per-input"]
     Scan => ["dir", "root"]
+    Replay => ["entry", "plan", "out", "timeout"]
     Unknown => []
   }
 }
@@ -191,10 +195,11 @@ pub fn help_text() -> String {
     "  info               打印工具链版本与支持的 target（--json）",
     "  coverage <unit>    录制覆盖的行为面（--json）", "  confidence <unit>  覆盖 + 新输入验证证据（--json）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force）", "  fuzz <unit>        生成变异输入计划（--plan / --per-input）",
-    "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  help               显示本帮助（同 --help / -h）",
-    "", "通用选项:", "  --dir <path>       unit 目录（优先于 --root）",
-    "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）", "  --json             机器可读输出（report@1）",
-    "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
+    "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
+    "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
+    "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
+    "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
+    "  --json             机器可读输出（report@1）", "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
     "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --help, -h         显示帮助并退出 0",
     "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",

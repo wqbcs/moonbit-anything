@@ -20,9 +20,9 @@
 
 > 另有 `scan`（RF-23 的落地命令）：扫描 unit 目录里的录制/观测/已知差异，发现疑似密钥即退出码 1。
 >
-> **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → driver `--plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
+> **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → 内建 `replay --plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。`replay` 子命令（CS-21）已取代旧 `driver/driver.mjs`（2026-12-25，ADR-0010；仓库内已无 Node 脚本）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report` 已接线）；③ 其余 `MBT_ANY_*` 环境变量（`MBT_ANY_NO_COLOR`/`MBT_ANY_OFFLINE`）仍未读取。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report`、`diff --max-report`、`replay` 子命令（CS-21）已接线，旧 `driver.mjs` 已删）；③ 其余 `MBT_ANY_*` 环境变量（`MBT_ANY_NO_COLOR`/`MBT_ANY_OFFLINE`）仍未读取。
 
 ### `record`
 ```
@@ -72,6 +72,22 @@ moonbit-anything gate [OPTIONS] <unit>
 | --- | --- |
 | `--report <path>` | 写出完整报告（JSON），**与 §5 `report@1` 同一 schema** |
 | `--report-junit <path>` / `--report-tap <path>` / `--report-sarif <path>` / `--report-ctrf <path>` | 报告投影（规则见 `06-ecosystem/interop-and-formats.md` IO-02…IO-05，M2 起逐个交付） |
+
+### `replay`
+```
+moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <entry> --out <observed.jsonl> [--timeout <ms>]
+```
+把录制（或 fuzz 计划）打到端口上，产出 `observed.jsonl`（DR-01…DR-25；取代旧 `driver/driver.mjs`，ADR-0010 / IP-06）。
+**仅 native 后端可用**（js 后端报 `Toolchain`，退出码 3）。
+
+| 选项 | 语义 |
+| --- | --- |
+| `--entry <path>` | 端口入口（js/cjs/mjs 经 `node` 运行，其余直接执行） |
+| `--out <observed.jsonl>` | 输出路径；先写 `.tmp` 再重命名（DR-13，失败不留半成品） |
+| `--plan <input-set.json>` | fuzz 计划模式（DR-16…DR-19）：逐条执行 `items[]`，不用录制的动作列表 |
+| `--timeout <ms>` | 单条子进程超时（默认 30000；正整数，否则 `Usage` 2） |
+
+自动分流：录制首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24），否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。
 
 ### `selftest`
 ```
@@ -137,7 +153,7 @@ moonbit-anything info [--json]
 
 `setup`、`go`、`bench`、`contract`、`app *`、`obligations`、`prove`。
 
-> 说明：`fuzz` 已在 §2 实现（计划生成 + driver `--plan` 执行链路），不再属于保留项；`bench` 仍未实现（`moon bench` 已在工具链侧可用，但本工具尚未包装）。
+> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），不再属于保留项；`bench` 仍未实现（`moon bench` 已在工具链侧可用，但本工具尚未包装）。
 
 ## 4. 环境变量
 
@@ -199,4 +215,5 @@ moonbit-anything info [--json]
 | CS-18 | `--help` / `-h` 与 `help` 子命令：打印用法到 stdout 并以 0 退出；对所有子命令生效（包括未知选项旁），且不受 CS-17 限制；不得写 stderr；用法应列出全部子命令与退出码 |
 | CS-19 | `--max-report <n>`（仅 diff；默认 50；正整数，否则 `Usage` 2）：report@1 的 `diffs[]` 截断到 n 条（gate 固定用默认 50）；`counts` 仍为真实计数；发生截断时在报告新增 `truncated: {shown, total}`（只增不改，兼容 report@1）；人读差异明细同样按 n 条用例上限展示，超出时打印省略条数提示 |
 | CS-20 | `--replay <entry>`（IP-06 / ADR-0010）：先由内建回放器把录制动作打到端口上生成本次 `observed`（**不写盘**，用 `FileSystem.with_override` 覆盖给判定），再走正常 diff/gate；js/cjs/mjs 入口经 `node` 运行，其余入口直接执行；**支持两类录制**：① one-shot `call` 逐条子进程（DR-04…DR-12，含 1 MiB 截断）；② stateful `ctor`/`method` 同一端口的 JSON 行协议（DR-20…DR-24，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，端口早退→`{"err":"port-exited"}`）；仅 native 后端可用（js 后端报 Toolchain 错误） |
+| CS-21 | `replay` 子命令（IP-06 / ADR-0010）：`replay <recording.jsonl> --entry <path> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]`；缺 `<recording>`/`--entry`/`--out` 或 `--timeout` 非正整数一律 `Usage`（2）；`--plan` 的 `id` 必须满足 RF-10（`c` + ≥4 位数字），否则 `InvalidFormat`（4）；输出遵循 DR-01…DR-25，写盘走 `.tmp` + rename（DR-13）；仅 native 后端可用（js 报 `Toolchain` 3） |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

@@ -7,14 +7,16 @@
 ## 1. 调用方式
 
 ```bash
-node driver.mjs --recording <recording.jsonl> --entry <path-to-port> --out <observed.jsonl> [--timeout 30000]
+moonbit-anything replay <recording.jsonl> --entry <path-to-port> --out <observed.jsonl> [--timeout 30000]
 ```
+
+> **2026-12-25 迁移完成（ADR-0010 / IP-06）**：驱动已是 CLI 内建 `replay` 子命令（`cmd/moonbit-anything/replay_runner.mbt` + `src/core/model/replay.mbt`），旧 `node driver.mjs` 已删除。下表规则不变，仅把“驱动”理解为 `replay` 命令。
 
 | 规则 | 内容 |
 | --- | --- |
 | DR-01 | 必填 `--recording`、`--entry`、`--out`；缺任一即退出码 2 且打印用法 |
 | DR-02 | 只读 `--recording`，只写 `--out`；不得修改录制与端口源码 |
-| DR-03 | 不依赖网络；不安装依赖；只用 Node 内置模块 |
+| DR-03 | 不依赖网络；不安装依赖；实现只用 MoonBit core（`core/async/process` + `fs`）与 Node 内置模块（仅当端口入口为 js/cjs/mjs 时经 `node`） |
 
 ## 2. 输出格式
 
@@ -66,7 +68,7 @@ node driver.mjs --recording <recording.jsonl> --entry <path-to-port> --out <obse
 ## 4.5 `--plan` 模式（fuzz）
 
 ```bash
-node driver.mjs --plan <input-set.json> --recording <recording.jsonl> --entry <port> --out <observed.jsonl>
+moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port> --out <observed.jsonl>
 ```
 
 | 规则 | 内容 |
@@ -79,11 +81,14 @@ node driver.mjs --plan <input-set.json> --recording <recording.jsonl> --entry <p
 
 ## 5. 实现状态
 
-`driver/driver.mjs` 已实现 DR-01…DR-25（DR-25 的 JS 包装入口仍由使用者提供）；CI 覆盖 DR-T01/DR-T02 以及 `--plan`、有状态协议、端口早退四条链路。
+`replay` 子命令已实现 DR-01…DR-25（取代旧 `driver/driver.mjs`，仓库内已无 Node 脚本，ADR-0010 / IP-06）：
+- one-shot `call`：DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；
+- `--plan`（DR-16…DR-19）：`@model.parse_plan_items`（id 必须 `c`+≥4 位数字，否则 `InvalidFormat` 退出码 4）、`@model.observed_plan_line`（`input = {argv, stdin}`）、`replay_plan_native` 两侧各跑一次；
+- stateful（DR-20…DR-24）：`replay_stateful_native` spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，早退→`{err:"port-exited"}`；
+- DR-13：`write_replay_output` 先写 `.tmp` 再 rename，失败不留半成品；`diff/gate --replay <entry>` 复用同一回放器（不写盘，经 `FileSystem::with_override` 注入）；
+- 仅 native 后端可用（js 后端报 `Toolchain` 退出码 3）。
 
-> **2026-12-25 进展（ADR-0010 / IP-06 第一阶段）**：MoonBit 内建回放器已支持一-shot `call` 动作，由 `diff/gate --replay <entry> [--timeout ms]` 调用（`src/core/model/replay.mbt` + `cmd/.../replay_runner.mbt`）：
-> 实现 DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；**有状态协议（DR-20…DR-24）也已迁入**（`replay_stateful_native`：spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 继续，早退→`{err:"port-exited"}`）；`examples/hello` 与 `examples/stateful` 均已用 `--replay` 实测 exit 0。
-> 仍由 `driver.mjs` 承担：`--plan` 模式（DR-16…DR-19）；另：同步逐行读在“端口每请求多写一行”时会把多余行留给下一动作，旧 driver 则记 `protocol-desync` 并清空缓冲——该差异后续对齐。
+CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful）四条链路。已知与旧 driver 的唯一差异：同步逐行读在“端口每请求多写一行”时会把多余行留给下一动作，旧 driver 则记 `protocol-desync` 并清空缓冲——该差异登记为未对齐。
 
 ## 5. 对应测试
 

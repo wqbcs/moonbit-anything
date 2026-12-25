@@ -605,6 +605,59 @@ async fn main {
     println("scan: 发现 " + total.to_string() + " 处疑似密钥")
     exit_with(1)
   }
+  if command == "replay" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "replay 需要 <recording.jsonl> 路径")
+    }
+    let recording_path = positionals[0]
+    let entry = match parsed.flag("entry") {
+      Some(path) => path
+      None => die(2, "replay 需要 --entry <path>")
+    }
+    let out_path = match parsed.flag("out") {
+      Some(path) => path
+      None => die(2, "replay 需要 --out <observed.jsonl>")
+    }
+    let timeout_ms = match parsed.flag("timeout") {
+      Some(raw) =>
+        @string.parse_int(raw) catch {
+          _ => die(2, "--timeout 需要正整数（毫秒）")
+        }
+      None => 30000
+    }
+    if timeout_ms <= 0 {
+      die(2, "--timeout 需要正整数（毫秒）")
+    }
+    let fs = @model.default_filesystem()
+    let recording_text = fs.read(recording_path) catch {
+      err => die(err.exit_code(), err.message())
+    }
+    let observed_lines = match parsed.flag("plan") {
+      Some(plan_path) => {
+        let plan_text = fs.read(plan_path) catch {
+          err => die(err.exit_code(), err.message())
+        }
+        replay_plan_native(recording_text, plan_text, entry, timeout_ms) catch {
+          err => die(err.exit_code(), err.message())
+        }
+      }
+      None =>
+        replay_to_observed_native(recording_text, entry, timeout_ms) catch {
+          err => die(err.exit_code(), err.message())
+        }
+    }
+    write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
+      err => die(err.exit_code(), err.message())
+    }
+    println(
+      "replay: wrote " +
+      (observed_lines.length() - 1).to_string() +
+      " action(s) -> " +
+      out_path,
+    )
+    exit_with(0)
+  }
   println("moonbit-anything: 未实现的子命令: " + command)
   exit_with(2)
 }

@@ -157,9 +157,7 @@ pub fn parse_replay_calls(
 }
 
 ///|
-/// 生成一行 `observed`（DR-05/DR-06/DR-10/DR-11）：保留原 input，expect 至少含 exit/stdout/stderr。
-pub fn observed_call_line(
-  call : ReplayCall,
+fn capture_expect(
   exit_code : Int32,
   stdout : String,
   stderr : String,
@@ -167,7 +165,7 @@ pub fn observed_call_line(
   detail? : String,
   truncated_stream? : String,
   truncated_bytes? : Int32,
-) -> String {
+) -> Json {
   let expect : Map[String, Json] = Map([])
   expect["exit"] = Json::number(exit_code.to_double())
   expect["stdout"] = Json::string(stdout)
@@ -189,11 +187,34 @@ pub fn observed_call_line(
     }
     _ => ()
   }
+  Json::object(expect)
+}
+
+///|
+/// 生成一行 `observed`（DR-05/DR-06/DR-10/DR-11）：保留原 input，expect 至少含 exit/stdout/stderr。
+pub fn observed_call_line(
+  call : ReplayCall,
+  exit_code : Int32,
+  stdout : String,
+  stderr : String,
+  error_code? : String,
+  detail? : String,
+  truncated_stream? : String,
+  truncated_bytes? : Int32,
+) -> String {
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string("call")
   obj["id"] = Json::string(call.id())
   obj["input"] = call.input()
-  obj["expect"] = Json::object(expect)
+  obj["expect"] = capture_expect(
+    exit_code,
+    stdout,
+    stderr,
+    error_code?,
+    detail?,
+    truncated_stream?,
+    truncated_bytes?,
+  )
   Json::object(obj).stringify()
 }
 
@@ -362,4 +383,153 @@ pub fn stateful_err_expect(code : String) -> Json {
 pub fn parse_response_json(line : String) -> Json? {
   let parsed = @json.parse(line.clamped_view()) catch { _ => return None }
   Some(parsed)
+}
+
+///|
+/// fuzz 计划的输入项（DR-16…DR-19 / RF-32 input-set）：id、argv、stdin、cwd、env。
+pub struct PlanItem(String, Array[String], String, String, Map[String, String])
+
+///|
+pub fn PlanItem::id(self : PlanItem) -> String {
+  self.0
+}
+
+///|
+pub fn PlanItem::argv(self : PlanItem) -> Array[String] {
+  self.1
+}
+
+///|
+pub fn PlanItem::stdin_text(self : PlanItem) -> String {
+  self.2
+}
+
+///|
+pub fn PlanItem::cwd(self : PlanItem) -> String {
+  self.3
+}
+
+///|
+pub fn PlanItem::env(self : PlanItem) -> Map[String, String] {
+  self.4
+}
+
+///|
+fn plan_id_valid(id : String) -> Bool {
+  if !id.has_prefix("c") || id.length() < 5 {
+    return false
+  }
+  let mut index = 1
+  while index < id.length() {
+    let unit_code = id[index]
+    if unit_code < '0' || unit_code > '9' {
+      return false
+    }
+    index = index + 1
+  }
+  true
+}
+
+///|
+/// 解析 fuzz 计划（DR-16/DR-18）：`items[]` 的 id 必须满足 RF-10（`c` + ≥4 位数字）。
+pub fn parse_plan_items(
+  plan_text : String,
+) -> Array[PlanItem] raise EngineError {
+  let parsed = @json.parse(plan_text.clamped_view()) catch {
+    _ => raise error_invalid_format("plan", "不是合法 JSON")
+  }
+  let items_json : Array[Json] = match parsed {
+    Object(map) =>
+      match map.get("items") {
+        Some(Array(items)) => items
+        _ => raise error_invalid_format("plan", "缺少 items 数组")
+      }
+    _ => raise error_invalid_format("plan", "根必须是对象")
+  }
+  let items : Array[PlanItem] = []
+  for raw in items_json {
+    match raw {
+      Object(map) => {
+        let id = match map.get("id") {
+          Some(String(text)) => text
+          _ => ""
+        }
+        if !plan_id_valid(id) {
+          raise error_invalid_format(
+            "plan",
+            "计划项的 id 不满足 RF-10（c+≥4 位数字）: \{id}",
+          )
+        }
+        let argv : Array[String] = []
+        match map.get("argv") {
+          Some(Array(values)) =>
+            for item in values {
+              match item {
+                String(text) => argv.push(text)
+                _ => ()
+              }
+            }
+          _ => ()
+        }
+        let stdin_text = match map.get("stdin") {
+          Some(String(text)) => text
+          _ => ""
+        }
+        let cwd_raw = match map.get("cwd") {
+          Some(String(text)) => text
+          _ => ""
+        }
+        let cwd = if cwd_raw.is_empty() { "." } else { cwd_raw }
+        let env : Map[String, String] = Map([])
+        match map.get("env") {
+          Some(Object(env_map)) =>
+            for entry in env_map {
+              match entry.1 {
+                String(text) => env[entry.0] = text
+                _ => ()
+              }
+            }
+          _ => ()
+        }
+        items.push(PlanItem(id, argv, stdin_text, cwd, env))
+      }
+      _ => raise error_invalid_format("plan", "items 元素必须是对象")
+    }
+  }
+  items
+}
+
+///|
+/// 生成 `--plan` 模式的 observed 行（DR-16）：`input` 固定为 `{argv, stdin}`。
+pub fn observed_plan_line(
+  item : PlanItem,
+  exit_code : Int32,
+  stdout : String,
+  stderr : String,
+  error_code? : String,
+  detail? : String,
+  truncated_stream? : String,
+  truncated_bytes? : Int32,
+) -> String {
+  let input : Map[String, Json] = Map([])
+  let argv_json : Array[Json] = []
+  for arg in item.argv() {
+    argv_json.push(Json::string(arg))
+  }
+  input["argv"] = Json::array(argv_json)
+  input["stdin"] = Json::string(item.stdin_text())
+  let obj : Map[String, Json] = Map([])
+  obj["t"] = Json::string("call")
+  obj["id"] = Json::string(item.id())
+  obj["input"] = Json::object(input)
+  obj["expect"] = capture_expect(
+    exit_code,
+    stdout,
+    stderr,
+    error_code?,
+    detail?,
+    truncated_stream?,
+    truncated_bytes?,
+  )
+  Json::object(obj).stringify()
 }

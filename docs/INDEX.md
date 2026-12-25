@@ -72,7 +72,7 @@
 | [0007](adr/0007-component-extraction.md) | 组件拆包与生态贡献优先 | Accepted |
 | [0008](adr/0008-m1-file-io-first.md) | M1 不依赖异步运行时（纯文件 IO + 宿主驱动） | Accepted |
 | [0009](adr/0009-cli-last.md) | CLI 后置：先交付纯函数判定核心 | Accepted |
-| [0010](adr/0010-driver-in-moonbit.md) | 回放驱动迁入 MoonBit native（driver.mjs 降级为兼容层） | Accepted |
+| [0010](adr/0010-driver-in-moonbit.md) | 回放驱动迁入 MoonBit native（已实施：`replay` 子命令，`driver.mjs` 已删） | Accepted |
 | [0011](adr/0011-cli-option-fail-fast.md) | CLI 选项面 fail-fast：未实现选项一律 Usage 错误 | Accepted |
 | [0012](adr/0012-runtime-toolchain-probe.md) | 工具链版本运行时探测（取代硬编码） | Accepted |
 

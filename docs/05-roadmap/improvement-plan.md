@@ -21,7 +21,7 @@
 
 | 问题 | 诚实回答 | 结论/调整 |
 | --- | --- | --- |
-| 当前推进方向有没有偏？ | 偏了两处：① 命令面铺了 10 个子命令，但多个已声明的选项/命令是半成品或静默忽略（用户以为生效实际没生效）；② 工具本体仍带 `driver.mjs` / `extract-ir.mjs` 两个 Node 脚本，**直接违反价值 #3**。 | 暂停加新命令面；先把"说过的话兑现"（警告清零、选项 fail-fast、版本探测、驱动收进 MoonBit）。 |
+| 当前推进方向有没有偏？ | 偏了两处：① 命令面铺了 10 个子命令，但多个已声明的选项/命令是半成品或静默忽略（用户以为生效实际没生效）；② 工具本体仍带 `driver.mjs` / `extract-ir.mjs` 两个 Node 脚本，**直接违反价值 #3**。（2026-12-25：② 已清零——两个脚本均已删除，`replay` 子命令取代 driver） | 暂停加新命令面；先把“说过的话兑现”（警告清零、选项 fail-fast、版本探测、驱动收进 MoonBit）。 |
 | 有没有滑向低价值打磨陷阱？ | 有风险：纠结文案/颜色/图标很舒服但不改变"可信"这条护城河；追 rust-anything 的整应用/shadow/bench 也属于为别人的市场买单。 | 设"不做清单"（§1.2）；任何打磨必须能回答"它让哪条核心价值更可信/更可验证？"。 |
 | 有没有重复造轮子？ | 有：标准库已有 `core/async`（process/fs/http）、`core/diff`（Myers+patience）、`core/json`、`core/argparse`、`core/quickcheck`；生态已有 `moontest`、`casekit`、`moonsmith`、`turtles`。 | 能用 core 的先用 core（如 `core/diff` 做差异定位/上下文）；不复制 `moontest` 的语言内能力；借鉴而不重写 `casekit`（跨后端行为对比）、`moonsmith`（差分归约）、`turtles`（变异测试）。 |
 | 架构能不能活 5 年？ | 目前三处硬伤：硬编码工具链版本（`0.1.20260703`）；CLI 选项无契约校验（静默忽略）；驱动逻辑寄生在 Node 脚本里（宿主依赖即架构债）。 | 版本改为运行时探测（ADR-0011 之后补的选项，见 IP-04）；选项白名单化（ADR-0011）；驱动迁入 MoonBit（ADR-0010）。业务内核（纯函数判定链）已分离，继续保持。 |
@@ -76,8 +76,8 @@
 
 | ID | 改进 | 为什么 | 验收 | 状态 |
 | --- | --- | --- | --- | --- |
-| IP-06 | **回放驱动收进 MoonBit native**（ADR-0010）：用 `core/async/process`+`fs` 实现 record/replay/plan/stateful 执行，`driver.mjs` 降级为兼容层（保留 DR-01..DR-25 语义） | 消除"工具运行时依赖 Node"的架构债，兑现价值 #3 | 新 `replay` 或用 `diff --run` 路径在 native 下跑通 `examples/hello`/`stateful`/`fuzz`；无 Node 环境（PATH 去掉 node）能跑 native 端口 | 进行中（已迁入：one-shot `call` + DR-07 1MiB 截断 + stateful `ctor`/`method` 协议；`examples/hello`、`examples/stateful` 实测 exit 0；`--plan` 与删 driver.mjs 待做） |
-| IP-07 | **IR 提取器 MoonBit 化**：删除 `bridge/extract-ir.mjs`，用纯 MoonBit 文本级提取器 | 同上；`BI-06` 本来就只做文本级 | `bridge --ir examples/text` 产出与现有一致；`bridge_test` 绿；Node 依赖归零 | 完成（`bridge --entry` + `ir_extract.mbt`；旧 `bridge/extract-ir.mjs` 已删；driver.mjs 仍待 IP-06） |
+| IP-06 | **回放驱动收进 MoonBit native**（ADR-0010）：用 `core/async/process`+`fs` 实现 record/replay/plan/stateful 执行，`driver.mjs` 降级为兼容层（保留 DR-01..DR-25 语义） | 消除"工具运行时依赖 Node"的架构债，兑现价值 #3 | 新 `replay` 或用 `diff --run` 路径在 native 下跑通 `examples/hello`/`stateful`/`fuzz`；无 Node 环境（PATH 去掉 node）能跑 native 端口 | 进行中→**完成**（`replay` 子命令：one-shot + `--plan` + stateful，`driver/driver.mjs` 已删，仓库内 Node 脚本归零；`examples/hello`/`stateful`/`fuzz` 实测通过） |
+| IP-07 | **IR 提取器 MoonBit 化**：删除 `bridge/extract-ir.mjs`，用纯 MoonBit 文本级提取器 | 同上；`BI-06` 本来就只做文本级 | `bridge --ir examples/text` 产出与现有一致；`bridge_test` 绿；Node 依赖归零 | 完成（`bridge --entry` + `ir_extract.mbt`；旧 `bridge/extract-ir.mjs` 与 `driver/driver.mjs` 均已删，Node 脚本归零） |
 | IP-08 | 差异定位（解禁 CS-12）：文本首差异行列 + 上下文、JSON path 已有基础上补字节/行列；报告 `diffs[].loc` 新增可选字段（向后兼容）；使用 `core/diff` | "每条 mismatch 说清在哪、是什么"是判定的可解释性与人读体验核心 [S-35] | `hello-fail` 输出能指出差异位置与上下文；单测覆盖文本/JSON 两种 | 进行中（`$.stdout`/`$.stderr` 首差异 line/column + 报告 `loc` + 人读 `loc=` 已落地；上下文行与 JSON 路径 loc 待办） |
 | IP-09 | 规格已声明选项接线：`--strict`、`--max-report`、`--root`、`--target all`、`--report`、`--only` 等逐项接；不允许留下"文档有、实现无" | 契约一致；也是 IP-03 白名单扩容的前置 | 每个选项有单测或 CLI E2E；cli-surface 偏差段清零 | 进行中（`--strict`/`--root`/`--report`/`--max-report` 已接；`--target all` 等待办） |
 | IP-10 | 报告与错误 UX：`--max-report` 生效、缺口提示可操作（下一步命令）、`--no-color`/`NO_COLOR`、统一 `--help` 输出（评估 `core/argparse`）；**修 ER-09：人读错误当前经 `die` 用 `println` 打到 stdout，应改 stderr**（2026-12-25 复核发现） | 用户感知的"专业"来自错误是否可行动；ER-09 是已声明契约 | 手工 + 快照测试；`--help` 覆盖所有子命令；error exit 时 stdout 为空 | 进行中（ER-09 stderr、--help、人读差异明细已落地；`--no-color`、`--json` 错误形态待办） |
@@ -120,7 +120,7 @@
 
 ## 6. 风险与回滚
 
-- 驱动迁入 MoonBit（IP-06/07）：先保留 `driver.mjs` 兼容层与 CI 双路径，观察一个周期后再删除；若 `core/async` 在某平台出问题，可立即回退到脚本驱动。
+- 驱动迁入 MoonBit（IP-06/07）：**2026-12-25 已完成**，`driver.mjs`/`extract-ir.mjs` 已删；若 `core/async` 在某平台出问题，可从 git 历史恢复旧脚本（单次 revert）。
 - 选项 fail-fast（IP-03）：任何脚本若依赖被忽略的选项会立刻失败；错误消息给出选项名与 `cli-surface.md` 指引，无已知用户依赖。
 - CI 钉版本（IP-05）：升级工具链需在一个 PR 里同时更新钉版本、`sources.md` 与受影响的规格/测试。
 
@@ -143,6 +143,6 @@
 | 2026-12-25 | W3 / IP-07 | `2a727cc` | `ir_extract.mbt`（MoonBit 文本级提取器：export function/箭头函数/class、untyped 登记、`parser=moonbit-text-extractor`、toolchain.moon 真实版本）+ `bridge --entry <ts/js>`；CI 该步骤改用 `--entry`；删除 `bridge/extract-ir.mjs`；`ir_extract_test` 2 则；实测 text.ts→含 `slugify(input : String)` 骨架、untyped.ts→`UNTYPED.md`；测试 js 227/227、native 228/228 |
 | 2026-12-25 | W3 / IP-06（第一阶段） | `cef31be` | 新增 `replay.mbt`（`parse_replay_calls` / `replay_header_line` / `observed_call_line`）与 `cmd/.../replay_runner.mbt`（native `core/async/process`+`fs`；Windows 最小必要 env `SystemRoot`）；`FileSystem::with_override`（不写盘注入 observed）；`diff/gate --replay <entry> [--timeout ms]`；CS-20 与 driver-contract 进展注记；CI 加 `--replay` 步骤；测试 js 230/230、native 231/231 |
 | 2026-12-25 | W3 / IP-06（DR-07） | `db99201` | 新增 `replay.truncate_capture`（UTF-8 字节 > 1 MiB 截断 + 原始字节数，`decode_lossy` 对齐旧 driver 的 Buffer.subarray 行为）；`observed_call_line` 支持 `truncated{stream,bytes}`；runner 对上/下游输出统一截断（stderr 优先与旧 driver 覆盖顺序一致）；新增 1 则测试；测试 js 231/231、native 232/232 |
-| 2026-12-25 | W3 / IP-06（stateful） | 随本次 feat 提交 | 新增 `StatefulAction`（`recording_is_stateful` / `parse_stateful_actions` / `stateful_request_line` / `observed_stateful_line` / `stateful_error_expect` / `stateful_err_expect` / `parse_response_json`）与 `replay_stateful_native`（spawn 单端口 + shared stdin/stdout 管道逐行读写、`with_timeout_opt` 超时→`timeout` + 后续 `not-executed`、非法响应→`bad-response` 并继续、早退→`{err:"port-exited"}`、spawn 失败→全部 `spawn-failed`）；`diff/gate --replay` 自动识别 stateful；CI 加 stateful 回放步骤；实测 `diff/gate stateful --replay port.js` exit 0（cases=3 matched=3）；测试 js 232/232、native 233/233 |
+| 2026-12-25 | W3 / IP-06（stateful） | `63386ed` | 新增 `StatefulAction`（`recording_is_stateful` / `parse_stateful_actions` / `stateful_request_line` / `observed_stateful_line` / `stateful_error_expect` / `stateful_err_expect` / `parse_response_json`）与 `replay_stateful_native`（spawn 单端口 + shared stdin/stdout 管道逐行读写、`with_timeout_opt` 超时→`timeout` + 后续 `not-executed`、非法响应→`bad-response` 并继续、早退→`{err:"port-exited"}`、spawn 失败→全部 `spawn-failed`）；`diff/gate --replay` 自动识别 stateful；CI 加 stateful 回放步骤；实测 `diff/gate stateful --replay port.js` exit 0（cases=3 matched=3）；测试 js 232/232、native 233/233 |
 
-> 下一波次：IP-06 最后一步（`--plan` 模式后删除 `driver.mjs`）→ IP-10 其余（`--no-color`、`--json` 错误形态 ER-07/08）与 IP-09 剩余（`--target all`）→ IP-08 其余（上下文行、JSON 路径 loc）。
+> 下一波次：IP-10 其余（`--no-color`/`NO_COLOR`、`--json` 错误形态 ER-07/08）与 IP-09 剩余（`gate --target all`）→ IP-08 其余（上下文行、JSON 路径 loc）→ IP-11 录制完整性（contract/SHA-256 + selftest tamper-record）。

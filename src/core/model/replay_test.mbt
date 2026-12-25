@@ -173,3 +173,41 @@ test "DR-20…DR-23 stateful 解析、请求行与响应 expect" {
     .contains("\"err\":\"port-exited\""),
   )
 }
+
+///|
+test "DR-16/DR-18 parse_plan_items 与 observed_plan_line" {
+  let plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"items\":[{\"id\":\"c9000\",\"argv\":[\"--x\"],\"stdin\":\"in\",\"env\":{\"A\":\"1\"}},{\"id\":\"c9001\",\"argv\":[]}]}"
+  let items = @model.parse_plan_items(plan)
+  assert_eq(items.length(), 2)
+  assert_eq(items[0].id(), "c9000")
+  assert_eq(items[0].argv(), ["--x"])
+  assert_eq(items[0].stdin_text(), "in")
+  assert_eq(items[0].cwd(), ".")
+  assert_eq(items[0].env().get("A"), Some("1"))
+  let line = @model.observed_plan_line(items[0], 0, "ok", "")
+  guard @json.parse(line.clamped_view())
+    is {
+      "t": String(t),
+      "id": String(id),
+      "input": { "argv": Array(argv), "stdin": String(stdin), .. },
+      "expect": { "exit": Number(exit, ..), "stdout": String(out), .. },
+      ..
+    } else {
+    fail("bad plan observed line")
+  }
+  assert_eq(t, "call")
+  assert_eq(id, "c9000")
+  assert_eq(argv.length(), 1)
+  assert_eq(stdin, "in")
+  assert_eq(exit.to_int(), 0)
+  assert_eq(out, "ok")
+  // DR-18：非法 id 明确报错
+  let bad = "{\"items\":[{\"id\":\"i0001\"}]}"
+  let status = try {
+    let _ = @model.parse_plan_items(bad)
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(status, 4)
+}

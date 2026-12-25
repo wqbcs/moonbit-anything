@@ -45,13 +45,15 @@
 ## 3. 宿主驱动协议（ADR-0008）
 
 ```
-record:  原程序 ──driver.mjs──> observed-original.jsonl  ──> 转成 recording.jsonl
-replay:  端口产物 ──driver.mjs──> observed-port.jsonl    ──> diff 消费
+record:  原程序 ──replay 子命令──> observed-original.jsonl  ──> 转成 recording.jsonl
+replay:  端口产物 ──replay 子命令──> observed-port.jsonl    ──> diff 消费
 ```
+
+> 2026-12-25（ADR-0010 / IP-06）：驱动已是 CLI 内建 `replay` 子命令（native），旧 `driver.mjs` 已删除；BR-08 由内建实现取代。
 
 | 规则 | 内容 |
 | --- | --- |
-| BR-08 | 驱动脚本由 `record`/`bridge` 生成，命名固定 `driver.mjs`（JS 源）或 `driver.sh`（其他） |
+| BR-08 | ~~驱动脚本由 `record`/`bridge` 生成，命名固定 `driver.mjs`（JS 源）或 `driver.sh`（其他）~~ → 2026-12-25 起由 CLI 内建 `replay` 子命令取代（ADR-0010），不再生成脚本 |
 | BR-09 | 驱动必须支持 `--in <input-set> --out <observed>` 两个参数，且**只做执行与观测**，不做判定 |
 | BR-10 | 驱动输出的每行必须是 `recording-format.md` 中 `expect` 的等价结构 + `id`；不得自创字段 |
 | BR-11 | 驱动遇到超时/崩溃必须写 `{"id":"cNNNN","error":{"kind":"timeout"|"crash","detail":"..."}}`，不得静默跳过 |
@@ -78,7 +80,7 @@ replay:  端口产物 ──driver.mjs──> observed-port.jsonl    ──> dif
 | 项 | 要求 | 检查方式 |
 | --- | --- | --- |
 | `moon` | ≥ 本文件验证版本（最初 `0.1.20260703`；2026-12-25 复核 `0.1.20261207`，[S-34]） | `moon version --all` |
-| `node`（js 目标/驱动） | ≥ 18，推荐 22 | `node --version` |
+| `node`（js 目标 / js 入口端口） | ≥ 18，推荐 22 | `node --version` |
 | 依赖 | `moon.mod` 锁定版本；同仓组件走 `moon.work` | `moon tree` |
 | 网络 | 默认离线；首次安装依赖需可达 mooncakes.io | 失败时的错误文案见下 |
 
@@ -91,4 +93,4 @@ replay:  端口产物 ──driver.mjs──> observed-port.jsonl    ──> dif
 ## 6. 待补（M1 第一个 PR 前）
 
 - [ ] 用真实包名跑一次 `moon build --target js --release`，把产物路径与导出名写进本文件（当前 BR-04 只给规则）
-- [ ] `driver.mjs` 的最小模板（含超时、退出码、observed 写入）
+- [x] ~~`driver.mjs` 的最小模板~~ → 已由内建 `replay` 子命令取代（ADR-0010 / IP-06）

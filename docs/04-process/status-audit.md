@@ -17,7 +17,7 @@
 | `bridge --ir` | `examples/text` 生成 `slugify(input : String)`、`add(a : Double, b : Double)`，编译通过 | 完成（文本级提取） |
 | `fuzz`（计划 + 执行） | `examples/fuzz` → CI 断言退出码 1 | 完成 |
 | 报告投影 | JUnit/TAP/SARIF/CTRF 四路文件非空（CI） | 完成 |
-| driver | `--recording` 与 `--plan` 两种模式 | 完成 |
+| `replay` 子命令（原 driver） | `replay <recording> --entry <port> --out <observed>`：one-shot / `--plan` / stateful 三条路径实测；`driver/driver.mjs` 已删 | 完成 |
 | 平台层 | native（libc）/ js（Node fs）/ 内存 三实现 | 完成 |
 
 ## 2. 本次审计发现并修正的偏差
@@ -39,7 +39,7 @@
 | 归一化第 7 步 | 内存/耗时类数字（`<ms>`/`<mb>`）未实现 |
 | 归一化第 5 步（跨机还原） | 已支持 CLI 注入 `PathRoots`（HOME/ROOT/TMP），但正确性取决于用户提供的根与实际路径一致 |
 | `.mbti` 驱动签名 | 未实现（当前用源文件文本提取，ADR-0006 的宿主 IR 路径） |
-| MoonBit 端口的 JS 包装入口 | driver 只能执行 Node 脚本；`bridge` 尚未生成包装入口，需手写（DR-25） |
+| MoonBit 端口的 JS 包装入口 | 内建 `replay` 只能执行 Node 脚本或直接可执行入口；`bridge` 尚未生成包装入口，需手写（DR-25） |
 | ~~bridge 非法类名~~ | **已修**（BG-16）：`3DThing` → `X3DThing`、`3d-render` → `x3d_render`、重名追加 `_2`；敌意输入生成物实测可编译 |
 | 代理录制 `--http-proxy` | HTTP 样例用直接抓取；代理/MITM 路径未实现（R-05） |
 | agent 30 分钟试用 | 工具链部分已测 ≈0.6 s；**实现耗时仍未做真实 agent 计时** |
@@ -97,7 +97,7 @@
 | 编译警告 | **已解决（见 §6）**；仍待做：CI 的 `moon check` 加 `--deny-warn`（IP-05） |
 | 豁免 >20% 告警 | 核心、报告 `warnings[]` 与 CLI 人读首行都已呈现（`pipeline.mbt`、`report.mbt`、`print_human`），单测断言 `exemption-ratio`；**缺 CLI 级 >20% 样例的端到端覆盖**（§2 那条"CLI/报告未呈现"的修正已过时） |
 | 仓库卫生 | 工作区仍无 `.git`；根目录遗留 `fs_probe_test.tmp` / `fs_probe_empty.tmp`；`.mbt-anything/` 本地证据目录 |
-| ADR-0008 的前提 | "`core/async` 不可用"在 `0.1.20261207` 上只对 js 目标成立，native/wasm 已可用；已立 ADR-0010 决定迁移：**extract-ir 已迁入 MoonBit（IP-07，见 §6）**，driver 仍待 IP-06；`platform_*` FFI 用法迁移仍待后续 ADR |
+| ADR-0008 的前提 | "`core/async` 不可用"在 `0.1.20261207` 上只对 js 目标成立，native/wasm 已可用；已立 ADR-0010 决定迁移：**extract-ir 与 driver 均已迁入 MoonBit（IP-07 / IP-06，见 §6）**，仓库内 Node 脚本归零；`platform_*` FFI 用法迁移仍待后续 ADR |
 | 覆盖统计 | `traceability.md` §3 仍是 2026-12-22 手工基线（无 `tools/` 脚本） |
 
 ## 6. 2026-12-25 改进计划 W1 落地
@@ -120,5 +120,6 @@
 | IP-08 部分（CS-12 loc） | 新增 `first_diff_location` / `field_diff_loc`：report@1 的 `$.stdout`/`$.stderr` 差异带 `loc{line,column}`；人读明细追加 `loc=行:列`；exit 差异不产出 loc | `loc_test.mbt` 2 则；`moon test` js 225/225、native 226/226；`moon check --deny-warn` 0 warning |
 | IP-07 IR 提取器 MoonBit 化 | 新增 `ir_extract.mbt`（export function / `export const` 箭头 / `export class` 的 constructor 与方法、untyped 登记、真实 toolchain.moon）；`bridge --entry <ts/js>` 接线；CI 步骤改用 `--entry`；删除 `bridge/extract-ir.mjs` | `ir_extract_test.mbt` 2 则；CLI 实测 `bridge text --entry examples/text/text.ts` → 4 文件且骨架含 `slugify(input : String)`；`untyped.ts` → `UNTYPED.md` 含 `arrow-params-untyped`；`moon test` js 227/227、native 228/228；0 warning |
 | IP-06 第一阶段（内建回放器：one-shot + stateful） | 新增 `replay.mbt`（one-shot 解析/observed 行/DR-07 截断 + stateful 解析/请求行/expect 助手）+ `replay_runner.mbt`（native `core/async/process`+`fs` 逐条 spawn、超时、启动失败、`--timeout`、1 MiB 截断；stateful 单端口 JSON 行协议：超时/not-executed、bad-response、port-exited、spawn-failed）+ `FileSystem::with_override`；`diff/gate --replay <entry>` 接线；CS-20 写入规格；CI 加两条 `--replay` 步骤 | `replay_test.mbt` 5 则；CLI 实测 `diff hello --replay port.js` exit 0（matched=1）、`diff stateful --replay port.js` exit 0（cases=3 matched=3）、`gate … --replay` exit 0、`--timeout 0` exit 2；`moon test` js 232/232、native 233/233；0 warning |
+| IP-06 完成（`replay` 子命令 + `--plan`，删 `driver.mjs`） | `replay.mbt` 新增 `PlanItem`/`parse_plan_items`（DR-16/DR-18，非法 id → `InvalidFormat` 4）/`observed_plan_line`；`replay_runner.mbt` 抽出 `run_capture` 供 one-shot/plan 共用，新增 `replay_plan_native` 与 `write_replay_output`（DR-13 `.tmp`+rename）；`cli_args` 新增 `Replay` 子命令（白名单 entry/plan/out/timeout）与帮助；`main.mbt` 接线；`driver/driver.mjs` 删除；CI 全部改走 `replay` | `replay_test.mbt` 6 则；CLI 实测 `replay examples/hello/recording.jsonl --entry port.js --out …` → exit 0（`wrote 1 action(s)`）、stateful → exit 0（3 actions，与 `observed.jsonl` 逐字相同）、`replay --plan` 双跑 fuzz → `diff` exit 1（`kind=stdout … loc=1:1`）；`diff hello/stateful --replay` exit 0；`moon test` js 233/233、native 234/234；0 warning |
 
-> 未完成（后续波次）：IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18（含 IP-10 的 `--no-color`、`--json` 错误形态、IP-09 的 `--target all`）。
+> 未完成（后续波次）：IP-10 其余（`--no-color`、`--json` 错误形态）、IP-09 的 `--target all`、IP-08 其余（上下文行/JSON 路径 loc）、IP-11…IP-18。
