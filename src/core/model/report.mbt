@@ -132,3 +132,40 @@ pub fn limit_report_diffs(report : Json, max_entries : Int32) -> Json {
     other => other
   }
 }
+
+///|
+/// 人读差异明细（cli-surface §2：每条差异给 case_id/kind/path/expected/actual）。
+/// 受 `--max-report` 限制（CS-19）；超出时追加省略提示行。
+pub fn human_diff_lines(
+  cases : Array[CaseDiff],
+  max_entries : Int32,
+) -> Array[String] {
+  let lines : Array[String] = []
+  let limit = if max_entries < 0 { 0 } else { max_entries }
+  let mut index = 0
+  while index < cases.length() && index < limit {
+    let case = cases[index]
+    lines.push(
+      "diff case=" + case.case_id() + " kind=" + case.kind().to_string(),
+    )
+    for field in case.fields() {
+      lines.push(
+        "  path=" +
+        field.path() +
+        " expected=" +
+        field.expected() +
+        " actual=" +
+        field.actual(),
+      )
+    }
+    index = index + 1
+  }
+  if cases.length() > index {
+    lines.push(
+      "… 已省略 " +
+      (cases.length() - index).to_string() +
+      " 条差异（--max-report 调整上限）",
+    )
+  }
+  lines
+}

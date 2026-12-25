@@ -192,5 +192,5 @@ moonbit-anything info [--json]
 | CS-15 | `--accept-known-diffs N` 必须由用户显式提供且 `N` 等于 `known-diffs.jsonl` 中的豁免条目数；未提供时（N=0）若存在豁免条目，`gate` 直接失败并报告两者数字（VR-10 的入口层强制） |
 | CS-17 | 选项面 fail-fast（ADR-0011）：每个子命令只接受其已实现选项白名单（见各命令小节与实现中的 `validate_flags`）；未知选项、未接线选项与 v0.2+ 保留命令一律 `Usage`（退出码 2），消息必须包含选项名；不得静默忽略 |
 | CS-18 | `--help` / `-h` 与 `help` 子命令：打印用法到 stdout 并以 0 退出；对所有子命令生效（包括未知选项旁），且不受 CS-17 限制；不得写 stderr；用法应列出全部子命令与退出码 |
-| CS-19 | `--max-report <n>`（仅 diff；默认 50；正整数，否则 `Usage` 2）：report@1 的 `diffs[]` 截断到 n 条（gate 固定用默认 50）；`counts` 仍为真实计数；发生截断时在报告新增 `truncated: {shown, total}`（只增不改，兼容 report@1）；人读摘要不受截断影响 |
+| CS-19 | `--max-report <n>`（仅 diff；默认 50；正整数，否则 `Usage` 2）：report@1 的 `diffs[]` 截断到 n 条（gate 固定用默认 50）；`counts` 仍为真实计数；发生截断时在报告新增 `truncated: {shown, total}`（只增不改，兼容 report@1）；人读差异明细同样按 n 条用例上限展示，超出时打印省略条数提示 |
 | CS-14 | `--allow-fallback` 的语义：默认任何回退到原程序的用例都使 `verdict=fail`；开启后这些用例计入 `counts.fallback` 并从裁决中剔除，但**必须**在 `not_proven` 里追加"存在 N 条回退" |

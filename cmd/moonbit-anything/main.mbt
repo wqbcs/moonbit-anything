@@ -220,6 +220,9 @@ async fn main {
       println(report_json.stringify(indent=2))
     } else {
       print_human(unit, evaluation)
+      for line in @model.human_diff_lines(evaluation.cases(), max_report) {
+        println(line)
+      }
     }
     // 报告投影：--report-junit / --report-tap / --report-sarif / --report-ctrf
     let target = @model.report_string_field(evaluation.report(), "target")

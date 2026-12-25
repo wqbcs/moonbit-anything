@@ -74,6 +74,8 @@ pub fn generate_variants(Array[String], Int32) -> Array[String]
 
 pub fn help_text() -> String
 
+pub fn human_diff_lines(Array[CaseDiff], Int32) -> Array[String]
+
 pub fn human_not_proven_line(Array[String]) -> String
 
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
