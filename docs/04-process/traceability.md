@@ -97,11 +97,12 @@
 | `compare_json` 增补 | VR-33（特殊字符键路径）、VR-34（浮点容差与 strict） | `compare_json_test.mbt` 2 个 |
 | `cli_args.validate_flags` | CS-17 / ER-14（未实现选项 fail-fast，ADR-0011） | `cli_args_test.mbt` 2 个（拒绝 11 例 + 白名单 10 例）；CLI 未接线选项 exit 2 实测 |
 | `diff --strict` 接线 | VR-03 / VR-23 / VR-34 的 strict 模式（CLI 选项） | `compare_json_test` / `compare_test` / `number_eq_test` 已有 strict 断言；CLI 实测 `diff hello --strict` exit 0 |
+| `version.mbt` + `version_probe.mbt` | CS-10 / BR-17 / ADR-0012：`parse_moon_version` / `parse_node_version` / `resolve_moon_version`；`info --json` 与 `toolchain.moon` 运行时真实探测 | `version_test.mbt` 4 则；CLI 实测 native/js `info --json` 输出 moon=0.1.20261207、node=24.18.0；`diff hello --json` 的 `toolchain.moon` 同名 |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**213 个共享测试**（js 213/213、native 214/214；差异来自平台专属的 `#cfg` 用例）。多出的 2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 213/213、native 214/214（W1 新增 CS-17 两则测试）。
+合计：**217 个共享测试**（js 217/217、native 218/218；差异来自平台专属的 `#cfg` 用例）。多出的 2 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 217/217、native 218/218（W1 新增 CS-17 两则 + IP-04 版本解析 4 则）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。

@@ -137,7 +137,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "report-sarif", "report-ctrf",
       ]
     Selftest => []
-    Info => []
+    Info => ["json"]
     Bridge => ["dir", "out", "ir", "force"]
     Coverage => ["dir", "json"]
     Confidence => ["dir", "json", "accept-known-diffs", "allow-fallback"]

@@ -69,7 +69,7 @@
 | IP-01 | git 基线：初始化仓库、`.gitignore` 收口（`.openseek/`、临时物）、清理根目录 `fs_probe_*.tmp`、基线提交 | 没有版本控制就无法回滚/审计；后续每步都需 diff 可查 | `git log` 有基线提交（`5833470`）；`git status` 干净；临时物不再出现 | 完成 |
 | IP-02 | 编译警告清零：`StringBuilder::new()`→`StringBuilder()`、`.view()`→`clamped_view()`、删未用导入、测试补 `@model.` 限定；CI 加 `moon check --deny-warn`（deny-warn 部分归 IP-05） | "顶配"从零警告开始；门禁不严会导致弃用 API 继续扩散 | `moon check --target js/native` 0 warning；`moon test` js 213/213、native 214/214 仍绿 | 完成（警告清零；CI 门禁待 IP-05） |
 | IP-03 | 选项面 fail-fast（ADR-0011）：未实现/未知选项、保留命令一律 Usage（exit 2）并报出选项名 | 静默忽略选项 = 对用户撒谎；失败要早、要清楚 | 各子命令白名单测试通过（`cli_args_test.mbt` 2 则）；手工 `diff x --strict` exit 2 | 完成 |
-| IP-04 | 工具链版本真实探测：`info`/`record`/`diff`/`confidence` 的 `toolchain.moon` 改为真实读取（`MBT_ANY_MOON_VERSION` 可覆盖，供测试/CI）；`info --json` 补齐 CS-10/BR-17 字段 | 硬编码 0.1.20260703 与实机不符，会让报告/录制失真 | 报告 `toolchain.moon` 等于 `moon version` 首行版本；examples manifest 同步；测试覆盖 env 覆盖与格式解析 | 待办 |
+| IP-04 | 工具链版本真实探测：`info`/`record`/`diff`/`confidence` 的 `toolchain.moon` 改为真实读取（`MBT_ANY_MOON_VERSION` 可覆盖，供测试/CI）；`info --json` 补齐 CS-10/BR-17 字段 | 硬编码 0.1.20260703 与实机不符，会让报告/录制失真 | 报告 `toolchain.moon` 等于 `moon version` 首行版本；examples manifest 同步；测试覆盖 env 覆盖与格式解析 | 完成 |
 | IP-05 | CI 加固：在 workflow 钉 `moonbit` 版本 `0.1.20261207`；增加 `moon fmt --check`；`--deny-warn`；保留 cli-e2e | CI 与本地漂移会重演"pkgtype 不可用"的假事实 | workflow 有版本钉住且 CI 文件改动可审；本地按同样命令可复现 | 完成（本地复现：fmt --check / check --deny-warn 过；远端 CI 未运行） |
 
 ### B. 契约一致性与体验（P1）
@@ -133,6 +133,7 @@
 | 2026-12-25 | W1 / IP-02 | `85a7b4b` | `moon check --target js/native` 0 warning；`moon test` js 213/213、native 214/214；`moon fmt` 通过；基线 `5833470` 含 `.gitignore` 收口与临时物清理（IP-01） |
 | 2026-12-25 | W1 / IP-03 | `d154a67` | CS-17/ER-14 规则 + `validate_flags` 白名单 + `cli_args_test` 2 则；`diff --strict` exit 2 实测；`examples/hello` 0 / `hello-fail` 1 / `selftest` 6/6 rejected 仍通过 |
 | 2026-12-25 | W2 / IP-05 | `af644ab` | `.github/workflows/ci.yml`：三处 `hustcer/setup-moonbit@v1` 加 `with.version: 0.1.20261207`（输入名见 [S-48]）；check 加 `--deny-warn`；fmt 改为 `moon fmt --check`。本地复现：`moon check --deny-warn --target js/native` 通过、`moon fmt --check` 通过 |
-| 2026-12-25 | W2 / IP-09（部分） | 随本次 feat 提交 | `diff --strict` 接线：白名单只对 diff 放开 strict，透传 `run_unit(strict=...)`；`gate --strict` 仍按 CS-17 报错。CLI 实测：hello --strict → 0、hello-fail --strict → 1、gate --strict → 2；测试 js 213/213、native 214/214 |
+| 2026-12-25 | W2 / IP-09（部分） | `ccc998a` | `diff --strict` 接线：白名单只对 diff 放开 strict，透传 `run_unit(strict=...)`；`gate --strict` 仍按 CS-17 报错。CLI 实测：hello --strict → 0、hello-fail --strict → 1、gate --strict → 2；测试 js 213/213、native 214/214 |
+| 2026-12-25 | W2 / IP-04 | 随本次 feat 提交 | ADR-0012 + `version.mbt`/`version_probe.mbt`（native 用 `core/async/process`，js 用 Node `child_process`；`MBT_ANY_MOON_VERSION` 覆盖）；`info --json` 按 CS-10/BR-17；`main` 改 async；4 则新测试；实测：native/js `info --json` moon=0.1.20261207 / node=24.18.0，`diff hello --json` 的 toolchain.moon 同名；examples 5 个 manifest 同步 0.1.20261207；测试 js 217/217、native 218/218 |
 
-> 下一波次：IP-04（工具链版本真实探测）→ IP-09 其余选项（`--max-report`/`--root`/`--target all`）→ W3 的 IP-06/07（去 Node 依赖）。
+> 下一波次：IP-09 其余选项（`--max-report`/`--root`/`--target all`）→ W3 的 IP-06/07（去 Node 依赖）→ IP-08 差异定位。

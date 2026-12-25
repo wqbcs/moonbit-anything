@@ -21,7 +21,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → driver `--plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① `info` 打印的 MoonBit 版本与 `record`/`diff`/`confidence` 写入的 `toolchain.moon` 是硬编码字面量（当前 `0.1.20260703`，与实机 `0.1.20261207` 不同），未真实探测（CS-10、BR-17 仅部分满足）；② 未接线选项：`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict` 已接线）；③ `MBT_ANY_*` 环境变量未读取。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json` 已接线）；③ 其余 `MBT_ANY_*` 环境变量（`MBT_ANY_ROOT`/`MBT_ANY_NO_COLOR`/`MBT_ANY_OFFLINE`）仍未读取。
 
 ### `record`
 ```
@@ -121,10 +121,11 @@ moonbit-anything confidence <unit> [--json]
 moonbit-anything info [--json]
 ```
 打印工具链版本、MoonBit 版本、支持的 target、当前 unit 的 manifest 摘要。
+> 实现状态（2026-12-25，ADR-0012）：`moon`/`mbt_any`/`node` 为运行时探测值；`manifest` 目前恒为 `null`；支持 `--json`（CS-10）；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）。
 
 | 规则 | 内容 |
 | --- | --- |
-| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "targets_supported": ["js","wasm-gc","native"], "manifest": { "unit": "...", "targets": [...] } \| null }` |
+| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "node": "...", "targets_supported": ["js","native"], "manifest": { "unit": "...", "targets": [...] } \| null }`；`targets_supported` 以 `platform-matrix.md` 为准（PM-02/PM-05：wasm-gc 当前为 **N**，不得声明；`node` 字段按 BR-17 新增，向后兼容只增不改） |
 
 ## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
 
@@ -139,6 +140,7 @@ moonbit-anything info [--json]
 | `MBT_ANY_ROOT` | 等价 `--root` |
 | `MBT_ANY_NO_COLOR` | 等价 `--no-color` |
 | `MBT_ANY_OFFLINE=1` | 强制离线（默认） |
+| `MBT_ANY_MOON_VERSION` | 覆盖探测到的 `moon` 版本（ADR-0012；只影响报告/工具链元数据，不影响判定） |
 | `MOON_HOME` | 透传给 `moon`，用于 native 构建 |
 
 ## 5. `--json` 输出契约（v1）

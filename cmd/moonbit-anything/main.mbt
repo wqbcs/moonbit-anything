@@ -78,7 +78,7 @@ fn fuzz_per_input(parsed : @model.ParsedArgs) -> Int32 {
 }
 
 ///|
-fn main {
+async fn main {
   let raw = @env.args()
   // native: [exe, ...]；js: [node, script, ...]（实测），需按后端丢弃前缀
   let skip = match @model.cli_arg_prefix() {
@@ -96,7 +96,30 @@ fn main {
   }
   let command = parsed.command().to_string()
   if command == "info" {
-    println("moonbit-anything 0.0.1 (moon 0.1.20260703, native)")
+    let moon_version = resolve_moon_version_now()
+    let node_version = probe_node_version()
+    if parsed.has_flag("json") {
+      let info : Map[String, Json] = Map([])
+      info["moon"] = Json::string(moon_version)
+      info["mbt_any"] = Json::string("0.0.1")
+      info["node"] = Json::string(node_version)
+      info["targets_supported"] = Json::array([
+        Json::string("js"),
+        Json::string("native"),
+      ])
+      info["manifest"] = null
+      println(Json::object(info).stringify(indent=2))
+    } else {
+      println(
+        "moonbit-anything 0.0.1 (moon " +
+        moon_version +
+        ", " +
+        current_target() +
+        "; node " +
+        node_version +
+        ")",
+      )
+    }
     exit_with(0)
   }
   if command == "selftest" {
@@ -124,13 +147,14 @@ fn main {
       Some(raw) => @string.parse_int(raw) catch { _ => 0 }
       None => 0
     }
+    let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
       @model.default_filesystem(),
       dir,
       unit,
       true,
       true,
-      moon_version="0.1.20260703",
+      moon_version~,
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
@@ -239,12 +263,13 @@ fn main {
       err => die(err.exit_code(), err.message())
     }
     let watches : Array[String] = []
+    let moon_version = resolve_moon_version_now()
     let files = @model.record_from_observed(
       observed_text,
       unit~,
       entry_path~,
       watch_files=watches,
-      moon_version="0.1.20260703",
+      moon_version~,
     ) catch {
       err => die(err.exit_code(), err.message())
     }
@@ -306,13 +331,14 @@ fn main {
       Some(raw) => @string.parse_int(raw) catch { _ => 0 }
       None => 0
     }
+    let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
       @model.default_filesystem(),
       dir,
       unit,
       true,
       true,
-      moon_version="0.1.20260703",
+      moon_version~,
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),

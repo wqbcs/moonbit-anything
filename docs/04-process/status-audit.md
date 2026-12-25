@@ -112,5 +112,6 @@
 | IP-03 选项 fail-fast | 新增 `allowed_flag_names` / `ParsedArgs::flag_names` / `validate_flags`（纯函数层）；`main.mbt` 在解析后调用；新增 CS-17 / ER-14 规则与 ADR-0011；`cli_args_test.mbt` 新增 2 则测试 | 单测通过；CLI 实测 `diff hello --dir examples/hello --strict` → `moonbit-anything: 未实现的选项: --strict（子命令: diff；见 docs/01-product/cli-surface.md CS-17）`，exit 2；`--dir examples/hello` 仍 exit 0、`hello-fail` 仍 exit 1、`selftest` 6/6 rejected exit 0 |
 | 计划与调研 | 新增 `05-roadmap/improvement-plan.md`（IP-01…IP-18 + 定位自审 + 外部调研复用表）；新增 [S-35]–[S-47] 来源；新增 ADR-0010/0011 | 提交 `0bdf16b`（docs）、`85a7b4b`（chore：警告清零） |
 | IP-05 CI 加固 | 三处 setup-moonbit 钉 `version: 0.1.20261207`；`moon check --deny-warn`；`moon fmt --check` | 本地 `moon check --deny-warn --target js/native` 通过；`moon fmt --check` exit 0；CI 远端未触发（无远端仓库） |
+| IP-04 版本真实探测（ADR-0012） | 新增 `version.mbt`（`parse_moon_version`/`parse_node_version`/`resolve_moon_version`）与 `version_probe.mbt`（native `core/async/process`、js Node `child_process`、`MBT_ANY_MOON_VERSION` 覆盖）；`main` 改 async；`info --json` 输出 CS-10/BR-17 字段；`diff --strict` 已接（IP-09 部分） | `moon check --deny-warn --target js/native` 0 warning；`moon test` js 217/217、native 218/218；`info --json`（native 与 js）→ `"moon": "0.1.20261207"`、`"node": "24.18.0"`；`diff hello --json` 的 `toolchain.moon` 同名；5 个 examples manifest 已同步 |
 
-> 未完成（后续波次）：IP-04（版本真实探测）、IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18。
+> 未完成（后续波次）：IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18。

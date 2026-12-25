@@ -66,7 +66,7 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
       "--pin-clock",
     ),
     (["selftest", "--only", "hardcode"], "--only"),
-    (["info", "--json"], "--json"),
+    (["info", "--root", "/x"], "--root"),
     (["bridge", "hello", "--lang", "js"], "--lang"),
     (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--no-such"], "--no-such"),
     (["scan", "u", "--dir", "d", "--save-cases"], "--save-cases"),
@@ -102,6 +102,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["gate", "u", "--dir", "d", "--json"],
     ["selftest"],
     ["info"],
+    ["info", "--json"],
     ["coverage", "u", "--dir", "d", "--json"],
     [
       "confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1", "--allow-fallback",

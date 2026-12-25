@@ -4,4 +4,14 @@ import {
   "moonbitlang/core/string",
 }
 
+#cfg(target="native")
+import {
+  "moonbitlang/core/async/process",
+}
+
+#cfg(target="js")
+import {
+  "moonbitlang/core/async",
+}
+
 pkgtype(kind: "executable")

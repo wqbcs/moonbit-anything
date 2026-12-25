@@ -74,6 +74,7 @@
 | [0009](adr/0009-cli-last.md) | CLI 后置：先交付纯函数判定核心 | Accepted |
 | [0010](adr/0010-driver-in-moonbit.md) | 回放驱动迁入 MoonBit native（driver.mjs 降级为兼容层） | Accepted |
 | [0011](adr/0011-cli-option-fail-fast.md) | CLI 选项面 fail-fast：未实现选项一律 Usage 错误 | Accepted |
+| [0012](adr/0012-runtime-toolchain-probe.md) | 工具链版本运行时探测（取代硬编码） | Accepted |
 
 ## 06 生态（贡献）
 

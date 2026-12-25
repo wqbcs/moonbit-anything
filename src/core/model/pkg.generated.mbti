@@ -126,6 +126,10 @@ pub fn parse_known_diffs(String) -> (Array[Exemption], Array[(String, String)]) 
 
 pub fn parse_manifest(String, String) -> Manifest raise EngineError
 
+pub fn parse_moon_version(String) -> String
+
+pub fn parse_node_version(String) -> String
+
 pub fn parse_test_output(String) -> TestOutcome
 
 pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String) -> RecordedFiles raise EngineError
@@ -133,6 +137,8 @@ pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_
 pub fn recording_file() -> String
 
 pub fn report_string_field(@json.Json, String) -> String
+
+pub fn resolve_moon_version(String?, String) -> String
 
 pub fn run_all() -> Array[TacticResult] raise EngineError
 
