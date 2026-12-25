@@ -99,7 +99,7 @@ test "CS-17 已实现选项白名单通过校验" {
       "--allow-fallback", "--report-junit", "a", "--report-tap", "b", "--report-sarif",
       "c", "--report-ctrf", "e",
     ],
-    ["gate", "u", "--dir", "d", "--json"],
+    ["gate", "u", "--dir", "d", "--json", "--report", "r.json", "--root", "w"],
     ["selftest"],
     ["info"],
     ["info", "--json"],

@@ -36,6 +36,8 @@ pub fn decide(Array[DiffKind], Bool, Bool, Bool) -> Verdict
 
 pub fn default_filesystem() -> FileSystem
 
+pub fn default_unit_dir(String?, String) -> String
+
 pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool) -> Array[CaseDiff] raise EngineError
 
 pub fn error_internal(String) -> EngineError

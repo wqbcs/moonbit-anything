@@ -113,5 +113,6 @@
 | 计划与调研 | 新增 `05-roadmap/improvement-plan.md`（IP-01…IP-18 + 定位自审 + 外部调研复用表）；新增 [S-35]–[S-47] 来源；新增 ADR-0010/0011 | 提交 `0bdf16b`（docs）、`85a7b4b`（chore：警告清零） |
 | IP-05 CI 加固 | 三处 setup-moonbit 钉 `version: 0.1.20261207`；`moon check --deny-warn`；`moon fmt --check` | 本地 `moon check --deny-warn --target js/native` 通过；`moon fmt --check` exit 0；CI 远端未触发（无远端仓库） |
 | IP-04 版本真实探测（ADR-0012） | 新增 `version.mbt`（`parse_moon_version`/`parse_node_version`/`resolve_moon_version`）与 `version_probe.mbt`（native `core/async/process`、js Node `child_process`、`MBT_ANY_MOON_VERSION` 覆盖）；`main` 改 async；`info --json` 输出 CS-10/BR-17 字段；`diff --strict` 已接（IP-09 部分） | `moon check --deny-warn --target js/native` 0 warning；`moon test` js 217/217、native 218/218；`info --json`（native 与 js）→ `"moon": "0.1.20261207"`、`"node": "24.18.0"`；`diff hello --json` 的 `toolchain.moon` 同名；5 个 examples manifest 已同步 |
+| IP-09 续（`--root`/`--report`） | 新增 `paths.mbt`（`default_unit_dir`；`--dir` > `--root`/`MBT_ANY_ROOT` > 默认）；gate 支持 `--report <path>` 写 report@1；白名单同步 | `paths_test.mbt` 1 则；`moon test` js 218/218、native 219/219；CLI 实测 `diff --root .ci-root` → exit 3 且消息含 `.ci-root/.mbt-anything/units/hello/manifest.json`；`gate --report` 写出 461B report@1；`diff --dir --root` exit 0 |
 
 > 未完成（后续波次）：IP-06/07（驱动与 IR 提取迁入 MoonBit，ADR-0010）、IP-08…IP-18。

@@ -141,7 +141,7 @@ async fn main {
     let unit = positionals[0]
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let accepted = match parsed.flag("accept-known-diffs") {
       Some(raw) => @string.parse_int(raw) catch { _ => 0 }
@@ -179,6 +179,14 @@ async fn main {
     let target = @model.report_string_field(evaluation.report(), "target")
     let cases = evaluation.cases()
     let not_proven = evaluation.not_proven()
+    // gate --report <path>：写出完整 report@1（与 --json 同一 schema）
+    match parsed.flag("report") {
+      Some(path) =>
+        @model.write_text_file(path, evaluation.report().stringify(indent=2)) catch {
+          err => die(3, "无法写入 " + path + ": " + err.message())
+        }
+      None => ()
+    }
     match parsed.flag("report-junit") {
       Some(path) => {
         let xml = @model.to_junit(
@@ -256,7 +264,7 @@ async fn main {
     }
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
     let observed_text = fs.read(observed_path) catch {
@@ -292,7 +300,7 @@ async fn main {
     let unit = positionals[0]
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
     let recording_text = fs.read(dir + "/recording.jsonl") catch {
@@ -325,7 +333,7 @@ async fn main {
     let unit = positionals[0]
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let accepted = match parsed.flag("accept-known-diffs") {
       Some(raw) => @string.parse_int(raw) catch { _ => 0 }
@@ -371,7 +379,7 @@ async fn main {
     let unit = positionals[0]
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let out = match parsed.flag("out") {
       Some(custom) => custom
@@ -436,7 +444,7 @@ async fn main {
     let unit = positionals[0]
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let per_input = fuzz_per_input(parsed)
     let plan_path = match parsed.flag("plan") {
@@ -470,7 +478,7 @@ async fn main {
     let unit = positionals[0]
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
-      None => ".mbt-anything/units/" + unit
+      None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
     let targets : Array[String] = [
@@ -500,4 +508,14 @@ async fn main {
   }
   println("moonbit-anything: 未实现的子命令: " + command)
   exit_with(2)
+}
+
+///|
+/// 解析 unit 目录：`--dir` 显式覆盖 > `--root` / `MBT_ANY_ROOT` > 默认 `.mbt-anything`
+fn resolve_root_dir(parsed : @model.ParsedArgs, unit : String) -> String {
+  let root = match parsed.flag("root") {
+    Some(custom) => Some(custom)
+    None => @env.get_env_var("MBT_ANY_ROOT")
+  }
+  @model.default_unit_dir(root, unit)
 }

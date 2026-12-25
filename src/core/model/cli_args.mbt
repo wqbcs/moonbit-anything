@@ -125,24 +125,25 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
 /// 未接线选项必须 fail-fast，不得静默忽略。
 pub fn allowed_flag_names(command : Command) -> Array[String] {
   match command {
-    Record => ["observed", "entry", "dir"]
+    Record => ["observed", "entry", "dir", "root"]
     Diff =>
       [
-        "dir", "accept-known-diffs", "allow-fallback", "json", "strict", "report-junit",
-        "report-tap", "report-sarif", "report-ctrf",
+        "dir", "root", "accept-known-diffs", "allow-fallback", "json", "strict",
+        "report-junit", "report-tap", "report-sarif", "report-ctrf",
       ]
     Gate =>
       [
-        "dir", "accept-known-diffs", "allow-fallback", "json", "report-junit", "report-tap",
-        "report-sarif", "report-ctrf",
+        "dir", "root", "accept-known-diffs", "allow-fallback", "json", "report",
+        "report-junit", "report-tap", "report-sarif", "report-ctrf",
       ]
     Selftest => []
     Info => ["json"]
-    Bridge => ["dir", "out", "ir", "force"]
-    Coverage => ["dir", "json"]
-    Confidence => ["dir", "json", "accept-known-diffs", "allow-fallback"]
-    Fuzz => ["dir", "plan", "per-input"]
-    Scan => ["dir"]
+    Bridge => ["dir", "root", "out", "ir", "force"]
+    Coverage => ["dir", "root", "json"]
+    Confidence =>
+      ["dir", "root", "json", "accept-known-diffs", "allow-fallback"]
+    Fuzz => ["dir", "root", "plan", "per-input"]
+    Scan => ["dir", "root"]
     Unknown => []
   }
 }

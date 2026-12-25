@@ -21,7 +21,7 @@
 >
 > **实现状态（2026-12-22）**：`record` / `diff` / `gate` / `selftest` / `info` / `coverage` / `confidence` 已在 **native 与 js 两个后端**可用，支持 `--report-junit`/`--report-tap`/`--report-sarif`/`--report-ctrf`。`bridge` 已提供**最小可用版**：由录制生成可编译的端口骨架（不含 TS 语义分析，见 `03-spec/bridge-output.md`）。`fuzz` 已可**端到端执行**：`fuzz` 生成计划 → driver `--plan` 两侧各跑一次 → `diff` 报不一致（见 `examples/fuzz/`）。CLI 支持 `--dir` 覆盖 unit 目录、`--json` 输出 `report@1`。
 >
-> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--max-report`、`--root`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`--report`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json` 已接线）；③ 其余 `MBT_ANY_*` 环境变量（`MBT_ANY_ROOT`/`MBT_ANY_NO_COLOR`/`MBT_ANY_OFFLINE`）仍未读取。
+> **已知实现偏差（2026-12-25 复核）**：① 版本探测已实现（ADR-0012）：`info`/`record`/`diff`/`confidence` 运行时读 `moon version`，`MBT_ANY_MOON_VERSION` 可覆盖；`info --json` 输出 CS-10 字段（`targets_supported` 按 PM-02 为 `["js","native"]`，wasm-gc 为 N）；② 未接线选项：`--max-report`、`--from-tests`、`--inputs`、`--pin-clock`、`--target`、`--http-proxy`、`--save-cases`、`--synthetic`、`selftest --only`、`bridge --lang/--target`（**自 2026-12-25 起按 CS-17 报 `Usage` 退出码 2，不再静默忽略**，见 ADR-0011；`diff --strict`、`info --json`、`--root`/`MBT_ANY_ROOT`、`gate --report` 已接线）；③ 其余 `MBT_ANY_*` 环境变量（`MBT_ANY_NO_COLOR`/`MBT_ANY_OFFLINE`）仍未读取。
 
 ### `record`
 ```
