@@ -1,0 +1,106 @@
+///|
+test "ER-07/ER-08 --json 错误形态：必填字段齐全且 context 仅保留白名单键" {
+  let json = @model.error_report_json(
+    unit="hello",
+    target="js",
+    code="invalid-format",
+    message="无法解析录制第 3 行",
+    context=[
+      ("file", "recording.jsonl"),
+      ("line", "3"),
+      ("bogus", "x"),
+      ("command", "moon build"),
+    ],
+    not_proven=["未执行回放：录制解析失败"],
+    toolchain=@model.toolchain_json(
+      moon_version="0.1.20261207",
+      mbt_any_version="0.0.1",
+    ),
+  )
+  guard json
+    is {
+      "schema": String(schema),
+      "unit": String(unit),
+      "target": String(target),
+      "verdict": String(verdict),
+      "error": {
+        "code": String(code),
+        "message": String(message),
+        "context": Object(ctx),
+        ..
+      },
+      "counts": { "cases": Number(cases, ..), .. },
+      "not_proven": Array(np),
+      "toolchain": { "moon": String(moon), .. },
+      ..
+    } else {
+    fail("bad error report")
+  }
+  assert_eq(schema, "moonbit-anything/report@1")
+  assert_eq(unit, "hello")
+  assert_eq(target, "js")
+  assert_eq(verdict, "error")
+  assert_eq(code, "invalid-format")
+  assert_eq(message, "无法解析录制第 3 行")
+  assert_eq(cases.to_int(), 0)
+  assert_eq(np.length(), 1)
+  assert_eq(moon, "0.1.20261207")
+  // ER-08：非法键 bogus 被丢弃
+  assert_eq(ctx.length(), 3)
+  assert_true(ctx.get("file") is Some(_))
+  assert_true(ctx.get("line") is Some(_))
+  assert_true(ctx.get("command") is Some(_))
+  assert_true(ctx.get("bogus") is None)
+}
+
+///|
+test "VR-29 分组报告：targets 分组 + 顶层取最差 verdict（CS-04 不混用 target）" {
+  let toolchain = @model.toolchain_json(
+    moon_version="0.1.20261207",
+    mbt_any_version="0.0.1",
+  )
+  let pass_report = @model.build_report(
+    unit="multi",
+    target="js",
+    verdict=@model.Verdict::Pass,
+    counts=[1, 1, 0, 0, 0],
+    loosened=[],
+    not_proven=[],
+    skipped_reasons=[],
+    diffs=[],
+    toolchain~,
+  )
+  let fail_report = @model.build_report(
+    unit="multi",
+    target="native",
+    verdict=@model.Verdict::Fail,
+    counts=[1, 0, 1, 0, 0],
+    loosened=[],
+    not_proven=[],
+    skipped_reasons=[],
+    diffs=[],
+    toolchain~,
+  )
+  let (overall, grouped) = @model.group_target_reports(unit="multi", targets=[
+    ("js", pass_report),
+    ("native", fail_report),
+  ])
+  assert_eq(overall.to_string(), "fail")
+  guard grouped
+    is {
+      "schema": String(schema),
+      "unit": String(unit),
+      "verdict": String(verdict),
+      "targets": Object(map),
+      ..
+    } else {
+    fail("bad grouped report")
+  }
+  assert_eq(schema, "moonbit-anything/report@1")
+  assert_eq(unit, "multi")
+  assert_eq(verdict, "fail")
+  assert_eq(map.length(), 2)
+  assert_eq(@model.verdict_of_report(grouped).to_string(), "fail")
+  // CS-04：有 targets 时不得混用顶层 target
+  assert_eq(@model.report_string_field(grouped, "target"), "")
+}

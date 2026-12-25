@@ -39,8 +39,9 @@ pub suberror EngineError {
 | ER-05 | 任何错误都不得输出 `pass`；也不得吞掉已有差异（先写 `diffs[]` 再报错） |
 | ER-06 | "工具错误（`error`）"与"证据不足（`pass` + `not_proven` 非空）"必须区分：前者退出码非 0，后者退出码 0 |
 | ER-14 | 未知选项与未接线选项是 `Usage` 错误（对应 `cli-surface.md` CS-17）：退出码 2，消息含选项名；不得以警告替代，也不得静默继续 |
+| ER-15 | `--json` 且命令已声明支持 `--json`（diff/gate/info/coverage/confidence）时，任何 error 退出（2/3/4）只把 §3 的 report@1 错误对象写到 stdout（单一 JSON 文档），**不写 stderr**；`error_code` 取 ER-02/ER-04 的 `error.code`（`Usage`→usage、`InvalidFormat`→invalid-format、`Io`→io、`Toolchain`→toolchain、`NotFound`→not-found、`Internal`→internal）；`not_proven` 写「未执行回放：<message>」；**Usage 错误发生在 `--json` 被接受之前**（parse_args / validate_flags），仍按 ER-09 走人读 stderr（退出码 2）；不支持 `--json` 的命令一律人读 stderr |
 
-> 实现状态（2026-12-25）：ER-09 人读错误已写 stderr（native fd 2 / js `process.stderr`），error 路径 stdout 为空；ER-07/ER-08 的 `--json` 错误对象仍待实现（IP-10）。
+> 实现状态（2026-12-25）：ER-09 人读错误写 stderr（native fd 2 / js `process.stderr`）；ER-07/ER-08/ER-15 已实现（`@model.error_report_json` + `main.mbt` 的 `ErrorMode`/`die_with`），CLI 实测：`gate hello --target native --json` → exit 4、stdout 为错误对象、stderr 为空；`diff --json --max-report 0` → exit 2、`error.code=usage`；`coverage --json` 缺失目录 → exit 3、`error.code=io`；`diff --json --bogus` 仍人读 stderr（validate_flags 先于 json 接受）。
 
 ## 3. `--json` 的错误形态
 
@@ -59,9 +60,9 @@ pub suberror EngineError {
 
 | 规则 | 内容 |
 | --- | --- |
-| ER-07 | 错误形态仍必须满足 `report@1` 的必填字段（含 `counts` 与 `not_proven`） |
-| ER-08 | `error.context` 只允许：`file`、`line`、`case_id`、`command`（构建命令）四类键 |
-| ER-09 | 人读模式下一律 `moonbit-anything: <message>` 到 stderr；`--json` 时不得再往 stdout 混日志 |
+| ER-07 | 错误形态仍必须满足 `report@1` 的必填字段（含 `counts` 与 `not_proven`）：`schema`/`unit`/`target`/`verdict=error`/`error`/`counts`（全 0）/`loosened`/`not_proven`/`skipped_reasons`/`diffs`/`warnings`/`toolchain`（实现：`@model.error_report_json`） |
+| ER-08 | `error.context` 只允许：`file`、`line`、`case_id`、`command`（构建命令）四类键；实现必须过滤掉其它键（`error_report_json` 白名单）；无合法键时省略 `context` |
+| ER-09 | 人读模式下一律 `moonbit-anything: <message>` 到 stderr；`--json` 时不得再往 stdout 混日志（错误只写 stdout 的 JSON，见 ER-15） |
 
 ## 4. 日志与诊断
 

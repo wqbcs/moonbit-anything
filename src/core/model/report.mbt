@@ -257,3 +257,115 @@ fn field_diff_loc(field : FieldDiff) -> (Int32, Int32)? {
     None
   }
 }
+
+///|
+/// 工具链元数据（report@1 的 `toolchain` 字段）：版本由调用方注入，不得硬编码（R-02/VC-09）。
+pub fn toolchain_json(
+  moon_version~ : String,
+  mbt_any_version~ : String,
+) -> Json {
+  Json::object(
+    Map([
+      ("moon", Json::string(moon_version)),
+      ("mbt_any", Json::string(mbt_any_version)),
+    ]),
+  )
+}
+
+///|
+/// 从单 target 报告里取 `verdict`（无法识别一律按 error）。
+pub fn verdict_of_report(report : Json) -> Verdict {
+  match report {
+    Object(map) =>
+      match map.get("verdict") {
+        Some(String(text)) =>
+          match text {
+            "pass" => Verdict::Pass
+            "fail" => Verdict::Fail
+            _ => Verdict::Error
+          }
+        _ => Verdict::Error
+      }
+    _ => Verdict::Error
+  }
+}
+
+///|
+/// VR-29 / CS-22：`gate --target all` 的分组报告（CS-04：只含 `targets`，不得混用 `target`）。
+/// 返回 (顶层最差 verdict, 分组 JSON)。
+pub fn group_target_reports(
+  unit~ : String,
+  targets~ : Array[(String, Json)],
+) -> (Verdict, Json) {
+  let mut overall = Verdict::Pass
+  let grouped : Map[String, Json] = Map([])
+  for entry in targets {
+    overall = worst(overall, verdict_of_report(entry.1))
+    grouped[entry.0] = entry.1
+  }
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/report@1")
+  top["unit"] = Json::string(unit)
+  top["verdict"] = Json::string(overall.to_string())
+  top["targets"] = Json::object(grouped)
+  (overall, Json::object(top))
+}
+
+///|
+/// ER-07/ER-08：`--json` 错误形态的 report@1。必填字段齐全（counts 全 0）；
+/// `error.context` 只保留白名单四类键：file / line / case_id / command。
+pub fn error_report_json(
+  unit~ : String,
+  target~ : String,
+  code~ : String,
+  message~ : String,
+  context? : Array[(String, String)],
+  not_proven~ : Array[String],
+  toolchain~ : Json,
+) -> Json {
+  let allowed : Array[String] = ["file", "line", "case_id", "command"]
+  let context_map : Map[String, Json] = Map([])
+  match context {
+    Some(pairs) =>
+      for pair in pairs {
+        if allowed.contains(pair.0) {
+          context_map[pair.0] = Json::string(pair.1)
+        }
+      }
+    None => ()
+  }
+  let counts : Map[String, Json] = Map([])
+  counts["cases"] = Json::number(0.0)
+  counts["matched"] = Json::number(0.0)
+  counts["diff"] = Json::number(0.0)
+  counts["skipped"] = Json::number(0.0)
+  counts["fallback"] = Json::number(0.0)
+  let np : Array[Json] = []
+  for line in not_proven {
+    np.push(Json::string(line))
+  }
+  let error_obj : Map[String, Json] = Map([])
+  error_obj["code"] = Json::string(code)
+  error_obj["message"] = Json::string(message)
+  if context_map.length() > 0 {
+    error_obj["context"] = Json::object(context_map)
+  }
+  let loosened : Array[Json] = []
+  let skipped : Array[Json] = []
+  let diffs : Array[Json] = []
+  let warnings : Array[Json] = []
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/report@1")
+  top["unit"] = Json::string(unit)
+  top["target"] = Json::string(target)
+  top["verdict"] = Json::string("error")
+  top["error"] = Json::object(error_obj)
+  top["counts"] = Json::object(counts)
+  top["loosened"] = Json::array(loosened)
+  top["not_proven"] = Json::array(np)
+  top["skipped_reasons"] = Json::array(skipped)
+  top["diffs"] = Json::array(diffs)
+  top["warnings"] = Json::array(warnings)
+  top["toolchain"] = toolchain
+  Json::object(top)
+}

@@ -139,6 +139,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "report",
         "replay", "timeout", "report-junit", "report-tap", "report-sarif", "report-ctrf",
+        "target",
       ]
     Selftest => []
     Info => ["json"]
@@ -160,13 +161,21 @@ pub fn ParsedArgs::flag_names(self : ParsedArgs) -> Array[String] {
 }
 
 ///|
+/// 全局选项：对每个子命令都接受（不参与子命令白名单）。
+/// 工具当前不输出 ANSI 彩色，`--no-color` / `NO_COLOR` / `MBT_ANY_NO_COLOR` 为保留开关（cli-surface §1）。
+pub fn global_flag_names() -> Array[String] {
+  ["no-color"]
+}
+
+///|
 /// CS-17 / ER-14：未知或未接线的选项 → Usage（退出码 2），消息必须含选项名。
 pub fn validate_flags(parsed : ParsedArgs) -> Unit raise EngineError {
   let command = parsed.command()
   let allowed = allowed_flag_names(command)
+  let global = global_flag_names()
   let unknown : Array[String] = []
   for name in parsed.flag_names() {
-    if !allowed.contains(name) {
+    if !allowed.contains(name) && !global.contains(name) {
       unknown.push("--" + name)
     }
   }
@@ -190,7 +199,7 @@ pub fn help_text() -> String {
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
     "  record <unit>      从 observed.jsonl 生成 recording.jsonl + manifest.json",
     "  diff <unit>        回放录制并比对端口（--json 输出 report@1）",
-    "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异）",
+    "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>）",
     "  selftest           植入造假端口并验证工具会拒绝（6 类）",
     "  info               打印工具链版本与支持的 target（--json）",
     "  coverage <unit>    录制覆盖的行为面（--json）", "  confidence <unit>  覆盖 + 新输入验证证据（--json）",
@@ -200,8 +209,9 @@ pub fn help_text() -> String {
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
     "  --json             机器可读输出（report@1）", "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
-    "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --help, -h         显示帮助并退出 0",
-    "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
+    "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --target <t|all>   gate 指定裁决后端；all 对 manifest 每个 target 各跑一次（VR-29 分组报告）",
+    "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
+    "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
     "详见 docs/01-product/cli-surface.md。",
   ]

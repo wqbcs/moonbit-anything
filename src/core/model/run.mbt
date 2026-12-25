@@ -55,6 +55,7 @@ pub fn run_unit(
   allow_fallback? : Bool,
   roots? : PathRoots,
   strict? : Bool,
+  target? : String,
 ) -> Evaluation raise EngineError {
   let dir = if unit_dir.has_suffix("/") {
     unit_dir[:unit_dir.length() - 1].to_owned()
@@ -62,9 +63,49 @@ pub fn run_unit(
     unit_dir
   }
   let manifest_text = fs.read(dir + "/" + manifest_file())
-  let expected = split_text_lines(fs.read(dir + "/" + recording_file()))
-  let observed = if fs.exists(dir + "/" + observed_file()) {
-    split_text_lines(fs.read(dir + "/" + observed_file()))
+  let manifest = parse_manifest(manifest_text, unit_name)
+  // MF-11 / binding-strategy §5：指定 target 时只读该 target 的录制；
+  // 观测文件优先 `observed.<target>.jsonl`，不存在则回退 `observed.jsonl`（FS-15）。
+  let (recording_name, observed_path) = match target {
+    Some(requested) => {
+      if !manifest.targets().contains(requested) {
+        raise error_invalid_format(
+          "manifest",
+          "manifest 中没有 target=\{requested} 的录制；先 record --target \{requested}（MF-11）",
+        )
+      }
+      let name = match manifest.recording_for(requested) {
+        Some(file) => file
+        None => recording_file()
+      }
+      let specific = dir + "/observed." + requested + ".jsonl"
+      let observed_file_path = if fs.exists(specific) {
+        specific
+      } else {
+        dir + "/" + observed_file()
+      }
+      (name, observed_file_path)
+    }
+    None => (recording_file(), dir + "/" + observed_file())
+  }
+  let expected = split_text_lines(fs.read(dir + "/" + recording_name))
+  if expected.length() == 0 {
+    raise error_invalid_format("recording", "录制不能为空")
+  }
+  match target {
+    Some(requested) => {
+      let header = parse_header(expected[0])
+      if header.target() != requested {
+        raise error_invalid_format(
+          "recording",
+          "manifest.recordings[\{requested}] 指向的录制 target=\{header.target()}，与请求不一致（VR-25）",
+        )
+      }
+    }
+    None => ()
+  }
+  let observed = if fs.exists(observed_path) {
+    split_text_lines(fs.read(observed_path))
   } else {
     let empty : Array[String] = []
     empty

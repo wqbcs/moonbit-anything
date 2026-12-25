@@ -54,20 +54,109 @@ fn eprint_line(line : String) -> Unit {
 }
 
 ///|
-/// 打印错误并以指定退出码终止（ER-09：人读错误写 stderr；返回泛型以满足 catch 分支的类型要求）
-fn[T] die(code : Int32, message : String) -> T {
-  eprint_line("moonbit-anything: " + message)
+/// `--json` 错误形态的进程级上下文（ER-07/ER-08/ER-15）：仅在已接受 `--json` 的命令下启用。
+struct ErrorMode {
+  mut json : Bool
+  mut unit : String
+  mut target : String
+  mut moon : String
+}
+
+///|
+let g_error_mode : ErrorMode = { json: false, unit: "", target: "", moon: "", }
+
+///|
+/// 退出码兵底 → 报告 error.code（没有 EngineError 可用时）
+fn error_code_from_exit(code : Int32) -> String {
+  match code {
+    2 => "usage"
+    3 => "toolchain"
+    4 => "invalid-format"
+    _ => "internal"
+  }
+}
+
+///|
+/// 打印错误并以指定退出码终止（ER-09：人读错误写 stderr；ER-15：`--json` 时只写 stdout 的 report@1 错误对象）
+fn[T] die_with(code : Int32, code_name : String, message : String) -> T {
+  if g_error_mode.json {
+    let report = @model.error_report_json(
+      unit=g_error_mode.unit,
+      target=g_error_mode.target,
+      code=code_name,
+      message~,
+      not_proven=["未执行回放：" + message],
+      toolchain=@model.toolchain_json(
+        moon_version=g_error_mode.moon,
+        mbt_any_version="0.0.1",
+      ),
+    )
+    println(report.stringify(indent=2))
+  } else {
+    eprint_line("moonbit-anything: " + message)
+  }
   exit_with(code)
   panic()
 }
 
 ///|
-/// 打印裁决摘要（人读模式）：首行必须是未证明内容（VR-15）
-fn print_human(unit : String, evaluation : @model.Evaluation) -> Unit {
+/// 打印错误并以指定退出码终止（ER-09）
+fn[T] die(code : Int32, message : String) -> T {
+  die_with(code, error_code_from_exit(code), message)
+}
+
+///|
+/// 写盘失败（Io，退出码 3）
+fn[T] die_io(message : String) -> T {
+  die_with(3, "io", message)
+}
+
+///|
+/// EngineError → 报告 error.code（ER-02/ER-04 的唯一映射）
+fn[T] die_engine(err : @model.EngineError) -> T {
+  die_with(
+    if err.exit_code() == 0 {
+      3
+    } else {
+      err.exit_code()
+    },
+    err.code(),
+    err.message(),
+  )
+}
+
+///|
+/// gate 已知未接线的构建/测试（IP-19）：必须在 not_proven 里明示，避免"pass 即已构建"的误解。
+/// 同时写入人读数组与 report@1 JSON 的 `not_proven`。
+fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
+  let line = "端口构建/测试：未执行（IP-19；gate 当前不含构建证据）"
+  ev.not_proven().push(line)
+  match ev.report() {
+    Object(map) =>
+      match map.get("not_proven") {
+        Some(Array(items)) => items.push(Json::string(line))
+        _ => ()
+      }
+    _ => ()
+  }
+}
+
+///|
+/// 打印裁决摘要（人读模式）：首行必须是未证明内容（VR-15）；`--target` 模式下额外标出 target
+fn print_human(
+  unit : String,
+  evaluation : @model.Evaluation,
+  target? : String,
+) -> Unit {
   let not_proven = evaluation.not_proven()
   println(@model.human_not_proven_line(not_proven))
   let counts = evaluation.counts()
+  let prefix = match target {
+    Some(name) => "target=" + name + " "
+    None => ""
+  }
   println(
+    prefix +
     "unit=" +
     unit +
     " verdict=" +
@@ -134,9 +223,13 @@ async fn main {
   }
   let parsed = @model.parse_args(argv) catch { err => die(2, err.message()) }
   @model.validate_flags(parsed) catch {
-    err => die(err.exit_code(), err.message())
+    err => die_engine(err)
   }
   let command = parsed.command().to_string()
+  if parsed.has_flag("json") {
+    g_error_mode.json = true
+    g_error_mode.moon = resolve_moon_version_now()
+  }
   if command == "info" {
     let moon_version = resolve_moon_version_now()
     let node_version = probe_node_version()
@@ -181,6 +274,43 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
+    let is_gate = command == "gate"
+    let mut all_targets = false
+    let mut single_target : String? = None
+    match (if is_gate { parsed.flag("target") } else { None }) {
+      None => ()
+      Some(value) =>
+        if value == "all" {
+          if parsed.has_flag("replay") {
+            die(
+              2, "--target all 不能与 --replay 同用（请按单个 target 各跑一次）",
+            )
+          }
+          for
+            projection in [
+              "report-junit", "report-tap", "report-sarif", "report-ctrf",
+            ] {
+            if parsed.has_flag(projection) {
+              die(
+                2,
+                "--target all 暂不支持 --" +
+                projection +
+                " 投影（请按单个 target 各跑一次）",
+              )
+            }
+          }
+          all_targets = true
+        } else if value == "js" || value == "native" {
+          single_target = Some(value)
+        } else if value == "wasm-gc" {
+          die(
+            2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native/all",
+          )
+        } else {
+          die(2, "未知的 --target: " + value + "（可用: js/native/all）")
+        }
+    }
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
@@ -205,11 +335,11 @@ async fn main {
         let recording_text = @model.default_filesystem().read(
           dir + "/recording.jsonl",
         ) catch {
-          err => die(err.exit_code(), err.message())
+          err => die_engine(err)
         }
         Some(
           replay_to_observed_native(recording_text, entry, timeout_ms) catch {
-            err => die(err.exit_code(), err.message())
+            err => die_engine(err)
           },
         )
       }
@@ -222,30 +352,109 @@ async fn main {
         base_fs.with_override(dir + "/observed.jsonl", lines.join("\n") + "\n")
       None => base_fs
     }
-    let evaluation = @model.run_unit(
-      fs,
-      dir,
-      unit,
-      true,
-      true,
-      moon_version~,
-      mbt_any_version="0.0.1",
-      accepted_count=accepted,
-      allow_fallback=parsed.has_flag("allow-fallback"),
-      strict=parsed.has_flag("strict"),
-    ) catch {
-      err =>
-        die(
-          if err.exit_code() == 0 {
-            3
-          } else {
-            err.exit_code()
-          },
-          err.message(),
-        )
-    }
     let max_report = @model.resolve_max_report(parsed.flag("max-report")) catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
+    }
+    // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
+    if all_targets {
+      let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
+        err => die_engine(err)
+      }
+      let manifest = @model.parse_manifest(manifest_text, unit) catch {
+        err => die_engine(err)
+      }
+      let targets = manifest.targets()
+      if targets.length() == 0 {
+        die(2, "manifest.targets 为空；请先 record（MF-07）")
+      }
+      let names : Array[String] = []
+      let evaluations : Array[@model.Evaluation] = []
+      let grouped : Array[(String, Json)] = []
+      for t in targets {
+        g_error_mode.target = t
+        let ev = @model.run_unit(
+          fs,
+          dir,
+          unit,
+          true,
+          true,
+          moon_version~,
+          mbt_any_version="0.0.1",
+          accepted_count=accepted,
+          allow_fallback=parsed.has_flag("allow-fallback"),
+          strict=parsed.has_flag("strict"),
+          target=t,
+        ) catch {
+          err => die_engine(err)
+        }
+        append_gate_build_gap(ev)
+        names.push(t)
+        evaluations.push(ev)
+        grouped.push((t, @model.limit_report_diffs(ev.report(), max_report)))
+      }
+      let (overall, group_json) = @model.group_target_reports(
+        unit~,
+        targets=grouped,
+      )
+      if parsed.has_flag("json") {
+        println(group_json.stringify(indent=2))
+      } else {
+        for i in 0..<names.length() {
+          print_human(unit, evaluations[i], target=names[i])
+          for
+            line in @model.human_diff_lines(evaluations[i].cases(), max_report) {
+            println(line)
+          }
+        }
+      }
+      match parsed.flag("report") {
+        Some(path) =>
+          @model.write_text_file(path, group_json.stringify(indent=2)) catch {
+            err => die_engine(err)
+          }
+        None => ()
+      }
+      exit_with(exit_code_for(overall))
+    }
+    g_error_mode.target = match single_target {
+      Some(t) => t
+      None => ""
+    }
+    let evaluation = match single_target {
+      Some(t) =>
+        @model.run_unit(
+          fs,
+          dir,
+          unit,
+          true,
+          true,
+          moon_version~,
+          mbt_any_version="0.0.1",
+          accepted_count=accepted,
+          allow_fallback=parsed.has_flag("allow-fallback"),
+          strict=parsed.has_flag("strict"),
+          target=t,
+        ) catch {
+          err => die_engine(err)
+        }
+      None =>
+        @model.run_unit(
+          fs,
+          dir,
+          unit,
+          true,
+          true,
+          moon_version~,
+          mbt_any_version="0.0.1",
+          accepted_count=accepted,
+          allow_fallback=parsed.has_flag("allow-fallback"),
+          strict=parsed.has_flag("strict"),
+        ) catch {
+          err => die_engine(err)
+        }
+    }
+    if command == "gate" {
+      append_gate_build_gap(evaluation)
     }
     let report_json = @model.limit_report_diffs(evaluation.report(), max_report)
     if parsed.has_flag("json") {
@@ -264,7 +473,7 @@ async fn main {
     match parsed.flag("report") {
       Some(path) =>
         @model.write_text_file(path, report_json.stringify(indent=2)) catch {
-          err => die(3, "无法写入 " + path + ": " + err.message())
+          err => die_io("无法写入 " + path + ": " + err.message())
         }
       None => ()
     }
@@ -278,7 +487,7 @@ async fn main {
           not_proven~,
         )
         @model.write_text_file(path, xml) catch {
-          err => die(3, "无法写入 " + path + ": " + err.message())
+          err => die_io("无法写入 " + path + ": " + err.message())
         }
       }
       None => ()
@@ -293,7 +502,7 @@ async fn main {
           not_proven~,
         )
         @model.write_text_file(path, tap) catch {
-          err => die(3, "无法写入 " + path + ": " + err.message())
+          err => die_io("无法写入 " + path + ": " + err.message())
         }
       }
       None => ()
@@ -307,7 +516,7 @@ async fn main {
           diffs=cases,
         )
         @model.write_text_file(path, sarif.stringify(indent=2)) catch {
-          err => die(3, "无法写入 " + path + ": " + err.message())
+          err => die_io("无法写入 " + path + ": " + err.message())
         }
       }
       None => ()
@@ -322,7 +531,7 @@ async fn main {
           not_proven~,
         )
         @model.write_text_file(path, ctrf.stringify(indent=2)) catch {
-          err => die(3, "无法写入 " + path + ": " + err.message())
+          err => die_io("无法写入 " + path + ": " + err.message())
         }
       }
       None => ()
@@ -348,9 +557,7 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let observed_text = fs.read(observed_path) catch {
-      err => die(err.exit_code(), err.message())
-    }
+    let observed_text = fs.read(observed_path) catch { err => die_engine(err) }
     let watches : Array[String] = []
     let moon_version = resolve_moon_version_now()
     let files = @model.record_from_observed(
@@ -360,15 +567,15 @@ async fn main {
       watch_files=watches,
       moon_version~,
     ) catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     let recording_path = dir + "/recording.jsonl"
     let manifest_path = dir + "/manifest.json"
     @model.write_text_file(recording_path, files.recording_text()) catch {
-      err => die(3, "无法写入 " + recording_path + ": " + err.message())
+      err => die_io("无法写入 " + recording_path + ": " + err.message())
     }
     @model.write_text_file(manifest_path, files.manifest_text()) catch {
-      err => die(3, "无法写入 " + manifest_path + ": " + err.message())
+      err => die_io("无法写入 " + manifest_path + ": " + err.message())
     }
     println("record: wrote " + recording_path + " and " + manifest_path)
     exit_with(0)
@@ -379,17 +586,18 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
     let recording_text = fs.read(dir + "/recording.jsonl") catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     let lines = @model.split_text_lines(recording_text)
     let coverage = @model.summarize_coverage(lines, false) catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     let json = @model.coverage_json(coverage, @model.FuzzSummary::none())
     if parsed.has_flag("json") {
@@ -412,6 +620,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
@@ -469,18 +678,11 @@ async fn main {
     let fs = @model.default_filesystem()
     // IR 来源优先级：--ir <文件> > --entry <源文件>（MoonBit 内建提取，ADR-0010/IP-07）> 录制生成
     let ir_text_opt : String? = match parsed.flag("ir") {
-      Some(ir_path) =>
-        Some(
-          fs.read(ir_path) catch {
-            err => die(err.exit_code(), err.message())
-          },
-        )
+      Some(ir_path) => Some(fs.read(ir_path) catch { err => die_engine(err) })
       None =>
         match parsed.flag("entry") {
           Some(entry_path) => {
-            let source = fs.read(entry_path) catch {
-              err => die(err.exit_code(), err.message())
-            }
+            let source = fs.read(entry_path) catch { err => die_engine(err) }
             Some(
               @model.extract_ir(
                 unit~,
@@ -496,15 +698,15 @@ async fn main {
     let files = match ir_text_opt {
       Some(ir_text) =>
         @model.generate_port_from_ir(ir_text, unit~) catch {
-          err => die(err.exit_code(), err.message())
+          err => die_engine(err)
         }
       None => {
         let recording_text = fs.read(dir + "/recording.jsonl") catch {
-          err => die(err.exit_code(), err.message())
+          err => die_engine(err)
         }
         let lines = @model.split_text_lines(recording_text)
         @model.generate_port(lines, unit~) catch {
-          err => die(err.exit_code(), err.message())
+          err => die_engine(err)
         }
       }
     }
@@ -514,7 +716,7 @@ async fn main {
         die(2, "目标已存在: " + path + "（用 --force 覆盖）")
       }
       @model.write_text_file(path, file.content()) catch {
-        err => die(3, "无法写入 " + path + ": " + err.message())
+        err => die_io("无法写入 " + path + ": " + err.message())
       }
     }
     match ir_text_opt {
@@ -523,7 +725,7 @@ async fn main {
         if report != "" {
           let report_path = out + "/UNTYPED.md"
           @model.write_text_file(report_path, report) catch {
-            err => die(3, "无法写入 " + report_path + ": " + err.message())
+            err => die_io("无法写入 " + report_path + ": " + err.message())
           }
           println("bridge: 存在未推断类型，见 " + report_path)
         }
@@ -553,19 +755,19 @@ async fn main {
     let fs = @model.default_filesystem()
     let recording_path = dir + "/recording.jsonl"
     let recording_text = fs.read(recording_path) catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     let lines = @model.split_text_lines(recording_text)
     let plan = @model.build_fuzz_plan(lines, per_input~) catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     @model.write_text_file(plan_path, plan) catch {
-      err => die(3, "无法写入 " + plan_path + ": " + err.message())
+      err => die_io("无法写入 " + plan_path + ": " + err.message())
     }
     println(
       "fuzz: wrote plan -> " +
       plan_path +
-      "（执行：node driver/driver.mjs --plan <plan>）",
+      "（执行：moonbit-anything replay <recording> --plan <plan> --entry <port> --out <observed>）",
     )
     exit_with(0)
   }
@@ -588,9 +790,7 @@ async fn main {
     let mut total = 0
     for path in targets {
       if fs.exists(path) {
-        let text = fs.read(path) catch {
-          err => die(err.exit_code(), err.message())
-        }
+        let text = fs.read(path) catch { err => die_engine(err) }
         let findings = @model.scan_secrets(text)
         for finding in findings {
           println(path + ": " + finding.rule() + " -> " + finding.sample())
@@ -631,24 +831,22 @@ async fn main {
     }
     let fs = @model.default_filesystem()
     let recording_text = fs.read(recording_path) catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     let observed_lines = match parsed.flag("plan") {
       Some(plan_path) => {
-        let plan_text = fs.read(plan_path) catch {
-          err => die(err.exit_code(), err.message())
-        }
+        let plan_text = fs.read(plan_path) catch { err => die_engine(err) }
         replay_plan_native(recording_text, plan_text, entry, timeout_ms) catch {
-          err => die(err.exit_code(), err.message())
+          err => die_engine(err)
         }
       }
       None =>
         replay_to_observed_native(recording_text, entry, timeout_ms) catch {
-          err => die(err.exit_code(), err.message())
+          err => die_engine(err)
         }
     }
     write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
-      err => die(err.exit_code(), err.message())
+      err => die_engine(err)
     }
     println(
       "replay: wrote " +

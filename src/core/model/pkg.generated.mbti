@@ -48,6 +48,8 @@ pub fn error_io(String) -> EngineError
 
 pub fn error_not_found(String) -> EngineError
 
+pub fn error_report_json(unit~ : String, target~ : String, code~ : String, message~ : String, context? : Array[(String, String)], not_proven~ : Array[String], toolchain~ : @json.Json) -> @json.Json
+
 pub fn error_toolchain(String) -> EngineError
 
 pub fn error_usage(String) -> EngineError
@@ -75,6 +77,10 @@ pub fn generate_port(Array[String], unit~ : String) -> Array[GeneratedFile] rais
 pub fn generate_port_from_ir(String, unit~ : String) -> Array[GeneratedFile] raise EngineError
 
 pub fn generate_variants(Array[String], Int32) -> Array[String]
+
+pub fn global_flag_names() -> Array[String]
+
+pub fn group_target_reports(unit~ : String, targets~ : Array[(String, @json.Json)]) -> (Verdict, @json.Json)
 
 pub fn help_text() -> String
 
@@ -176,7 +182,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError
 
 pub fn run_tactic(Tactic) -> TacticResult raise EngineError
 
-pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool) -> Evaluation raise EngineError
+pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, target? : String) -> Evaluation raise EngineError
 
 pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
@@ -208,11 +214,15 @@ pub fn to_sarif(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : A
 
 pub fn to_tap(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String]) -> String
 
+pub fn toolchain_json(moon_version~ : String, mbt_any_version~ : String) -> @json.Json
+
 pub fn truncate_capture(String, Int32) -> (String, Int32)
 
 pub fn untyped_report(String) -> String raise EngineError
 
 pub fn validate_flags(ParsedArgs) -> Unit raise EngineError
+
+pub fn verdict_of_report(@json.Json) -> Verdict
 
 pub fn worst(Verdict, Verdict) -> Verdict
 

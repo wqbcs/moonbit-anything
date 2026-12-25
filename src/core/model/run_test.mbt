@@ -119,3 +119,74 @@ test "run_unit 目录带斜杠也能定位文件" {
   }
   assert_eq(evaluation.verdict().to_string(), "pass")
 }
+
+///|
+fn multi_target_fs() -> @model.FileSystem {
+  let files : Map[String, String] = Map([])
+  let manifest = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"multi\",\"entry\":{\"kind\":\"exec\",\"path\":\"dist/x.js\"},\"targets\":[\"js\",\"native\"],\"recordings\":{\"js\":\"recording.js.jsonl\",\"native\":\"recording.native.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let header = fn(target : String) -> String {
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"multi\",\"target\":\"" +
+    target +
+    "\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}\n"
+  }
+  files[".mbt-anything/units/multi/manifest.json"] = manifest
+  files[".mbt-anything/units/multi/recording.js.jsonl"] = header("js") +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"js\"}}\n"
+  files[".mbt-anything/units/multi/recording.native.jsonl"] = header("native") +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"native\"}}\n"
+  files[".mbt-anything/units/multi/observed.js.jsonl"] = header("js") +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"js\",\"stderr\":\"\"}}\n"
+  files[".mbt-anything/units/multi/observed.native.jsonl"] = header("native") +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":1,\"stdout\":\"native\",\"stderr\":\"\"}}\n"
+  @model.FileSystem::memory(files)
+}
+
+///|
+test "MF-11 target 选择：按 manifest.recordings 与 observed.<T>.jsonl 评估" {
+  let fs = multi_target_fs()
+  let js = @model.run_unit(
+    fs,
+    ".mbt-anything/units/multi",
+    "multi",
+    true,
+    true,
+    moon_version="0.1.20261207",
+    mbt_any_version="0.0.1",
+    target="js",
+  )
+  assert_eq(js.verdict().to_string(), "pass")
+  assert_eq(js.counts().cases(), 1)
+  let native = @model.run_unit(
+    fs,
+    ".mbt-anything/units/multi",
+    "multi",
+    true,
+    true,
+    moon_version="0.1.20261207",
+    mbt_any_version="0.0.1",
+    target="native",
+  )
+  assert_eq(native.verdict().to_string(), "fail")
+  assert_eq(native.counts().diff(), 1)
+}
+
+///|
+test "MF-11 未声明的 target 直接失败（清除码 4）" {
+  let fs = multi_target_fs()
+  let code = try {
+    let _ = @model.run_unit(
+      fs,
+      ".mbt-anything/units/multi",
+      "multi",
+      true,
+      true,
+      moon_version="0.1.20261207",
+      mbt_any_version="0.0.1",
+      target="wasm-gc",
+    )
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}

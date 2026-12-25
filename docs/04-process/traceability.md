@@ -106,11 +106,14 @@
 | `report.first_diff_location` + `diffs[].loc` | CS-12：`$.stdout`/`$.stderr` 文本首差异行列（1-based，UTF-16 column）写入 report@1 的 `loc`，人读明细追加 `loc=行:列`；exit/JSON path 不产出 loc | `loc_test.mbt` 2 则（含前缀、相同串、loc 字段存在/缺失） |
 | `ir_extract.extract_ir` + `bridge --entry` | BI-01…BI-06 / ADR-0010：`--entry <ts/js>` 生成 bridge-ir@1（exports/classes/untyped、`parser=moonbit-text-extractor`）；旧 `bridge/extract-ir.mjs` 删除 | `ir_extract_test.mbt` 2 则；CLI 实测 `bridge text --entry examples/text/text.ts` 产出含 `slugify` 且参数为 `input : String` 的骨架；`untyped.ts` 产出 `UNTYPED.md`（含 arrow-params-untyped） |
 | `replay.*`（one-shot + stateful + plan）+ `replay`/`diff/gate --replay` | DR-04/05/06/07/08/09/10/11/12（one-shot）、DR-16…DR-19（plan）、DR-20…DR-24（stateful JSON 行协议）、DR-13（`.tmp`+rename）；`FileSystem.with_override` 不写盘注入 observed | `replay_test.mbt` 6 则；CLI 实测 `replay examples/hello/recording.jsonl --entry port.js --out …` 写 1 action、stateful 写 3 actions（与 `observed.jsonl` 逐字相同）、`replay --plan` 双跑 fuzz 后 `diff` exit 1（`kind=stdout … loc=1:1`）；`diff hello --replay port.js` exit 0；`--timeout 0` exit 2；非 call/ctor/method 动作明确报错 |
+| `error_report_json` + `--json` 错误形态 | ER-07/ER-08/ER-15：错误时 stdout 只出 report@1 错误对象（counts 全 0、not_proven、toolchain），stderr 空；context 仅保留 file/line/case_id/command | `error_report_test.mbt` 1 则；CLI 实测 `gate hello --target native --json` exit 4 → `invalid-format` 对象；`diff --json --max-report 0` exit 2 → `usage`；`coverage --json` 缺失→exit 3 `io`；`diff --json --bogus` 仍人读 stderr |
+| `group_target_reports`/`verdict_of_report` + `gate --target <T\|all>` | VR-29/CS-22/MF-11/MF-15：分组报告 + 最差 verdict；按 target 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`；互斥校验 | `error_report_test.mbt` 1 则 + `run_test.mbt` 2 则；CLI 实测 `gate hello --target all` exit 0（分组人读/JSON）、multi 双 target `--target all --json` exit 1（js pass/native fail）、`--target native`（无录制）exit 4、`--target wasm-gc`/`--target all --replay`/`--target all --report-junit` exit 2 |
+| `global_flag_names` + `--no-color` + `gate --target` 白名单 | CS-17/CS-22/cli-surface §1：`--no-color` 为全局保留选项（no-op）；gate 白名单含 `target` | `cli_args_test` 拒绝/白名单用例更新；CLI 实测 `diff hello --no-color` exit 0 |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**233 个共享测试**（js 233/233、native 234/234；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 233/233、native 234/234（含 CS-17/版本解析/root/help/max-report/human diff/loc/ir-extract/replay/truncate/stateful/plan 新增用例）。
+合计：**237 个共享测试**（js 237/237、native 238/238；差异来自平台专属的 `#cfg` 用例，多出的 1 个是 `#cfg(target="native")` 的文件系统实测）。2026-12-25 复核：js 237/237、native 238/238（含 CS-17/版本解析/root/help/max-report/human diff/loc/ir-extract/replay/truncate/stateful/plan/error-report/target-all 新增用例）。
 
 > 已知未覆盖（故意留下，M1 后续补）：`parse_actions` 目前只校验结构，不做 `handle` 建立关系（RF-28）、
 > 不做哨兵合法性（RF-30）与二进制/base64 策略（RF-14）——这些在 `proc-capture`（C4）落地时一并实现。
