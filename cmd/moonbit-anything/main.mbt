@@ -97,6 +97,10 @@ fn[T] die_with(
         mbt_any_version="0.0.1",
       ),
     )
+    let report = @model.mark_experimental(
+      report,
+      experimental_for_report_target(g_error_mode.target),
+    )
     println(report.stringify(indent=2))
   } else {
     eprint_line("moonbit-anything: " + message)
@@ -848,6 +852,7 @@ async fn main {
       let names : Array[String] = []
       let evaluations : Array[@model.Evaluation] = []
       let grouped : Array[(String, Json)] = []
+      let mut any_experimental = false
       for t in targets {
         g_error_mode.target = t
         let target_fuzz = @model.load_fuzz_summary(fs, dir, unit, target=t) catch {
@@ -888,17 +893,33 @@ async fn main {
         }
         names.push(t)
         evaluations.push(ev)
-        grouped.push((t, @model.limit_report_diffs(ev.report(), max_report)))
+        let target_experimental = experimental_for_report_target(t)
+        if target_experimental {
+          any_experimental = true
+        }
+        grouped.push(
+          (
+            t,
+            @model.mark_experimental(
+              @model.limit_report_diffs(ev.report(), max_report),
+              target_experimental,
+            ),
+          ),
+        )
       }
       let (overall, group_json) = @model.group_target_reports(
         unit~,
         targets=grouped,
       )
+      let group_json = @model.mark_experimental(group_json, any_experimental)
       if parsed.has_flag("json") {
         println(group_json.stringify(indent=2))
       } else {
         for i in 0..<names.length() {
           print_human(unit, evaluations[i], target=names[i])
+          if experimental_for_report_target(names[i]) {
+            println(experimental_human_line())
+          }
           for
             line in @model.human_diff_lines(evaluations[i].cases(), max_report) {
             println(line)
@@ -1004,11 +1025,22 @@ async fn main {
         evaluation, "观测来源：磁盘 observed.jsonl（未用 --replay 重新生成；observed 不在契约保护范围，CT-05）",
       )
     }
-    let report_json = @model.limit_report_diffs(evaluation.report(), max_report)
+    let report_target = @model.report_string_field(
+      evaluation.report(),
+      "target",
+    )
+    let report_experimental = experimental_for_report_target(report_target)
+    let report_json = @model.mark_experimental(
+      @model.limit_report_diffs(evaluation.report(), max_report),
+      report_experimental,
+    )
     if parsed.has_flag("json") {
       println(report_json.stringify(indent=2))
     } else {
       print_human(unit, evaluation)
+      if report_experimental {
+        println(experimental_human_line())
+      }
       for line in @model.human_diff_lines(evaluation.cases(), max_report) {
         println(line)
       }
@@ -1693,12 +1725,19 @@ async fn main {
         }
         other => other
       }
+      let out_json = @model.mark_experimental(
+        out_json,
+        experimental_for_report_target(rec_header.target()),
+      )
       println(out_json.stringify(indent=2))
     } else {
       for line in evaluation.not_proven() {
         println(line)
       }
       println("verdict=" + evaluation.verdict().to_string())
+      if experimental_for_report_target(rec_header.target()) {
+        println(experimental_human_line())
+      }
       print_coverage_human(
         rec_header.unit(),
         rec_header.target(),
@@ -2537,4 +2576,45 @@ fn load_manifest_checked(
   let manifest = @model.parse_manifest(text, unit)
   @model.validate_bridge_ir(fs, dir, manifest)
   manifest
+}
+
+///|
+/// W51 / PM-03 / ADR-0015：当前 OS 是否为 Windows（native 编译期；js 运行时读 process.platform）
+#cfg(all(target="native", platform="windows"))
+fn platform_is_windows() -> Bool {
+  true
+}
+
+///|
+#cfg(all(target="native", not(platform="windows")))
+fn platform_is_windows() -> Bool {
+  false
+}
+
+///|
+#cfg(target="js")
+extern "js" fn js_platform_is_windows() -> Bool =
+  #|() => globalThis.process.platform === "win32"
+
+///|
+#cfg(target="js")
+fn platform_is_windows() -> Bool {
+  js_platform_is_windows()
+}
+
+///|
+/// W51 / PM-03 / ADR-0015：当前运行 OS × 报告 target 是否为平台矩阵 E 组合
+/// （target 未知时回退到工具自身构建目标；当前矩阵 M3：Windows × native）。
+fn experimental_for_report_target(target : String) -> Bool {
+  let effective = if target.trim().is_empty() {
+    current_target()
+  } else {
+    target
+  }
+  @model.is_experimental_platform(platform_is_windows(), effective)
+}
+
+///|
+fn experimental_human_line() -> String {
+  "experimental: true（平台矩阵 E：Windows × native；PM-03 / ADR-0015）"
 }

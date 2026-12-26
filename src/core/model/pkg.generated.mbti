@@ -164,6 +164,8 @@ pub fn input_set_to_plan_text(String, unit~ : String) -> String raise EngineErro
 
 pub fn inputs_report_json(unit~ : String, items~ : Int32, out~ : String) -> @json.Json
 
+pub fn is_experimental_platform(Bool, String) -> Bool
+
 pub fn is_js_entry(String) -> Bool
 
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
@@ -185,6 +187,8 @@ pub fn manifest_file() -> String
 pub fn manifest_summary_json(String, String) -> @json.Json raise EngineError
 
 pub fn manifest_summary_of(Manifest) -> @json.Json
+
+pub fn mark_experimental(@json.Json, Bool) -> @json.Json
 
 pub fn mutate(String, Int32) -> String
 

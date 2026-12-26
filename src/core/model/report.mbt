@@ -463,3 +463,30 @@ pub fn error_report_json(
   top["toolchain"] = toolchain
   Json::object(top)
 }
+
+///|
+/// W51 / PM-03 / ADR-0015：当前里程碑 M3 平台矩阵中 Windows × native 为 E（实验）；
+/// 其余已支持组合（js 任意 OS、native Linux/macOS）为 S。升级里程碑时同步 platform-matrix 与本函数。
+pub fn is_experimental_platform(os_windows : Bool, target : String) -> Bool {
+  os_windows && target == "native"
+}
+
+///|
+/// W51 / PM-03 / ADR-0015：在 report@1 顶层标注 `experimental: true`（仅当组合为 E）。
+/// 未启用时原样返回；不修改其它字段（向后兼容，只增不改）。
+pub fn mark_experimental(report : Json, experimental : Bool) -> Json {
+  if !experimental {
+    return report
+  }
+  match report {
+    Object(map) => {
+      let copy : Map[String, Json] = Map([])
+      for entry in map {
+        copy[entry.0] = entry.1
+      }
+      copy["experimental"] = Json::boolean(true)
+      Json::object(copy)
+    }
+    _ => report
+  }
+}

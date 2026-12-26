@@ -73,3 +73,23 @@ test "VR-15 首行必须写未证明内容" {
     "未证明：错误分支未覆盖 (0/6)；新输入探测：未做",
   )
 }
+
+///|
+test "W51 / PM-03：实验平台判定与 report@1 experimental 标注" {
+  assert_true(@model.is_experimental_platform(true, "native"))
+  assert_false(@model.is_experimental_platform(true, "js"))
+  assert_false(@model.is_experimental_platform(false, "native"))
+  assert_false(@model.is_experimental_platform(false, "js"))
+  let report : Json = {
+    "schema": "moonbit-anything/report@1",
+    "unit": "hello",
+    "target": "native",
+    "verdict": "fail",
+  }
+  let marked = @model.mark_experimental(report, true)
+  assert_true(marked.stringify().contains("\"experimental\":true"))
+  assert_eq(marked.stringify().contains("\"verdict\":\"fail\""), true)
+  let plain = @model.mark_experimental(report, false)
+  assert_eq(plain.stringify(), report.stringify())
+  assert_false(report.stringify().contains("experimental"))
+}

@@ -43,4 +43,4 @@ PRD 原写"平台：Linux x64、macOS arm64、Windows x64"（MVP 全支持）。
 | --- | --- |
 | PM-05 | 平台支持口径的唯一权威是本文件；其它文档引用而不得自述 |
 
-> 实现口径注记（W46）：`info --json` / `doctor` 的 `targets_supported` 当前固定为 `["js","native"]`（按构建目标，不区分 OS）；Windows 上的 native/js 按本矩阵仍属 **E**（实验，CI 未覆盖），报告尚未携带 `experimental: true`（PM-03 未实现，已在 status-audit 登记）。
+> 实现口径注记（W46 / W51 / ADR-0015）：`info --json` / `doctor` 的 `targets_supported` 当前固定为 `["js","native"]`（按构建目标，不区分 OS；Windows 的 js 在 M3 为 S、native 为 E，均属支持面；wasm-gc 为 N 不声明）。PM-03 已实现：当前里程碑 M3 下，Windows × native（E）的报告顶层写 `experimental: true`（`diff`/`gate`/`confidence` 单 target、`gate --target all` 分组及顶层、`--json` 错误报告；target 未知回退工具自身 target；S 组合不写该字段）；人读输出追加一行提示。里程碑升级（如 M4 把 Windows × native 升 S）时必须同步 `is_experimental_platform` 与本注记。
