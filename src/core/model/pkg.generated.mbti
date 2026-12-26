@@ -14,6 +14,12 @@ pub fn analyze_coverage(Array[String], Bool, Array[String], observed~ : Bool) ->
 
 pub fn apply_exemptions(Array[CaseDiff], Array[Exemption], Int32) -> ExemptionResult raise EngineError
 
+pub fn bench_report_json(unit~ : String, target~ : String, cases~ : Int32, repeat~ : Int32, original~ : BenchStats, port~ : BenchStats, matched~ : Bool) -> @json.Json
+
+pub fn bench_stats(Array[Int64]) -> BenchStats
+
+pub fn bench_summary_line(unit~ : String, target~ : String, cases~ : Int32, repeat~ : Int32, original~ : BenchStats, port~ : BenchStats, matched~ : Bool) -> String
+
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
 
 pub fn build_report(unit~ : String, target~ : String, verdict~ : Verdict, counts~ : Array[Int32], loosened~ : Array[String], not_proven~ : Array[String], skipped_reasons~ : Array[(String, String)], diffs~ : Array[CaseDiff], toolchain~ : @json.Json, warnings? : Array[@json.Json]) -> @json.Json
@@ -423,6 +429,11 @@ pub struct Action(String, String)
 pub fn Action::id(Self) -> String
 pub fn Action::kind(Self) -> String
 
+pub struct BenchStats(Array[Int64], Int64, Int64)
+pub fn BenchStats::median_ms(Self) -> Int64
+pub fn BenchStats::min_ms(Self) -> Int64
+pub fn BenchStats::runs_ms(Self) -> Array[Int64]
+
 pub struct BuildOutcome(Bool, String)
 pub fn BuildOutcome::first_error(Self) -> String
 pub fn BuildOutcome::new(Bool, String) -> Self
@@ -453,6 +464,7 @@ pub(all) enum Command {
   Drift
   Mutate
   Inputs
+  Bench
   Unknown
 }
 pub fn Command::parse(String) -> Self

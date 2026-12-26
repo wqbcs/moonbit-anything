@@ -202,6 +202,13 @@ moonbit-anything inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>
 种子每行两种形状：`["arg","..."]`（argv 数组）或 `{"argv":[...],"stdin":"...","cwd":"...","env":{...}}`；只允许这四个键（含 `expect`/`stdout` 等观测字段 → `InvalidFormat` 4）。按行序生成 `i0001…`、`kind=argv`；`argv`/`stdin` 始终输出，`cwd`/`env` 非空才输出。
 人读：`inputs: wrote N item(s) -> <out>`；`--json` 输出 `inputs@1`：`{schema:"moonbit-anything/inputs@1", unit, items, out}`。缺 `--seed`/`--unit`/`--out` 或空值 → `Usage` 2；种子格式错误 → `InvalidFormat` 4 且**不写输出文件**；读写失败 → Io 3；js/native 均可用。
 
+### `bench`
+```
+moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> [--repeat N] [--json]
+```
+对比原程序与端口在同一录制上的回放耗时（CS-47 / IP-35；**仅观测提示，不参与 verdict/gate**）：对两侧各跑 `--repeat N` 次（默认 3，1..100，非法 → Usage 2），记录每次回放毫秒数并给出 min/median；`matched` = 两侧最后一次回放的 observed 是否一致（`diff_recordings`，false 表示端口行为与不一致，计时参考价值有限）。
+人读：`bench: unit=<u> target=<t> cases=N repeat=R matched=<bool> original_median=<a>ms port_median=<b>ms ratio=<r>`；`--json` 输出 `bench@1`：`{schema:"moonbit-anything/bench@1", unit, target, cases, repeat, matched, original:{runs_ms,min_ms,median_ms}, port:{...}, ratio}`（`ratio = port.median_ms / original.median_ms`，original 中位数为 0 → `null`）。缺 `--original`/`--port` → Usage 2；退出码恒 0（分歧看 `matched`，裁决仍用 `diff`/`gate`）；仅 native 后端可执行（js 报 `Toolchain` 3）。计时包含进程启动/回放器开销（HTTP 端口含启动与就绪探测），非统计显著性检验。
+
 ### `coverage` / `confidence`
 ```
 moonbit-anything coverage <unit> [--json]
@@ -332,6 +339,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-44 | stateful 输入变异与计划回放（IP-29 / RF-48…RF-50 / DR-32）：`fuzz` 对 `ctor`/`method` 录制按 RF-49 配方生成 `kind=stateful` 计划项（id `c9xxx`、`from`/`variant` 透传）；`replay --plan` / `fuzz --original/--port` 以单端口 JSON 行协议（DR-20…DR-24）逐项执行，observed 行复用 `{t,id,input,expect}`；两侧比对 `diff_recordings(validate_handles=false)`（失败 ctor 的 `{"err":...}` 合法）；计划必须全为 `kind=stateful`（混入其它 kind → `InvalidFormat` 4）；`reduce` 支持 stateful 计划（CS-45 / RD-12…RD-15）；仅 native |
 | CS-45 | stateful 计划归约（IP-30 / RD-12…RD-15）：`reduce` 遇 `kind=stateful` 计划时按「贪心删除状态项（保留仍分歧的最小子集）→ 项 args 末尾删除 / 字符串置空 → 独立确认」简化并写出 `reduction@1`（顶层 `kind:"stateful"`，`source`/`reduced`/`steps[].candidate` 为 `{"items":[{op,class|handle+method,args}]}`）；候选计划重新编号 `c9990…`；无分歧 → `diverges=false`/`confirmed=false`；预算/退出码/写盘同 RD-07；仅 native |
 | CS-46 | fuzz 证据按 target 分文件（IP-34 / W34）：`fuzz` 执行同时写 `fuzz.<target>.json`（与 legacy `fuzz.json` 同内容）；读取（`gate`/`coverage`/`confidence`/`next`）优先目标级文件（`target` 与文件名不一致 → `InvalidFormat` 4），缺失才回退 legacy `fuzz.json` 且要求其 `target` 等同评估 target（不同 → 视为未跑）；`contract`/`record` 签名纳入存在的 `fuzz.<target>.json` 与 `fuzz.json`；`fuzz@1` 文件形状不变 |
+| CS-47 | `bench <unit> [--dir] [--root] --original <entry> --port <entry> [--repeat N] [--json]`（IP-35）：两侧各回放 N 次（默认 3，1..100），输出 `bench@1`（`original`/`port` 的 `runs_ms`/`min_ms`/`median_ms`、`ratio`、`matched`）；缺 `--original`/`--port` 或非法 `--repeat` → `Usage` 2；退出码恒 0（仅观测提示，不参与 verdict）；仅 native（js 报 `Toolchain` 3） |
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；命令模板按录制类型（call/http/stateful）自适应（IP-31：stateful 不用 `--inputs`、http 用 `--http-proxy`）；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |

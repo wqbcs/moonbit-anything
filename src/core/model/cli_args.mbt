@@ -19,6 +19,7 @@ pub(all) enum Command {
   Drift
   Mutate
   Inputs
+  Bench
   Unknown
 }
 
@@ -43,6 +44,7 @@ pub fn Command::to_string(self : Command) -> String {
     Drift => "drift"
     Mutate => "mutate"
     Inputs => "inputs"
+    Bench => "bench"
     Unknown => "unknown"
   }
 }
@@ -68,6 +70,7 @@ pub fn Command::parse(raw : String) -> Command {
     "drift" => Drift
     "mutate" => Mutate
     "inputs" => Inputs
+    "bench" => Bench
     _ => Unknown
   }
 }
@@ -190,6 +193,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Drift => ["dir", "root", "original", "json", "timeout"]
     Mutate => ["dir", "root", "json"]
     Inputs => ["seed", "unit", "out", "json"]
+    Bench => ["dir", "root", "original", "port", "repeat", "json"]
     Unknown => []
   }
 }
@@ -252,6 +256,7 @@ pub fn help_text() -> String {
     "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json）",
     "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
+    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；仅提示，不作裁决）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",

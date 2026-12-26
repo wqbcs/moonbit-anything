@@ -589,6 +589,13 @@ jobs:
           test "$code" -eq 2
           rec confidence hello --dir examples/hello --float-tolerance abc
           test "$code" -eq 2
+          # bench：缺 --port / 非法 --repeat → 2
+          rec bench hello --dir examples/hello --original examples/hello/port.js
+          test "$code" -eq 2
+          rec bench hello --dir examples/hello --original examples/hello/port.js --port examples/hello/port.js --repeat 0
+          test "$code" -eq 2
+          rec bench hello --dir examples/hello --original examples/hello/port.js --port examples/hello/port.js --repeat abc
+          test "$code" -eq 2
           # inputs：坏种子（含观测字段 expect）→ 4 且不写输出；缺必填 → 2
           rm -f .ci-bad-input-set.json
           printf '{"argv":["a"],"expect":{"exit":0}}\n' > .ci-bad-seed.jsonl
@@ -605,6 +612,21 @@ jobs:
           test -z "$out"
           grep -q "bridge 录制模式仅支持 call 录制" .ci-err.txt
           test ! -f .ci-bridge-http/src/port.mbt
+
+      - name: bench smoke (advisory timings; exit 0, matched flag)
+        run: |
+          moon run --target native cmd/moonbit-anything -- bench hello --dir examples/hello \
+            --original examples/hello/port.js --port examples/hello/port.js \
+            --repeat 1 --json > .ci-bench.json
+          grep -q '"schema": "moonbit-anything/bench@1"' .ci-bench.json
+          grep -q '"matched": true' .ci-bench.json
+          grep -q '"cases": 1' .ci-bench.json
+          grep -q '"repeat": 1' .ci-bench.json
+          # 分歧端口：matched=false（bench 不作裁决，退出仍 0）
+          moon run --target native cmd/moonbit-anything -- bench fuzz --dir examples/fuzz \
+            --original examples/fuzz/original.js --port examples/fuzz/port.js \
+            --repeat 1 --json > .ci-bench-bad.json
+          grep -q '"matched": false' .ci-bench-bad.json
 
       - name: gate pass case (expect 0)
         run: |

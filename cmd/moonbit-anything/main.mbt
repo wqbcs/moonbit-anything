@@ -1998,6 +1998,103 @@ async fn main {
     )
     exit_with(0)
   }
+  if command == "bench" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "缺少 unit 名")
+    }
+    let unit = positionals[0]
+    g_error_mode.unit = unit
+    let dir = match parsed.flag("dir") {
+      Some(custom) => custom
+      None => resolve_root_dir(parsed, unit)
+    }
+    let original_entry = match parsed.flag("original") {
+      Some(path) => path
+      None => die(2, "bench 需要 --original <entry>")
+    }
+    let port_entry = match parsed.flag("port") {
+      Some(path) => path
+      None => die(2, "bench 需要 --port <entry>")
+    }
+    let repeat = match parsed.flag("repeat") {
+      Some(raw) => {
+        let value : Int32 = @string.parse_int(raw) catch {
+          _ => die(2, "--repeat 需要正整数（1..100）")
+        }
+        if value <= 0 || value > 100 {
+          die(2, "--repeat 需要正整数（1..100）")
+        }
+        value
+      }
+      None => 3
+    }
+    let fs = @model.default_filesystem()
+    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+      err => die_engine(err)
+    }
+    let lines = @model.split_text_lines(recording_text)
+    if lines.length() == 0 {
+      die_engine(@model.error_invalid_format("recording", "录制不能为空"))
+    }
+    let header = @model.parse_header(lines[0]) catch { err => die_engine(err) }
+    let cases = if lines.length() > 1 { lines.length() - 1 } else { 0 }
+    let timeout_ms = 30000
+    let original_runs : Array[Int64] = []
+    let port_runs : Array[Int64] = []
+    let mut original_lines : Array[String] = []
+    let mut port_lines : Array[String] = []
+    let mut iteration = 0
+    while iteration < repeat {
+      let t0 = @async.now()
+      original_lines = @harness.replay_to_observed_native(
+        recording_text, original_entry, timeout_ms,
+      ) catch {
+        err => die_engine(err)
+      }
+      original_runs.push(@async.now() - t0)
+      let t1 = @async.now()
+      port_lines = @harness.replay_to_observed_native(
+        recording_text, port_entry, timeout_ms,
+      ) catch {
+        err => die_engine(err)
+      }
+      port_runs.push(@async.now() - t1)
+      iteration = iteration + 1
+    }
+    let diffs = @model.diff_recordings(original_lines, port_lines) catch {
+      err => die_engine(err)
+    }
+    let matched = diffs.length() == 0
+    let original_stats = @model.bench_stats(original_runs)
+    let port_stats = @model.bench_stats(port_runs)
+    if parsed.has_flag("json") {
+      println(
+        @model.bench_report_json(
+          unit~,
+          target=header.target(),
+          cases~,
+          repeat~,
+          original=original_stats,
+          port=port_stats,
+          matched~,
+        ).stringify(indent=2),
+      )
+    } else {
+      println(
+        @model.bench_summary_line(
+          unit~,
+          target=header.target(),
+          cases~,
+          repeat~,
+          original=original_stats,
+          port=port_stats,
+          matched~,
+        ),
+      )
+    }
+    exit_with(0)
+  }
   if command == "scan" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {
