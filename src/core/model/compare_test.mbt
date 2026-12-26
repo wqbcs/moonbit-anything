@@ -437,3 +437,35 @@ test "CS-50：JSON 字符串叶子（files/body）同样归一路径占位符" {
     0,
   )
 }
+
+///|
+test "VR-01 第 7 步：声明 elapsed/memory 时耗时内存数字可等价；strict 不归一" {
+  let hdr_nondet = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"},\"nondeterministic\":[\"elapsed\",\"memory\"]}"
+  let expected : Array[String] = [
+    hdr_nondet,
+    call_line("c0001", "{\"stdout\":\"took 12ms mem 64MB\\n\"}"),
+  ]
+  let observed : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"stdout\":\"took 7 ms mem 128mb\\n\"}"),
+  ]
+  assert_eq(@model.diff_recordings(expected, observed).length(), 0)
+  assert_true(
+    @model.diff_recordings(expected, observed, strict=true).length() > 0,
+  )
+  let undeclared : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"stdout\":\"took 12ms mem 64MB\\n\"}"),
+  ]
+  assert_true(@model.diff_recordings(undeclared, observed).length() > 0)
+  // JSON 字符串叶子同样按声明归一
+  let expected_json : Array[String] = [
+    hdr_nondet,
+    call_line("c0001", "{\"files\":{\"log.txt\":\"at 12ms mem 64mb\"}}"),
+  ]
+  let observed_json : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"files\":{\"log.txt\":\"at 3ms mem 9mb\"}}"),
+  ]
+  assert_eq(@model.diff_recordings(expected_json, observed_json).length(), 0)
+}

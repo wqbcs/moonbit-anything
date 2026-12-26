@@ -32,9 +32,9 @@ pub fn collect_literals(Array[String]) -> Array[String] raise EngineError
 
 pub fn compare_action_ids(String, String) -> Int32
 
-pub fn compare_json(@json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots) -> Array[FieldDiff]
+pub fn compare_json(@json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots, elapsed? : Bool, memory? : Bool) -> Array[FieldDiff]
 
-pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots) -> Array[FieldDiff]
+pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots, elapsed? : Bool, memory? : Bool) -> Array[FieldDiff]
 
 pub fn contract_text(String, Array[(String, String)]) -> String
 
@@ -196,7 +196,13 @@ pub fn next_json(unit~ : String, target~ : String, verdict~ : String, fuzz~ : Fu
 
 pub fn nl() -> String
 
+pub fn normalize_elapsed_numbers(String) -> String
+
 pub fn normalize_final_newline(String) -> String
+
+pub fn normalize_memory_numbers(String) -> String
+
+pub fn normalize_metric_numbers(String, elapsed~ : Bool, memory~ : Bool) -> String
 
 pub fn normalize_minimal(String) -> String
 

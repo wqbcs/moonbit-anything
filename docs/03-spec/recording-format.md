@@ -30,7 +30,7 @@
 | RF-06 | 必填字段：`t`,`schema`,`unit`,`target`,`entry`。缺失即解析失败。**`schema` 必须是已知主版本全文**（当前仅 `moonbit-anything/recording@1`），`@2` 或 `@1junk` 一律拒绝 |
 | RF-07 | `target` ∈ {`js`,`wasm-gc`,`native`}；其他值报错 |
 | RF-08 | `pins.clock` 缺失时，必须在 `nondeterministic` 中声明 `time`。`pins` 必须是对象；`clock` 必须是非空字符串（`null`/空串视为缺失） |
-| RF-09 | `nondeterministic` 中声明的维度，比对时按 `verdict-rules.md` 的宽松规则处理 |
+| RF-09 | `nondeterministic` 中声明的维度，比对时按 `verdict-rules.md` 的宽松规则处理（已知维度：`time` → VR-01 第 6 步时间戳；`elapsed` → 第 7 步 `ms` 数字；`memory` → 第 7 步 `mb` 数字；`unicode-normalization` 见 VR-24（未实现）；未知维度忽略） |
 
 ## 3. action 行
 

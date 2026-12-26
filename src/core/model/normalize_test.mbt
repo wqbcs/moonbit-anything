@@ -143,3 +143,32 @@ test "CS-50 路径根构造与录制期占位符替换" {
   assert_true(replaced.stringify().contains("\"$HOME/b\""))
   assert_true(replaced.stringify().contains("\"n\":1"))
 }
+
+///|
+test "VR-01 第 7 步：耗时数字与内存数字归一（仅 ms/mb）" {
+  assert_eq(
+    @model.normalize_elapsed_numbers("took 12.5ms then 7 ms done"),
+    "took <ms> then <ms> done",
+  )
+  assert_eq(@model.normalize_elapsed_numbers("12msec"), "12msec")
+  assert_eq(@model.normalize_elapsed_numbers("3msx"), "3msx")
+  assert_eq(@model.normalize_elapsed_numbers("v1.2ms"), "v1.2ms")
+  assert_eq(@model.normalize_elapsed_numbers("took 5s"), "took 5s")
+  assert_eq(
+    @model.normalize_memory_numbers("used 64MB, peak 128 mb, was 256Mb"),
+    "used <mb>, peak <mb>, was <mb>",
+  )
+  assert_eq(@model.normalize_memory_numbers("100 mbps"), "100 mbps")
+  assert_eq(
+    @model.normalize_metric_numbers("12ms 64mb", elapsed=true, memory=false),
+    "<ms> 64mb",
+  )
+  assert_eq(
+    @model.normalize_metric_numbers("12ms 64mb", elapsed=false, memory=true),
+    "12ms <mb>",
+  )
+  assert_eq(
+    @model.normalize_metric_numbers("12ms 64mb", elapsed=false, memory=false),
+    "12ms 64mb",
+  )
+}

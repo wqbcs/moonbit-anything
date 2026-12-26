@@ -74,6 +74,32 @@ fn any_path_reference(lines : Array[String], roots : PathRoots) -> Bool {
 }
 
 ///|
+/// W40 / VR-01 第 7 步：header 是否声明了某非确定维度。
+fn header_declares_dimension(line : String, name : String) -> Bool {
+  let header = parse_header(line) catch { _ => return false }
+  header.has_nondeterminism(name)
+}
+
+///|
+/// W40 / VR-02：动作行是否命中耗时数字（`ms`）或内存数字（`mb`）。
+fn lines_have_metric(lines : Array[String], metric : String) -> Bool {
+  let mut index = 1
+  while index < lines.length() {
+    let line = lines[index]
+    let normalized = if metric == "elapsed" {
+      normalize_elapsed_numbers(line)
+    } else {
+      normalize_memory_numbers(line)
+    }
+    if normalized != line {
+      return true
+    }
+    index = index + 1
+  }
+  false
+}
+
+///|
 /// 判断录制/观测里是否含易变 HTTP 头（用于 `loosened:["http-headers"]`）
 fn has_volatile_headers(lines : Array[String]) -> Bool {
   let mut index = 1
@@ -468,6 +494,28 @@ pub fn evaluate(
   if any_path_reference(expected, path_roots) ||
     any_path_reference(observed, path_roots) {
     loosened.push("paths")
+  }
+  if !is_strict &&
+    (
+      header_declares_dimension(expected[0], "elapsed") ||
+      header_declares_dimension(observed[0], "elapsed")
+    ) &&
+    (
+      lines_have_metric(expected, "elapsed") ||
+      lines_have_metric(observed, "elapsed")
+    ) {
+    loosened.push("elapsed")
+  }
+  if !is_strict &&
+    (
+      header_declares_dimension(expected[0], "memory") ||
+      header_declares_dimension(observed[0], "memory")
+    ) &&
+    (
+      lines_have_metric(expected, "memory") ||
+      lines_have_metric(observed, "memory")
+    ) {
+    loosened.push("memory")
   }
   if exemption_warning {
     // VR-12：置顶，避免被"通过"掩盖

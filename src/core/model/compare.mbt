@@ -147,6 +147,8 @@ fn compare_scalar_text(
   actual : Json,
   strict : Bool,
   normalize_time : Bool,
+  normalize_elapsed : Bool,
+  normalize_memory : Bool,
   roots : PathRoots,
 ) -> Bool {
   match (expected, actual) {
@@ -156,23 +158,31 @@ fn compare_scalar_text(
         normalize_paths_with(a, roots) == normalize_paths_with(b, roots)
       } else {
         // 非 strict：走完整管线（ANSI/路径/行尾空白都归一；时间戳留给声明了 time 的场景）
-        let left = normalize_paths_with(
-          normalize_pipeline(
-            a,
-            normalize_ansi_flag=true,
-            normalize_paths_flag=false,
-            normalize_time~,
+        let left = normalize_metric_numbers(
+          normalize_paths_with(
+            normalize_pipeline(
+              a,
+              normalize_ansi_flag=true,
+              normalize_paths_flag=false,
+              normalize_time~,
+            ),
+            roots,
           ),
-          roots,
+          elapsed=normalize_elapsed,
+          memory=normalize_memory,
         )
-        let right = normalize_paths_with(
-          normalize_pipeline(
-            b,
-            normalize_ansi_flag=true,
-            normalize_paths_flag=false,
-            normalize_time~,
+        let right = normalize_metric_numbers(
+          normalize_paths_with(
+            normalize_pipeline(
+              b,
+              normalize_ansi_flag=true,
+              normalize_paths_flag=false,
+              normalize_time~,
+            ),
+            roots,
           ),
-          roots,
+          elapsed=normalize_elapsed,
+          memory=normalize_memory,
         )
         left == right
       }
@@ -187,6 +197,8 @@ fn compare_expect(
   actual : Json,
   strict : Bool,
   normalize_time : Bool,
+  normalize_elapsed : Bool,
+  normalize_memory : Bool,
   roots : PathRoots,
   tolerance : Double,
 ) -> Array[CaseDiff] {
@@ -251,7 +263,10 @@ fn compare_expect(
           continue
         }
         if kind_name == "stdout" || kind_name == "stderr" {
-          if !compare_scalar_text(left, right, strict, normalize_time, roots) {
+          if !compare_scalar_text(
+              left, right, strict, normalize_time, normalize_elapsed, normalize_memory,
+              roots,
+            ) {
             fields.push(
               FieldDiff::new("$." + key, left.stringify(), right.stringify()),
             )
@@ -278,6 +293,8 @@ fn compare_expect(
               strict~,
               tolerance~,
               roots~,
+              elapsed=normalize_elapsed,
+              memory=normalize_memory,
             ) {
             fields.push(field)
           }
@@ -313,6 +330,8 @@ fn compare_expect(
               strict~,
               tolerance~,
               roots~,
+              elapsed=normalize_elapsed,
+              memory=normalize_memory,
             ) {
             others.push(field)
           }
@@ -444,6 +463,16 @@ pub fn diff_recordings(
           is_strict,
           expected_header.has_nondeterminism("time") ||
           observed_header.has_nondeterminism("time"),
+          !is_strict &&
+          (
+            expected_header.has_nondeterminism("elapsed") ||
+            observed_header.has_nondeterminism("elapsed")
+          ),
+          !is_strict &&
+          (
+            expected_header.has_nondeterminism("memory") ||
+            observed_header.has_nondeterminism("memory")
+          ),
           path_roots,
           tol,
         ) {

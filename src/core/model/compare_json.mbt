@@ -89,6 +89,8 @@ fn compare_into(
   strict : Bool,
   tolerance : Double,
   roots : PathRoots,
+  elapsed : Bool,
+  memory : Bool,
   out : Array[FieldDiff],
 ) -> Unit {
   match (expected, actual) {
@@ -96,8 +98,18 @@ fn compare_into(
     (True, True) => ()
     (False, False) => ()
     (String(a), String(b)) =>
-      // CS-50 / VR-01 第 5 步：JSON 字符串叶子同样归一路径占位符（strict 下也保留）
-      if normalize_paths_with(a, roots) != normalize_paths_with(b, roots) {
+      // CS-50 / VR-01 第 5 步：JSON 字符串叶子同样归一路径占位符（strict 下也保留）；
+      // W40 / VR-01 第 7 步：按 header 声明归一味耗时/内存数字（仅非 strict）
+      if normalize_metric_numbers(
+          normalize_paths_with(a, roots),
+          elapsed~,
+          memory~,
+        ) !=
+        normalize_metric_numbers(
+          normalize_paths_with(b, roots),
+          elapsed~,
+          memory~,
+        ) {
         out.push(FieldDiff(path, render(expected), render(actual)))
       }
     (Number(a, repr=ra), Number(b, repr=rb)) => {
@@ -119,7 +131,17 @@ fn compare_into(
       let common = if a.length() < b.length() { a.length() } else { b.length() }
       let mut i = 0
       while i < common {
-        compare_into("\{path}[\{i}]", a[i], b[i], strict, tolerance, roots, out)
+        compare_into(
+          "\{path}[\{i}]",
+          a[i],
+          b[i],
+          strict,
+          tolerance,
+          roots,
+          elapsed,
+          memory,
+          out,
+        )
         i = i + 1
       }
       if a.length() != b.length() {
@@ -145,6 +167,8 @@ fn compare_into(
               strict,
               tolerance,
               roots,
+              elapsed,
+              memory,
               out,
             )
           None =>
@@ -179,8 +203,19 @@ pub fn compare_json(
   strict? : Bool,
   tolerance? : Double,
   roots? : PathRoots,
+  elapsed? : Bool,
+  memory? : Bool,
 ) -> Array[FieldDiff] {
-  compare_json_at("$", expected, actual, strict?, tolerance?, roots?)
+  compare_json_at(
+    "$",
+    expected,
+    actual,
+    strict?,
+    tolerance?,
+    roots?,
+    elapsed?,
+    memory?,
+  )
 }
 
 ///|
@@ -192,6 +227,8 @@ pub fn compare_json_at(
   strict? : Bool,
   tolerance? : Double,
   roots? : PathRoots,
+  elapsed? : Bool,
+  memory? : Bool,
 ) -> Array[FieldDiff] {
   let out : Array[FieldDiff] = []
   let is_strict = match strict {
@@ -206,7 +243,17 @@ pub fn compare_json_at(
     Some(value) => value
     None => PathRoots::none()
   }
-  compare_into(path, expected, actual, is_strict, tol, path_roots, out)
+  let elapsed_on = match elapsed {
+    Some(flag) => flag
+    None => false
+  }
+  let memory_on = match memory {
+    Some(flag) => flag
+    None => false
+  }
+  compare_into(
+    path, expected, actual, is_strict, tol, path_roots, elapsed_on, memory_on, out,
+  )
   // VR-01 第 9 步：输出按路径排序，保证报告稳定（不依赖 Map 迭代顺序）
   out.sort_by(fn(a : FieldDiff, b : FieldDiff) -> Int32 {
     if a.path() < b.path() {

@@ -575,3 +575,66 @@ test "CS-50 / VR-02：路径占位符参与比较时 loosened 记 paths" {
   }
   assert_true(!plain_eval.report().stringify().contains("\"paths\""))
 }
+
+///|
+test "VR-01 第 7 步 / VR-02：声明 elapsed/memory 时 loosened 记录，未声明不归一" {
+  let declared = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"},\"nondeterministic\":[\"elapsed\",\"memory\"]}"
+  let expected : Array[String] = [
+    declared, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"took 12ms mem 64mb\\n\"}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"took 7 ms mem 128mb\\n\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+  let report = evaluation.report().stringify()
+  assert_true(report.contains("\"elapsed\""))
+  assert_true(report.contains("\"memory\""))
+  let strict_eval = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    strict=true,
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(strict_eval.verdict().to_string(), "fail")
+  let strict_report = strict_eval.report().stringify()
+  assert_true(!strict_report.contains("\"elapsed\""))
+  assert_true(!strict_report.contains("\"memory\""))
+  let undeclared : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"took 12ms mem 64mb\\n\"}}",
+  ]
+  let undeclared_eval = @model.evaluate(
+    undeclared,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(undeclared_eval.verdict().to_string(), "fail")
+  assert_true(!undeclared_eval.report().stringify().contains("\"elapsed\""))
+}

@@ -586,6 +586,42 @@ jobs:
           moon run --target native cmd/moonbit-anything -- diff recdemo --dir .ci-path-rec --strict --json > .ci-path-rec/strict.json
           grep -q '"verdict": "pass"' .ci-path-rec/strict.json
 
+      - name: metrics normalization (VR-01 step 7 / elapsed / memory / strict off)
+        run: |
+          rm -rf .ci-metrics && mkdir -p .ci-metrics
+          cat > .ci-metrics/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"metricsdemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-metrics/recording.jsonl <<'JSON'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"metricsdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"},"nondeterministic":["elapsed","memory"]}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"took 12ms mem 64MB\n","stderr":""}}
+          JSON
+          cat > .ci-metrics/observed.jsonl <<'JSON'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"metricsdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"took 7 ms mem 128mb\n","stderr":""}}
+          JSON
+          moon run --target native cmd/moonbit-anything -- diff metricsdemo --dir .ci-metrics --json > .ci-metrics/diff.json
+          grep -q '"verdict": "pass"' .ci-metrics/diff.json
+          grep -q '"elapsed"' .ci-metrics/diff.json
+          grep -q '"memory"' .ci-metrics/diff.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff metricsdemo --dir .ci-metrics --strict --json > .ci-metrics/strict.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-metrics/strict.json
+          ! grep -q '"elapsed"' .ci-metrics/strict.json
+          cat > .ci-metrics/recording.jsonl <<'JSON'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"metricsdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"took 12ms mem 64MB\n","stderr":""}}
+          JSON
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff metricsdemo --dir .ci-metrics --json > .ci-metrics/undeclared.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-metrics/undeclared.json
+
       - name: CLI failure paths (usage/io/format exit codes; stderr contract)
         run: |
           cli() { moon run --target native cmd/moonbit-anything -- "$@"; }

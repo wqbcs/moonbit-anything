@@ -358,3 +358,116 @@ pub fn path_roots_from_env(
     path_root_clean(tmp),
   )
 }
+
+///|
+/// VR-01 第 7 步：ASCII 大写字母转小写（单位匹配用）。
+fn metric_lower(ch : Char) -> Char {
+  if ch >= 'A' && ch <= 'Z' {
+    match (ch.to_int() + 32).to_char() {
+      Some(lower) => lower
+      None => ch
+    }
+  } else {
+    ch
+  }
+}
+
+///|
+/// 字母/数字/下划线：作为数字与单位边界判定。
+fn metric_word_char(ch : Char) -> Bool {
+  ch.is_ascii_alphabetic() || ch.is_ascii_digit() || ch == '_'
+}
+
+///|
+/// VR-01 第 7 步扫描器：把 `<数字>[空格]<unit>`（unit 大小写不敏感，后接非词字符）替换为 `token`。
+fn normalize_metric_unit(
+  input : String,
+  unit : String,
+  token : String,
+) -> String {
+  let chars = input.to_array()
+  let unit_chars = unit.to_array()
+  let n = chars.length()
+  let out : Array[String] = []
+  let mut i = 0
+  while i < n {
+    if chars[i].is_ascii_digit() {
+      let boundary_ok = if i == 0 {
+        true
+      } else {
+        let prev = chars[i - 1]
+        !(metric_word_char(prev) || prev == '.')
+      }
+      let mut j = i
+      while j < n && chars[j].is_ascii_digit() {
+        j = j + 1
+      }
+      if j < n && chars[j] == '.' {
+        let mut k = j + 1
+        while k < n && chars[k].is_ascii_digit() {
+          k = k + 1
+        }
+        if k > j + 1 {
+          j = k
+        }
+      }
+      let mut unit_pos = j
+      if unit_pos < n && chars[unit_pos] == ' ' {
+        unit_pos = unit_pos + 1
+      }
+      let after = unit_pos + unit_chars.length()
+      let mut match_unit = after <= n && boundary_ok
+      let mut u = 0
+      while u < unit_chars.length() && match_unit {
+        if metric_lower(chars[unit_pos + u]) != unit_chars[u] {
+          match_unit = false
+        }
+        u = u + 1
+      }
+      if match_unit && after < n && metric_word_char(chars[after]) {
+        match_unit = false
+      }
+      if match_unit {
+        out.push(token)
+        i = after
+        continue
+      }
+    }
+    out.push(chars[i].to_string())
+    i = i + 1
+  }
+  let mut result = ""
+  for piece in out {
+    result = result + piece
+  }
+  result
+}
+
+///|
+/// VR-01 第 7 步：耗时数字（`12.5ms` / `7 ms`）→ `<ms>`。
+pub fn normalize_elapsed_numbers(input : String) -> String {
+  normalize_metric_unit(input, "ms", "<ms>")
+}
+
+///|
+/// VR-01 第 7 步：内存数字（`64MB` / `128 mb`）→ `<mb>`。
+pub fn normalize_memory_numbers(input : String) -> String {
+  normalize_metric_unit(input, "mb", "<mb>")
+}
+
+///|
+/// VR-01 第 7 步入口：按 header 声明开关依次归一味耗时与内存数字。
+pub fn normalize_metric_numbers(
+  input : String,
+  elapsed~ : Bool,
+  memory~ : Bool,
+) -> String {
+  let mut text = input
+  if elapsed {
+    text = normalize_elapsed_numbers(text)
+  }
+  if memory {
+    text = normalize_memory_numbers(text)
+  }
+  text
+}
