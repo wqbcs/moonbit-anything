@@ -193,3 +193,22 @@ test "W57 / VR-01 第 5 步：占位符路径跨 OS 分隔符等价" {
     "<tmp>/x/y\"tail\\z",
   )
 }
+
+///|
+test "W58 / VR-01 第 5 步：Windows 风格根路径大小写不敏感（POSIX 仍敏感）" {
+  let roots = @model.PathRoots::new("C:\\Users\\Ada", "", "")
+  assert_eq(
+    @model.normalize_paths_with("c:\\users\\ada\\out\\x.txt", roots),
+    "<home>/out/x.txt",
+  )
+  assert_eq(
+    @model.normalize_paths_with("C:\\Users\\Ada\\out\\x.txt", roots),
+    "<home>/out/x.txt",
+  )
+  let posix = @model.PathRoots::new("/Home/Ada", "", "")
+  assert_eq(
+    @model.normalize_paths_with("/home/ada/out", posix),
+    "/home/ada/out",
+  )
+  assert_eq(@model.normalize_paths_with("/Home/Ada/out", posix), "<home>/out")
+}

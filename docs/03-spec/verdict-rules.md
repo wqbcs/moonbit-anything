@@ -11,7 +11,7 @@
 | 2 | ANSI 转义剥离 | 剥离 CSI 序列 |
 | 3 | 末尾空白 | 每行尾随空格/制表符删除 |
 | 4 | 末尾换行 | 统一为"至多一个结尾 `\n`" |
-| 5 | 路径占位符 | `$ROOT` / `$TMP` / `$HOME` 还原后比对；占位符路径段内 `\` 与 `/` 等价（W57） |
+| 5 | 路径占位符 | `$ROOT` / `$TMP` / `$HOME` 还原后比对；占位符路径段内 `\` 与 `/` 等价（W57）；Windows 风格根路径 ASCII 大小写不敏感（W58） |
 | 6 | 时间戳 | 命中 `nondeterministic` 的 `time` 时，按正则替换为 `<ts>` |
 | 7 | 内存/耗时类数字 | 声明 `elapsed`：`<数字>[空格]ms`（大小写不敏感）→ `<ms>`；声明 `memory`：`<数字>[空格]mb` → `<mb>`；仅非 strict |
 | 8 | HTTP 头部 | 丢弃 `date`/`etag`/`set-cookie`/`server`/`content-length` |
@@ -20,7 +20,7 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| VR-01 | 归一化步骤的顺序不可调整；每步必须可单独关闭（用于定位）。**实现进度**：1 CRLF、2 ANSI、3 行尾空白、4 收尾换行、5 路径占位符（W39 / CS-50：CLI 注入环境根 home/root/tmp，比较期把真实根与 `$HOME`/`$ROOT`/`$TMP` 归一到 `<home>`/`<root>`/`<tmp>`，stdout/stderr 与 JSON 字符串叶子都走第 5 步；W57：占位符路径段内 `\` 与 `/` 归一为 `/`，非占位符文本不改写）、6 时间戳（含日/时校验）、7 内存/耗时数字（W40 / CS-51：header 声明 `elapsed`/`memory` 时把 `ms`/`mb` 数字归一为 `<ms>`/`<mb>`）、8 HTTP 头（strict 下不剥离）、9 差异路径排序、10 浮点容差已实现（10 步全部实现；第 7 步单位限 `ms`/`mb`） |
+| VR-01 | 归一化步骤的顺序不可调整；每步必须可单独关闭（用于定位）。**实现进度**：1 CRLF、2 ANSI、3 行尾空白、4 收尾换行、5 路径占位符（W39 / CS-50：CLI 注入环境根 home/root/tmp，比较期把真实根与 `$HOME`/`$ROOT`/`$TMP` 归一到 `<home>`/`<root>`/`<tmp>`，stdout/stderr 与 JSON 字符串叶子都走第 5 步；W57：占位符路径段内 `\` 与 `/` 归一为 `/`，非占位符文本不改写；W58：Windows 风格根（含 `\` 或 `:`）ASCII 大小写不敏感匹配，POSIX 根保持敏感）、6 时间戳（含日/时校验）、7 内存/耗时数字（W40 / CS-51：header 声明 `elapsed`/`memory` 时把 `ms`/`mb` 数字归一为 `<ms>`/`<mb>`）、8 HTTP 头（strict 下不剥离）、9 差异路径排序、10 浮点容差已实现（10 步全部实现；第 7 步单位限 `ms`/`mb`） |
 | VR-02 | 任何一步的放行都必须在报告中以 `loosened:["..."]` 显式列出；已实现的取值：`crlf`、`ansi`、`paths`（W39 / CS-50：任一动作行引用 `$HOME`/`$ROOT`/`$TMP` 或已知环境根时登记）、`http-headers`、`elapsed`、`memory`（W40 / CS-51：对应维度已声明且动作行命中 `ms`/`mb` 数字）。**W42 / CS-54**：`--strict` 下未放行的步骤不得登记（`crlf`/`ansi`/`http-headers`/`elapsed`/`memory` 仅在非 strict 登记；第 5 步 `paths` 在 strict 仍生效故可登记）。未发生的步骤不得登记 |
 | VR-03 | `--strict` 关闭 1–4、6–10 步，仅保留第 5 步（路径占位符必须还原；W39 / CS-50 已实现）：含真实环境根与占位符的字符串仍可判等；CRLF/ANSI/行尾空白/时间戳/耗时内存数字/HTTP 头/浮点容忍的差异在 strict 下仍严格报出 |
 

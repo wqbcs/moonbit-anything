@@ -204,6 +204,64 @@ pub fn normalize_placeholder_separators(input : String) -> String {
 }
 
 ///|
+/// W58 / VR-01 第 5 步：ASCII 小写化（Windows 风格根路径大小写不敏感匹配）。
+fn ascii_lower_char(ch : Char) -> Char {
+  if ch >= 'A' && ch <= 'Z' {
+    match (ch.to_int() + 32).to_char() {
+      Some(lower) => lower
+      None => ch
+    }
+  } else {
+    ch
+  }
+}
+
+///|
+fn is_windows_style_root(root : String) -> Bool {
+  for ch in root {
+    if ch == '\\' || ch == ':' {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// W58 / VR-01 第 5 步：替换环境根；Windows 风格根（含 `\` 或 `:`）ASCII 大小写不敏感，
+/// POSIX 根保持大小写敏感（与文件系统语义一致）。
+fn replace_root_text(
+  input : String,
+  root : String,
+  placeholder : String,
+) -> String {
+  if root.is_empty() || !is_windows_style_root(root) {
+    return input.replace_all(old=root, new=placeholder)
+  }
+  let rc = root.to_array()
+  let ic = input.to_array()
+  let out : Array[String] = []
+  let mut i = 0
+  while i < ic.length() {
+    let mut match_root = i + rc.length() <= ic.length()
+    let mut k = 0
+    while k < rc.length() && match_root {
+      if ascii_lower_char(ic[i + k]) != ascii_lower_char(rc[k]) {
+        match_root = false
+      }
+      k = k + 1
+    }
+    if match_root {
+      out.push(placeholder)
+      i = i + rc.length()
+    } else {
+      out.push(ic[i].to_string())
+      i = i + 1
+    }
+  }
+  out.join("")
+}
+
+///|
 /// 把已知环境根替换为占位符；空串忽略。先替换较长的根，避免前缀互相覆盖。
 pub fn normalize_paths_with(input : String, roots : PathRoots) -> String {
   let mut text = input
@@ -228,7 +286,7 @@ pub fn normalize_paths_with(input : String, roots : PathRoots) -> String {
     }
   })
   for pair in candidates {
-    text = text.replace_all(old=pair.0, new=pair.1)
+    text = replace_root_text(text, pair.0, pair.1)
   }
   // 再处理录制里直接存的占位符写法
   let normalized = text
