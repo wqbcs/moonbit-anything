@@ -365,11 +365,6 @@ pub fn evaluate(
       0
     }
   })
-  let outcome = judge(
-    diffs, exemptions, accepted_count, build_ok, tests_ok, true,
-  )
-  // VR-12：豁免面 >20% 必须在报告与 not_proven 中可见
-  let exemption_warning = outcome.warning()
   let cases = actions_of(expected)
   // extra 用例不在 expected 中，不能扣减 matched；只统计 expected 侧命中的差异用例
   let expected_ids : Array[String] = expected_ids_of(expected)
@@ -399,6 +394,12 @@ pub fn evaluate(
       effective_diffs.push(diff)
     }
   }
+  // W44 / CS-56：skipped 用例不计入裁决（先剔除再 judge，避免 verdict=fail 但 diffs=[] 矛盾）
+  let outcome = judge(
+    effective_diffs, exemptions, accepted_count, build_ok, tests_ok, true,
+  )
+  // VR-12：豁免面 >20% 必须在报告与 not_proven 中可见
+  let exemption_warning = outcome.warning()
   let diff_cases = unique_case_count(expected_ids, effective_diffs)
   let skipped = skipped_reasons.length()
   let base = if cases >= diff_cases + skipped {

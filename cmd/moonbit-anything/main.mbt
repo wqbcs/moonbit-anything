@@ -319,6 +319,97 @@ fn detect_path_roots() -> @model.PathRoots {
 }
 
 ///|
+/// W44 / CS-56：递归读取端口包源码（native；排除测试文件与构建/缓存目录）。
+#cfg(target="native")
+async fn collect_mbt_source(dir : String) -> String {
+  let out = StringBuilder()
+  let entries = @fs.readdir(dir) catch { _ => return "" }
+  for name in entries {
+    if name == "_build" ||
+      name == "target" ||
+      name == "node_modules" ||
+      name == ".git" {
+      continue
+    }
+    let p = dir + "/" + name
+    if @fs.kind(p) is Directory {
+      let sub = collect_mbt_source(p)
+      if !sub.trim().is_empty() {
+        out.write_string(sub)
+        out.write_char('\n')
+      }
+    } else if @fs.kind(p) is Regular {
+      if name.has_suffix(".mbt") &&
+        !name.has_suffix("_test.mbt") &&
+        !name.has_suffix("_wbtest.mbt") {
+        let text = @fs.read_text(p) catch { _ => "" }
+        if !text.is_empty() {
+          out.write_string(text)
+          out.write_char('\n')
+        }
+      }
+    }
+  }
+  out.to_string()
+}
+
+///|
+/// W44 / CS-56 / VR-19：`--replay` 指向可读 JS 入口时的端口源码。
+fn replay_entry_source(
+  replay_entry : String?,
+  fs : @model.FileSystem,
+) -> String? {
+  match replay_entry {
+    Some(entry) =>
+      if @model.is_js_entry(entry) && fs.exists(entry) {
+        let text = fs.read(entry) catch { err => die_engine(err) }
+        if !text.trim().is_empty() {
+          return Some(text)
+        }
+      }
+    None => ()
+  }
+  None
+}
+
+///|
+/// W44 / CS-56 / VR-19：native 定位端口源码：JS 入口优先，否则读取 MoonBit 端口包目录。
+#cfg(target="native")
+async fn resolve_port_source(
+  port_dir : String?,
+  replay_entry : String?,
+  fs : @model.FileSystem,
+) -> String? {
+  match replay_entry_source(replay_entry, fs) {
+    Some(source) => Some(source)
+    None =>
+      match port_dir {
+        Some(dir) => {
+          let source = collect_mbt_source(dir)
+          if source.trim().is_empty() {
+            None
+          } else {
+            Some(source)
+          }
+        }
+        None => None
+      }
+  }
+}
+
+///|
+/// W44 / CS-56：js 后端只支持 `--replay` JS 入口的源码扫描（不解目录）。
+#cfg(target="js")
+fn resolve_port_source(
+  port_dir : String?,
+  replay_entry : String?,
+  fs : @model.FileSystem,
+) -> String? {
+  let _ = port_dir
+  replay_entry_source(replay_entry, fs)
+}
+
+///|
 /// IP-14：读录制（+ 可选 observed）得到真实覆盖分析；返回 (analysis, unit, target, observed_present)。
 fn analyze_unit_coverage(
   fs : @model.FileSystem,
@@ -685,6 +776,37 @@ async fn main {
       Some(manifest) => manifest.port_target()
       None => None
     }
+    // W44 / CS-56 / VR-19：定位端口源码（manifest.port 目录 / --replay JS 入口）供硬编码检测
+    let source_manifest : @model.Manifest? = match gate_manifest {
+      Some(manifest) => Some(manifest)
+      None => {
+        let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
+          err => die_engine(err)
+        }
+        Some(
+          @model.parse_manifest(manifest_text, unit) catch {
+            err => die_engine(err)
+          },
+        )
+      }
+    }
+    let source_port_dir : String? = match source_manifest {
+      Some(manifest) =>
+        @model.resolve_port_dir(
+          if is_gate {
+            parsed.flag("port")
+          } else {
+            None
+          },
+          manifest.port(),
+        )
+      None => None
+    }
+    let port_source : String? = resolve_port_source(
+      source_port_dir,
+      parsed.flag("replay"),
+      fs,
+    )
     let mut contract_signed = true
     match gate_manifest {
       Some(manifest) =>
@@ -759,6 +881,7 @@ async fn main {
           fuzz=target_fuzz,
           tolerance=float_tolerance,
           roots=path_roots,
+          port_source?,
         ) catch {
           err => die_engine(err)
         }
@@ -839,6 +962,7 @@ async fn main {
           fuzz=fuzz_summary,
           tolerance=float_tolerance,
           roots=path_roots,
+          port_source?,
         ) catch {
           err => die_engine(err)
         }
@@ -858,6 +982,7 @@ async fn main {
           fuzz=fuzz_summary.for_target(gate_eval_target),
           tolerance=float_tolerance,
           roots=path_roots,
+          port_source?,
         ) catch {
           err => die_engine(err)
         }
@@ -1474,6 +1599,17 @@ async fn main {
       err => die_engine(err)
     }
     let moon_version = resolve_moon_version_now()
+    let conf_manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
+      err => die_engine(err)
+    }
+    let conf_manifest = @model.parse_manifest(conf_manifest_text, unit) catch {
+      err => die_engine(err)
+    }
+    let port_source = resolve_port_source(
+      @model.resolve_port_dir(None, conf_manifest.port()),
+      None,
+      fs,
+    )
     let evaluation = @model.run_unit(
       fs,
       dir,
@@ -1486,6 +1622,7 @@ async fn main {
       allow_fallback=parsed.has_flag("allow-fallback"),
       tolerance=float_tolerance,
       roots=path_roots,
+      port_source?,
       fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)
@@ -1598,6 +1735,11 @@ async fn main {
     } else {
       0
     }
+    let port_source = resolve_port_source(
+      @model.resolve_port_dir(parsed.flag("port"), manifest.port()),
+      None,
+      fs,
+    )
     let evaluation = @model.run_unit(
       fs,
       dir,
@@ -1610,6 +1752,7 @@ async fn main {
       allow_fallback=false,
       tolerance=float_tolerance,
       roots=path_roots,
+      port_source?,
       fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)

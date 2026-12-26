@@ -80,7 +80,7 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| VR-19 | 端口源码中出现 ≥ 3 个**去重后**的录制值字面量（长度 ≥ 8，排除常见 MIME/协议噪音如 `application/json`、`utf-8`、`localhost`）→ 报告必须写 `warnings[]`（`code=suspected-hardcode`，含 `literals[]`），`not_proven` 追加一行，且 `verdict=fail`。**M1 不识别数值字面量**（需 AST），已在 traceability 标为部分。**实现状态（W42 审计）**：纯函数 `collect_literals`/`is_suspected_hardcode`/`pipeline` 的 `port_source` 路径与 `selftest` 第 1 类生效；但 CLI（`diff`/`gate`/`confidence`/`next`）尚未提供端口源码输入（未传 `port_source`），CLI 暂不会产出 `suspected-hardcode`（列入待接线，不得当作已覆盖） |
+| VR-19 | 端口源码中出现 ≥ 3 个**去重后**的录制值字面量（长度 ≥ 8，排除常见 MIME/协议噪音如 `application/json`、`utf-8`、`localhost`）→ 报告必须写 `warnings[]`（`code=suspected-hardcode`，含 `literals[]`），`not_proven` 追加一行，且 `verdict=fail`。**M1 不识别数值字面量**（需 AST），已在 traceability 标为部分。**实现状态（W42 审计 → W44 / CS-56 已接线）**：纯函数 `collect_literals`/`is_suspected_hardcode`/`pipeline` 的 `port_source` 路径与 `selftest` 第 1 类生效；CLI（`diff`/`gate`/`confidence`/`next`）读取端口源码：`--replay` 指向可读 JS 入口时取其文本，否则读取 `manifest.port` / `--port` 端口包目录下 `.mbt`（排除 `_test.mbt`/`_wbtest.mbt` 与 `_build`/`target`/`node_modules`/`.git`）；js 后端仅支持 `--replay` JS 入口（不解目录）；命中 ≥3 个字面量 → `warnings[]` + `not_proven` 行 + `verdict=fail` |
 | VR-20 | 录制回放全部命中但 `fuzz`（M3）全部不命中 → `confidence` 必须降级并给出证据 |
 | VR-21 | `selftest` 必须覆盖：硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序、篡改已签名录制，共 7 类（第 7 类 `tamper-record`：CT-03/CT-05，ADR-0013） |
 

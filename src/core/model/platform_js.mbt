@@ -61,12 +61,32 @@ extern "js" fn js_write_raw(path : String, content : String) -> String =
 
 ///|
 #cfg(target="js")
+extern "js" fn js_rename_raw(from : String, to : String) -> String =
+  #|(a, b) => {
+  #|  try {
+  #|    const fs = globalThis.process.getBuiltinModule("fs");
+  #|    fs.renameSync(a, b);
+  #|    return "OK";
+  #|  } catch (e) {
+  #|    return "ERR:" + String((e && e.message) || e);
+  #|  }
+  #|}
+
+///|
+/// W44 / RV-10：写文件先写 `<path>.tmp` 再 rename（失败不留半成品）。
+#cfg(target="js")
 pub fn write_text_file(
   path : String,
   content : String,
 ) -> Unit raise EngineError {
-  let raw = js_write_raw(path, content)
+  let tmp = path + ".tmp"
+  let raw = js_write_raw(tmp, content)
   if raw != "OK" {
     raise error_io("写入失败: \{path}（\{raw}）")
+  }
+  let renamed = js_rename_raw(tmp, path)
+  if renamed != "OK" {
+    ignore(js_write_raw(tmp, ""))
+    raise error_io("重命名失败: \{tmp} -> \{path}（\{renamed}）")
   }
 }

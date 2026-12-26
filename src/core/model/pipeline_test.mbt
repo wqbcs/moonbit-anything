@@ -268,6 +268,8 @@ test "VR-28 跳过用例计入 skipped 且不产生 missing 差异" {
   assert_eq(evaluation.counts().diff(), 0)
   assert_eq(evaluation.counts().skipped(), 1)
   assert_true(evaluation.counts().is_consistent())
+  // W44 / CS-56：skipped 用例不计入裁决（不得 verdict=fail 但 diffs=[]）
+  assert_eq(evaluation.verdict().to_string(), "pass")
   assert_true(evaluation.report().stringify().contains("driver-skip"))
 }
 

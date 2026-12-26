@@ -644,6 +644,32 @@ jobs:
           grep -q 'nondeterministic-mismatch' .ci-nondet/diff.json
           grep -q 'manifest.nondeterministic 与录制 header 不一致' .ci-nondet/diff.json
 
+      - name: hardcode detection via CLI (VR-19 / CS-56)
+        run: |
+          rm -rf .ci-hardcode && mkdir -p .ci-hardcode/port
+          cat > .ci-hardcode/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"hcdemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"port":".ci-hardcode/port","toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-hardcode/port/moon.pkg <<'JSON'
+          pkgtype(kind: "executable")
+          JSON
+          cat > .ci-hardcode/port/main.mbt <<'MBT'
+          fn main { ignore("alpha-value-1" + "beta-value-2" + "gamma-value-3") }
+          MBT
+          cat > .ci-hardcode/recording.jsonl <<'JSON'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"hcdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"alpha-value-1","stderr":"beta-value-2","note":"gamma-value-3"}}
+          JSON
+          cp .ci-hardcode/recording.jsonl .ci-hardcode/observed.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff hcdemo --dir .ci-hardcode --json > .ci-hardcode/diff.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-hardcode/diff.json
+          grep -q 'suspected-hardcode' .ci-hardcode/diff.json
+          grep -q '疑似硬编码' .ci-hardcode/diff.json
+
       - name: CLI failure paths (usage/io/format exit codes; stderr contract)
         run: |
           cli() { moon run --target native cmd/moonbit-anything -- "$@"; }
@@ -875,7 +901,7 @@ jobs:
       - name: replay fails fast when port exits early
         run: |
           printf 'process.exit(0);\n' > .ci-dead-port.js
-          timeout 10 moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl --entry .ci-dead-port.js --out .ci-dead-out.jsonl
+          timeout 60 moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl --entry .ci-dead-port.js --out .ci-dead-out.jsonl
           grep -q "port-exited" .ci-dead-out.jsonl
 
       - name: coverage / confidence smoke

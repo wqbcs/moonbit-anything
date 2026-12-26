@@ -222,3 +222,40 @@ test "VR-30 构建失败：kind=build 差异带 $.build 首条错误（build_det
   }
   assert_true(found)
 }
+
+///|
+test "W44 / CS-56：run_unit 的 port_source 触发 suspected-hardcode 且 fail" {
+  let rec = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"alpha-value-1\",\"stderr\":\"beta-value-2\",\"note\":\"gamma-value-3\"}}\n"
+  let files : Map[String, String] = Map([])
+  files[".mbt-anything/units/hello/manifest.json"] = run_manifest()
+  files[".mbt-anything/units/hello/recording.jsonl"] = rec
+  files[".mbt-anything/units/hello/observed.jsonl"] = rec
+  let fs = @model.FileSystem::memory(files)
+  let ev = @model.run_unit(
+    fs,
+    ".mbt-anything/units/hello",
+    "hello",
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    port_source="alpha-value-1 beta-value-2 gamma-value-3",
+  ) catch {
+    _ => fail("run_unit failed")
+  }
+  assert_eq(ev.verdict().to_string(), "fail")
+  let report = ev.report().stringify()
+  assert_true(report.contains("suspected-hardcode"))
+  let ev_clean = @model.run_unit(
+    fs,
+    ".mbt-anything/units/hello",
+    "hello",
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ => fail("run_unit failed")
+  }
+  assert_eq(ev_clean.verdict().to_string(), "pass")
+}

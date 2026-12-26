@@ -18,6 +18,7 @@ pub fn evaluate_unit(
   tolerance? : Double,
   build_detail? : String,
   fuzz? : FuzzSummary,
+  port_source? : String,
 ) -> Evaluation raise EngineError {
   let manifest = parse_manifest(manifest_text, unit_dir_name)
   if expected.length() == 0 {
@@ -75,5 +76,6 @@ pub fn evaluate_unit(
     fuzz?,
     manifest_nondeterministic=manifest.nondeterministic(),
     manifest_moon_version=manifest.moon_version(),
+    port_source?,
   )
 }

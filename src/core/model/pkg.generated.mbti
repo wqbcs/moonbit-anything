@@ -86,7 +86,7 @@ pub fn error_usage(String) -> EngineError
 
 pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, manifest_nondeterministic? : Array[String], manifest_moon_version? : String) -> Evaluation raise EngineError
 
-pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
+pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, fuzz? : FuzzSummary, port_source? : String) -> Evaluation raise EngineError
 
 pub fn expect_of_observed_line(String) -> @json.Json?
 
@@ -354,7 +354,7 @@ pub fn run_only(String) -> Array[TacticResult] raise EngineError
 
 pub fn run_tactic(Tactic) -> TacticResult raise EngineError
 
-pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, target? : String, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
+pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, target? : String, build_detail? : String, fuzz? : FuzzSummary, port_source? : String) -> Evaluation raise EngineError
 
 pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
