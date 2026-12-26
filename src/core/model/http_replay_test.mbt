@@ -145,3 +145,44 @@ test "DR-31 / RF-46 HTTP 计划解析：kind=http 项校验与 argv 计划区分
   }
   assert_eq(no_method_code, 4)
 }
+
+///|
+test "CS-33 HTTP 差异归类：status→http-status、headers→http-header、body→body-field（易变头不误报）" {
+  let header =
+    #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"h","target":"native","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+  let expected =
+    #|{"t":"http","id":"c0001","input":{"method":"GET","url":"http://127.0.0.1:$PORT/x"},"expect":{"status":201,"headers":{"content-type":"application/json","date":"A"},"body":"{\"id\":1}"}}
+  // 状态码不同（同时 date 易变头不同 → 不应产生 http-header 差异）
+  let status_bad =
+    #|{"t":"http","id":"c0001","expect":{"status":200,"headers":{"content-type":"application/json","date":"B"},"body":"{\"id\":1}"}}
+  let d1 = @model.diff_recordings([header, expected], [header, status_bad]) catch {
+    _ => []
+  }
+  let kinds1 : Array[String] = []
+  for d in d1 {
+    kinds1.push(d.kind().to_string())
+  }
+  assert_true(kinds1.contains("http-status"))
+  assert_true(!kinds1.contains("http-header"))
+  // 响应头不同（非易变头）
+  let header_bad =
+    #|{"t":"http","id":"c0001","expect":{"status":201,"headers":{"content-type":"text/plain","date":"B"},"body":"{\"id\":1}"}}
+  let d2 = @model.diff_recordings([header, expected], [header, header_bad]) catch {
+    _ => []
+  }
+  let kinds2 : Array[String] = []
+  for d in d2 {
+    kinds2.push(d.kind().to_string())
+  }
+  assert_true(kinds2.contains("http-header"))
+  assert_true(!kinds2.contains("http-status"))
+  // 响应体不同
+  let body_bad =
+    #|{"t":"http","id":"c0001","expect":{"status":201,"headers":{"content-type":"application/json","date":"B"},"body":"{\"id\":2}"}}
+  let d3 = @model.diff_recordings([header, expected], [header, body_bad]) catch {
+    _ => []
+  }
+  assert_eq(d3.length(), 1)
+  assert_eq(d3[0].kind().to_string(), "body-field")
+  assert_eq(d3[0].fields()[0].path(), "$.body")
+}

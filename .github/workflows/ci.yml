@@ -237,6 +237,26 @@ jobs:
           test "$code" -eq 1
           grep -q '"verdict": "fail"' .ci-http-fuzz-bad/gate.json
           grep -q '新输入探测：已运行 4 条，发现 4 处不一致' .ci-http-fuzz-bad/gate.json
+          # 反造假：响应不符的假端口必须被 diff 抓住（http-status / body-field），不得静默通过
+          rm -rf .ci-http-wrong && mkdir -p .ci-http-wrong
+          cat > .ci-http-wrong/wrong.js <<'JS'
+          import { createServer } from "node:http";
+          const port = Number(process.env.PORT ?? "0");
+          createServer((req, res) => {
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end('{"id":1,"title":"WRONG"}');
+          }).listen(port, "127.0.0.1");
+          JS
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff http-crud \
+            --dir examples/http-crud --replay .ci-http-wrong/wrong.js \
+            --json > .ci-http-wrong/report.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-http-wrong/report.json
+          grep -q 'http-status' .ci-http-wrong/report.json
+          grep -q 'body-field' .ci-http-wrong/report.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
           moon run --target native cmd/moonbit-anything -- replay \
             .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \
