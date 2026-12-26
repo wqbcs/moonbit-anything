@@ -259,3 +259,41 @@ test "W44 / CS-56：run_unit 的 port_source 触发 suspected-hardcode 且 fail"
   }
   assert_eq(ev_clean.verdict().to_string(), "pass")
 }
+
+///|
+test "W56 / MF-15：默认录制选择（legacy 优先 / 单 target 回退 / 多 target 报错）" {
+  let manifest_single = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"rec-custom.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let parsed = @model.parse_manifest(manifest_single, "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  let files : Map[String, String] = Map([])
+  files["u/rec-custom.jsonl"] = "{\"t\":\"header\"}\n"
+  files["u/observed.js.jsonl"] = "{\"t\":\"header\"}\n"
+  let fs = @model.FileSystem::memory(files)
+  let (rec, obs) = @model.default_recording_for(fs, "u", parsed) catch {
+    _ => fail("default_recording_for failed")
+  }
+  assert_eq(rec, "rec-custom.jsonl")
+  assert_eq(obs, "observed.js.jsonl")
+  files["u/recording.jsonl"] = "{\"t\":\"header\"}\n"
+  files["u/observed.jsonl"] = "{\"t\":\"header\"}\n"
+  let fs_legacy = @model.FileSystem::memory(files)
+  let (rec2, obs2) = @model.default_recording_for(fs_legacy, "u", parsed) catch {
+    _ => fail("default_recording_for failed")
+  }
+  assert_eq(rec2, "recording.jsonl")
+  assert_eq(obs2, "observed.jsonl")
+  let manifest_multi = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\",\"native\"],\"recordings\":{\"js\":\"a.jsonl\",\"native\":\"b.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let parsed_multi = @model.parse_manifest(manifest_multi, "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  let empty : Map[String, String] = Map([])
+  let fs_empty = @model.FileSystem::memory(empty)
+  let code = try {
+    let _ = @model.default_recording_for(fs_empty, "u", parsed_multi)
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}

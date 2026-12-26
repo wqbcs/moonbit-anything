@@ -238,7 +238,8 @@ fn recording_header_target(
   fs : @model.FileSystem,
   dir : String,
 ) -> String raise @model.EngineError {
-  let text = fs.read(dir + "/" + @model.recording_file())
+  let (recording_path, _) = default_recording_paths(fs, dir)
+  let text = fs.read(recording_path)
   let lines = @model.split_text_lines(text)
   if lines.length() == 0 {
     raise @model.error_invalid_format("recording", "录制不能为空")
@@ -425,13 +426,13 @@ fn analyze_unit_coverage(
   dir : String,
   roots : @model.PathRoots,
 ) -> (@model.CoverageAnalysis, String, String, Bool) raise @model.EngineError {
-  let recording_text = fs.read(dir + "/recording.jsonl")
+  let (recording_path, observed_path) = default_recording_paths(fs, dir)
+  let recording_text = fs.read(recording_path)
   let lines = @model.split_text_lines(recording_text)
   if lines.length() == 0 {
     raise @model.error_invalid_format("recording", "录制不能为空")
   }
   let header = @model.parse_header(lines[0])
-  let observed_path = dir + "/observed.jsonl"
   let mut observed_present = false
   let mut error_diffs : Array[String] = []
   if fs.exists(observed_path) {
@@ -727,6 +728,8 @@ async fn main {
       err => die_engine(err)
     }
     // IP-06：--replay <entry> 用 MoonBit 内建回放器生成本次 observed（不写盘）
+    // W56：按默认录制/观测路径解析结果覆盖 observed（支持单 target 自定义 recordings[T]）
+    let mut replay_observed_path = dir + "/observed.jsonl"
     let observed_override : Array[String]? = match parsed.flag("replay") {
       Some(entry) => {
         let timeout_ms = match parsed.flag("timeout") {
@@ -739,11 +742,38 @@ async fn main {
         if timeout_ms <= 0 {
           die(2, "--timeout 需要正整数（毫秒）")
         }
-        let recording_text = @model.default_filesystem().read(
-          dir + "/recording.jsonl",
-        ) catch {
+        let replay_fs = @model.default_filesystem()
+        let (recording_path, observed_path) = match single_target {
+          Some(t) => {
+            let manifest_text = replay_fs.read(
+              dir + "/" + @model.manifest_file(),
+            ) catch {
+              err => die_engine(err)
+            }
+            let manifest = @model.parse_manifest(manifest_text, unit) catch {
+              err => die_engine(err)
+            }
+            let name = match manifest.recording_for(t) {
+              Some(file) => file
+              None => @model.recording_file()
+            }
+            let specific = "observed." + t + ".jsonl"
+            let obs = if replay_fs.exists(dir + "/" + specific) {
+              specific
+            } else {
+              @model.observed_file()
+            }
+            (dir + "/" + name, dir + "/" + obs)
+          }
+          None =>
+            default_recording_paths(replay_fs, dir) catch {
+              err => die_engine(err)
+            }
+        }
+        let recording_text = replay_fs.read(recording_path) catch {
           err => die_engine(err)
         }
+        replay_observed_path = observed_path
         Some(
           @harness.replay_to_observed_native(recording_text, entry, timeout_ms) catch {
             err => die_engine(err)
@@ -756,7 +786,7 @@ async fn main {
     let base_fs = @model.default_filesystem()
     let fs = match observed_override {
       Some(lines) =>
-        base_fs.with_override(dir + "/observed.jsonl", lines.join("\n") + "\n")
+        base_fs.with_override(replay_observed_path, lines.join("\n") + "\n")
       None => base_fs
     }
     let max_report = @model.resolve_max_report(parsed.flag("max-report")) catch {
@@ -1487,9 +1517,10 @@ async fn main {
       err => die_engine(err)
     }
     let fs = @model.default_filesystem()
-    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+    let (fuzz_rec_path, _) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
+    let recording_text = fs.read(fuzz_rec_path) catch { err => die_engine(err) }
     let lines = @model.split_text_lines(recording_text)
     let plan_text = @model.build_fuzz_plan(lines, per_input~) catch {
       err => die_engine(err)
@@ -1707,8 +1738,11 @@ async fn main {
       evaluation, "端口构建/测试：未执行（confidence 不做构建/测试；需要构建证据请用 gate）",
     )
     // IP-14：confidence = 真实覆盖/证据 + evaluation 的 verdict/not_proven（CS-07…CS-09）
+    let (conf_rec_path, _) = default_recording_paths(fs, dir) catch {
+      err => die_engine(err)
+    }
     let rec_lines = @model.split_text_lines(
-      fs.read(dir + "/recording.jsonl") catch {
+      fs.read(conf_rec_path) catch {
         err => die_engine(err)
       },
     )
@@ -1837,9 +1871,10 @@ async fn main {
       err => die_engine(err)
     }
     let verdict_text = evaluation.verdict().to_string()
-    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+    let (next_rec_path, _) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
+    let recording_text = fs.read(next_rec_path) catch { err => die_engine(err) }
     let recording_kind = @model.recording_kind_of(recording_text) catch {
       err => die_engine(err)
     }
@@ -1901,7 +1936,10 @@ async fn main {
       die(2, "--timeout 需要正整数（毫秒）")
     }
     let fs = @model.default_filesystem()
-    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+    let (drift_rec_path, _) = default_recording_paths(fs, dir) catch {
+      err => die_engine(err)
+    }
+    let recording_text = fs.read(drift_rec_path) catch {
       err => die_engine(err)
     }
     let recording_lines = @model.split_text_lines(recording_text)
@@ -1965,10 +2003,13 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+    let (mutate_rec_path, mutate_obs_path) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
-    let observed_text = fs.read(dir + "/observed.jsonl") catch {
+    let recording_text = fs.read(mutate_rec_path) catch {
+      err => die_engine(err)
+    }
+    let observed_text = fs.read(mutate_obs_path) catch {
       err => die_engine(err)
     }
     let recording_lines = @model.split_text_lines(recording_text)
@@ -2185,7 +2226,10 @@ async fn main {
           err => die_engine(err)
         }
       None => {
-        let recording_text = fs.read(dir + "/recording.jsonl") catch {
+        let (bridge_rec_path, _) = default_recording_paths(fs, dir) catch {
+          err => die_engine(err)
+        }
+        let recording_text = fs.read(bridge_rec_path) catch {
           err => die_engine(err)
         }
         let lines = @model.split_text_lines(recording_text)
@@ -2307,8 +2351,10 @@ async fn main {
       _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
     }
     let fs = @model.default_filesystem()
-    let recording_path = dir + "/recording.jsonl"
-    let recording_text = fs.read(recording_path) catch {
+    let (fuzz_exec_rec_path, _) = default_recording_paths(fs, dir) catch {
+      err => die_engine(err)
+    }
+    let recording_text = fs.read(fuzz_exec_rec_path) catch {
       err => die_engine(err)
     }
     let lines = @model.split_text_lines(recording_text)
@@ -2420,7 +2466,10 @@ async fn main {
       None => 3
     }
     let fs = @model.default_filesystem()
-    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+    let (bench_rec_path, _) = default_recording_paths(fs, dir) catch {
+      err => die_engine(err)
+    }
+    let recording_text = fs.read(bench_rec_path) catch {
       err => die_engine(err)
     }
     let lines = @model.split_text_lines(recording_text)
@@ -2557,11 +2606,19 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
+    let (scan_rec_path, scan_obs_path) = default_recording_paths(fs, dir) catch {
+      _ => (dir + "/recording.jsonl", dir + "/observed.jsonl")
+    }
     let targets : Array[String] = [
       dir + "/recording.jsonl",
       dir + "/observed.jsonl",
       dir + "/known-diffs.jsonl",
     ]
+    for extra in [scan_rec_path, scan_obs_path] {
+      if !targets.contains(extra) {
+        targets.push(extra)
+      }
+    }
     let mut total = 0
     for path in targets {
       if fs.exists(path) {
@@ -2699,4 +2756,27 @@ fn experimental_for_report_target(target : String) -> Bool {
 ///|
 fn experimental_human_line() -> String {
   "experimental: true（平台矩阵 E：Windows × native；PM-03 / ADR-0015）"
+}
+
+///|
+/// W56 / MF-15：默认录制/观测路径（无 `--target`）：legacy `recording.jsonl` 优先；
+/// 否则若 manifest 存在则走 `default_recording_for`（单 target 回退 recordings[T]；多 target 报 4）。
+fn default_recording_paths(
+  fs : @model.FileSystem,
+  dir : String,
+) -> (String, String) raise @model.EngineError {
+  let default_rec = dir + "/" + @model.recording_file()
+  if fs.exists(default_rec) {
+    return (default_rec, dir + "/" + @model.observed_file())
+  }
+  if fs.exists(dir + "/" + @model.manifest_file()) {
+    let manifest_text = fs.read(dir + "/" + @model.manifest_file())
+    let manifest = @model.parse_manifest(manifest_text, "")
+    let (recording_name, observed_name) = @model.default_recording_for(
+      fs, dir, manifest,
+    )
+    (dir + "/" + recording_name, dir + "/" + observed_name)
+  } else {
+    (default_rec, dir + "/" + @model.observed_file())
+  }
 }

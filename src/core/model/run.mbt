@@ -92,7 +92,10 @@ pub fn run_unit(
       }
       (name, observed_file_path)
     }
-    None => (recording_file(), dir + "/" + observed_file())
+    None => {
+      let (name, observed_name) = default_recording_for(fs, dir, manifest)
+      (name, dir + "/" + observed_name)
+    }
   }
   let expected = split_text_lines(fs.read(dir + "/" + recording_name))
   if expected.length() == 0 {
@@ -161,4 +164,40 @@ pub fn run_unit(
     fuzz?,
     port_source?,
   )
+}
+
+///|
+/// W56 / MF-15：默认录制选择（无 `--target`）。
+/// 1) `recording.jsonl` 存在 → 沿用（legacy）；
+/// 2) 否则 manifest 只有一个 target → 该 target 的 `recordings[T]` + `observed.<T>.jsonl`（缺失回退 observed.jsonl）；
+/// 3) 多 target 且无 recording.jsonl → InvalidFormat 4（提示用 --target）。
+pub fn default_recording_for(
+  fs : FileSystem,
+  dir : String,
+  manifest : Manifest,
+) -> (String, String) raise EngineError {
+  if fs.exists(dir + "/" + recording_file()) {
+    return (recording_file(), observed_file())
+  }
+  let targets = manifest.targets()
+  if targets.length() == 1 {
+    let t = targets[0]
+    let name = match manifest.recording_for(t) {
+      Some(file) => file
+      None => recording_file()
+    }
+    let specific = "observed." + t + ".jsonl"
+    let obs = if fs.exists(dir + "/" + specific) {
+      specific
+    } else {
+      observed_file()
+    }
+    (name, obs)
+  } else if targets.length() > 1 {
+    raise error_invalid_format(
+      "manifest", "缺少 recording.jsonl 且 manifest 有多个 target；请使用 --target <T> 或 --target all（MF-15）",
+    )
+  } else {
+    (recording_file(), observed_file())
+  }
 }

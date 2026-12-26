@@ -914,6 +914,33 @@ jobs:
           grep -q '"target": "native"' .ci-all/all.json
           moon run --target native cmd/moonbit-anything -- gate multi --dir .ci-all --target js --json > .ci-all/js.json
           grep -q '"verdict": "pass"' .ci-all/js.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff multi --dir .ci-all --json > .ci-all/default.json
+          code=$?
+          set -e
+          test "$code" -eq 4
+          grep -q '缺少 recording.jsonl 且 manifest 有多个 target' .ci-all/default.json
+          # W56：单 target 自定义录制名（无 recording.jsonl）--- 默认路径解析
+          rm -rf .ci-single && mkdir -p .ci-single
+          cat > .ci-single/rec-single.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"single","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"ok"}}
+          JSONL
+          cp .ci-single/rec-single.jsonl .ci-single/observed.js.jsonl
+          cat > .ci-single/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"single","entry":{"kind":"exec","path":"x.js"},"targets":["js"],"recordings":{"js":"rec-single.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          test ! -f .ci-single/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- diff single --dir .ci-single --json > .ci-single/diff.json
+          grep -q '"verdict": "pass"' .ci-single/diff.json
+          moon run --target native cmd/moonbit-anything -- gate single --dir .ci-single --json > .ci-single/gate.json
+          grep -q '"verdict": "pass"' .ci-single/gate.json
+          moon run --target native cmd/moonbit-anything -- coverage single --dir .ci-single --json > .ci-single/coverage.json
+          grep -q '"schema": "moonbit-anything/coverage@1"' .ci-single/coverage.json
+          moon run --target native cmd/moonbit-anything -- confidence single --dir .ci-single --json > .ci-single/confidence.json
+          grep -q '"observed": true' .ci-single/confidence.json
+          moon run --target native cmd/moonbit-anything -- next single --dir .ci-single --json > .ci-single/next.json
+          grep -q '"schema": "moonbit-anything/next@1"' .ci-single/next.json
 
       - name: gate requires explicit known-diffs acceptance
         run: |
