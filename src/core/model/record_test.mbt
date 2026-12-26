@@ -92,3 +92,32 @@ test "CS-30 --pin-clock 校验与自定义 clock 写入录制头" {
     files.recording_text().contains("\"clock\":\"2026-02-03T04:05:06Z\""),
   )
 }
+
+///|
+test "CS-50 / RF-21：record 把 expect 与 entry.path 中的环境根替换为占位符" {
+  let nl_text = @model.nl()
+  let observed_out = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}" +
+    nl_text +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"/proj/out.txt\\n\",\"stderr\":\"\"}}" +
+    nl_text
+  let watches : Array[String] = []
+  let files = @model.record_from_observed(
+    observed_out,
+    unit="hello",
+    entry_path="/proj/dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    roots=@model.PathRoots::new("", "/proj", ""),
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let recording = files.recording_text()
+  assert_true(recording.contains("$ROOT/out.txt"))
+  assert_true(!recording.contains("/proj/out.txt"))
+  assert_true(recording.contains("\"path\":\"$ROOT/dist/hello.js\""))
+  assert_true(files.manifest_text().contains("$ROOT/dist/hello.js"))
+  let lines = @model.split_text_lines(recording)
+  assert_eq(lines.length(), 2)
+  let actions = @model.parse_actions(@model.tail(lines)) catch { _ => [] }
+  assert_eq(actions.length(), 1)
+}

@@ -26,7 +26,31 @@ fn json_line(value : Json) -> String {
 }
 
 ///|
+/// CS-50 / RF-21：只对动作的 `expect` 字符串做环境根 → 占位符替换（输出面）。
+fn placeholder_action_expect(value : Json, roots : PathRoots) -> Json {
+  match value {
+    Object(map) =>
+      match map.get("expect") {
+        Some(expect) => {
+          let out : Map[String, Json] = Map([])
+          for entry in map {
+            if entry.0 == "expect" {
+              out[entry.0] = placeholder_json_paths(expect, roots)
+            } else {
+              out[entry.0] = entry.1
+            }
+          }
+          Json::object(out)
+        }
+        None => value
+      }
+    _ => value
+  }
+}
+
+///|
 /// 由 driver 产出的 observed 文本生成 `recording.jsonl` 与 `manifest.json`（RF-01…RF-34）。
+/// CS-50 / RF-21：提供 `roots` 时把 `expect` 与 `entry.path` 中的环境根替换为 `$HOME`/`$ROOT`/`$TMP`。
 /// 纯函数：不写文件；写盘由 CLI 负责（ADR-0008）。
 pub fn record_from_observed(
   observed_text : String,
@@ -35,6 +59,7 @@ pub fn record_from_observed(
   watch_files~ : Array[String],
   moon_version~ : String,
   clock~ : String = "2026-01-01T00:00:00Z",
+  roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
   for raw in observed_text.split(nl()) {
@@ -64,12 +89,20 @@ pub fn record_from_observed(
           "第 \{index} 行不是合法 JSON",
         )
     }
+    let value = match roots {
+      Some(r) => placeholder_action_expect(value, r)
+      None => value
+    }
     actions.push(json_line(value))
     index = index + 1
   }
   let parsed = parse_actions(actions)
   if parsed.length() != actions.length() {
     raise error_invalid_format("observed", "动作数量校验失败")
+  }
+  let entry_path_out = match roots {
+    Some(r) => placeholder_paths_with(entry_path, r)
+    None => entry_path
   }
   let recording_header : Map[String, Json] = Map([])
   recording_header["t"] = Json::string("header")
@@ -78,7 +111,7 @@ pub fn record_from_observed(
   recording_header["target"] = Json::string(target)
   let entry : Map[String, Json] = Map([])
   entry["kind"] = Json::string("exec")
-  entry["path"] = Json::string(entry_path)
+  entry["path"] = Json::string(entry_path_out)
   recording_header["entry"] = Json::object(entry)
   let pins : Map[String, Json] = Map([])
   pins["clock"] = Json::string(clock)

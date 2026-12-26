@@ -538,6 +538,54 @@ jobs:
           moon run --target native cmd/moonbit-anything -- replay .ci-inputs/recording.jsonl \
             --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl
 
+      - name: path placeholders (VR-01 step 5 / VR-02 paths / VR-03 strict / RF-21 record)
+        run: |
+          rm -rf .ci-path && mkdir -p .ci-path
+          cat > .ci-path/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"pathdemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          ROOT="$(pwd)"
+          cat > .ci-path/recording.jsonl <<JSON
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"pathdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"\$ROOT/out.txt\n","stderr":""}}
+          JSON
+          cat > .ci-path/observed.jsonl <<JSON
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"pathdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"$ROOT/out.txt\n","stderr":""}}
+          JSON
+          moon run --target native cmd/moonbit-anything -- diff pathdemo --dir .ci-path --json > .ci-path/diff.json
+          grep -q '"verdict": "pass"' .ci-path/diff.json
+          grep -q '"paths"' .ci-path/diff.json
+          moon run --target native cmd/moonbit-anything -- diff pathdemo --dir .ci-path --strict --json > .ci-path/strict.json
+          grep -q '"verdict": "pass"' .ci-path/strict.json
+          grep -q '"paths"' .ci-path/strict.json
+          cat > .ci-path/observed.jsonl <<JSON
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"pathdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"$ROOT/out.txt \n","stderr":""}}
+          JSON
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff pathdemo --dir .ci-path --strict --json > .ci-path/strict-fail.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-path/strict-fail.json
+          moon run --target native cmd/moonbit-anything -- diff pathdemo --dir .ci-path --json > .ci-path/loose-pass.json
+          grep -q '"verdict": "pass"' .ci-path/loose-pass.json
+          rm -rf .ci-path-rec && mkdir -p .ci-path-rec
+          printf 'console.log(process.cwd() + "/x");\n' > .ci-path-rec/print_abs.js
+          printf '{"schema":"moonbit-anything/input-set@1","unit":"recdemo","items":[{"id":"i0001","kind":"argv","argv":[],"stdin":""}]}\n' > .ci-path-rec/input-set.json
+          moon run --target native cmd/moonbit-anything -- record recdemo --dir .ci-path-rec \
+            --inputs .ci-path-rec/input-set.json --entry .ci-path-rec/print_abs.js \
+            --observed .ci-path-rec/observed.jsonl --target js --pin-clock 2026-01-01T00:00:00Z
+          grep -q '"\$ROOT/x' .ci-path-rec/recording.jsonl
+          ! grep -Fq "$ROOT/x" .ci-path-rec/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- replay .ci-path-rec/recording.jsonl \
+            --entry .ci-path-rec/print_abs.js --out .ci-path-rec/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff recdemo --dir .ci-path-rec --json > .ci-path-rec/diff.json
+          grep -q '"verdict": "pass"' .ci-path-rec/diff.json
+          moon run --target native cmd/moonbit-anything -- diff recdemo --dir .ci-path-rec --strict --json > .ci-path-rec/strict.json
+          grep -q '"verdict": "pass"' .ci-path-rec/strict.json
+
       - name: CLI failure paths (usage/io/format exit codes; stderr contract)
         run: |
           cli() { moon run --target native cmd/moonbit-anything -- "$@"; }

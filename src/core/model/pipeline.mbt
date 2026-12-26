@@ -55,6 +55,25 @@ fn contains_esc(value : Json) -> Bool {
 }
 
 ///|
+/// CS-50 / VR-02：判断动作行是否引用路径占位符或已知环境根（用于 `loosened:["paths"]`）。
+fn any_path_reference(lines : Array[String], roots : PathRoots) -> Bool {
+  let mut index = 1
+  while index < lines.length() {
+    let line = lines[index]
+    if line.contains("$HOME") ||
+      line.contains("$ROOT") ||
+      line.contains("$TMP") ||
+      (roots.0 != "" && line.contains(roots.0)) ||
+      (roots.1 != "" && line.contains(roots.1)) ||
+      (roots.2 != "" && line.contains(roots.2)) {
+      return true
+    }
+    index = index + 1
+  }
+  false
+}
+
+///|
 /// 判断录制/观测里是否含易变 HTTP 头（用于 `loosened:["http-headers"]`）
 fn has_volatile_headers(lines : Array[String]) -> Bool {
   let mut index = 1
@@ -445,6 +464,10 @@ pub fn evaluate(
   }
   if has_volatile_headers(expected) || has_volatile_headers(observed) {
     loosened.push("http-headers")
+  }
+  if any_path_reference(expected, path_roots) ||
+    any_path_reference(observed, path_roots) {
+    loosened.push("paths")
   }
   if exemption_warning {
     // VR-12：置顶，避免被"通过"掩盖

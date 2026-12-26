@@ -111,3 +111,35 @@ test "VR-01 第 6 步：非法日/时不归一" {
     "2026-00-10T00:00:00Z",
   )
 }
+
+///|
+test "CS-50 路径根构造与录制期占位符替换" {
+  let roots = @model.path_roots_from_env(
+    Some(" /home/alice "),
+    Some("/proj"),
+    None,
+  )
+  assert_eq(
+    @model.placeholder_paths_with("/home/alice/data/x", roots),
+    "$HOME/data/x",
+  )
+  assert_eq(
+    @model.placeholder_paths_with("/proj/build/out", roots),
+    "$ROOT/build/out",
+  )
+  assert_eq(@model.placeholder_paths_with("/other/x", roots), "/other/x")
+  // 互逆：比较期把占位符与真实路径归一到同一形式
+  assert_eq(
+    @model.normalize_paths_with("$HOME/data/x", roots),
+    @model.normalize_paths_with("/home/alice/data/x", roots),
+  )
+  let value : Json = {
+    "stdout": "/proj/a",
+    "n": 1,
+    "nested": ["/home/alice/b"],
+  }
+  let replaced = @model.placeholder_json_paths(value, roots)
+  assert_true(replaced.stringify().contains("\"$ROOT/a\""))
+  assert_true(replaced.stringify().contains("\"$HOME/b\""))
+  assert_true(replaced.stringify().contains("\"n\":1"))
+}

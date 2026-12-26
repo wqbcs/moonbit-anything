@@ -529,3 +529,49 @@ test "VR-12 豁免超过 20% 时报告可见告警且 not_proven 置顶" {
   assert_true(text.contains("exemption-ratio"))
   assert_true(evaluation.not_proven()[0].contains("豁免面过大"))
 }
+
+///|
+test "CS-50 / VR-02：路径占位符参与比较时 loosened 记 paths" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"$ROOT/out.txt\\n\"}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"/proj/out.txt\\n\"}}",
+  ]
+  let roots = @model.PathRoots::new("", "/proj", "")
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    roots~,
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+  assert_true(evaluation.report().stringify().contains("\"paths\""))
+  let plain : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
+  ]
+  let plain_eval = @model.evaluate(
+    plain,
+    plain,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    roots~,
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_true(!plain_eval.report().stringify().contains("\"paths\""))
+}

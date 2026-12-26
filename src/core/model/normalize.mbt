@@ -52,7 +52,7 @@ pub fn strip_bom(input : String) -> String {
 
 ///|
 /// 最小可用归一化：先剥 BOM，再统一 CRLF，最后收尾换行。
-/// 完整管线（ANSI 剥离、路径占位符、时间戳）见 verdict-rules.md VR-01，后续提交补齐。
+/// 完整管线（ANSI 剥离、路径占位符、时间戳）见 verdict-rules.md VR-01（第 7 步未实现）。
 pub fn normalize_minimal(input : String) -> String {
   normalize_final_newline(normalize_newlines(strip_bom(input)))
 }
@@ -282,4 +282,79 @@ pub fn normalize_pipeline(
     text = normalize_timestamps(text)
   }
   text
+}
+
+///|
+/// CS-50 / RF-21：把已知环境根写回为占位符（`$HOME`/`$ROOT`/`$TMP`），长根优先（与 `normalize_paths_with` 互逆）。
+pub fn placeholder_paths_with(input : String, roots : PathRoots) -> String {
+  let mut text = input
+  let candidates : Array[(String, String)] = []
+  if roots.0 != "" {
+    candidates.push((roots.0, "$HOME"))
+  }
+  if roots.1 != "" {
+    candidates.push((roots.1, "$ROOT"))
+  }
+  if roots.2 != "" {
+    candidates.push((roots.2, "$TMP"))
+  }
+  candidates.sort_by(fn(a : (String, String), b : (String, String)) -> Int32 {
+    if a.0.length() > b.0.length() {
+      -1
+    } else if a.0.length() < b.0.length() {
+      1
+    } else {
+      0
+    }
+  })
+  for pair in candidates {
+    text = text.replace_all(old=pair.0, new=pair.1)
+  }
+  text
+}
+
+///|
+/// CS-50 / RF-21：递归替换 Json 字符串中的环境根（`record` 的 expect 输出面）。
+pub fn placeholder_json_paths(value : Json, roots : PathRoots) -> Json {
+  match value {
+    String(text) => Json::string(placeholder_paths_with(text, roots))
+    Array(items) => {
+      let out : Array[Json] = []
+      for item in items {
+        out.push(placeholder_json_paths(item, roots))
+      }
+      Json::array(out)
+    }
+    Object(map) => {
+      let out : Map[String, Json] = Map([])
+      for entry in map {
+        out[entry.0] = placeholder_json_paths(entry.1, roots)
+      }
+      Json::object(out)
+    }
+    _ => value
+  }
+}
+
+///|
+/// CS-50：环境根构造（home / root / tmp，空白归一为空串）。
+fn path_root_clean(value : String?) -> String {
+  match value {
+    Some(text) => text.trim().to_owned()
+    None => ""
+  }
+}
+
+///|
+/// CS-50：从环境变量值构造 PathRoots（CLI 负责选择 HOME/USERPROFILE、TMPDIR/TMP/TEMP 与当前目录）。
+pub fn path_roots_from_env(
+  home : String?,
+  root : String?,
+  tmp : String?,
+) -> PathRoots {
+  PathRoots::new(
+    path_root_clean(home),
+    path_root_clean(root),
+    path_root_clean(tmp),
+  )
 }

@@ -389,3 +389,51 @@ test "VR-37 error：端口抛错而录制未抛；类别不同归类 error；相
   assert_eq(diffs3.length(), 1)
   assert_eq(diffs3[0].kind().to_string(), "stdout")
 }
+
+///|
+test "VR-03 / CS-50：--strict 保留第 5 步路径占位符，但关闭其它归一化" {
+  let expected : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"stdout\":\"$ROOT/out.txt\\n\"}"),
+  ]
+  let observed : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"stdout\":\"/proj/out.txt\\n\"}"),
+  ]
+  let roots = @model.PathRoots::new("", "/proj", "")
+  assert_eq(
+    @model.diff_recordings(expected, observed, roots~, strict=true).length(),
+    0,
+  )
+  // 非第 5 步的差异（行尾空格）在 strict 下仍必须报出；非 strict 则被归一
+  let observed_spaced : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"stdout\":\"/proj/out.txt \\n\"}"),
+  ]
+  assert_true(
+    @model.diff_recordings(expected, observed_spaced, roots~, strict=true).length() >
+    0,
+  )
+  assert_eq(
+    @model.diff_recordings(expected, observed_spaced, roots~).length(),
+    0,
+  )
+}
+
+///|
+test "CS-50：JSON 字符串叶子（files/body）同样归一路径占位符" {
+  let expected : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"files\":{\"out.txt\":\"$ROOT/out.txt\"}}"),
+  ]
+  let observed : Array[String] = [
+    header_line("hello", "js"),
+    call_line("c0001", "{\"files\":{\"out.txt\":\"/proj/out.txt\"}}"),
+  ]
+  let roots = @model.PathRoots::new("", "/proj", "")
+  assert_eq(@model.diff_recordings(expected, observed, roots~).length(), 0)
+  assert_eq(
+    @model.diff_recordings(expected, observed, roots~, strict=true).length(),
+    0,
+  )
+}

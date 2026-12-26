@@ -296,10 +296,34 @@ async fn gate_build_test(
 }
 
 ///|
+/// CS-50：从环境变量列表取第一个非空值。
+fn env_path_root(names : Array[String]) -> String? {
+  for name in names {
+    match @env.get_env_var(name) {
+      Some(value) if !value.trim().is_empty() => return Some(value)
+      _ => ()
+    }
+  }
+  None
+}
+
+///|
+/// CS-50：路径环境根（VR-01 第 5 步）：home = HOME/USERPROFILE，tmp = TMPDIR/TMP/TEMP，
+/// root = 当前工作目录。
+fn detect_path_roots() -> @model.PathRoots {
+  @model.path_roots_from_env(
+    env_path_root(["HOME", "USERPROFILE"]),
+    @env.current_dir(),
+    env_path_root(["TMPDIR", "TMP", "TEMP"]),
+  )
+}
+
+///|
 /// IP-14：读录制（+ 可选 observed）得到真实覆盖分析；返回 (analysis, unit, target, observed_present)。
 fn analyze_unit_coverage(
   fs : @model.FileSystem,
   dir : String,
+  roots : @model.PathRoots,
 ) -> (@model.CoverageAnalysis, String, String, Bool) raise @model.EngineError {
   let recording_text = fs.read(dir + "/recording.jsonl")
   let lines = @model.split_text_lines(recording_text)
@@ -313,7 +337,7 @@ fn analyze_unit_coverage(
   if fs.exists(observed_path) {
     observed_present = true
     let observed_lines = @model.split_text_lines(fs.read(observed_path))
-    let diffs = @model.diff_recordings(lines, observed_lines)
+    let diffs = @model.diff_recordings(lines, observed_lines, roots~)
     error_diffs = @model.error_diff_case_ids(diffs)
   }
   let analysis = @model.analyze_coverage(
@@ -469,6 +493,7 @@ async fn main {
     err => die_engine(err)
   }
   let command = parsed.command().to_string()
+  let path_roots = detect_path_roots()
   if parsed.has_flag("json") {
     g_error_mode.json = true
     g_error_mode.moon = resolve_moon_version_now()
@@ -729,6 +754,7 @@ async fn main {
           build_detail=stage_build_detail,
           fuzz=target_fuzz,
           tolerance=float_tolerance,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -808,6 +834,7 @@ async fn main {
           build_detail=stage_build_detail,
           fuzz=fuzz_summary,
           tolerance=float_tolerance,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -826,6 +853,7 @@ async fn main {
           build_detail=stage_build_detail,
           fuzz=fuzz_summary.for_target(gate_eval_target),
           tolerance=float_tolerance,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -1056,6 +1084,7 @@ async fn main {
       watch_files=watches,
       moon_version~,
       clock~,
+      roots=path_roots,
     ) catch {
       err => die_engine(err)
     }
@@ -1373,7 +1402,7 @@ async fn main {
     }
     let fs = @model.default_filesystem()
     let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
-      fs, dir,
+      fs, dir, path_roots,
     ) catch {
       err => die_engine(err)
     }
@@ -1442,6 +1471,7 @@ async fn main {
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
       tolerance=float_tolerance,
+      roots=path_roots,
       fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)
@@ -1551,6 +1581,7 @@ async fn main {
       accepted_count=0,
       allow_fallback=false,
       tolerance=float_tolerance,
+      roots=path_roots,
       fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)
@@ -1635,7 +1666,11 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
-    let diffs = @model.diff_recordings(recording_lines, observed_lines) catch {
+    let diffs = @model.diff_recordings(
+      recording_lines,
+      observed_lines,
+      roots=path_roots,
+    ) catch {
       err => die_engine(err)
     }
     let cases = if recording_lines.length() > 1 {
@@ -1696,7 +1731,11 @@ async fn main {
     let header = @model.parse_header(recording_lines[0]) catch {
       err => die_engine(err)
     }
-    let baseline_diffs = @model.diff_recordings(recording_lines, observed_lines) catch {
+    let baseline_diffs = @model.diff_recordings(
+      recording_lines,
+      observed_lines,
+      roots=path_roots,
+    ) catch {
       err => die_engine(err)
     }
     let baseline_ok = baseline_diffs.length() == 0
@@ -1734,7 +1773,11 @@ async fn main {
             }
             j = j + 1
           }
-          let diffs = @model.diff_recordings(recording_lines, mutated_obs) catch {
+          let diffs = @model.diff_recordings(
+            recording_lines,
+            mutated_obs,
+            roots=path_roots,
+          ) catch {
             err => die_engine(err)
           }
           let mut detected = false
@@ -1759,7 +1802,11 @@ async fn main {
           }
           k = k + 1
         }
-        let drop_diffs = @model.diff_recordings(recording_lines, dropped_obs) catch {
+        let drop_diffs = @model.diff_recordings(
+          recording_lines,
+          dropped_obs,
+          roots=path_roots,
+        ) catch {
           err => die_engine(err)
         }
         let mut drop_detected = false
@@ -1985,6 +2032,7 @@ async fn main {
           port_lines,
           validate_handles=false,
           tolerance=float_tolerance,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -2096,7 +2144,11 @@ async fn main {
       port_runs.push(@async.now() - t1)
       iteration = iteration + 1
     }
-    let diffs = @model.diff_recordings(original_lines, port_lines) catch {
+    let diffs = @model.diff_recordings(
+      original_lines,
+      port_lines,
+      roots=path_roots,
+    ) catch {
       err => die_engine(err)
     }
     let matched = diffs.length() == 0

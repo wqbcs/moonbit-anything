@@ -141,7 +141,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | RF-20 | 录制文件不得包含真实用户数据；`--save-cases` 未与 `--synthetic` 同用时必须拒绝执行（退出码 2） |
-| RF-21 | 录制中出现的绝对路径必须替换为占位符（`$ROOT`、`$TMP`） |
+| RF-21 | 录制中出现的绝对路径必须替换为占位符（`$ROOT`、`$TMP`；W39 / CS-50：`record` 把 `expect` 字符串与 `entry.path` 中命中环境根（home/root/tmp）的子串替换为 `$HOME`/`$ROOT`/`$TMP`；`input` 字段不替换；根外绝对路径、跨分隔符/跨平台路径不替换——未实现/未验证） |
 | RF-22 | 环境变量白名单：仅保存 `TZ`、`LANG`、`NODE_ENV` 等显式声明项，禁止全量 `env` 快照 |
 | RF-23 | 录制文件入库前必须过 `moonbit-anything scan <unit>`：高精度匹配 PEM 私钥头、`sk-`、`AKIA…`、`ghp_`、**≥40 位**十六进制（sample 截断前 40 位）；**前缀必须位于词边界**（`task-…` 中的 `sk-` 不算）；命中即退出码 1 |
 
@@ -170,7 +170,7 @@
 | RF-T03 | 二进制输出走 `b64`（C4 `proc_capture_test.mbt` 纯函数 + `replay_test.mbt` observed 行） | `proc_capture_test.mbt`、`replay_test.mbt` |
 | RF-T04 | >1MiB 截断 + `truncated` 标注（`proc_capture_test.mbt` + `replay_test.mbt` DR-07） | `proc_capture_test.mbt`、`replay_test.mbt` |
 | RF-T05 | `--save-cases` 无 `--synthetic` 被拒 |
-| RF-T06 | 绝对路径占位符替换 |
+| RF-T06 | 绝对路径占位符替换（`record_test` / `normalize_test`；CI `path placeholders` 步骤） |
 | RF-T07 | 未知字段被忽略、主版本不符被拒 |
 | RF-T08 | `id` 唯一且递增；回放遇不连续即报错（RF-10/RF-03） |
 | RF-T09 | 信号退出记为负数（RF-13） |

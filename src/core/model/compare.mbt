@@ -152,7 +152,8 @@ fn compare_scalar_text(
   match (expected, actual) {
     (String(a), String(b)) =>
       if strict {
-        a == b
+        // VR-03 / CS-50：strict 关闭 1–4/6–10，但保留第 5 步（路径占位符还原）
+        normalize_paths_with(a, roots) == normalize_paths_with(b, roots)
       } else {
         // 非 strict：走完整管线（ANSI/路径/行尾空白都归一；时间戳留给声明了 time 的场景）
         let left = normalize_paths_with(
@@ -276,6 +277,7 @@ fn compare_expect(
               compare_right,
               strict~,
               tolerance~,
+              roots~,
             ) {
             fields.push(field)
           }
@@ -310,6 +312,7 @@ fn compare_expect(
               actual_value,
               strict~,
               tolerance~,
+              roots~,
             ) {
             others.push(field)
           }

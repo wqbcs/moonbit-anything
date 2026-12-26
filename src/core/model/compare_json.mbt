@@ -88,6 +88,7 @@ fn compare_into(
   actual : Json,
   strict : Bool,
   tolerance : Double,
+  roots : PathRoots,
   out : Array[FieldDiff],
 ) -> Unit {
   match (expected, actual) {
@@ -95,7 +96,8 @@ fn compare_into(
     (True, True) => ()
     (False, False) => ()
     (String(a), String(b)) =>
-      if a != b {
+      // CS-50 / VR-01 第 5 步：JSON 字符串叶子同样归一路径占位符（strict 下也保留）
+      if normalize_paths_with(a, roots) != normalize_paths_with(b, roots) {
         out.push(FieldDiff(path, render(expected), render(actual)))
       }
     (Number(a, repr=ra), Number(b, repr=rb)) => {
@@ -117,7 +119,7 @@ fn compare_into(
       let common = if a.length() < b.length() { a.length() } else { b.length() }
       let mut i = 0
       while i < common {
-        compare_into("\{path}[\{i}]", a[i], b[i], strict, tolerance, out)
+        compare_into("\{path}[\{i}]", a[i], b[i], strict, tolerance, roots, out)
         i = i + 1
       }
       if a.length() != b.length() {
@@ -142,6 +144,7 @@ fn compare_into(
               actual_value,
               strict,
               tolerance,
+              roots,
               out,
             )
           None =>
@@ -175,14 +178,9 @@ pub fn compare_json(
   actual : Json,
   strict? : Bool,
   tolerance? : Double,
+  roots? : PathRoots,
 ) -> Array[FieldDiff] {
-  match (strict, tolerance) {
-    (Some(flag), Some(tol)) =>
-      compare_json_at("$", expected, actual, strict=flag, tolerance=tol)
-    (Some(flag), None) => compare_json_at("$", expected, actual, strict=flag)
-    (None, Some(tol)) => compare_json_at("$", expected, actual, tolerance=tol)
-    (None, None) => compare_json_at("$", expected, actual)
-  }
+  compare_json_at("$", expected, actual, strict?, tolerance?, roots?)
 }
 
 ///|
@@ -193,6 +191,7 @@ pub fn compare_json_at(
   actual : Json,
   strict? : Bool,
   tolerance? : Double,
+  roots? : PathRoots,
 ) -> Array[FieldDiff] {
   let out : Array[FieldDiff] = []
   let is_strict = match strict {
@@ -203,7 +202,11 @@ pub fn compare_json_at(
     Some(value) => value
     None => 1.0e-9
   }
-  compare_into(path, expected, actual, is_strict, tol, out)
+  let path_roots = match roots {
+    Some(value) => value
+    None => PathRoots::none()
+  }
+  compare_into(path, expected, actual, is_strict, tol, path_roots, out)
   // VR-01 第 9 步：输出按路径排序，保证报告稳定（不依赖 Map 迭代顺序）
   out.sort_by(fn(a : FieldDiff, b : FieldDiff) -> Int32 {
     if a.path() < b.path() {

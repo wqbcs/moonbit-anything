@@ -66,7 +66,7 @@ moonbit-anything diff [OPTIONS] <unit>
 
 | 选项 | 语义 |
 | --- | --- |
-| `--strict` | 关闭全部归一化（用于定位真实差异） |
+| `--strict` | 关闭归一化步骤 1–4、6–10（保留第 5 步路径占位符还原，VR-03 / CS-50） |
 | `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
 | `--max-report <n>` | 限制报告条目数（默认 50） |
 | `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33） |
@@ -349,6 +349,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-47 | `bench <unit> [--dir] [--root] --original <entry> --port <entry> [--repeat N] [--json]`（IP-35）：两侧各回放 N 次（默认 3，1..100），输出 `bench@1`（`original`/`port` 的 `runs_ms`/`min_ms`/`median_ms`、`ratio`、`matched`）；缺 `--original`/`--port` 或非法 `--repeat` → `Usage` 2；退出码恒 0（仅观测提示，不参与 verdict）；仅 native（js 报 `Toolchain` 3） |
 | CS-48 | `doctor [--json]`（IP-36）：环境自检——`moon`（必需，空/`unknown` 失败）、`node`（可选）、`targets`（js,native）、`env`（识别到的 MBT_ANY_*/NO_COLOR）、`cwd`（必需）；`--json` 输出 `doctor@1`（`{schema, version, targets_supported, offline, checks:[{name,required,ok,detail}]}`）；必需项全过 exit 0，否则 1；白名单仅 `json`；js/native 均可用 |
 | CS-49 | 端口构建 target 声明（W38 / MF-18）：`manifest.port_target` ∈ {`js`,`native`}（其它值或非字符串 → `InvalidFormat` 4；空白视为未声明）；声明后 `gate` 在端口包目录以该 target 执行 `moon build --target T --release` → `moon test --target T`（`--target all` 的每个 target 均用它）；未声明时 T = 本次评估 target；T ≠ 评估 target 时 `not_proven` 追加「端口构建/测试：在 target=<T> 上执行（manifest.port_target）；未在裁决 target=<评估 target> 上构建/测试端口包」（不把另一 target 的构建/测试当作评估 target 的证据）；`--port` 仍只覆盖端口包目录，不影响 `port_target` |
+| CS-50 | 路径占位符闭环（W39 / VR-01 第 5 步 / VR-02 / VR-03 / RF-21）：CLI 从环境推导路径根（home：`HOME` 优先、回退 `USERPROFILE`；tmp：`TMPDIR`/`TMP`/`TEMP`；root：当前工作目录）并注入全部比较与 `record`；`record`（含 `--inputs`/`--http-proxy`）把 `expect` 字符串与 `entry.path` 中命中根的子串替换为 `$HOME`/`$ROOT`/`$TMP`（长根优先），`input` 不替换；比较期（`diff`/`gate`/`next`/`confidence`/`coverage`/`drift`/`mutate`/`fuzz`/`bench`）把真实根与占位符归一到 `<home>`/`<root>`/`<tmp>`，对 stdout/stderr 与 JSON 字符串叶子（files/body 等）生效；`--strict` 仅保留第 5 步；发生路径引用时报告 `loosened` 增 `paths`；跨分隔符/跨平台路径与 `input` 占位符还原未实现 |
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；命令模板按录制类型（call/http/stateful）自适应（IP-31：stateful 不用 `--inputs`、http 用 `--http-proxy`）；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |

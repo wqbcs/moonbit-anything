@@ -32,9 +32,9 @@ pub fn collect_literals(Array[String]) -> Array[String] raise EngineError
 
 pub fn compare_action_ids(String, String) -> Int32
 
-pub fn compare_json(@json.Json, @json.Json, strict? : Bool, tolerance? : Double) -> Array[FieldDiff]
+pub fn compare_json(@json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots) -> Array[FieldDiff]
 
-pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool, tolerance? : Double) -> Array[FieldDiff]
+pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots) -> Array[FieldDiff]
 
 pub fn contract_text(String, Array[(String, String)]) -> String
 
@@ -268,6 +268,12 @@ pub fn parse_stateful_plan_actions(String) -> Array[StatefulAction] raise Engine
 
 pub fn parse_test_output(String) -> TestOutcome
 
+pub fn path_roots_from_env(String?, String?, String?) -> PathRoots
+
+pub fn placeholder_json_paths(@json.Json, PathRoots) -> @json.Json
+
+pub fn placeholder_paths_with(String, PathRoots) -> String
+
 pub fn plan_is_http(String) -> Bool raise EngineError
 
 pub fn plan_is_stateful(String) -> Bool raise EngineError
@@ -290,7 +296,7 @@ pub fn proxy_rewrite_url_port(String) -> String
 
 pub fn proxy_target_url(String, String?) -> String?
 
-pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String) -> RecordedFiles raise EngineError
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, roots? : PathRoots) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
 
