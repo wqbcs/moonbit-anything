@@ -58,3 +58,20 @@ moon run --target native cmd/moonbit-anything -- reduce stateful --dir examples/
 
 归约算法：贪心删除状态项（保留仍分歧的最小子集）→ 逐项缩 `args`（末尾删除、字符串置空）→ 独立确认；
 无分歧时输出 `diverges=false`；`--budget 1` → `budget_exhausted=true`、`confirmed=false`。
+
+## 闭环证据（gate / next / drift / mutate；IP-31）
+
+在含 `fuzz.json` 的副本目录（CI 的 `.ci-stateful/`）上：
+
+```bash
+# gate 消费 fuzz.json：passed → pass 且 not_proven 写实况；mismatches → fail（exit 1）
+moon run --target native cmd/moonbit-anything -- gate stateful --dir .ci-stateful \
+  --replay examples/stateful/port.js --json
+# next：stateful 的补录建议用 --observed 而不是 --inputs（IP-31）
+moon run --target native cmd/moonbit-anything -- next stateful --dir .ci-stateful --json
+# drift：录制仍描述原程序（port.js → drifted=0；port-wrong.js → exit 1、drifted=1）
+moon run --target native cmd/moonbit-anything -- drift stateful --dir .ci-stateful \
+  --original examples/stateful/port.js --json
+# mutate：基线一致，observed 变异 5/5 全部被录制集拒（survived=0）
+moon run --target native cmd/moonbit-anything -- mutate stateful --dir .ci-stateful --json
+```

@@ -309,6 +309,32 @@ pub fn recording_is_stateful(recording_text : String) -> Bool raise EngineError 
 }
 
 ///|
+/// IP-31：录制类型（`call` / `http` / `stateful`）——供 `next` 给出该类型可执行的命令模板。
+/// 含 `t=http` → "http"；含 `ctor`/`method` → "stateful"；否则 "call"。
+pub fn recording_kind_of(recording_text : String) -> String raise EngineError {
+  let lines = split_text_lines(recording_text)
+  if lines.length() == 0 {
+    raise error_invalid_format("recording", "录制为空")
+  }
+  let mut kind = "call"
+  let mut index = 1
+  while index < lines.length() {
+    let parsed = replay_action_json(lines[index], index)
+    match parsed {
+      { "t": String(action_kind), .. } =>
+        if action_kind == "http" {
+          return "http"
+        } else if action_kind == "ctor" || action_kind == "method" {
+          kind = "stateful"
+        }
+      _ => ()
+    }
+    index = index + 1
+  }
+  kind
+}
+
+///|
 /// 解析 stateful 回放动作；出现非 ctor/method 动作明确报错（不静默跳过）。
 pub fn parse_stateful_actions(
   recording_text : String,

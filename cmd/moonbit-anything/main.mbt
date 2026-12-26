@@ -1496,6 +1496,12 @@ async fn main {
       err => die_engine(err)
     }
     let verdict_text = evaluation.verdict().to_string()
+    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+      err => die_engine(err)
+    }
+    let recording_kind = @model.recording_kind_of(recording_text) catch {
+      err => die_engine(err)
+    }
     let steps = @model.plan_next_steps(
       unit~,
       verdict=verdict_text,
@@ -1503,6 +1509,7 @@ async fn main {
       fuzz=fuzz_scoped,
       port_declared~,
       dir~,
+      kind=recording_kind,
     )
     if parsed.has_flag("json") {
       println(

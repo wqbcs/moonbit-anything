@@ -74,3 +74,75 @@ test "CS-39 next_json 形状：schema/unit/target/verdict/fuzz/steps" {
   assert_true(text.contains("\"id\":\"reduce-divergence\""))
   assert_true(text.contains("\"command\":"))
 }
+
+///|
+test "IP-31 / CS-39 next 按录制类型给出可执行命令模板（stateful/http 不用 --inputs）" {
+  let gaps : Array[String] = [
+    "错误分支：无法计算（录制未标注错误类型）", "未覆盖输入维度：argv、stdin、env",
+    "未校验观测面：files、http、exit",
+  ]
+  let stateful_steps = @model.plan_next_steps(
+    unit="s",
+    verdict="pass",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::new(true, 6, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    kind="stateful",
+  )
+  let stateful_record_steps = stateful_steps.filter(s => {
+    s.id() != "confirm-gate"
+  })
+  assert_true(stateful_record_steps.length() > 0)
+  for step in stateful_record_steps {
+    assert_true(step.command().contains("--observed"))
+    assert_false(step.command().contains("--inputs"))
+  }
+  assert_true(stateful_record_steps[0].reason().contains("不支持输入集"))
+  let http_steps = @model.plan_next_steps(
+    unit="h",
+    verdict="pass",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="native"),
+    port_declared=true,
+    dir="d",
+    kind="http",
+  )
+  let http_record_steps = http_steps.filter(s => s.id() != "confirm-gate")
+  for step in http_record_steps {
+    assert_true(step.command().contains("--http-proxy"))
+    assert_false(step.command().contains("--inputs"))
+  }
+  let call_steps = @model.plan_next_steps(
+    unit="c",
+    verdict="pass",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::new(true, 2, 0, target="js"),
+    port_declared=true,
+    dir="d",
+  )
+  let call_record_steps = call_steps.filter(s => s.id() != "confirm-gate")
+  for step in call_record_steps {
+    assert_true(step.command().contains("--inputs"))
+  }
+  // recording_kind_of：call / stateful / http
+  let header =
+    #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"u","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+  let stateful_rec = header +
+    "\n" +
+    "{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"T\"},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}\n"
+  let http_rec = header +
+    "\n" +
+    "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"},\"expect\":{\"status\":200}}\n"
+  let call_rec = header +
+    "\n" +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[]},\"expect\":{\"exit\":0}}\n"
+  assert_eq(
+    @model.recording_kind_of(stateful_rec) catch {
+      _ => "?"
+    },
+    "stateful",
+  )
+  assert_eq(@model.recording_kind_of(http_rec) catch { _ => "?" }, "http")
+  assert_eq(@model.recording_kind_of(call_rec) catch { _ => "?" }, "call")
+}

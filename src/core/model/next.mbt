@@ -29,9 +29,32 @@ pub fn plan_next_steps(
   fuzz~ : FuzzSummary,
   port_declared~ : Bool,
   dir~ : String,
+  kind? : String,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
+  let recording_kind = match kind {
+    Some(value) => value
+    None => "call"
+  }
+  let call_inputs_command = "moonbit-anything record " +
+    unit +
+    dir_arg +
+    " --inputs <input-set.json> --entry <entry> --observed " +
+    dir +
+    "/observed.jsonl"
+  let observed_command = "moonbit-anything record " +
+    unit +
+    dir_arg +
+    " --observed " +
+    dir +
+    "/observed.jsonl --entry <entry>"
+  let http_proxy_command = "moonbit-anything record " +
+    unit +
+    dir_arg +
+    " --http-proxy --save-cases --synthetic --entry <original-entry> --observed " +
+    dir +
+    "/observed.jsonl"
   let has_np = fn(keyword : String) -> Bool {
     for line in not_proven {
       if line.contains(keyword) {
@@ -85,46 +108,55 @@ pub fn plan_next_steps(
     )
   }
   if has_np("错误分支") {
-    steps.push(
-      NextStep(
-        "record-error-branches",
-        "错误分支未被录制覆盖（或无法计算）：补录带 expect.error 的失败路径（HTTP 用 --http-proxy，CLI 用 --inputs）",
-        "moonbit-anything record " +
-        unit +
-        dir_arg +
-        " --inputs <input-set.json> --entry <entry> --observed " +
-        dir +
-        "/observed.jsonl",
-      ),
-    )
+    let reason = if recording_kind == "stateful" {
+      "错误分支未被录制覆盖（或无法计算）：stateful 录制不支持输入集（input-set）驱动；把 ctor/method 失败响应（expect.err）补录到 observed.jsonl 后 record --observed"
+    } else if recording_kind == "http" {
+      "错误分支未被录制覆盖（或无法计算）：用 record --http-proxy 补录 HTTP 错误分支（合成数据需 --save-cases --synthetic）"
+    } else {
+      "错误分支未被录制覆盖（或无法计算）：补录带 expect.error 的失败路径（CLI 用 --inputs；HTTP 用 --http-proxy）"
+    }
+    let command = if recording_kind == "http" {
+      http_proxy_command
+    } else if recording_kind == "stateful" {
+      observed_command
+    } else {
+      call_inputs_command
+    }
+    steps.push(NextStep("record-error-branches", reason, command))
   }
   if has_np("未覆盖输入维度") {
-    steps.push(
-      NextStep(
-        "cover-dimensions",
-        "输入维度（argv/stdin/env）未覆盖：用 input-set@1 补覆盖各维度的输入后重新录制",
-        "moonbit-anything record " +
-        unit +
-        dir_arg +
-        " --inputs <input-set.json> --entry <entry> --observed " +
-        dir +
-        "/observed.jsonl",
-      ),
-    )
+    let reason = if recording_kind == "stateful" {
+      "输入维度未覆盖：stateful 录制不支持输入集（input-set）驱动；在 observed.jsonl 补录覆盖维度的 ctor/method 后再 record --observed"
+    } else if recording_kind == "http" {
+      "输入维度未覆盖：HTTP 录制维度由请求/头部构成；用 record --http-proxy 补录不同 headers/url 的请求"
+    } else {
+      "输入维度（argv/stdin/env）未覆盖：用 input-set@1 补覆盖各维度的输入后重新录制"
+    }
+    let command = if recording_kind == "http" {
+      http_proxy_command
+    } else if recording_kind == "stateful" {
+      observed_command
+    } else {
+      call_inputs_command
+    }
+    steps.push(NextStep("cover-dimensions", reason, command))
   }
   if has_np("未校验观测面") {
-    steps.push(
-      NextStep(
-        "cover-surfaces",
-        "观测面（files/exit/stdout/stderr/http）未校验：在录制中纳入对应 expect 面后重新验证",
-        "moonbit-anything record " +
-        unit +
-        dir_arg +
-        " --inputs <input-set.json> --entry <entry> --observed " +
-        dir +
-        "/observed.jsonl",
-      ),
-    )
+    let reason = if recording_kind == "stateful" {
+      "观测面（expect.ok/err）未覆盖：在 observed.jsonl 补录对应返回/错误响应后再 record --observed"
+    } else if recording_kind == "http" {
+      "观测面（status/headers/body）未校验：用 record --http-proxy 重新捕获（合成数据 --save-cases --synthetic 保留明文 body）"
+    } else {
+      "观测面（files/exit/stdout/stderr/http）未校验：在录制中纳入对应 expect 面后重新验证"
+    }
+    let command = if recording_kind == "http" {
+      http_proxy_command
+    } else if recording_kind == "stateful" {
+      observed_command
+    } else {
+      call_inputs_command
+    }
+    steps.push(NextStep("cover-surfaces", reason, command))
   }
   if !port_declared || has_np("端口构建/测试：未执行") {
     steps.push(

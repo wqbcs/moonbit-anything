@@ -109,12 +109,49 @@ jobs:
             --original examples/stateful/port.js --port examples/stateful/port.js --per-input 2
           grep -q '"status":"passed"' .ci-stateful/fuzz.json
           grep -q '"cases":6' .ci-stateful/fuzz.json
+          # gate 消费 stateful fuzz.json（passed）→ verdict=pass 且 not_proven 反映实况
+          moon run --target native cmd/moonbit-anything -- gate stateful --dir .ci-stateful \
+            --replay examples/stateful/port.js --json > .ci-stateful/gate.json
+          grep -q '"verdict": "pass"' .ci-stateful/gate.json
+          grep -q '新输入探测：已运行 6 条，无不一致' .ci-stateful/gate.json
+          # next（IP-31）：不出现 run-fuzz（已跑）、stateful 建议不用 --inputs 而用 --observed
+          moon run --target native cmd/moonbit-anything -- next stateful --dir .ci-stateful \
+            --json > .ci-stateful/next.json
+          grep -q '"schema": "moonbit-anything/next@1"' .ci-stateful/next.json
+          ! grep -q '"id": "run-fuzz"' .ci-stateful/next.json
+          ! grep -q -- '--inputs' .ci-stateful/next.json
+          grep -q -- '--observed' .ci-stateful/next.json
+          # drift：录制仍描述原程序（port.js → 0；port-wrong.js → 1）
+          moon run --target native cmd/moonbit-anything -- drift stateful --dir .ci-stateful \
+            --original examples/stateful/port.js --json > .ci-stateful/drift.json
+          grep -q '"drifted": 0' .ci-stateful/drift.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- drift stateful --dir .ci-stateful \
+            --original examples/stateful/port-wrong.js --json > .ci-stateful/drift-bad.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"drifted": 1' .ci-stateful/drift-bad.json
+          # mutate：stateful observed 逐字段变异应全部被录制集拒
+          moon run --target native cmd/moonbit-anything -- mutate stateful --dir .ci-stateful \
+            --json > .ci-stateful/mutate.json
+          grep -q '"baseline_ok": true' .ci-stateful/mutate.json
+          grep -q '"survived": 0' .ci-stateful/mutate.json
           # 反例：stats() 返回 lines+1 的端口必须被抓住（mismatches）
           moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful \
             --plan .ci-stateful/plan.json \
             --original examples/stateful/port.js --port examples/stateful/port-wrong.js --per-input 2
           grep -q '"status":"mismatches"' .ci-stateful/fuzz.json
           grep -q '"mismatches":1' .ci-stateful/fuzz.json
+          # gate 消费 stateful fuzz.json（mismatches）→ 必须 fail（不静默通过）
+          set +e
+          moon run --target native cmd/moonbit-anything -- gate stateful --dir .ci-stateful \
+            --replay examples/stateful/port.js --json > .ci-stateful/gate-bad.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-stateful/gate-bad.json
+          grep -q '新输入探测：已运行 6 条，发现 1 处不一致' .ci-stateful/gate-bad.json
           # stateful 归约（IP-30 / RD-12…RD-15）：缩到 ctor + stats（args 空）并独立确认
           moon run --target native cmd/moonbit-anything -- reduce stateful --dir .ci-stateful \
             --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
