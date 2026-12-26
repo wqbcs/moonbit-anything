@@ -141,6 +141,69 @@ pub fn PathRoots::none() -> PathRoots {
 }
 
 ///|
+/// W57 / VR-01 第 5 步：把占位符路径段内的分隔符统一为 `/`（跨 OS 等价），
+/// 非占位符文本不改写；路径段遇到换行/引号/逗号/括号等终止符即停止。
+fn path_tail_terminator(ch : Char) -> Bool {
+  match ch.to_int() {
+    9 | 10 | 13 | 34 | 39 | 44 | 59 | 41 | 93 | 125 | 60 | 62 => true
+    _ => false
+  }
+}
+
+///|
+pub fn normalize_placeholder_separators(input : String) -> String {
+  let placeholders : Array[String] = ["<home>", "<root>", "<tmp>"]
+  let chars = input.to_array()
+  let out : Array[String] = []
+  let mut i = 0
+  while i < chars.length() {
+    let mut matched : String? = None
+    for p in placeholders {
+      let pc = p.to_array()
+      if i + pc.length() <= chars.length() {
+        let mut ok = true
+        let mut k = 0
+        while k < pc.length() && ok {
+          if chars[i + k] != pc[k] {
+            ok = false
+          }
+          k = k + 1
+        }
+        if ok {
+          matched = Some(p)
+        }
+      }
+    }
+    match matched {
+      Some(p) => {
+        out.push(p)
+        i = i + p.length()
+        while i < chars.length() {
+          let ch = chars[i]
+          if ch == '\\' {
+            out.push("/")
+            i = i + 1
+          } else if ch == '/' {
+            out.push("/")
+            i = i + 1
+          } else if path_tail_terminator(ch) {
+            break
+          } else {
+            out.push(ch.to_string())
+            i = i + 1
+          }
+        }
+      }
+      None => {
+        out.push(chars[i].to_string())
+        i = i + 1
+      }
+    }
+  }
+  out.join("")
+}
+
+///|
 /// 把已知环境根替换为占位符；空串忽略。先替换较长的根，避免前缀互相覆盖。
 pub fn normalize_paths_with(input : String, roots : PathRoots) -> String {
   let mut text = input
@@ -168,10 +231,11 @@ pub fn normalize_paths_with(input : String, roots : PathRoots) -> String {
     text = text.replace_all(old=pair.0, new=pair.1)
   }
   // 再处理录制里直接存的占位符写法
-  text
-  .replace_all(old="$HOME", new="<home>")
-  .replace_all(old="$TMP", new="<tmp>")
-  .replace_all(old="$ROOT", new="<root>")
+  let normalized = text
+    .replace_all(old="$HOME", new="<home>")
+    .replace_all(old="$TMP", new="<tmp>")
+    .replace_all(old="$ROOT", new="<root>")
+  normalize_placeholder_separators(normalized)
 }
 
 ///|
@@ -182,10 +246,11 @@ pub fn normalize_paths(input : String) -> String {
     .replace_all(old="$TMP", new="<tmp>")
     .replace_all(old="$ROOT", new="<root>")
   // 常见临时目录前缀（Windows / POSIX）
-  text
-  .replace_all(old="C:\\Users\\", new="<home>\\")
-  .replace_all(old="/tmp/", new="<tmp>/")
-  .replace_all(old="/home/", new="<home>/")
+  let normalized = text
+    .replace_all(old="C:\\Users\\", new="<home>\\")
+    .replace_all(old="/tmp/", new="<tmp>/")
+    .replace_all(old="/home/", new="<home>/")
+  normalize_placeholder_separators(normalized)
 }
 
 ///|

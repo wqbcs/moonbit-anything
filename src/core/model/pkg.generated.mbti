@@ -230,6 +230,8 @@ pub fn normalize_paths_with(String, PathRoots) -> String
 
 pub fn normalize_pipeline(String, normalize_ansi_flag~ : Bool, normalize_paths_flag~ : Bool, normalize_time~ : Bool) -> String
 
+pub fn normalize_placeholder_separators(String) -> String
+
 pub fn normalize_timestamps(String) -> String
 
 pub fn not_proven_from(Coverage, Int32, Bool) -> NotProven

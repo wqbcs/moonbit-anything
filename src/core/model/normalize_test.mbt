@@ -172,3 +172,24 @@ test "VR-01 第 7 步：耗时数字与内存数字归一（仅 ms/mb）" {
     "12ms 64mb",
   )
 }
+
+///|
+test "W57 / VR-01 第 5 步：占位符路径跨 OS 分隔符等价" {
+  let roots = @model.PathRoots::new("", "/proj", "")
+  assert_eq(
+    @model.normalize_paths_with("$ROOT\\out\\a.txt\n", roots),
+    @model.normalize_paths_with("/proj/out/a.txt\n", roots),
+  )
+  assert_eq(
+    @model.normalize_paths_with("$ROOT\\out\\a.txt\n", roots),
+    "<root>/out/a.txt\n",
+  )
+  // 非占位符文本中的反斜杠不被改写
+  assert_eq(@model.normalize_paths_with("a\\b", roots), "a\\b")
+  // 路径尾遇到终止符即停止，后续文本保持原样
+  let roots2 = @model.PathRoots::new("", "", "/tmp")
+  assert_eq(
+    @model.normalize_paths_with("/tmp\\x\\y\"tail\\z", roots2),
+    "<tmp>/x/y\"tail\\z",
+  )
+}
