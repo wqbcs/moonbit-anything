@@ -185,6 +185,13 @@ moonbit-anything drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [-
 原程序漂移检测（CS-40，与 `contract` 互补：contract 防录制被改，drift 检原程序已变）：用内建回放器把 `recording.jsonl` 的动作重放到 `--original` 上（call 逐条、stateful JSON 行、HTTP `PORT` 契约服务，同 `replay` 分流），把产出的 observed 与原录制 `diff_recordings`；按 case 去重列出漂移（首次 diff kind）。
 人读：`drift: unit=<u> target=<t> cases=N drifted=M` + `drift case <id>: <kind>` 行；`--json` 输出 `drift@1`：`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`。退出码：0（无漂移）/ 1（有漂移）；缺 `<unit>` 或 `--original` 或 timeout 非正整数 → `Usage` 2；录制/IO 错误按 ER-04；仅 native 后端（js 报 `Toolchain` 3）。录制**不写回**（只读）。
 
+### `mutate`
+```
+moonbit-anything mutate <unit> [--dir <dir>] [--root <dir>] [--json]
+```
+观测变异存活检查（CS-41，与 `selftest` 互补：selftest 用内置假端口，mutate 针对用户自己的单元）：读 `recording.jsonl` + `observed.jsonl`；先验证基线（`observed` 与录制一致，否则 `baseline_ok=false` 并退出 1）；然后对每条 observed 动作逐个生成确定性变异体（`exit+1` / `stdout+` / `stderr+` / `status+1` / `headers-value`（字典序最小键）/ `body+`（含 sha256 翻转与 b64）/ `ok-mutated` / `error+`，加 `drop-action`），用 `diff_recordings` 判断能否检出（killed）；有存活（survived>0）或基线失败 → 退出 1，否则 0。
+人读：`mutate: unit=<u> target=<t> mutants=M killed=K survived=S` + `survived case <id>: <mutant>` 行；`--json` 输出 `mutation@1`：`{schema, unit, target, baseline_ok, cases, mutants, killed, survived, survived_mutants:[{case_id,mutant}]}`。仅读文件，不重建/不执行端口；js/native 均可用。
+
 ### `coverage` / `confidence`
 ```
 moonbit-anything coverage <unit> [--json]
@@ -314,4 +321,5 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-38 | HTTP 计划归约（IP-22 / RD-08…RD-11）：`reduce` 遇 `kind=http` 计划时从首个分歧项取请求（`method`/`url`/`headers`/`body`），按「body 码点 ddmin → 丢弃 headers → 去 `/__fuzz__` 后缀 → 方法还原为录制原请求 → 独立确认」简化并写出 `reduction@1`（顶层 `kind:"http"`，`source`/`reduced`/`steps[].candidate` 为请求对象）；预算/退出码/写盘同 RD-07；仅 native |
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
+| CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |
 | CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |

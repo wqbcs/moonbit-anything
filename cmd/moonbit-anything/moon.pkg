@@ -2,6 +2,7 @@ import {
   "moonbit-anything/moonbit-anything/src/core/harness",
   "moonbit-anything/moonbit-anything/src/core/model",
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
   "moonbitlang/core/string",
 }
 

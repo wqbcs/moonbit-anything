@@ -17,6 +17,7 @@ pub(all) enum Command {
   Trace
   Next
   Drift
+  Mutate
   Unknown
 }
 
@@ -39,6 +40,7 @@ pub fn Command::to_string(self : Command) -> String {
     Trace => "trace"
     Next => "next"
     Drift => "drift"
+    Mutate => "mutate"
     Unknown => "unknown"
   }
 }
@@ -62,6 +64,7 @@ pub fn Command::parse(raw : String) -> Command {
     "trace" => Trace
     "next" => Next
     "drift" => Drift
+    "mutate" => Mutate
     _ => Unknown
   }
 }
@@ -174,6 +177,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Trace => ["root", "json", "check"]
     Next => ["dir", "root", "json", "port"]
     Drift => ["dir", "root", "original", "json", "timeout"]
+    Mutate => ["dir", "root", "json"]
     Unknown => []
   }
 }
@@ -234,6 +238,7 @@ pub fn help_text() -> String {
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json）",
     "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json）",
+    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",

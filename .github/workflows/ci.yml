@@ -285,6 +285,12 @@ jobs:
           set -e
           test "$code" -eq 1
           grep -q '"drifted": 2' .ci-http-drift-bad.json
+          # mutate：observed 逐字段变异应全部被录制集拒（killed == mutants）
+          moon run --target native cmd/moonbit-anything -- mutate http-crud \
+            --dir examples/http-crud --json > .ci-http-mutate.json
+          grep -q '"baseline_ok": true' .ci-http-mutate.json
+          grep -q '"mutants": 8' .ci-http-mutate.json
+          grep -q '"survived": 0' .ci-http-mutate.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
           moon run --target native cmd/moonbit-anything -- replay \
             .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \

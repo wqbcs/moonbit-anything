@@ -1582,6 +1582,143 @@ async fn main {
     }
     exit_with(if diffs.length() > 0 { 1 } else { 0 })
   }
+  if command == "mutate" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "缺少 unit 名")
+    }
+    let unit = positionals[0]
+    g_error_mode.unit = unit
+    let dir = match parsed.flag("dir") {
+      Some(custom) => custom
+      None => resolve_root_dir(parsed, unit)
+    }
+    let fs = @model.default_filesystem()
+    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+      err => die_engine(err)
+    }
+    let observed_text = fs.read(dir + "/observed.jsonl") catch {
+      err => die_engine(err)
+    }
+    let recording_lines = @model.split_text_lines(recording_text)
+    let observed_lines = @model.split_text_lines(observed_text)
+    if recording_lines.length() == 0 || observed_lines.length() == 0 {
+      die_engine(
+        @model.error_invalid_format("recording", "录制/观测不能为空"),
+      )
+    }
+    let header = @model.parse_header(recording_lines[0]) catch {
+      err => die_engine(err)
+    }
+    let baseline_diffs = @model.diff_recordings(recording_lines, observed_lines) catch {
+      err => die_engine(err)
+    }
+    let baseline_ok = baseline_diffs.length() == 0
+    let cases = if observed_lines.length() > 1 {
+      observed_lines.length() - 1
+    } else {
+      0
+    }
+    let mut total_mutants = 0
+    let mut killed = 0
+    let survived : Array[(String, String)] = []
+    if baseline_ok {
+      let mut i = 1
+      while i < observed_lines.length() {
+        let line = observed_lines[i]
+        let parsed_line = @json.parse(line.clamped_view()) catch { _ => null }
+        let case_id = match parsed_line {
+          Object(map) =>
+            match map.get("id") {
+              Some(String(text)) => text
+              _ => ""
+            }
+          _ => ""
+        }
+        let candidates = @model.observed_mutants(line)
+        for pair in candidates {
+          total_mutants = total_mutants + 1
+          let mutated_obs : Array[String] = []
+          let mut j = 0
+          while j < observed_lines.length() {
+            if j == i {
+              mutated_obs.push(pair.1)
+            } else {
+              mutated_obs.push(observed_lines[j])
+            }
+            j = j + 1
+          }
+          let diffs = @model.diff_recordings(recording_lines, mutated_obs) catch {
+            err => die_engine(err)
+          }
+          let mut detected = false
+          for d in diffs {
+            if d.case_id() == case_id {
+              detected = true
+            }
+          }
+          if detected {
+            killed = killed + 1
+          } else {
+            survived.push((case_id, pair.0))
+          }
+        }
+        // drop-action 变异：少一条动作必须被 diff 检出（Missing）
+        total_mutants = total_mutants + 1
+        let dropped_obs : Array[String] = []
+        let mut k = 0
+        while k < observed_lines.length() {
+          if k != i {
+            dropped_obs.push(observed_lines[k])
+          }
+          k = k + 1
+        }
+        let drop_diffs = @model.diff_recordings(recording_lines, dropped_obs) catch {
+          err => die_engine(err)
+        }
+        let mut drop_detected = false
+        for d in drop_diffs {
+          if d.case_id() == case_id {
+            drop_detected = true
+          }
+        }
+        if drop_detected {
+          killed = killed + 1
+        } else {
+          survived.push((case_id, "drop-action"))
+        }
+        i = i + 1
+      }
+    }
+    if parsed.has_flag("json") {
+      println(
+        @model.mutation_report_json(
+          unit=header.unit(),
+          target=header.target(),
+          baseline_ok~,
+          cases~,
+          mutants=total_mutants,
+          killed~,
+          survived~,
+        ).stringify(indent=2),
+      )
+    } else {
+      println(
+        @model.mutation_summary_line(
+          unit=header.unit(),
+          target=header.target(),
+          baseline_ok~,
+          mutants=total_mutants,
+          killed~,
+          survived=survived.length(),
+        ),
+      )
+      for pair in survived {
+        println("survived case " + pair.0 + ": " + pair.1)
+      }
+    }
+    exit_with(if baseline_ok && survived.length() == 0 { 0 } else { 1 })
+  }
   if command == "bridge" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {

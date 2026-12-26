@@ -162,6 +162,10 @@ pub fn manifest_summary_json(String, String) -> @json.Json raise EngineError
 
 pub fn mutate(String, Int32) -> String
 
+pub fn mutation_report_json(unit~ : String, target~ : String, baseline_ok~ : Bool, cases~ : Int32, mutants~ : Int32, killed~ : Int32, survived~ : Array[(String, String)]) -> @json.Json
+
+pub fn mutation_summary_line(unit~ : String, target~ : String, baseline_ok~ : Bool, mutants~ : Int32, killed~ : Int32, survived~ : Int32) -> String
+
 pub fn native_exists(String) -> Bool
 
 pub fn native_read(String) -> String raise EngineError
@@ -197,6 +201,8 @@ pub fn observed_call_line_json(ReplayCall, Int32, @json.Json, @json.Json, error_
 pub fn observed_file() -> String
 
 pub fn observed_http_line_json(String, @json.Json) -> String
+
+pub fn observed_mutants(String) -> Array[(String, String)]
 
 pub fn observed_plan_line(PlanItem, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
@@ -415,6 +421,7 @@ pub(all) enum Command {
   Trace
   Next
   Drift
+  Mutate
   Unknown
 }
 pub fn Command::parse(String) -> Self
