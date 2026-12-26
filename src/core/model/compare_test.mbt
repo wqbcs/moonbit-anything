@@ -472,3 +472,49 @@ test "VR-01 第 7 步：声明 elapsed/memory 时耗时内存数字可等价；s
   ]
   assert_eq(@model.diff_recordings(expected_json, observed_json).length(), 0)
 }
+
+///|
+test "W45 / VR-06/07/08：错误类别映射与 message 比对" {
+  let hdr = header_line("hello", "js")
+  let expected : Array[String] = [
+    hdr,
+    call_line("c0001", "{\"error\":\"TypeError\"}"),
+  ]
+  let observed : Array[String] = [
+    hdr,
+    call_line("c0001", "{\"error\":\"InvalidArgument\"}"),
+  ]
+  assert_eq(@model.diff_recordings(expected, observed).length(), 0)
+  let bad : Array[String] = [
+    hdr,
+    call_line("c0001", "{\"error\":\"RangeError\"}"),
+  ]
+  let diffs = @model.diff_recordings(expected, bad) catch {
+    _ => fail("diff_recordings failed")
+  }
+  assert_eq(diffs.length(), 1)
+  assert_eq(diffs[0].kind().to_string(), "error")
+  let unknown_a : Array[String] = [
+    hdr,
+    call_line("c0001", "{\"error\":\"FooError\"}"),
+  ]
+  let unknown_b : Array[String] = [
+    hdr,
+    call_line("c0001", "{\"error\":\"BarError\"}"),
+  ]
+  assert_eq(@model.diff_recordings(unknown_a, unknown_b).length(), 0)
+  let obj_a : Array[String] = [
+    hdr,
+    call_line(
+      "c0001", "{\"error\":{\"type\":\"TypeError\",\"message\":\"boom\"}}",
+    ),
+  ]
+  let obj_b : Array[String] = [
+    hdr,
+    call_line(
+      "c0001", "{\"error\":{\"type\":\"InvalidArgument\",\"message\":\"different\"}}",
+    ),
+  ]
+  assert_eq(@model.diff_recordings(obj_a, obj_b).length(), 0)
+  assert_true(@model.diff_recordings(obj_a, obj_b, strict=true).length() > 0)
+}

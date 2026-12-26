@@ -1004,6 +1004,12 @@ async fn main {
         append_gate_contract_gap(evaluation)
       }
     }
+    // W45 / CS-57 / CT-05：非 --replay 时明示 observed 来自磁盘（不在契约保护范围）
+    if parsed.flag("replay") is None {
+      append_evaluation_note(
+        evaluation, "观测来源：磁盘 observed.jsonl（未用 --replay 重新生成；observed 不在契约保护范围，CT-05）",
+      )
+    }
     let report_json = @model.limit_report_diffs(evaluation.report(), max_report)
     if parsed.has_flag("json") {
       println(report_json.stringify(indent=2))

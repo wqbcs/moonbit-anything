@@ -324,7 +324,12 @@ async fn replay_stateful_actions_native(
       writer.close()
       reader.close()
       proc.cancel()
-      ignore(proc.wait() catch { _ => 0 })
+      // W45：cancel 后等待最多 2s（防止端口不退出导致 CLI 无限挂起）
+      ignore(
+        @async.with_timeout_opt(2000, async fn() {
+          ignore(proc.wait() catch { _ => 0 })
+        }),
+      )
     } catch {
       err => spawn_failed.push(@debug.to_string(err))
     }
@@ -722,7 +727,11 @@ async fn replay_http_actions_native(
         }
       }
       proc.cancel()
-      ignore(proc.wait() catch { _ => 0 })
+      ignore(
+        @async.with_timeout_opt(2000, async fn() {
+          ignore(proc.wait() catch { _ => 0 })
+        }),
+      )
     } catch {
       err => spawn_failed.push(@debug.to_string(err))
     }

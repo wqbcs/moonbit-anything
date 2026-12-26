@@ -52,9 +52,9 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| VR-06 | 源程序"抛出" ↔ MoonBit 端口的 `raise` 视为等价，前提是错误类别映射表命中 |
-| VR-07 | 错误类别映射表：`TypeError`→`InvalidArgument`、`RangeError`→`OutOfRange`、`SyntaxError`→`ParseError`、其余→`External`（表在 M1 冻结，扩展需 ADR） |
-| VR-08 | 错误消息文本默认**不比对**（各语言措辞差异）；`--strict` 下比对归一化后的首个断言片段 |
+| VR-06 | 源程序"抛出" ↔ MoonBit 端口的 `raise` 视为等价，前提是错误类别映射表命中（W45 / CS-57 已实现：`compare_expect` 按 `error_signature` 比较类映射后的类别） |
+| VR-07 | 错误类别映射表：`TypeError`→`InvalidArgument`、`RangeError`→`OutOfRange`、`SyntaxError`→`ParseError`、其余→`External`（表在 M1 冻结，扩展需 ADR）。W45 / CS-57：映射为**双向**（任一侧为源名或目标类别名均归到同类别，如 `TypeError` ↔ `InvalidArgument` 等价）；对象形式错误对 `type`/`name`/`category` 字段做同样映射，其余字段按排序后的键值串比较 |
+| VR-08 | 错误消息文本默认**不比对**（各语言措辞差异）；`--strict` 下比对归一化后的首个断言片段。W45 / CS-57 实现状态：字符串错误只比类别；对象错误非 strict 忽略 `message`；`--strict` 比对完整 `message` 字符串（「首个断言片段」切分未实现，标注为限制） |
 
 ## 4. 已知差异与豁免
 

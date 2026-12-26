@@ -8,8 +8,13 @@ on:
 jobs:
   check-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
@@ -23,9 +28,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.moon
-          key: ${{ runner.os }}-moon-${{ hashFiles('moon.mod', 'moon.pkg', '**/moon.pkg') }}
+          key: ${{ runner.os }}-moon-0.1.20261207-${{ hashFiles('moon.mod', '**/moon.pkg') }}
           restore-keys: |
-            ${{ runner.os }}-moon-
+            ${{ runner.os }}-moon-0.1.20261207-
 
       - name: Check (js)
         run: moon check --deny-warn --target js
@@ -41,6 +46,7 @@ jobs:
 
   fmt:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: hustcer/setup-moonbit@v1
@@ -51,8 +57,13 @@ jobs:
 
   cli-e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
@@ -63,9 +74,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.moon
-          key: ${{ runner.os }}-moon-e2e-${{ hashFiles('moon.mod', '**/moon.pkg') }}
+          key: ${{ runner.os }}-moon-e2e-0.1.20261207-${{ hashFiles('moon.mod', '**/moon.pkg') }}
           restore-keys: |
-            ${{ runner.os }}-moon-
+            ${{ runner.os }}-moon-0.1.20261207-
 
       - name: CLI pass case (expect exit 0)
         run: moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello
@@ -123,7 +134,9 @@ jobs:
           moon run --target native cmd/moonbit-anything -- next stateful --dir .ci-stateful \
             --json > .ci-stateful/next.json
           grep -q '"schema": "moonbit-anything/next@1"' .ci-stateful/next.json
+          test -s .ci-stateful/next.json
           ! grep -q '"id": "run-fuzz"' .ci-stateful/next.json
+          test -s .ci-stateful/next.json
           ! grep -q -- '--inputs' .ci-stateful/next.json
           grep -q -- '--observed' .ci-stateful/next.json
           # drift：录制仍描述原程序（port.js → 0；port-wrong.js → 1）
@@ -168,6 +181,7 @@ jobs:
           grep -q '"op": "ctor"' .ci-stateful/reduced.json
           grep -q '"method": "stats"' .ci-stateful/reduced.json
           grep -q '"args": \[\]' .ci-stateful/reduced.json
+          test -s .ci-stateful/reduced.json
           ! grep -q '"method": "add"' .ci-stateful/reduced.json
           # 无分歧时不伪造：diverges=false / confirmed=false
           moon run --target native cmd/moonbit-anything -- reduce stateful --dir .ci-stateful \
@@ -198,6 +212,7 @@ jobs:
           grep -q '新输入探测：已运行 6 条，无不一致' .ci-stateful-mb/gate.json
           # W38 / MF-18 / CS-49：manifest.port + port_target 声明端口包（native）→ gate 真实构建/测试并诚实标注 target 差异
           grep -q '端口构建/测试：在 target=native 上执行（manifest.port_target）；未在裁决 target=js 上构建/测试端口包' .ci-stateful-mb/gate.json
+          test -s .ci-stateful-mb/gate.json
           ! grep -q '端口构建/测试：未执行' .ci-stateful-mb/gate.json
           # W37：stateful 输入集驱动 record --inputs（从原程序捕获状态录制），再回放 diff
           rm -rf .ci-stateful-rec && mkdir -p .ci-stateful-rec
@@ -330,6 +345,7 @@ jobs:
             --http-proxy --entry examples/http-crud/client.mjs \
             --observed .ci-http-hash/observed.jsonl
           grep -q '"sha256"' .ci-http-hash/recording.jsonl
+          test -s .ci-http-hash/recording.jsonl
           ! grep -q '"body":"' .ci-http-hash/recording.jsonl
 
       - name: HTTP port replay (MoonBit server vs recorded Node traffic; CS-33)
@@ -345,12 +361,14 @@ jobs:
           moon run --target native cmd/moonbit-anything -- gate http-crud \
             --dir examples/http-crud --replay "$PORT_BIN" --json > .ci-http-gate.json
           grep -q '"verdict": "pass"' .ci-http-gate.json
+          test -s .ci-http-gate.json
           ! grep -q '端口构建/测试：未执行' .ci-http-gate.json
           # next 只给建议不执行：未跑 fuzz → run-fuzz；manifest.port 已声明 → 不出现 declare-port
           moon run --target native cmd/moonbit-anything -- next http-crud \
             --dir examples/http-crud --json > .ci-http-next.json
           grep -q '"schema": "moonbit-anything/next@1"' .ci-http-next.json
           grep -q '"id": "run-fuzz"' .ci-http-next.json
+          test -s .ci-http-next.json
           ! grep -q '"id": "declare-port"' .ci-http-next.json
           # HTTP fuzz：变异请求在 Node 原服务（PORT 契约）与 MoonBit 端口上结果一致
           rm -rf .ci-http-fuzz && mkdir -p .ci-http-fuzz
@@ -467,6 +485,7 @@ jobs:
           moon run --target native cmd/moonbit-anything -- gate js-semantics \
             --dir examples/js-semantics --replay "$PORT_BIN" --json > .ci-js-gate.json
           grep -q '"verdict": "pass"' .ci-js-gate.json
+          test -s .ci-js-gate.json
           ! grep -q '端口构建/测试：未执行' .ci-js-gate.json
           # 3) fuzz：变异 argv 下两侧协议一致（未知用例名同样一致）
           rm -rf .ci-js-fuzz && mkdir -p .ci-js-fuzz
@@ -526,6 +545,7 @@ jobs:
           moon run --target native cmd/moonbit-anything -- gate from-tests \
             --dir examples/from-tests --replay "$PORT_BIN" --json > .ci-from-tests/gate.json
           grep -q '"verdict": "pass"' .ci-from-tests/gate.json
+          test -s .ci-from-tests/gate.json
           ! grep -q '端口构建/测试：未执行' .ci-from-tests/gate.json
 
       - name: record --inputs drives entry from an input-set
@@ -583,6 +603,7 @@ jobs:
             --inputs .ci-path-rec/input-set.json --entry .ci-path-rec/print_abs.js \
             --observed .ci-path-rec/observed.jsonl --target js --pin-clock 2026-01-01T00:00:00Z
           grep -q '"\$ROOT/x' .ci-path-rec/recording.jsonl
+          test -s .ci-path-rec/recording.jsonl
           ! grep -Fq "$ROOT/x" .ci-path-rec/recording.jsonl
           moon run --target native cmd/moonbit-anything -- replay .ci-path-rec/recording.jsonl \
             --entry .ci-path-rec/print_abs.js --out .ci-path-rec/observed.jsonl
@@ -615,6 +636,7 @@ jobs:
           set -e
           test "$code" -eq 1
           grep -q '"verdict": "fail"' .ci-metrics/strict.json
+          test -s .ci-metrics/strict.json
           ! grep -q '"elapsed"' .ci-metrics/strict.json
           cat > .ci-metrics/recording.jsonl <<'JSON'
           {"t":"header","schema":"moonbit-anything/recording@1","unit":"metricsdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}

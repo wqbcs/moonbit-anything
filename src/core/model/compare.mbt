@@ -191,6 +191,56 @@ fn compare_scalar_text(
 }
 
 ///|
+/// VR-07（M1 冻结映射）：错误类别名归一（源/目标语言名 → 类别）。
+fn error_category_name(name : String) -> String {
+  match name {
+    "TypeError" | "InvalidArgument" => "InvalidArgument"
+    "RangeError" | "OutOfRange" => "OutOfRange"
+    "SyntaxError" | "ParseError" => "ParseError"
+    _ => "External"
+  }
+}
+
+///|
+/// W45 / VR-06/07/08：错误比较签名（类别映射；非 strict 忽略 message；strict 含 message）。
+fn error_signature(value : Json, strict : Bool) -> String {
+  match value {
+    String(name) => error_category_name(name)
+    Object(map) => {
+      let keys : Array[String] = []
+      for entry in map {
+        keys.push(entry.0)
+      }
+      keys.sort()
+      let out = StringBuilder()
+      for key in keys {
+        if !strict && key == "message" {
+          continue
+        }
+        let field_value = match map.get(key) {
+          Some(v) => v
+          None => Json::null()
+        }
+        let rendered = if key == "type" || key == "name" || key == "category" {
+          match field_value {
+            String(name) => error_category_name(name)
+            _ => field_value.stringify()
+          }
+        } else {
+          field_value.stringify()
+        }
+        out.write_string(key)
+        out.write_string("=")
+        out.write_string(rendered)
+        out.write_string(";")
+      }
+      out.to_string()
+    }
+    _ => value.stringify()
+  }
+}
+
+///|
 /// 比较一个 expect 对象，按 kind 聚合字段差异。
 fn compare_expect(
   expected : Json,
@@ -215,7 +265,7 @@ fn compare_expect(
   // 不再比较其它键；两侧 error 相同（或都无）时才继续逐键比较（error 与 exit 可共存）。
   match (expected_obj.get("error"), actual_obj.get("error")) {
     (Some(left), Some(right)) =>
-      if left.stringify() != right.stringify() {
+      if error_signature(left, strict) != error_signature(right, strict) {
         let fields : Array[FieldDiff] = [
           FieldDiff::new("$.error", left.stringify(), right.stringify()),
         ]

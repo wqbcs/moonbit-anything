@@ -244,9 +244,14 @@ async fn http_proxy_capture_native(
           conn.close()
           break
         }
-        http_proxy_conn(conn, captures, failure) catch {
-          _ => ()
-        }
+        // W45：单个连接处理最多 5s（防止无请求行的沉默连接永久阻塞 accept 循环）
+        ignore(
+          @async.with_timeout_opt(5000, async fn() {
+            http_proxy_conn(conn, captures, failure) catch {
+              _ => ()
+            }
+          }),
+        )
       }
       server.close()
     })
