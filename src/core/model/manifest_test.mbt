@@ -242,3 +242,47 @@ test "W48 / MF-14：updated_at 可选字段解析与类型校验" {
     assert_eq(code, 4)
   }
 }
+
+///|
+test "W52 / MF-14：created_at 可选字段解析与类型校验" {
+  let base = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  assert_eq(@model.parse_manifest(base, "hello").created_at(), None)
+  let prefix = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[]"
+  let suffix = ",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let with_ts = prefix + ",\"created_at\":\"2026-01-01T00:00:00Z\"" + suffix
+  assert_eq(
+    @model.parse_manifest(with_ts, "hello").created_at(),
+    Some("2026-01-01T00:00:00Z"),
+  )
+  for tail in [",\"created_at\":123", ",\"created_at\":\"  \""] {
+    let code = try {
+      let _ = @model.parse_manifest(prefix + tail + suffix, "hello")
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    assert_eq(code, 4)
+  }
+}
+
+///|
+test "W52 / MF-12：manifest_with_bridge 写入 bridge 并保留其它字段" {
+  let text = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"port\":\"port\",\"updated_at\":\"2026-01-02T00:00:00Z\",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let updated = @model.manifest_with_bridge(text, "bridge-ir.json", "js") catch {
+    _ => fail("manifest_with_bridge failed")
+  }
+  let parsed = @model.parse_manifest(updated, "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed.bridge_ir(), Some("bridge-ir.json"))
+  assert_eq(parsed.port(), Some("port"))
+  assert_eq(parsed.updated_at(), Some("2026-01-02T00:00:00Z"))
+  assert_true(updated.contains("\"lang\":\"js\""))
+  let code = try {
+    let _ = @model.manifest_with_bridge("not json", "bridge-ir.json", "js")
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}

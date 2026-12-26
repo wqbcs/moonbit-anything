@@ -1,6 +1,6 @@
 ///|
 /// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-18）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at, created_at
 pub struct Manifest(
   String,
   Array[String],
@@ -10,6 +10,7 @@ pub struct Manifest(
   String?,
   String?,
   Array[String],
+  String?,
   String?,
   String?,
 )
@@ -26,6 +27,7 @@ pub fn Manifest::new(
   nondeterministic? : Array[String],
   bridge_ir? : String,
   updated_at? : String,
+  created_at? : String,
 ) -> Manifest {
   let nondet = match nondeterministic {
     Some(value) => value
@@ -33,7 +35,7 @@ pub fn Manifest::new(
   }
   Manifest(
     unit, targets, recordings, watch_files, moon_version, port, port_target, nondet,
-    bridge_ir, updated_at,
+    bridge_ir, updated_at, created_at,
   )
 }
 
@@ -90,6 +92,12 @@ pub fn Manifest::bridge_ir(self : Manifest) -> String? {
 /// W48 / MF-14：`updated_at`（可选；record 以 `--pin-clock` 写入）。
 pub fn Manifest::updated_at(self : Manifest) -> String? {
   self.9
+}
+
+///|
+/// W52 / MF-14：`created_at`（可选；首次 record 以 `--pin-clock` 写入，重录保留）。
+pub fn Manifest::created_at(self : Manifest) -> String? {
+  self.10
 }
 
 ///|
@@ -324,7 +332,7 @@ pub fn parse_manifest(
       }
     None => None
   }
-  // W48 / MF-14：updated_at 可选；存在时必须是非空字符串
+  // W48 / W52 / MF-14：updated_at / created_at 可选；存在时必须是非空字符串
   let updated_at : String? = match obj.get("updated_at") {
     Some(v) =>
       match v {
@@ -332,6 +340,17 @@ pub fn parse_manifest(
         _ =>
           raise error_invalid_format(
             "manifest", "updated_at 必须是非空字符串（MF-14）",
+          )
+      }
+    None => None
+  }
+  let created_at : String? = match obj.get("created_at") {
+    Some(v) =>
+      match v {
+        String(text) if !text.trim().is_empty() => Some(text)
+        _ =>
+          raise error_invalid_format(
+            "manifest", "created_at 必须是非空字符串（MF-14）",
           )
       }
     None => None
@@ -359,6 +378,7 @@ pub fn parse_manifest(
     nondeterministic~,
     bridge_ir?,
     updated_at?,
+    created_at?,
   )
 }
 
@@ -386,4 +406,29 @@ pub fn validate_bridge_ir(
     }
     None => ()
   }
+}
+
+///|
+/// W52 / MF-12：在 manifest 文本中写入 `bridge` 字段（保留其余字段；紧凑单行输出）。
+pub fn manifest_with_bridge(
+  manifest_text : String,
+  ir : String,
+  lang : String,
+) -> String raise EngineError {
+  let json = @json.parse(strip_bom(manifest_text).clamped_view()) catch {
+    _ => raise error_invalid_format("manifest", "不是合法 JSON")
+  }
+  let obj = match json {
+    Object(map) => map
+    _ => raise error_invalid_format("manifest", "根必须是对象")
+  }
+  let out : Map[String, Json] = Map([])
+  for entry in obj {
+    out[entry.0] = entry.1
+  }
+  let bridge : Map[String, Json] = Map([])
+  bridge["ir"] = Json::string(ir)
+  bridge["lang"] = Json::string(lang)
+  out["bridge"] = Json::object(bridge)
+  Json::object(out).stringify()
 }

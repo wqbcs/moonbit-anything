@@ -59,6 +59,7 @@ pub fn record_from_observed(
   watch_files~ : Array[String],
   moon_version~ : String,
   clock~ : String = "2026-01-01T00:00:00Z",
+  created_at? : String,
   nondeterministic~ : Array[String] = [],
   port? : String,
   port_target? : String,
@@ -135,7 +136,13 @@ pub fn record_from_observed(
   let manifest : Map[String, Json] = Map([])
   manifest["schema"] = Json::string("moonbit-anything/manifest@1")
   manifest["unit"] = Json::string(unit)
-  // W48 / MF-14：record 以本次 pin clock 写入 updated_at（确定性，与 header pins.clock 同源）
+  // W48 / W52 / MF-14：首次 record 写 created_at = clock；重录由调用方传入既有 created_at；
+  // updated_at 始终为本次 pin clock（确定性，与 header pins.clock 同源）
+  let created_value = match created_at {
+    Some(value) => if value.trim().is_empty() { clock } else { value }
+    None => clock
+  }
+  manifest["created_at"] = Json::string(created_value)
   manifest["updated_at"] = Json::string(clock)
   manifest["entry"] = Json::object(entry)
   manifest["targets"] = Json::array([Json::string(target)])

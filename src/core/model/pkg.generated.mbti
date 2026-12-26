@@ -188,6 +188,8 @@ pub fn manifest_summary_json(String, String) -> @json.Json raise EngineError
 
 pub fn manifest_summary_of(Manifest) -> @json.Json
 
+pub fn manifest_with_bridge(String, String, String) -> String raise EngineError
+
 pub fn mark_experimental(@json.Json, Bool) -> @json.Json
 
 pub fn mutate(String, Int32) -> String
@@ -316,7 +318,7 @@ pub fn proxy_rewrite_url_port(String) -> String
 
 pub fn proxy_target_url(String, String?) -> String?
 
-pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, nondeterministic? : Array[String], port? : String, port_target? : String, roots? : PathRoots) -> RecordedFiles raise EngineError
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, created_at? : String, nondeterministic? : Array[String], port? : String, port_target? : String, roots? : PathRoots) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
 
@@ -645,10 +647,11 @@ pub fn JudgeOutcome::remaining(Self) -> Array[CaseDiff]
 pub fn JudgeOutcome::verdict(Self) -> Verdict
 pub fn JudgeOutcome::warning(Self) -> Bool
 
-pub struct Manifest(String, Array[String], Map[String, String], Array[String], String, String?, String?, Array[String], String?, String?)
+pub struct Manifest(String, Array[String], Map[String, String], Array[String], String, String?, String?, Array[String], String?, String?, String?)
 pub fn Manifest::bridge_ir(Self) -> String?
+pub fn Manifest::created_at(Self) -> String?
 pub fn Manifest::moon_version(Self) -> String
-pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String, port? : String, port_target? : String, nondeterministic? : Array[String], bridge_ir? : String, updated_at? : String) -> Self
+pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String, port? : String, port_target? : String, nondeterministic? : Array[String], bridge_ir? : String, updated_at? : String, created_at? : String) -> Self
 pub fn Manifest::nondeterministic(Self) -> Array[String]
 pub fn Manifest::port(Self) -> String?
 pub fn Manifest::port_target(Self) -> String?

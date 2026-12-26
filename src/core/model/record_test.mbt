@@ -237,3 +237,39 @@ test "W48 / MF-14：record 以 pin clock 写入 manifest.updated_at" {
   }
   assert_eq(parsed_default.updated_at(), Some("2026-01-01T00:00:00Z"))
 }
+
+///|
+test "W52 / MF-14：record 写 created_at（首次=clock，重录可保留）" {
+  let watches : Array[String] = []
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    clock="2026-02-03T04:05:06Z",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  let parsed = @model.parse_manifest(files.manifest_text(), "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed.created_at(), Some("2026-02-03T04:05:06Z"))
+  assert_eq(parsed.updated_at(), Some("2026-02-03T04:05:06Z"))
+  let files2 = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    clock="2026-03-04T05:06:07Z",
+    created_at="2026-02-03T04:05:06Z",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  let parsed2 = @model.parse_manifest(files2.manifest_text(), "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed2.created_at(), Some("2026-02-03T04:05:06Z"))
+  assert_eq(parsed2.updated_at(), Some("2026-03-04T05:06:07Z"))
+}

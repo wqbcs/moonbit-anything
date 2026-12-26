@@ -1178,6 +1178,10 @@ async fn main {
       Some(m) => m.port_target()
       None => None
     }
+    let created_at : String? = match existing_manifest {
+      Some(m) => m.created_at()
+      None => None
+    }
     let moon_version = resolve_moon_version_now()
     let mut observed_text = ""
     let mut captured = 0
@@ -1276,6 +1280,7 @@ async fn main {
       watch_files=watches,
       moon_version~,
       clock~,
+      created_at?,
       nondeterministic~,
       port?,
       port_target?,
@@ -2130,7 +2135,7 @@ async fn main {
       None => "moonbit-anything/port"
     }
     let fs = @model.default_filesystem()
-    let _lang = @model.resolve_bridge_lang(parsed.flag("lang")) catch {
+    let lang = @model.resolve_bridge_lang(parsed.flag("lang")) catch {
       err => die_engine(err)
     }
     let bridge_target = @model.resolve_bridge_target(parsed.flag("target")) catch {
@@ -2170,6 +2175,30 @@ async fn main {
         }
       }
     }
+    // W52 / MF-12：--entry/--ir 且 unit 目录存在 manifest 时，bridge 写 bridge-ir.json 并更新 manifest.bridge
+    let bridge_manifest_text : String? = match ir_text_opt {
+      Some(_) =>
+        if fs.exists(dir + "/" + @model.manifest_file()) {
+          let text = fs.read(dir + "/" + @model.manifest_file()) catch {
+            err => die_engine(err)
+          }
+          let _ = @model.parse_manifest(text, unit) catch {
+            err => die_engine(err)
+          }
+          if fs.exists(dir + "/bridge-ir.json") && !parsed.has_flag("force") {
+            die(
+              2,
+              "目标已存在: " +
+              dir +
+              "/bridge-ir.json（用 --force 覆盖）",
+            )
+          }
+          Some(text)
+        } else {
+          None
+        }
+      None => None
+    }
     for file in files {
       let path = out + "/" + file.path()
       if fs.exists(path) && !parsed.has_flag("force") {
@@ -2190,6 +2219,40 @@ async fn main {
           println("bridge: 存在未推断类型，见 " + report_path)
         }
       }
+      None => ()
+    }
+    match ir_text_opt {
+      Some(ir_text) =>
+        match bridge_manifest_text {
+          Some(old_text) => {
+            @model.write_text_file(dir + "/bridge-ir.json", ir_text) catch {
+              err =>
+                die_io(
+                  "无法写入 " + dir + "/bridge-ir.json: " + err.message(),
+                )
+            }
+            let updated = @model.manifest_with_bridge(
+              old_text, "bridge-ir.json", lang,
+            ) catch {
+              err => die_engine(err)
+            }
+            @model.write_text_file(
+              dir + "/" + @model.manifest_file(),
+              updated + @model.nl(),
+            ) catch {
+              err =>
+                die_io(
+                  "无法写入 " +
+                  dir +
+                  "/" +
+                  @model.manifest_file() +
+                  ": " +
+                  err.message(),
+                )
+            }
+          }
+          None => ()
+        }
       None => ()
     }
     println(
