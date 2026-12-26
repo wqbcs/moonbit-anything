@@ -285,3 +285,28 @@ test "W61 / CS-66 observed 行可带 expect.files（无 files 时不出现该键
   let plan_line = @model.observed_plan_line(item, 0, "ok", "", files?)
   assert_true(plan_line.contains("\"files\":{\"dist/a.txt\":\"x\"}"))
 }
+
+///|
+test "W65 / CS-70 observed_plan_line 保留非默认 cwd 与非空 env（可被回放读取）" {
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"items\":[{\"id\":\"c9001\",\"argv\":[\"a\"],\"cwd\":\"work/sub\",\"env\":{\"B\":\"2\",\"A\":\"1\"}},{\"id\":\"c9002\",\"argv\":[]}]}"
+  let items = @model.parse_plan_items(plan)
+  let line = @model.observed_plan_line(items[0], 0, "ok", "")
+  let parsed = @json.parse(line.clamped_view())
+  guard parsed
+    is { "input": { "cwd": String(cwd), "env": Object(env), .. }, .. } else {
+    fail("bad plan observed line")
+  }
+  assert_eq(cwd, "work/sub")
+  assert_eq(env.length(), 2)
+  assert_true(line.contains("\"env\":{\"A\":\"1\",\"B\":\"2\"}"))
+  // 回放解析能把 cwd/env 还原到 ReplayCall
+  let calls = @model.parse_replay_calls(header + "\n" + line + "\n")
+  assert_eq(calls[0].cwd(), "work/sub")
+  assert_eq(calls[0].env().get("A"), Some("1"))
+  assert_eq(calls[0].env().get("B"), Some("2"))
+  // 默认 cwd "." 与空 env 不写入键
+  let default_line = @model.observed_plan_line(items[1], 0, "ok", "")
+  assert_true(!default_line.contains("\"cwd\""))
+  assert_true(!default_line.contains("\"env\""))
+}

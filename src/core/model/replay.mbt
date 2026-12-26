@@ -571,7 +571,9 @@ pub fn parse_plan_items(
 }
 
 ///|
-/// 生成 `--plan` 模式的 observed 行（DR-16）：`input` 固定为 `{argv, stdin}`。
+/// 生成 `--plan` 模式的 observed 行（DR-16）：`input` 为 `{argv, stdin}`；
+/// W65 / CS-70：计划项声明了非默认 `cwd`（≠ `.`）或非空 `env` 时同时写入，
+/// 使得 `record --inputs` 产出的录制可被内建回放忠实重放。
 /// `stdout`/`stderr` 为 Json（文本字符串或 `{"b64":"..."}`，RF-14）。
 pub fn observed_plan_line_json(
   item : PlanItem,
@@ -591,6 +593,22 @@ pub fn observed_plan_line_json(
   }
   input["argv"] = Json::array(argv_json)
   input["stdin"] = Json::string(item.stdin_text())
+  if item.cwd() != "." {
+    input["cwd"] = Json::string(item.cwd())
+  }
+  let env = item.env()
+  if env.length() > 0 {
+    let keys : Array[String] = []
+    for entry in env {
+      keys.push(entry.0)
+    }
+    keys.sort()
+    let env_json : Map[String, Json] = Map([])
+    for key in keys {
+      env_json[key] = Json::string(env[key])
+    }
+    input["env"] = Json::object(env_json)
+  }
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string("call")
   obj["id"] = Json::string(item.id())
