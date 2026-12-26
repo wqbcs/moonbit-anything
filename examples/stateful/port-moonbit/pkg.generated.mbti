@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-anything/moonbit-anything/examples/stateful/port-moonbit"
+
+// Values
+
+// Errors
+
+// Types and methods
+type PortState
+
+type TextStats
+
+// Type aliases
+
+// Traits

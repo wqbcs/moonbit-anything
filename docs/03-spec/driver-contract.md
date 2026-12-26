@@ -62,7 +62,7 @@ moonbit-anything replay <recording.jsonl> --entry <path-to-port> --out <observed
 | DR-21 | `ctor` 响应必须含 `handle`（字符串）；`method` 响应必须含 `ok` 或 `err` |
 | DR-22 | driver 按录制顺序逐条发送并等待响应；超时按 DR-10 处理 |
 | DR-23 | 响应 JSON 非法时，driver 记 `error:"bad-response"` 并继续下一条，不中断整体回放 |
-| DR-25 | `--entry` 必须是**可被 Node 直接执行的脚本**；MoonBit 端口需要一层薄 JS 包装（import 产物 → 调用 → 输出），bridge 尚未生成该包装 |
+| DR-25 | `--entry` 契约：`.js/.mjs/.cjs` 经 `node` 运行，其余按**可直接执行的原生入口**运行（MoonBit 端口先构建出可执行文件，如 `examples/http-crud/port/`、`examples/stateful/port-moonbit/`）；不需要 JS 包装；入口不得依赖工具未提供的额外参数 |
 | DR-24 | 端口提前退出时，未完成的请求必须立刻记为 `{"err":"port-exited"}`，**不得**等到超时（否则每条用例白等 30s） |
 
 ## 4.5 `--plan` 模式（fuzz）
@@ -101,7 +101,7 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 - one-shot `call`：DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；
 - `--plan`（DR-16…DR-19）：`@model.parse_plan_items`（id 必须 `c`+≥4 位数字，否则 `InvalidFormat` 退出码 4）、`@model.observed_plan_line`（`input = {argv, stdin}`）、`replay_plan_native` 两侧各跑一次；
 - HTTP（DR-26…DR-31）：`@model.parse_http_actions` / `http_replay_url` / `http_replay_body_json` / `observed_http_line_json`（纯函数，`http_replay_test.mbt` 4 则）+ `replay_http_native`（录制驱动）/ `replay_http_plan_native`（计划驱动，`replay_plan_native` 自动分流），共用一个 `replay_http_actions_native` 引擎（启动 `PORT` 端口服务、就绪探测、逐条重放、响应头归一）；`diff http-crud --replay <port>` 实测 pass（cases=2 matched=2）；`fuzz http-crud --original server-port.js --port <port> --per-input 2` 实测 cases=4 mismatches=0（passed）；CI 步骤 `HTTP port replay`；
-- stateful（DR-20…DR-24 / DR-32）：`replay_stateful_native`（录制驱动）/ `replay_stateful_plan_native`（`kind=stateful` 计划驱动，`replay_plan_native` 自动分流）共用 `replay_stateful_actions_native`：spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，早退→`{err:"port-exited"}`；
+- stateful（DR-20…DR-24 / DR-32）：`replay_stateful_native`（录制驱动）/ `replay_stateful_plan_native`（`kind=stateful` 计划驱动，`replay_plan_native` 自动分流）共用 `replay_stateful_actions_native`：spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，早退→`{err:"port-exited"}`；MoonBit native 状态端口样例 `examples/stateful/port-moonbit/`（DR-25 原生入口）：`replay`/`diff --replay`/`fuzz --port` 均直接以构建产物为 `--entry`；
 - DR-13：`write_replay_output` 先写 `.tmp` 再 rename，失败不留半成品；`diff/gate --replay <entry>` 复用同一回放器（不写盘，经 `FileSystem::with_override` 注入）；
 - 仅 native 后端可用（js 后端报 `Toolchain` 退出码 3）。
 
@@ -118,3 +118,4 @@ CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful / HTTP 
 | DR-T05 | HTTP 回放：`PORT` 注入、`$PORT` 重写、`status/headers/body` 写入 observed（DR-26…DR-30） | `src/core/harness/replay_test.mbt` 1 则（native；无 node 跳过）；`http_replay_test.mbt` 4 则；CI `HTTP port replay` 步骤 |
 | DR-T06 | HTTP 计划回放：`kind=http` 计划项经 `PORT` 端口服务逐项执行（DR-31） | `harness/replay_test.mbt` 扩展断言；CI `HTTP port replay`（HTTP fuzz passed / 坏端口 mismatches） |
 | DR-T07 | stateful 计划回放：`kind=stateful` 计划项经单端口 JSON 行协议逐项执行，observed 行 `{t,id,input,expect}`（DR-32） | `harness/replay_test.mbt` 1 则（native；无 node 跳过）；CI `stateful fuzz` 步骤 |
+| DR-T08 | stateful MoonBit native 端口（DR-25 原生入口）：同协议 JSON 行交互，录制回放 `diff` pass（3/3）且与原程序 `fuzz` passed（6 例） | `examples/stateful/port-moonbit/port_wbtest.mbt` 2 则；CI `stateful example` 步骤（replay/diff/fuzz/gate） |

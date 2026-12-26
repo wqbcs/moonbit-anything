@@ -170,6 +170,27 @@ jobs:
             --out .ci-stateful/reduction-none.json --per-input 2
           grep -q '"diverges": false' .ci-stateful/reduction-none.json
           grep -q '"confirmed": false' .ci-stateful/reduction-none.json
+          # MoonBit native stateful 端口（IP-32）：跨语言回放 + 双侧 fuzz（Node 原程序 vs MoonBit 端口）
+          moon build --target native examples/stateful/port-moonbit
+          MB_PORT_BIN=_build/native/debug/build/examples/stateful/port-moonbit/port-moonbit
+          if [ ! -x "$MB_PORT_BIN" ]; then MB_PORT_BIN="$MB_PORT_BIN.exe"; fi
+          rm -rf .ci-stateful-mb && mkdir -p .ci-stateful-mb
+          cp examples/stateful/manifest.json examples/stateful/recording.jsonl .ci-stateful-mb/
+          moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl \
+            --entry "$MB_PORT_BIN" --out .ci-stateful-mb/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff stateful \
+            --dir .ci-stateful-mb --json > .ci-stateful-mb/diff.json
+          grep -q '"verdict": "pass"' .ci-stateful-mb/diff.json
+          grep -q '"matched": 3' .ci-stateful-mb/diff.json
+          moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful-mb \
+            --plan .ci-stateful-mb/plan.json \
+            --original examples/stateful/port.js --port "$MB_PORT_BIN" --per-input 2
+          grep -q '"status":"passed"' .ci-stateful-mb/fuzz.json
+          grep -q '"cases":6' .ci-stateful-mb/fuzz.json
+          moon run --target native cmd/moonbit-anything -- gate stateful \
+            --dir .ci-stateful-mb --replay "$MB_PORT_BIN" --json > .ci-stateful-mb/gate.json
+          grep -q '"verdict": "pass"' .ci-stateful-mb/gate.json
+          grep -q '新输入探测：已运行 6 条，无不一致' .ci-stateful-mb/gate.json
 
       - name: CLI on js backend (expect exit 0)
         run: moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello

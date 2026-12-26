@@ -75,3 +75,29 @@ moon run --target native cmd/moonbit-anything -- drift stateful --dir .ci-statef
 # mutate：基线一致，observed 变异 5/5 全部被录制集拒（survived=0）
 moon run --target native cmd/moonbit-anything -- mutate stateful --dir .ci-stateful --json
 ```
+
+## MoonBit native 状态端口（IP-32 / DR-25 原生入口）
+
+`port-moonbit/` 是与 `port.js` 行为对齐的 MoonBit native 端口（同一 JSON 行协议 DR-20…DR-24；
+`moonbit.pkg` `supported_targets="+native"`；`port_wbtest.mbt` 2 则白盒测试）。原生可执行文件可直接作为
+`--entry`（DR-25），不需要 JS 包装：
+
+```bash
+moon build --target native examples/stateful/port-moonbit
+MB_PORT_BIN=_build/native/debug/build/examples/stateful/port-moonbit/port-moonbit.exe   # Linux/macOS 无 .exe
+moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl \
+  --entry "$MB_PORT_BIN" --out .ci-stateful-mb/observed.jsonl
+moon run --target native cmd/moonbit-anything -- diff stateful --dir .ci-stateful-mb --json
+# 期望：verdict=pass cases=3 matched=3
+moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful-mb \
+  --plan .ci-stateful-mb/plan.json \
+  --original examples/stateful/port.js --port "$MB_PORT_BIN" --per-input 2
+# 期望：cases=6 mismatches=0 status=passed（Node 原程序 vs MoonBit 端口，真跨语言 stateful fuzz）
+moon run --target native cmd/moonbit-anything -- gate stateful --dir .ci-stateful-mb \
+  --replay "$MB_PORT_BIN" --json
+# 期望：verdict=pass（fuzz.json passed 参与 not_proven 第四维）
+```
+
+> 说明：`manifest.json` 保持 `targets:["js"]` 且不声明 `port`：录制来自 JS 端口与 `port.js`，端口包却是
+> `supported_targets="+native"`；`gate --port` 会按录制 target（js）构建端口包，因此样例不写 `manifest.port`，
+> 而是用 `--replay` / `fuzz --port` 显式指定 native 端口入口。
