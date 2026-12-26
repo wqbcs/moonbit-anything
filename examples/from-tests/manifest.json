@@ -1,0 +1,1 @@
+{"schema":"moonbit-anything/manifest@1","unit":"from-tests","entry":{"kind":"exec","path":"examples/from-tests/original.js"},"targets":["native"],"recordings":{"native":"recording.jsonl"},"port":"examples/from-tests/port","watch_files":[],"toolchain":{"moon":"0.1.20261218"}}

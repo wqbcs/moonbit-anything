@@ -1,0 +1,5 @@
+{"argv":["--help"],"stdin":""}
+{"argv":["greet","world"],"stdin":"hello\n"}
+["alpha","beta"]
+{"stdin":"line1\nline2\n"}
+{"argv":[],"stdin":""}

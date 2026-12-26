@@ -144,6 +144,8 @@ pub fn info_json(moon~ : String, mbt_any~ : String, node~ : String, targets_supp
 
 pub fn input_set_to_plan_text(String, unit~ : String) -> String raise EngineError
 
+pub fn inputs_report_json(unit~ : String, items~ : Int32, out~ : String) -> @json.Json
+
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
 
 pub fn is_valid_action_id(String) -> Bool
@@ -308,6 +310,8 @@ pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
 pub fn scan_secrets(String) -> Array[SecretFinding]
 
+pub fn seed_to_input_set(String, unit~ : String) -> (String, Int32) raise EngineError
+
 pub fn sha256_hex(String) -> String
 
 pub fn sha256_hex_bytes(BytesView) -> String
@@ -424,6 +428,7 @@ pub(all) enum Command {
   Next
   Drift
   Mutate
+  Inputs
   Unknown
 }
 pub fn Command::parse(String) -> Self

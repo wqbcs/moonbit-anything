@@ -1,0 +1,129 @@
+///|
+test "CS-43 / IX-01…IX-03：种子（数组 + 对象形状）→ input-set@1，id 顺序、字段透传" {
+  let seed =
+    #|["--help"]
+    #|{"argv":["greet","world"],"stdin":"hi\n","cwd":"sub","env":{"TZ":"UTC"}}
+    #|{"stdin":"plain"}
+  let (text, count) = @model.seed_to_input_set(seed, unit="from-tests")
+  assert_eq(count, 3)
+  let parsed = @json.parse(text) catch { _ => fail("seed output must be JSON") }
+  guard parsed
+    is {
+      "schema": String(schema),
+      "unit": String(unit),
+      "items": Array(items),
+      ..
+    } else {
+    fail("unexpected input-set shape")
+  }
+  assert_eq(schema, "moonbit-anything/input-set@1")
+  assert_eq(unit, "from-tests")
+  assert_eq(items.length(), 3)
+  guard items[0]
+    is {
+      "id": String(id0),
+      "kind": String(kind0),
+      "argv": Array(argv0),
+      "stdin": String(stdin0),
+      ..
+    } else {
+    fail("item 0 shape")
+  }
+  assert_eq(id0, "i0001")
+  assert_eq(kind0, "argv")
+  assert_eq(argv0.length(), 1)
+  guard argv0[0] is String(arg) else { fail("argv0[0]") }
+  assert_eq(arg, "--help")
+  assert_eq(stdin0, "")
+  guard items[1]
+    is {
+      "id": String(id1),
+      "argv": Array(argv1),
+      "stdin": String(stdin1),
+      "cwd": String(cwd1),
+      "env": Object(env1),
+      ..
+    } else {
+    fail("item 1 shape")
+  }
+  assert_eq(id1, "i0002")
+  assert_eq(argv1.length(), 2)
+  assert_eq(stdin1, "hi\n")
+  assert_eq(cwd1, "sub")
+  assert_eq(env1.length(), 1)
+  guard items[2]
+    is { "id": String(id2), "argv": Array(argv2), "stdin": String(stdin2), .. } else {
+    fail("item 2 shape")
+  }
+  assert_eq(id2, "i0003")
+  assert_eq(argv2.length(), 0)
+  assert_eq(stdin2, "plain")
+  // 往返：生成的 input-set 必须被 record --inputs 使用的转换器接受
+  let plan = @model.input_set_to_plan_text(text, unit="from-tests") catch {
+    _ => fail("input-set must be accepted by input_set_to_plan_text")
+  }
+  assert_true(plan.contains("\"id\":\"c0001\""))
+  assert_true(plan.contains("\"id\":\"c0003\""))
+}
+
+///|
+test "CS-43 / IX-02：种子非法输入一律 InvalidFormat（4），错误带行号" {
+  let cases : Array[(String, String)] = [
+    ("", "种子为空"),
+    ("\n\n", "种子为空"),
+    ("[\"--help\"]\n\n[\"--version\"]", "空行非法"),
+    ("not json", "不是合法 JSON"),
+    ("{\"argv\":\"--help\"}", "argv 必须是字符串数组"),
+    ("{\"argv\":[1]}", "argv 元素必须是字符串"),
+    ("{\"stdin\":5}", "stdin 必须是字符串"),
+    ("{\"cwd\":[]}", "cwd 必须是字符串"),
+    ("{\"env\":[]}", "env 必须是对象"),
+    ("{\"env\":{\"TZ\":1}}", "env 值必须是字符串"),
+    ("{\"expect\":{\"exit\":0}}", "未知字段 expect"),
+    ("{\"stdout\":\"ok\"}", "未知字段 stdout"),
+    ("42", "每行必须是 argv 数组或对象"),
+  ]
+  for case in cases {
+    let seed = case.0
+    let expected = case.1
+    let msg = try {
+      ignore(@model.seed_to_input_set(seed, unit="u"))
+      "<no-error>"
+    } catch {
+      err => {
+        assert_eq(err.exit_code(), 4)
+        err.message()
+      }
+    }
+    assert_true(msg.contains(expected))
+  }
+  let empty_unit = try {
+    ignore(@model.seed_to_input_set("[\"a\"]", unit=" "))
+    "<no-error>"
+  } catch {
+    err => {
+      assert_eq(err.exit_code(), 2)
+      err.message()
+    }
+  }
+  assert_true(empty_unit.contains("--unit"))
+}
+
+///|
+test "CS-43 / IX-04：inputs@1 摘要字段" {
+  let json = @model.inputs_report_json(unit="u", items=3, out="in.json")
+  guard json
+    is {
+      "schema": String(schema),
+      "unit": String(unit),
+      "items": Number(items, ..),
+      "out": String(out),
+      ..
+    } else {
+    fail("inputs@1 shape")
+  }
+  assert_eq(schema, "moonbit-anything/inputs@1")
+  assert_eq(unit, "u")
+  assert_eq(items.to_int(), 3)
+  assert_eq(out, "in.json")
+}

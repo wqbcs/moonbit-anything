@@ -352,6 +352,41 @@ jobs:
           grep -q '"case_id": "c0005"' .ci-js-wrong.json
           grep -q '"case_id": "c0010"' .ci-js-wrong.json
 
+      - name: from-tests example (external tests → input-set@1 → record --inputs; IP-28)
+        run: |
+          # 1) 外部测试（Node 内置 node:test，零依赖）生成种子 JSONL（5 行，内容确定）
+          node --test examples/from-tests/node/external.test.mjs
+          test "$(wc -l < examples/from-tests/seed/tests.jsonl)" -eq 5
+          # 2) 种子 → input-set@1（CS-43）；与仓库内 input-set.json 逐字节一致
+          moon run --target native cmd/moonbit-anything -- inputs \
+            --seed examples/from-tests/seed/tests.jsonl --unit from-tests \
+            --out .ci-from-tests-input-set.json --json > .ci-from-tests-inputs.json
+          grep -q '"schema": "moonbit-anything/inputs@1"' .ci-from-tests-inputs.json
+          grep -q '"items": 5' .ci-from-tests-inputs.json
+          diff -u examples/from-tests/input-set.json .ci-from-tests-input-set.json
+          # 3) record --inputs 用输入集驱动 Node 原程序，MoonBit 端口回放后 diff/gate
+          rm -rf .ci-from-tests && mkdir -p .ci-from-tests
+          moon run --target native cmd/moonbit-anything -- record from-tests \
+            --dir .ci-from-tests --inputs examples/from-tests/input-set.json \
+            --entry examples/from-tests/original.js \
+            --observed .ci-from-tests/observed.jsonl --target native \
+            --pin-clock 2026-01-01T00:00:00Z
+          test -s .ci-from-tests/recording.jsonl
+          grep -q '"id":"c0005"' .ci-from-tests/recording.jsonl
+          moon build --target native examples/from-tests/port
+          PORT_BIN=_build/native/debug/build/examples/from-tests/port/port
+          if [ ! -x "$PORT_BIN" ]; then PORT_BIN="$PORT_BIN.exe"; fi
+          moon run --target native cmd/moonbit-anything -- diff from-tests \
+            --dir .ci-from-tests --replay "$PORT_BIN" --json > .ci-from-tests/report.json
+          grep -q '"verdict": "pass"' .ci-from-tests/report.json
+          grep -q '"cases": 5' .ci-from-tests/report.json
+          grep -q '"matched": 5' .ci-from-tests/report.json
+          # gate：manifest.port 已声明 → 真实构建/测试（port_wbtest.mbt），无构建缺口行
+          moon run --target native cmd/moonbit-anything -- gate from-tests \
+            --dir examples/from-tests --replay "$PORT_BIN" --json > .ci-from-tests/gate.json
+          grep -q '"verdict": "pass"' .ci-from-tests/gate.json
+          ! grep -q '端口构建/测试：未执行' .ci-from-tests/gate.json
+
       - name: record --inputs drives entry from an input-set
         run: |
           rm -rf .ci-inputs && mkdir -p .ci-inputs
@@ -423,6 +458,15 @@ jobs:
           rec diff hello --dir examples/hello --float-tolerance 0
           test "$code" -eq 2
           rec gate hello --dir examples/hello --float-tolerance abc
+          test "$code" -eq 2
+          # inputs：坏种子（含观测字段 expect）→ 4 且不写输出；缺必填 → 2
+          rm -f .ci-bad-input-set.json
+          printf '{"argv":["a"],"expect":{"exit":0}}\n' > .ci-bad-seed.jsonl
+          rec inputs --seed .ci-bad-seed.jsonl --unit hello --out .ci-bad-input-set.json --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
+          test ! -f .ci-bad-input-set.json
+          rec inputs --seed examples/from-tests/seed/tests.jsonl
           test "$code" -eq 2
           # bridge 录制模式仅支持 call：http 录制 → 4 且不写骨架
           rm -rf .ci-bridge-http && mkdir -p .ci-bridge-http

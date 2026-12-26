@@ -52,6 +52,7 @@
 | [compatibility-and-versioning.md](03-spec/compatibility-and-versioning.md) | Approved | 四条版本线与兼容规则、`migrate` 决策（VC-xx） |
 | [platform-matrix.md](03-spec/platform-matrix.md) | Approved | 里程碑 × target × OS 支持矩阵（唯一权威，PM-xx） |
 | [js-semantics.md](03-spec/js-semantics.md) | Implemented | JS 语义陷阱套件（JS-xx）：Node 原程序 oracle ↔ MoonBit native 端口，10 个陷阱用例、反例与诚实边界（IP-27） |
+| [input-interop.md](03-spec/input-interop.md) | Implemented | 外部输入集互操作（IX-xx）：输入种子（seed JSONL）→ `input-set@1`（`inputs` 子命令，CS-43/IP-28） |
 
 ## 04 流程
 

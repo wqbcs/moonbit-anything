@@ -11,6 +11,7 @@
 | [`text/`](text/) | TS 导出面 → `bridge --ir` 骨架 | 生成物可编译 |
 | [`http-crud/`](http-crud/) | 真实 HTTP 往返，`date`/`etag` 每次不同 | `pass`（改 body 即 `fail`）|
 | [`js-semantics/`](js-semantics/) | JS 语义陷阱套件（10 个用例）：Node 原程序 oracle ↔ MoonBit native 端口 | `pass`（`port-wrong.js` 反例 → `fail`，4 处差异）|
+| [`from-tests/`](from-tests/) | 外部测试（node:test）→ seed JSONL → `inputs` → `input-set@1` → `record --inputs` | `pass`（5 个用例）|
 
 每个 unit 至少包含：
 

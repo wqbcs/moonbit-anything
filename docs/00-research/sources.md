@@ -61,6 +61,7 @@
 | S-48 | `hustcer/setup-moonbit` 输入参数与示例 | https://github.com/hustcer/setup-moonbit 、https://actionaut.dev/a/hustcer/setup-moonbit | 2026-12-25 | CI 钉工具链：输入 `version`（默认 latest）、`setup-core`、`core-version`；示例 `with: version: ...` → IP-05 |
 | S-49 | `gmlewis/sha256` MoonBit 包（0.18.4，Apache-2.0，传递依赖 `gmlewis/base64@0.16.16`） | https://mooncakes.io/docs/gmlewis/sha256 、https://github.com/gmlewis/moonbit-sha256 | 2026-12-25 | IP-11 契约指纹的 SHA-256 实现（`Digest::new`/`write`/`check_sum` 返回小写 hex）；本机 js/native 双后端以已知向量 `abc` 验证通过（probe-sha 探针）；`moon.mod` 钉 `0.18.4` |
 | S-50 | 本机 MoonBit 语义探针（0.1.20261218 / moonc v1.0.0-rc3+59b6157b9） | 本地实测（`moon ide doc String`、mbtx 探针、`examples/js-semantics/port/port_wbtest.mbt`） | 2026-12-25 | `Double::to_string` 为最短往返表示（0.1+0.2=`0.30000000000000004`、1e21=`1e+21`、1e-7=`1e-7`、5e-324=`5e-324`、MAX_VALUE=`1.7976931348623157e+308`，与 Node 24.18.0 一致）；`String::length()` 为 UTF-16 码元数、`char_length()` 为码点数；`String::compare` 为 ShortLex（"z" < "aa"）；`"ß".to_upper()` 仍为 "ß"（不做全大写展开）；`Json::object` 保留插入序；主包只能用白盒 `_wbtest.mbt` 测试（`_test.mbt` 黑盒测试不适用，`moon check` 报 4021/警告） |
+| S-51 | Node 内置测试运行器 `node --test`（Node.js v24.18.0，本机实测） | 本地实测（`node --version`、`node --test examples/from-tests/node/external.test.mjs`） | 2026-12-25 | 零依赖运行 `node:test` 文件：5 tests / 5 pass / 0 fail，`execFileSync(process.execPath, [original.js, ...argv], { input })` 驱动原程序；用例顺序确定性写出 5 行种子 JSONL（IP-28 / IX-05 参考适配） |
 
 ## 待补来源（Phase 1 前完成）
 

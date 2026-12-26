@@ -1,0 +1,31 @@
+# 可执行规格：外部输入集互操作（input-seed → input-set@1）
+
+> 状态：Implemented · 用例 ID 前缀 `IX-`（IP-28 / CS-43）
+> 背景：ADR-0014 撤回了 `record --from-tests`（工具不解析语言内测试源码）。外部测试套件
+> （Jest/Vitest/node:test/MoonBit 测试/fuzzer/语料库）只需把「用到的输入」写成种子行（seed JSONL），
+> 用 `inputs` 子命令转成标准 `input-set@1`，再交给 `record --inputs`（CS-32）完成录制。
+> 样例：`examples/from-tests/`。
+
+## 1. 种子格式（seed JSONL）
+
+| 规则 | 内容 |
+| --- | --- |
+| IX-01 | 种子文件为 JSONL（UTF-8，LF；读取容忍 CRLF 与 BOM）：每行一个 JSON 值，两种形状：① 字符串数组 `["arg1","arg2"]` → `argv=[...]`、`stdin=""`；② 对象 `{"argv":[...],"stdin":"...","cwd":"...","env":{...}}`（字段均可选；`argv` 缺省 `[]`、`stdin` 缺省 `""`、空 `cwd`/空 `env` 省略不输出）。末尾空行忽略；中间空行非法。 |
+| IX-02 | 种子只含输入：对象行只允许 `argv`/`stdin`/`cwd`/`env` 四个键；出现任何其它键（含 `expect`/`stdout`/`stderr`/`exit` 等观测字段）→ `InvalidFormat`（4）。类型错误（`argv` 非字符串数组、`stdin`/`cwd` 非字符串、`env` 非对象或值非字符串）、非 JSON 行、中间空行、空种子（0 条）同样 `InvalidFormat`（4）；错误消息必须带行号（空种子除外）。空 `--unit` / 空白 `--unit` → `Usage`（2）。 |
+| IX-03 | 转换：按行序生成 `input-set@1` 条目，`kind="argv"`，`id` 依次为 `i0001`、`i0002`…（RF-10 形态）；`argv`/`stdin` 始终输出，`cwd`/`env` 仅在非空时输出；`unit` 取命令参数并原样写入（不校验是否与任何 manifest 一致）。输出为单行 JSON + LF（确定性、无时间/随机）。 |
+
+## 2. `inputs` 子命令（CS-43）
+
+| 规则 | 内容 |
+| --- | --- |
+| IX-04 | `moonbit-anything inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json> [--json]`：缺 `--seed`/`--unit`/`--out` 或值为空串 → `Usage`（2）；种子/输出读写失败 → Io（3）；种子格式错误 → `InvalidFormat`（4），且**失败时不得写出输出文件**；成功写出 `input-set@1`（LF 结尾）并打印 `inputs: wrote N item(s) -> <out>`，退出 0；`--json` 输出 `inputs@1`：`{schema:"moonbit-anything/inputs@1", unit, items, out}`。选项白名单：`seed`/`unit`/`out`/`json`（其它按 CS-17 报 `Usage` 2）。js/native 双后端可用（纯函数 + 文件 IO，无进程/网络）。 |
+| IX-05 | 导出适配：工具不解析任何语言内测试源码（ADR-0014 / CS-34 不变）；外部运行器只需在每个用例执行处把输入写成一行种子（参考实现 `examples/from-tests/node/external.test.mjs`，Node 内置 `node:test`，零依赖 [S-51]）。Jest/Vitest/MoonBit 测试同理：在用例/夹具处向种子文件追加一行 JSON。种子内容确定性由调用方保证。 |
+| IX-06 | 与 `record --inputs` 的衔接：`inputs` 输出的 `input-set@1` 必须能直接交给 `record --inputs`（CS-32 / RF-32）：id 按序重编号为 `c0001…`，`argv`/`stdin`/`cwd`/`env` 透传；`unit` 与 `record <unit>` 不一致时按 RF-32 报 `InvalidFormat`（4）。录制/回放/裁决仍走 `record` → `replay` → `diff`/`gate`；本子命令不执行被测程序、不含观测。 |
+| IX-07 | 往返稳定：同一份种子两次转换输出逐字节相同；`inputs --out` 的结果也可作为 `fuzz --plan`/`replay --plan` 的输入集使用（items 全为 `kind=argv`）。 |
+
+## 3. 对应测试
+
+| 用例 ID | 测试点 |
+| --- | --- |
+| IX-T01 | `src/core/model/input_seed_test.mbt` 3 则：数组+对象形状转换与字段透传、往返 `input_set_to_plan_text`；13 类非法种子 → `InvalidFormat` 4（含行号）与空白 unit → `Usage` 2；`inputs@1` 摘要 |
+| IX-T02 | `src/core/model/cli_args_test.mbt`（CS-43 白名单/help）；CI `from-tests example` 步骤：`node --test` 生成种子 → `inputs --json` → 与仓库内 `input-set.json` 逐字节一致 → `record --inputs` → 端口回放 `diff`/`gate` pass；`CLI failure paths`：坏种子（含 `expect` 字段）→ 4 且不写输出文件、缺必填参数 → 2 |

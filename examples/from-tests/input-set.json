@@ -1,0 +1,1 @@
+{"schema":"moonbit-anything/input-set@1","unit":"from-tests","items":[{"id":"i0001","kind":"argv","argv":["--help"],"stdin":""},{"id":"i0002","kind":"argv","argv":["greet","world"],"stdin":"hello\n"},{"id":"i0003","kind":"argv","argv":["alpha","beta"],"stdin":""},{"id":"i0004","kind":"argv","argv":[],"stdin":"line1\nline2\n"},{"id":"i0005","kind":"argv","argv":[],"stdin":""}]}

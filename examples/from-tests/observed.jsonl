@@ -1,0 +1,6 @@
+{"t":"header","schema":"moonbit-anything/recording@1","unit":"from-tests","target":"native","entry":{"kind":"exec","path":"examples/from-tests/original.js"},"pins":{"clock":"2026-01-01T00:00:00Z"},"nondeterministic":[]}
+{"t":"call","id":"c0001","input":{"argv":["--help"],"stdin":""},"expect":{"exit":0,"stdout":"usage: from-tests [args...]\r\n","stderr":""}}
+{"t":"call","id":"c0002","input":{"argv":["greet","world"],"stdin":"hello\n"},"expect":{"exit":0,"stdout":"{\"args\":[\"greet\",\"world\"],\"stdin\":\"hello\\n\"}\r\n","stderr":""}}
+{"t":"call","id":"c0003","input":{"argv":["alpha","beta"],"stdin":""},"expect":{"exit":0,"stdout":"{\"args\":[\"alpha\",\"beta\"],\"stdin\":\"\"}\r\n","stderr":""}}
+{"t":"call","id":"c0004","input":{"argv":[],"stdin":"line1\nline2\n"},"expect":{"exit":0,"stdout":"{\"args\":[],\"stdin\":\"line1\\nline2\\n\"}\r\n","stderr":""}}
+{"t":"call","id":"c0005","input":{"argv":[],"stdin":""},"expect":{"exit":0,"stdout":"{\"args\":[],\"stdin\":\"\"}\r\n","stderr":""}}

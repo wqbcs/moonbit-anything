@@ -207,3 +207,21 @@ test "IP-15 trace 子命令白名单与 help" {
   }
   assert_true(next_msg.contains("--plan"))
 }
+
+///|
+test "CS-43 inputs 子命令白名单与 help" {
+  let parsed = @model.parse_args([
+    "inputs", "--seed", "s.jsonl", "--unit", "u", "--out", "in.json", "--json",
+  ])
+  @model.validate_flags(parsed)
+  assert_eq(parsed.command().to_string(), "inputs")
+  assert_true(@model.help_text().contains("inputs"))
+  let bad = @model.parse_args(["inputs", "--dir", "d"])
+  let msg = try {
+    @model.validate_flags(bad)
+    "<ok>"
+  } catch {
+    err => err.message()
+  }
+  assert_true(msg.contains("--dir"))
+}

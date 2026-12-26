@@ -193,6 +193,14 @@ moonbit-anything mutate <unit> [--dir <dir>] [--root <dir>] [--json]
 观测变异存活检查（CS-41，与 `selftest` 互补：selftest 用内置假端口，mutate 针对用户自己的单元）：读 `recording.jsonl` + `observed.jsonl`；先验证基线（`observed` 与录制一致，否则 `baseline_ok=false` 并退出 1）；然后对每条 observed 动作逐个生成确定性变异体（`exit+1` / `stdout+` / `stderr+` / `status+1` / `headers-value`（字典序最小键）/ `body+`（含 sha256 翻转与 b64）/ `ok-mutated` / `error+`，加 `drop-action`），用 `diff_recordings` 判断能否检出（killed）；有存活（survived>0）或基线失败 → 退出 1，否则 0。
 人读：`mutate: unit=<u> target=<t> mutants=M killed=K survived=S` + `survived case <id>: <mutant>` 行；`--json` 输出 `mutation@1`：`{schema, unit, target, baseline_ok, cases, mutants, killed, survived, survived_mutants:[{case_id,mutant}]}`。仅读文件，不重建/不执行端口；js/native 均可用。
 
+### `inputs`
+```
+moonbit-anything inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json> [--json]
+```
+外部输入集互操作（CS-43 / IX-01…IX-07，IP-28）：把外部测试/语料产出的**输入种子**（JSONL，见 `03-spec/input-interop.md`）转成标准 `input-set@1`，再交给 `record --inputs`（CS-32）。工具不解析语言内测试源码（ADR-0014 不变）。
+种子每行两种形状：`["arg","..."]`（argv 数组）或 `{"argv":[...],"stdin":"...","cwd":"...","env":{...}}`；只允许这四个键（含 `expect`/`stdout` 等观测字段 → `InvalidFormat` 4）。按行序生成 `i0001…`、`kind=argv`；`argv`/`stdin` 始终输出，`cwd`/`env` 非空才输出。
+人读：`inputs: wrote N item(s) -> <out>`；`--json` 输出 `inputs@1`：`{schema:"moonbit-anything/inputs@1", unit, items, out}`。缺 `--seed`/`--unit`/`--out` 或空值 → `Usage` 2；种子格式错误 → `InvalidFormat` 4 且**不写输出文件**；读写失败 → Io 3；js/native 均可用。
+
 ### `coverage` / `confidence`
 ```
 moonbit-anything coverage <unit> [--json]
@@ -324,4 +332,5 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |
 | CS-42 | `--float-tolerance <n>`（diff / gate，IP-26 / VR-34）：数值比较容差；非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准 max(|a|,\|b\|)）；缺省 `1e-9`；必须有限正数（非法 → Usage 2）；`--strict` 忽略容差；解析并拒绝 `0`/负数/`nan`/`inf`/非数字 |
+| CS-43 | `inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json> [--json]`（IP-28 / IX-01…IX-07）：外部输入种子（JSONL）→ `input-set@1`；对象行仅允许 `argv`/`stdin`/`cwd`/`env`（任何观测字段或未知字段 → `InvalidFormat` 4）；按行序 `i0001…`、`kind=argv`；缺必填或空值 → `Usage` 2；格式错误 → 4 且不写输出文件；`--json` 输出 `inputs@1`（`{schema, unit, items, out}`）；白名单 `seed/unit/out/json`；js/native 均可用；不执行被测程序、不解析测试源码 |
 | CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |

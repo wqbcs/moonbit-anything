@@ -1,8 +1,10 @@
 ///|
 test "IP-15 trace_scan_ids：已知前缀 + 后缀字母，排除 UTF-8/S-35" {
-  let text = "见 VR-26 与 DR-19a，以及 CS-07；排除 UTF-8、S-35、ISO-8601，还有 ER-01；JS-09 与 JS-12（IP-27）。\nVR-26 重复。"
+  let text = "见 VR-26 与 DR-19a，以及 CS-07；排除 UTF-8、S-35、ISO-8601，还有 ER-01；JS-09 与 JS-12（IP-27）、IX-05（IP-28）。\nVR-26 重复。"
   let ids = @model.trace_scan_ids(text)
-  assert_eq(ids, ["VR-26", "DR-19a", "CS-07", "ER-01", "JS-09", "JS-12"])
+  assert_eq(ids, [
+    "VR-26", "DR-19a", "CS-07", "ER-01", "JS-09", "JS-12", "IX-05",
+  ])
 }
 
 ///|

@@ -1727,6 +1727,43 @@ async fn main {
     }
     exit_with(if baseline_ok && survived.length() == 0 { 0 } else { 1 })
   }
+  if command == "inputs" {
+    let seed_path = match parsed.flag("seed") {
+      Some(path) if !path.trim().is_empty() => path
+      _ => die(2, "inputs 需要 --seed <seed.jsonl>")
+    }
+    let unit = match parsed.flag("unit") {
+      Some(value) if !value.trim().is_empty() => value
+      _ => die(2, "inputs 需要 --unit <unit>")
+    }
+    let out_path = match parsed.flag("out") {
+      Some(path) if !path.trim().is_empty() => path
+      _ => die(2, "inputs 需要 --out <input-set.json>")
+    }
+    let fs = @model.default_filesystem()
+    let seed_text = fs.read(seed_path) catch { err => die_engine(err) }
+    let (input_set_text, item_count) = @model.seed_to_input_set(
+      seed_text,
+      unit~,
+    ) catch {
+      err => die_engine(err)
+    }
+    @model.write_text_file(out_path, input_set_text + "\n") catch {
+      err => die_io("无法写入 " + out_path + ": " + err.message())
+    }
+    if parsed.has_flag("json") {
+      println(
+        @model.inputs_report_json(unit~, items=item_count, out=out_path).stringify(
+          indent=2,
+        ),
+      )
+    } else {
+      println(
+        "inputs: wrote " + item_count.to_string() + " item(s) -> " + out_path,
+      )
+    }
+    exit_with(0)
+  }
   if command == "bridge" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {
