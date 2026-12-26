@@ -16,6 +16,7 @@ struct ReduceState {
   watch_files : Array[String]
   cwd : String
   env : Map[String, String]
+  roots : @model.PathRoots
   steps : Array[(String, @model.ReduceInput, Bool)]
 }
 
@@ -31,6 +32,7 @@ fn ReduceState::new(
   watch_files : Array[String],
   cwd : String,
   env : Map[String, String],
+  roots : @model.PathRoots,
 ) -> ReduceState {
   let steps : Array[(String, @model.ReduceInput, Bool)] = []
   {
@@ -41,6 +43,7 @@ fn ReduceState::new(
     watch_files,
     cwd,
     env,
+    roots,
     steps,
   }
 }
@@ -105,6 +108,7 @@ async fn reduce_try(
     original_entry,
     timeout_ms,
     watch_files=st.watch_files,
+    roots=st.roots,
   ) catch {
     err => die_engine(err)
   }
@@ -114,6 +118,7 @@ async fn reduce_try(
     port_entry,
     timeout_ms,
     watch_files=st.watch_files,
+    roots=st.roots,
   ) catch {
     err => die_engine(err)
   }
@@ -213,6 +218,7 @@ async fn reduce_plan_divergence(
   budget : Int32,
   tolerance : Double,
   watch_files : Array[String],
+  roots : @model.PathRoots,
 ) -> ReduceResult {
   let recording_lines = @model.split_text_lines(recording_text)
   let header_line = if recording_lines.length() == 0 {
@@ -266,7 +272,7 @@ async fn reduce_plan_divergence(
     }
     Some(src) => {
       let st = ReduceState::new(
-        src, budget, tolerance, watch_files, source_cwd, source_env,
+        src, budget, tolerance, watch_files, source_cwd, source_env, roots,
       )
       // Phase 1：先试一把删光 argv（若仍分歧，直接省掉逐项删除）
       if st.current.argv().length() > 0 && st.evaluations < budget {

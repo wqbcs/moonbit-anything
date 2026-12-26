@@ -32,7 +32,7 @@ moonbit-anything replay <recording.jsonl> --entry <path-to-port> --out <observed
 
 | 规则 | 内容 |
 | --- | --- |
-| DR-09 | 每个 action 启动一个独立子进程（不复用状态），`cwd` 取 action.input.cwd（缺省为 `.`） |
+| DR-09 | 每个 action 启动一个独立子进程（不复用状态），`cwd` 取 action.input.cwd（缺省为 `.`）；W68 / CS-73：若 `cwd` 含 `$HOME`/`$ROOT`/`$TMP` 占位符，内建回放在启动前还原为当前环境根 |
 | DR-10 | 超时（默认 30s）→ 杀掉进程并写 `{"error":"timeout"}` 到 `expect`，不得静默跳过 |
 | DR-11 | 子进程启动失败 → `expect` 写 `{"error":"spawn-failed","detail":"..."}`（同时保留 `stderr` 原文），退出码仍为 0（由 `diff` 判失败） |
 | DR-12 | `env` 只传 action.input.env 与最小必要变量（`PATH`），不继承全部环境（RF-22） |
@@ -73,7 +73,7 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 
 | 规则 | 内容 |
 | --- | --- |
-| DR-16 | `--plan` 模式下逐条执行 `items[]`，用 item 的 `argv`/`stdin`/`env`/`cwd`；输出 id 直接用 item 的 `id`；observed 行 `input` 为 `{argv, stdin}`，若 item 声明了非默认 `cwd`（≠ `.`）或非空 `env` 则同时写入 `cwd`/`env`（W65 / CS-70：保证 `record --inputs` 录制的调用能被内建回放忠实重放） |
+| DR-16 | `--plan` 模式下逐条执行 `items[]`，用 item 的 `argv`/`stdin`/`env`/`cwd`；输出 id 直接用 item 的 `id`；observed 行 `input` 为 `{argv, stdin}`，若 item 声明了非默认 `cwd`（≠ `.`）或非空 `env` 则同时写入 `cwd`/`env`（W65 / CS-70：保证 `record --inputs` 录制的调用能被内建回放忠实重放）；W68 / CS-73：计划项 `cwd` 含占位符时由内建回放还原为当前环境根 |
 | DR-17 | 仍以 `--recording` 的 header 作为首行（unit/target 必须一致） |
 | DR-18 | 计划里的 `id` 必须满足 RF-10（`c` + ≥4 位数字），由 `fuzz` 生成时保证 |
 | DR-19 | 两侧（原程序 / 端口）各跑一次，产出两份 observed，用 `diff` 的 recording/observed 位置比对 |

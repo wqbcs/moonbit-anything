@@ -437,6 +437,56 @@ pub fn placeholder_paths_with(input : String, roots : PathRoots) -> String {
 }
 
 ///|
+/// W68 / CS-73：为 `input.cwd` 做环境根 → 占位符替换，容错 Windows 根的分隔符/大小写变体
+/// （根含 `:` 时额外尝试 `\`→`/` 变体，并用 `replace_root_text` 做 ASCII 大小写不敏感匹配）。
+pub fn placeholder_path_with(input : String, roots : PathRoots) -> String {
+  let mut text = input
+  let candidates : Array[(String, String)] = []
+  if roots.0 != "" {
+    candidates.push((roots.0, "$HOME"))
+  }
+  if roots.1 != "" {
+    candidates.push((roots.1, "$ROOT"))
+  }
+  if roots.2 != "" {
+    candidates.push((roots.2, "$TMP"))
+  }
+  candidates.sort_by(fn(a : (String, String), b : (String, String)) -> Int32 {
+    if a.0.length() > b.0.length() {
+      -1
+    } else if a.0.length() < b.0.length() {
+      1
+    } else {
+      0
+    }
+  })
+  for pair in candidates {
+    text = replace_root_text(text, pair.0, pair.1)
+    if pair.0.contains(":") {
+      let alt = pair.0.replace_all(old="\\", new="/")
+      text = replace_root_text(text, alt, pair.1)
+    }
+  }
+  text
+}
+
+///|
+/// W68 / CS-73：把录制中的 `$HOME`/`$ROOT`/`$TMP` 占位符还原为当前环境根（空根不替换）。
+pub fn restore_path_placeholders(input : String, roots : PathRoots) -> String {
+  let mut text = input
+  if roots.0 != "" {
+    text = text.replace_all(old="$HOME", new=roots.0)
+  }
+  if roots.1 != "" {
+    text = text.replace_all(old="$ROOT", new=roots.1)
+  }
+  if roots.2 != "" {
+    text = text.replace_all(old="$TMP", new=roots.2)
+  }
+  text
+}
+
+///|
 /// CS-50 / RF-21：递归替换 Json 字符串中的环境根（`record` 的 expect 输出面）。
 pub fn placeholder_json_paths(value : Json, roots : PathRoots) -> Json {
   match value {

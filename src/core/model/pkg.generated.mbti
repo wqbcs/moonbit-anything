@@ -302,6 +302,8 @@ pub fn path_roots_from_env(String?, String?, String?) -> PathRoots
 
 pub fn placeholder_json_paths(@json.Json, PathRoots) -> @json.Json
 
+pub fn placeholder_path_with(String, PathRoots) -> String
+
 pub fn placeholder_paths_with(String, PathRoots) -> String
 
 pub fn plan_is_http(String) -> Bool raise EngineError
@@ -363,6 +365,8 @@ pub fn resolve_port_dir(String?, String?) -> String?
 pub fn resolve_port_target(String?, String) -> String
 
 pub fn resolve_proxy_target(String?) -> String raise EngineError
+
+pub fn restore_path_placeholders(String, PathRoots) -> String
 
 pub fn run_all() -> Array[TacticResult] raise EngineError
 

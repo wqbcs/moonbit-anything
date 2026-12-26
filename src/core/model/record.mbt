@@ -26,6 +26,49 @@ fn json_line(value : Json) -> String {
 }
 
 ///|
+/// W68 / CS-73：把动作 `input.cwd` 中的环境根替换为占位符（仅 cwd；argv/stdin/env 不动）。
+fn placeholder_action_input_cwd(value : Json, roots : PathRoots) -> Json {
+  match value {
+    Object(map) =>
+      match map.get("input") {
+        Some(Object(input)) =>
+          match input.get("cwd") {
+            Some(String(cwd)) =>
+              if !cwd.is_empty() {
+                let replaced = placeholder_path_with(cwd, roots)
+                if replaced != cwd {
+                  let new_input : Map[String, Json] = Map([])
+                  for entry in input {
+                    if entry.0 == "cwd" {
+                      new_input[entry.0] = Json::string(replaced)
+                    } else {
+                      new_input[entry.0] = entry.1
+                    }
+                  }
+                  let out : Map[String, Json] = Map([])
+                  for entry in map {
+                    if entry.0 == "input" {
+                      out[entry.0] = Json::object(new_input)
+                    } else {
+                      out[entry.0] = entry.1
+                    }
+                  }
+                  Json::object(out)
+                } else {
+                  value
+                }
+              } else {
+                value
+              }
+            _ => value
+          }
+        _ => value
+      }
+    _ => value
+  }
+}
+
+///|
 /// CS-50 / RF-21：只对动作的 `expect` 字符串做环境根 → 占位符替换（输出面）。
 fn placeholder_action_expect(value : Json, roots : PathRoots) -> Json {
   match value {
@@ -95,7 +138,8 @@ pub fn record_from_observed(
     }
     let value = filter_action_files(value, watch_files)
     let value = match roots {
-      Some(r) => placeholder_action_expect(value, r)
+      Some(r) =>
+        placeholder_action_expect(placeholder_action_input_cwd(value, r), r)
       None => value
     }
     actions.push(json_line(value))

@@ -144,15 +144,13 @@ async fn run_one_shot(
   args : Array[String],
   call : @model.ReplayCall,
   timeout_ms : Int32,
+  cwd? : String,
 ) -> ReplayOutcome {
-  run_capture(
-    program,
-    args,
-    call.stdin_text(),
-    call.cwd(),
-    call.env(),
-    timeout_ms,
-  )
+  let dir = match cwd {
+    Some(value) => value
+    None => call.cwd()
+  }
+  run_capture(program, args, call.stdin_text(), dir, call.env(), timeout_ms)
 }
 
 ///|
@@ -275,12 +273,14 @@ fn snapshot_files_json(snapshot : Map[String, String]) -> Json? {
 ///|
 /// W61 / CS-66：one-shot 回放；带 `watch_files` 时在每个 call 之后快照受监视文件，
 /// 写入 observed `expect.files`（动作结束后受监视文件的内容，不依赖调用前状态）。
+/// W68 / CS-73：`roots` 用于把 `input.cwd` 中的 `$HOME`/`$ROOT`/`$TMP` 还原为当前环境根。
 #cfg(target="native")
 pub async fn replay_to_observed_native(
   recording_text : String,
   entry : String,
   timeout_ms : Int32,
   watch_files? : Array[String],
+  roots? : @model.PathRoots,
 ) -> Array[String] raise @model.EngineError {
   if @model.recording_is_stateful(recording_text) {
     return replay_stateful_native(recording_text, entry, timeout_ms)
@@ -296,6 +296,10 @@ pub async fn replay_to_observed_native(
   let capture_files = patterns.length() > 0
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
+    let resolved_cwd = match roots {
+      Some(r) => @model.restore_path_placeholders(call.cwd(), r)
+      None => call.cwd()
+    }
     let is_js = @model.is_js_entry(entry)
     let outcome = try {
       if is_js {
@@ -303,15 +307,15 @@ pub async fn replay_to_observed_native(
         for extra in call.argv() {
           args.push(extra)
         }
-        run_one_shot("node", args, call, timeout_ms)
+        run_one_shot("node", args, call, timeout_ms, cwd=resolved_cwd)
       } else {
-        run_one_shot(entry, call.argv(), call, timeout_ms)
+        run_one_shot(entry, call.argv(), call, timeout_ms, cwd=resolved_cwd)
       }
     } catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }
     let changed_files = if capture_files {
-      snapshot_files_json(snapshot_watch_files(call.cwd(), patterns))
+      snapshot_files_json(snapshot_watch_files(resolved_cwd, patterns))
     } else {
       None
     }
@@ -534,6 +538,7 @@ async fn replay_stateful_plan_native(
 ///|
 /// `--plan` 模式（DR-16…DR-19）：逐条执行 input-set，header 取自录制（DR-17）。
 /// W61 / CS-66：带 `watch_files` 时每个 one-shot 项之后快照受监视文件写入 `expect.files`。
+/// W68 / CS-73：`roots` 用于把计划项 `cwd` 中的占位符还原为当前环境根。
 #cfg(target="native")
 pub async fn replay_plan_native(
   recording_text : String,
@@ -541,6 +546,7 @@ pub async fn replay_plan_native(
   entry : String,
   timeout_ms : Int32,
   watch_files? : Array[String],
+  roots? : @model.PathRoots,
 ) -> Array[String] raise @model.EngineError {
   if @model.plan_is_stateful(plan_text) {
     return replay_stateful_plan_native(
@@ -560,6 +566,10 @@ pub async fn replay_plan_native(
   }
   let capture_files = patterns.length() > 0
   for item in items {
+    let resolved_cwd = match roots {
+      Some(r) => @model.restore_path_placeholders(item.cwd(), r)
+      None => item.cwd()
+    }
     let args : Array[String] = if is_js { [entry] } else { [] }
     for extra in item.argv() {
       args.push(extra)
@@ -568,14 +578,14 @@ pub async fn replay_plan_native(
       program,
       args,
       item.stdin_text(),
-      item.cwd(),
+      resolved_cwd,
       item.env(),
       timeout_ms,
     ) catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }
     let changed_files = if capture_files {
-      snapshot_files_json(snapshot_watch_files(item.cwd(), patterns))
+      snapshot_files_json(snapshot_watch_files(resolved_cwd, patterns))
     } else {
       None
     }

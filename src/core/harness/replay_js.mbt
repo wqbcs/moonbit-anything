@@ -6,8 +6,10 @@ pub async fn replay_to_observed_native(
   _entry : String,
   _timeout_ms : Int32,
   watch_files? : Array[String],
+  roots? : @model.PathRoots,
 ) -> Array[String] raise @model.EngineError {
   ignore(watch_files)
+  ignore(roots)
   @async.sleep(0)
   raise @model.error_toolchain(
     "内建回放器仅支持 native 后端（ADR-0004）",
@@ -22,8 +24,10 @@ pub async fn replay_plan_native(
   _entry : String,
   _timeout_ms : Int32,
   watch_files? : Array[String],
+  roots? : @model.PathRoots,
 ) -> Array[String] raise @model.EngineError {
   ignore(watch_files)
+  ignore(roots)
   @async.sleep(0)
   raise @model.error_toolchain(
     "内建回放器仅支持 native 后端（ADR-0004）",

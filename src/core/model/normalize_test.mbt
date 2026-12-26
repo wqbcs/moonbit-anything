@@ -212,3 +212,29 @@ test "W58 / VR-01 第 5 步：Windows 风格根路径大小写不敏感（POSIX 
   )
   assert_eq(@model.normalize_paths_with("/Home/Ada/out", posix), "<home>/out")
 }
+
+///|
+test "W68 / CS-73 placeholder_path_with 与 restore_path_placeholders（input.cwd）" {
+  let roots = @model.PathRoots::new("/home/u", "/proj", "/tmp")
+  assert_eq(
+    @model.placeholder_path_with("/proj/work/sub", roots),
+    "$ROOT/work/sub",
+  )
+  assert_eq(@model.placeholder_path_with("/other/x", roots), "/other/x")
+  assert_eq(
+    @model.restore_path_placeholders("$ROOT/work/sub", roots),
+    "/proj/work/sub",
+  )
+  assert_eq(@model.restore_path_placeholders("$HOME/x", roots), "/home/u/x")
+  assert_eq(@model.restore_path_placeholders("$TMP/y", roots), "/tmp/y")
+  // Windows 根：正斜杠/反斜杠与大小写变体均可命中
+  let win = @model.PathRoots::new("", "C:\\Users\\Ada", "")
+  assert_eq(@model.placeholder_path_with("c:/users/ada/out", win), "$ROOT/out")
+  assert_eq(
+    @model.placeholder_path_with("C:\\Users\\Ada\\out", win),
+    "$ROOT\\out",
+  )
+  // 空根不还原（保留占位符）
+  let empty = @model.PathRoots::new("", "", "")
+  assert_eq(@model.restore_path_placeholders("$ROOT/x", empty), "$ROOT/x")
+}

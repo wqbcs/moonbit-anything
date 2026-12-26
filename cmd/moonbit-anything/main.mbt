@@ -785,6 +785,7 @@ async fn main {
             entry,
             timeout_ms,
             watch_files=replay_watch_files,
+            roots=path_roots,
           ) catch {
             err => die_engine(err)
           },
@@ -1311,6 +1312,7 @@ async fn main {
         entry_path,
         30000,
         watch_files=watches,
+        roots=path_roots,
       ) catch {
         err => die_engine(err)
       }
@@ -1553,6 +1555,7 @@ async fn main {
       original_entry,
       timeout_ms,
       watch_files~,
+      roots=path_roots,
     ) catch {
       err => die_engine(err)
     }
@@ -1562,6 +1565,7 @@ async fn main {
       port_entry,
       timeout_ms,
       watch_files~,
+      roots=path_roots,
     ) catch {
       err => die_engine(err)
     }
@@ -1587,7 +1591,7 @@ async fn main {
       }
       reduce_plan_divergence(
         unit, recording_text, items, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget, float_tolerance, watch_files,
+        port_entry, timeout_ms, budget, float_tolerance, watch_files, path_roots,
       )
     }
     @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
@@ -1982,6 +1986,7 @@ async fn main {
       original_entry,
       timeout_ms,
       watch_files~,
+      roots=path_roots,
     ) catch {
       err => die_engine(err)
     }
@@ -2411,6 +2416,7 @@ async fn main {
           original_entry,
           timeout_ms,
           watch_files~,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -2420,6 +2426,7 @@ async fn main {
           port_entry,
           timeout_ms,
           watch_files~,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -2536,6 +2543,7 @@ async fn main {
         original_entry,
         timeout_ms,
         watch_files~,
+        roots=path_roots,
       ) catch {
         err => die_engine(err)
       }
@@ -2546,6 +2554,7 @@ async fn main {
         port_entry,
         timeout_ms,
         watch_files~,
+        roots=path_roots,
       ) catch {
         err => die_engine(err)
       }
@@ -2744,6 +2753,7 @@ async fn main {
           entry,
           timeout_ms,
           watch_files?,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
@@ -2754,6 +2764,7 @@ async fn main {
           entry,
           timeout_ms,
           watch_files?,
+          roots=path_roots,
         ) catch {
           err => die_engine(err)
         }
