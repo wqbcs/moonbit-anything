@@ -1236,6 +1236,11 @@ async fn main {
       Some(m) => m.created_at()
       None => None
     }
+    // W70 / CS-75：重录时保留既有 manifest 的 bridge 对象
+    let bridge : Json? = match existing_manifest {
+      Some(m) => m.bridge_json()
+      None => None
+    }
     let moon_version = resolve_moon_version_now()
     let mut observed_text = ""
     let mut captured = 0
@@ -1348,6 +1353,7 @@ async fn main {
       nondeterministic~,
       port?,
       port_target?,
+      bridge?,
       roots=path_roots,
     ) catch {
       err => die_engine(err)

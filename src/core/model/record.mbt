@@ -106,6 +106,7 @@ pub fn record_from_observed(
   nondeterministic~ : Array[String] = [],
   port? : String,
   port_target? : String,
+  bridge? : Json,
   roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
@@ -214,6 +215,11 @@ pub fn record_from_observed(
     None => ()
   }
   manifest["nondeterministic"] = Json::array(nondeterministic_items)
+  // W70 / CS-75：重录时保留既有 manifest 的 bridge 对象（ir/lang 等）
+  match bridge {
+    Some(value) => manifest["bridge"] = value
+    None => ()
+  }
   let toolchain : Map[String, Json] = Map([])
   toolchain["moon"] = Json::string(moon_version)
   manifest["toolchain"] = Json::object(toolchain)

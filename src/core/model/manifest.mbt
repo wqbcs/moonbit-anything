@@ -1,6 +1,6 @@
 ///|
 /// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-18）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at, created_at
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at, created_at, bridge_json
 pub struct Manifest(
   String,
   Array[String],
@@ -13,6 +13,7 @@ pub struct Manifest(
   String?,
   String?,
   String?,
+  Json?,
 )
 
 ///|
@@ -28,6 +29,7 @@ pub fn Manifest::new(
   bridge_ir? : String,
   updated_at? : String,
   created_at? : String,
+  bridge? : Json,
 ) -> Manifest {
   let nondet = match nondeterministic {
     Some(value) => value
@@ -35,7 +37,7 @@ pub fn Manifest::new(
   }
   Manifest(
     unit, targets, recordings, watch_files, moon_version, port, port_target, nondet,
-    bridge_ir, updated_at, created_at,
+    bridge_ir, updated_at, created_at, bridge,
   )
 }
 
@@ -98,6 +100,12 @@ pub fn Manifest::updated_at(self : Manifest) -> String? {
 /// W52 / MF-14：`created_at`（可选；首次 record 以 `--pin-clock` 写入，重录保留）。
 pub fn Manifest::created_at(self : Manifest) -> String? {
   self.10
+}
+
+///|
+/// W70 / CS-75：原始 `bridge` 对象（含 `ir`/`lang` 等字段；重录保留）。
+pub fn Manifest::bridge_json(self : Manifest) -> Json? {
+  self.11
 }
 
 ///|
@@ -332,6 +340,11 @@ pub fn parse_manifest(
       }
     None => None
   }
+  // W70 / CS-75：保留原始 bridge 对象（字段与 lang）供重录回写
+  let bridge : Json? = match obj.get("bridge") {
+    Some(Object(bmap)) => Some(Json::object(bmap))
+    _ => None
+  }
   // W48 / W52 / MF-14：updated_at / created_at 可选；存在时必须是非空字符串
   let updated_at : String? = match obj.get("updated_at") {
     Some(v) =>
@@ -379,6 +392,7 @@ pub fn parse_manifest(
     bridge_ir?,
     updated_at?,
     created_at?,
+    bridge?,
   )
 }
 

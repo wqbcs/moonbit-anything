@@ -337,3 +337,18 @@ test "W64 / CS-69 manifest_watch_files：unit 为空跳过 MF-06（replay 自动
   }
   assert_eq(code, 4)
 }
+
+///|
+test "W70 / CS-75 manifest bridge_json 保留原始 bridge 对象（含 lang）" {
+  let text = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"u\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"bridge\":{\"ir\":\"bridge-ir.json\",\"lang\":\"js\"},\"toolchain\":{\"moon\":\"0.1.20261218\"}}"
+  let manifest = @model.parse_manifest(text, "u") catch { _ => fail("parse") }
+  assert_eq(manifest.bridge_ir(), Some("bridge-ir.json"))
+  guard manifest.bridge_json() is Some(Json::Object(map)) else {
+    fail("bridge json missing")
+  }
+  assert_eq(map.get("lang"), Some(Json::string("js")))
+  assert_eq(map.get("ir"), Some(Json::string("bridge-ir.json")))
+  let plain = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"u\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261218\"}}"
+  let parsed = @model.parse_manifest(plain, "u") catch { _ => fail("parse") }
+  assert_true(parsed.bridge_json() is None)
+}

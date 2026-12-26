@@ -334,3 +334,39 @@ test "W68 / CS-73 record 把 input.cwd 中的环境根替换为占位符（其�
   assert_true(recording.contains("\"/proj/x\""))
   assert_true(!recording.contains("/proj/work"))
 }
+
+///|
+test "W70 / CS-75 record_from_observed 写入 bridge 字段（缺省不写）" {
+  let watches : Array[String] = []
+  let bridge : Json? = Some({ "ir": "bridge-ir.json", "lang": "js" })
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+    bridge?,
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let manifest_text = files.manifest_text()
+  assert_true(
+    manifest_text.contains(
+      "\"bridge\":{\"ir\":\"bridge-ir.json\",\"lang\":\"js\"}",
+    ),
+  )
+  let parsed = @model.parse_manifest(manifest_text, "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_true(parsed.bridge_json() is Some(_))
+  let plain = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  assert_true(!plain.manifest_text().contains("\"bridge\""))
+}
