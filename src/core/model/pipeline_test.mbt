@@ -727,3 +727,44 @@ test "CS-53 / VR-02：strict 下未放行的步骤不得登记 loosened" {
   assert_true(loose_report.contains("\"crlf\""))
   assert_true(loose_report.contains("\"http-headers\""))
 }
+
+///|
+test "MF-11 / CS-55：manifest.toolchain.moon 不一致只告警（不阻断 verdict）" {
+  let lines : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20261207",
+    mbt_any_version="0.0.1",
+    manifest_moon_version="0.1.20260703",
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(evaluation.verdict().to_string(), "pass")
+  let report = evaluation.report().stringify()
+  assert_true(report.contains("toolchain-mismatch"))
+  assert_true(
+    report.contains("manifest.toolchain.moon 与当前工具链不一致"),
+  )
+  let same = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20261207",
+    mbt_any_version="0.0.1",
+    manifest_moon_version="0.1.20261207",
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_true(!same.report().stringify().contains("toolchain-mismatch"))
+}

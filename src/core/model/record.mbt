@@ -90,6 +90,7 @@ pub fn record_from_observed(
           "第 \{index} 行不是合法 JSON",
         )
     }
+    let value = filter_action_files(value, watch_files)
     let value = match roots {
       Some(r) => placeholder_action_expect(value, r)
       None => value
@@ -269,4 +270,66 @@ pub fn validate_pin_clock(raw : String) -> String raise EngineError {
     raise pin_clock_error(raw)
   }
   text
+}
+
+///|
+/// RF-16 / CS-55：watch_files 白名单匹配（`dir/**` 目录前缀、`*` 后缀、精确路径）。
+fn watch_pattern_matches(name : String, pattern : String) -> Bool {
+  if pattern.has_suffix("/**") {
+    let prefix = pattern[:pattern.length() - 3].to_owned() + "/"
+    name.has_prefix(prefix)
+  } else if pattern.has_suffix("*") {
+    name.has_prefix(pattern[:pattern.length() - 1])
+  } else {
+    name == pattern
+  }
+}
+
+///|
+/// RF-16 / CS-55：按 watch_files 裁剪 expect.files；未声明或未命中则清空（移除 files 键）。
+fn filter_action_files(value : Json, watch_files : Array[String]) -> Json {
+  match value {
+    Object(map) =>
+      match map.get("expect") {
+        Some(Object(expect_map)) =>
+          match expect_map.get("files") {
+            Some(Object(files_map)) => {
+              let kept : Map[String, Json] = Map([])
+              for entry in files_map {
+                let mut allowed = false
+                for pattern in watch_files {
+                  if watch_pattern_matches(entry.0, pattern) {
+                    allowed = true
+                  }
+                }
+                if allowed {
+                  kept[entry.0] = entry.1
+                }
+              }
+              let new_expect : Map[String, Json] = Map([])
+              for entry in expect_map {
+                if entry.0 == "files" {
+                  if kept.length() > 0 {
+                    new_expect["files"] = Json::object(kept)
+                  }
+                } else {
+                  new_expect[entry.0] = entry.1
+                }
+              }
+              let out : Map[String, Json] = Map([])
+              for entry in map {
+                if entry.0 == "expect" {
+                  out["expect"] = Json::object(new_expect)
+                } else {
+                  out[entry.0] = entry.1
+                }
+              }
+              Json::object(out)
+            }
+            _ => value
+          }
+        _ => value
+      }
+    _ => value
+  }
 }

@@ -12,7 +12,7 @@
 | RF-03 | 行序即执行序；回放必须保序 |
 | RF-04 | 单文件不写注释；额外信息只允许出现在 `header.meta` |
 | RF-05 | 空行非法（解析器必须报错，不得静默跳过） |
-| RF-33 | 写入一律 UTF-8 无 BOM、LF；读取时容忍 CRLF（不视为差异）与 BOM（自动剥离）；非 UTF-8 字节必须走 base64 表示（RF-14），不得用替换字符 `U+FFFD` 静默丢字节 |
+| RF-33 | 写入一律 UTF-8 无 BOM、LF；读取时容忍 CRLF（不视为差异）与 BOM（自动剥离；W43 / CS-55 已实现于录制 header/动作行、manifest、known-diffs、fuzz 报告解析）；非 UTF-8 字节必须走 base64 表示（RF-14），不得用替换字符 `U+FFFD` 静默丢字节 |
 
 ## 2. header 行
 
@@ -59,7 +59,7 @@
 | RF-13 | `expect.exit` 必填（整数）；信号退出记为负数（`-9`） |
 | RF-14 | `stdout`/`stderr` 以字符串保存；二进制输出必须以 `{"b64": "..."}` 形式保存 |
 | RF-15 | 超过 1 MiB 的 `stdout`/`stderr` 必须截断并在 `expect.truncated` 标注 `{"stream":"stdout","bytes":12345678}` |
-| RF-16 | `expect.files` 仅记录 `manifest.watch_files` 声明的路径前缀；未声明则必须为空 |
+| RF-16 | `expect.files` 仅记录 `manifest.watch_files` 声明的路径前缀；未声明则必须为空（W43 / CS-55 已实现：`record_from_observed` 按 `watch_files` 裁剪 `expect.files`——`dir/**` 目录前缀、`*` 后缀或精确路径；未声明或全部未命中时移除 `files` 键；CLI `record` 目前固定 `watch_files=[]`，故默认不保留 files） |
 | RF-34 | 错误分支的编码：`expect` 中出现 **`error` 键**（字符串，取值按 VR-07 的错误类别，如 `TypeError`）表示"该用例应当抛出"；不出现即表示应当正常返回。`error` 与 `exit` 可共存（先抛错后进程退出）。`not_proven` 的错误分支统计以本键为唯一依据 |
 
 ### 3.3 `http`（代理捕获）
@@ -190,3 +190,4 @@
 | RF-T22 | stateful 计划回放：单端口逐项执行、observed 行 `{t,id,input,expect}`、两侧比对 `validate_handles=false`（RF-50 / DR-32） | `harness/replay_test.mbt` 1 则（native；无 node 跳过）+ `stateful_plan_test.mbt` 1 则；CI `stateful fuzz`（`fuzz --original/--port` passed/mismatches） |
 | RF-T23 | stateful 输入集：`kind=stateful` 项重编号/字段透传、混用/非法项 → 4（RF-51）；`record --inputs` 驱动原程序捕获状态录制并回放 `diff` pass（CI `stateful example`） | `input_set_test.mbt` +1 则；CI `stateful example`（record --inputs 状态录制 + replay/diff）与 `CLI failure paths`（混用 kind → 4） |
 | RF-T24 | `record --nondeterministic` 解析与写入 header/manifest（RF-52 / CS-52） | `recording_header_test.mbt` +1 则、`record_test.mbt` +1 则；CI `metrics normalization`（record `--nondeterministic` + MF-13 警告）与 `CLI failure paths`（非法维度 → 2） |
+| RF-T25 | BOM 容忍读取（RF-33）与 watch_files 裁剪 expect.files（RF-16） | `manifest_test.mbt` +1 则、`recording_header_test.mbt` +1 则、`record_test.mbt` +1 则 |

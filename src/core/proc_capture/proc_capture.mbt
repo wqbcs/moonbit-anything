@@ -181,7 +181,13 @@ pub async fn run(
     }
     let path = dir + "/stdin.txt"
     @fs.write_text(path, stdin_text) catch {
-      _ => return CaptureSpawnFailed("无法写入 stdin 临时文件")
+      _ => {
+        // W43：写 stdin 失败也必须清理刚创建的临时目录（避免泄漏）
+        @fs.remove(dir, recursive=true, allow_missing=true) catch {
+          _ => ()
+        }
+        return CaptureSpawnFailed("无法写入 stdin 临时文件")
+      }
     }
     tmp_dir = Some(dir)
     @process.FromFile(path)

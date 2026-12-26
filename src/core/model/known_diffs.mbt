@@ -6,7 +6,7 @@ pub fn parse_known_diffs(
 ) -> (Array[Exemption], Array[(String, String)]) raise EngineError {
   let exemptions : Array[Exemption] = []
   let skips : Array[(String, String)] = []
-  for raw in text.split("\n") {
+  for raw in strip_bom(text).split("\n") {
     let line = raw.to_owned().trim()
     if line.is_empty() || line.has_prefix("#") {
       continue

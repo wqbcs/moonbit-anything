@@ -74,5 +74,6 @@ pub fn evaluate_unit(
     build_detail?,
     fuzz?,
     manifest_nondeterministic=manifest.nondeterministic(),
+    manifest_moon_version=manifest.moon_version(),
   )
 }

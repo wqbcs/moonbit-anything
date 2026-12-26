@@ -620,3 +620,12 @@ pub fn observed_plan_line(
     truncated_bytes?,
   )
 }
+
+///|
+/// W43 / CS-55：大小写不敏感的 .js/.mjs/.cjs 入口判定（Windows 文件系统不区分大小写）。
+pub fn is_js_entry(path : String) -> Bool {
+  let lower = path.to_lower()
+  lower.has_suffix(".js") ||
+  lower.has_suffix(".mjs") ||
+  lower.has_suffix(".cjs")
+}

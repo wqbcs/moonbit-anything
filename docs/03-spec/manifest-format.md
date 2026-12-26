@@ -41,7 +41,7 @@
 | MF-08 | `recordings` 的键 ∈ {`js`,`wasm-gc`,`native`}；值必须是同目录下的相对文件名 |
 | MF-09 | `watch_files` 是副作用观测白名单（glob），未声明时为空数组；RF-16 只允许记录命中的路径 |
 | MF-10 | `input_source.kind` ∈ {`args`,`tests`,`file`}；`tests` 时必须给 `spec`（glob） |
-| MF-11 | `toolchain.moon` 与当前工具链不一致时，`gate` 必须警告；`targets` 中缺少请求的后端时直接失败 |
+| MF-11 | `toolchain.moon` 与当前工具链不一致时，`gate` 必须警告；`targets` 中缺少请求的后端时直接失败（W43 / CS-55 已实现警告：评估时报告 `warnings[].code="toolchain-mismatch"` 且在 `not_proven` 追加「manifest.toolchain.moon 与当前工具链不一致（manifest=…, current=…；只告警；MF-11）」，不阻断 verdict） |
 | MF-12 | `bridge` 字段可选；存在时 `bridge.ir` 必须指向真实文件（BI-01） |
 | MF-13 | `nondeterministic`（可选字符串数组；缺失视为空数组；非数组/非字符串 → `InvalidFormat` 4）必须与对应 `recording.jsonl` 的 header 一致；评估（`diff`/`gate`/`next`/`confidence`）比较两侧集合（顺序无关），不一致**以 recording 为准**（归一化只读录制 header）并在报告 `warnings[]` 增 `{"code":"nondeterministic-mismatch","message":…}`、`not_proven` 追加「manifest.nondeterministic 与录制 header 不一致（以录制为准；MF-13）」（不阻断 verdict）；`record --nondeterministic` 写入 header 与 manifest 同一数组（CS-52） |
 | MF-14 | `updated_at` 由任何写操作更新；只读操作不得修改 manifest |

@@ -163,9 +163,7 @@ pub async fn replay_to_observed_native(
   let calls = @model.parse_replay_calls(recording_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
-    let is_js = entry.has_suffix(".js") ||
-      entry.has_suffix(".mjs") ||
-      entry.has_suffix(".cjs")
+    let is_js = @model.is_js_entry(entry)
     let outcome = try {
       if is_js {
         let args : Array[String] = [entry]
@@ -228,9 +226,7 @@ async fn replay_stateful_actions_native(
   timeout_ms : Int32,
 ) -> Array[String] raise @model.EngineError {
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
-  let is_js = entry.has_suffix(".js") ||
-    entry.has_suffix(".mjs") ||
-    entry.has_suffix(".cjs")
+  let is_js = @model.is_js_entry(entry)
   let program = if is_js { "node" } else { entry }
   let args : Array[String] = if is_js { [entry] } else { [] }
   let env = @proc_capture.minimal_env()
@@ -402,9 +398,7 @@ pub async fn replay_plan_native(
   }
   let items = @model.parse_plan_items(plan_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
-  let is_js = entry.has_suffix(".js") ||
-    entry.has_suffix(".mjs") ||
-    entry.has_suffix(".cjs")
+  let is_js = @model.is_js_entry(entry)
   let program = if is_js { "node" } else { entry }
   for item in items {
     let args : Array[String] = if is_js { [entry] } else { [] }
@@ -567,9 +561,7 @@ async fn replay_http_actions_native(
   timeout_ms : Int32,
 ) -> Array[String] noraise {
   let observed : Array[String] = [header_line]
-  let is_js = entry.has_suffix(".js") ||
-    entry.has_suffix(".mjs") ||
-    entry.has_suffix(".cjs")
+  let is_js = @model.is_js_entry(entry)
   let program = if is_js { "node" } else { entry }
   let args : Array[String] = if is_js { [entry] } else { [] }
   let port = match http_free_port() {

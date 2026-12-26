@@ -65,7 +65,7 @@ pub fn parse_fuzz_report(
   text : String,
   unit~ : String,
 ) -> FuzzSummary raise EngineError {
-  let parsed = @json.parse(text.clamped_view()) catch {
+  let parsed = @json.parse(strip_bom(text).clamped_view()) catch {
     _ => raise error_invalid_format("fuzz.json", "不是合法 JSON")
   }
   let map = match parsed {

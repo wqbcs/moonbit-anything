@@ -244,3 +244,13 @@ test "RF-14 observed 行支持二进制流 b64（stdout/stderr 为 Json）" {
   let text_line = @model.observed_call_line(call, 0, "out", "err")
   assert_true(text_line.contains("\"stdout\":\"out\""))
 }
+
+///|
+test "CS-55 is_js_entry：大小写不敏感后缀判定" {
+  assert_true(@model.is_js_entry("port.js"))
+  assert_true(@model.is_js_entry("PORT.JS"))
+  assert_true(@model.is_js_entry("a.Mjs"))
+  assert_true(@model.is_js_entry("x.cjs"))
+  assert_false(@model.is_js_entry("port.mbt"))
+  assert_false(@model.is_js_entry("portjs"))
+}

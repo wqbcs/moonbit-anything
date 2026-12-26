@@ -306,6 +306,7 @@ pub fn evaluate(
   tolerance? : Double,
   build_detail? : String,
   manifest_nondeterministic? : Array[String],
+  manifest_moon_version? : String,
 ) -> Evaluation raise EngineError {
   let is_strict = match strict {
     Some(flag) => flag
@@ -495,6 +496,23 @@ pub fn evaluate(
           warning["message"] = Json::string(message)
           warnings.push(Json::object(warning))
         }
+      }
+    None => ()
+  }
+  // MF-11 / CS-55：manifest.toolchain.moon 与当前工具链不一致 → 只告警（warning + not_proven）
+  match manifest_moon_version {
+    Some(manifest_moon) =>
+      if manifest_moon != "" && manifest_moon != moon_version {
+        let message = "manifest.toolchain.moon 与当前工具链不一致（manifest=" +
+          manifest_moon +
+          ", current=" +
+          moon_version +
+          "；只告警；MF-11）"
+        not_proven_lines.push(message)
+        let warning : Map[String, Json] = Map([])
+        warning["code"] = Json::string("toolchain-mismatch")
+        warning["message"] = Json::string(message)
+        warnings.push(Json::object(warning))
       }
     None => ()
   }

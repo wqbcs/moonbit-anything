@@ -144,3 +144,35 @@ test "CS-52 / RF-52：record 写入 nondeterministic 到 header 与 manifest" {
   }
   assert_eq(parsed.nondeterministic(), ["time", "elapsed"])
 }
+
+///|
+test "RF-16 / CS-55：record 按 watch_files 裁剪 expect.files" {
+  let nl_text = @model.nl()
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let action = "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\",\"files\":{\"dist/a.txt\":\"x\",\"secret/b.txt\":\"y\"}}}"
+  let observed = header + nl_text + action + nl_text
+  let watches : Array[String] = ["dist/**"]
+  let files = @model.record_from_observed(
+    observed,
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  let rec = files.recording_text()
+  assert_true(rec.contains("dist/a.txt"))
+  assert_true(!rec.contains("secret/b.txt"))
+  let empty_watch : Array[String] = []
+  let files_none = @model.record_from_observed(
+    observed,
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=empty_watch,
+    moon_version="0.1.20260703",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  assert_true(!files_none.recording_text().contains("\"files\""))
+}

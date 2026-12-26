@@ -128,3 +128,17 @@ test "MF-13 可选 nondeterministic 字段解析与类型校验" {
     assert_eq(code, 4)
   }
 }
+
+///|
+test "RF-33 / CS-55：manifest 读取容忍 UTF-8 BOM" {
+  let bom_char = match (0xFEFF).to_char() {
+    Some(ch) => ch
+    None => fail("no BOM char")
+  }
+  let bom = String::from_array([bom_char])
+  let text = bom + manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  let parsed = @model.parse_manifest(text, "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed.unit(), "hello")
+}

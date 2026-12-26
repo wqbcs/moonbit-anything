@@ -119,7 +119,8 @@ pub fn parse_actions(
     if line.trim().is_empty() {
       raise error_invalid_format("action", "空行非法")
     }
-    let json = @json.parse(line.clamped_view()) catch {
+    // RF-33：逐行容忍 UTF-8 BOM
+    let json = @json.parse(strip_bom(line).clamped_view()) catch {
       _ => raise error_invalid_format("action", "不是合法 JSON")
     }
     let id = action_id(json)

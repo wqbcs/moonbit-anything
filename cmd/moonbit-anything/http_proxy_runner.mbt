@@ -262,9 +262,7 @@ async fn http_proxy_capture_native(
     env["http_proxy"] = proxy_url
     env["NO_PROXY"] = ""
     env["no_proxy"] = ""
-    let is_js = entry.has_suffix(".js") ||
-      entry.has_suffix(".mjs") ||
-      entry.has_suffix(".cjs")
+    let is_js = @model.is_js_entry(entry)
     let program = if is_js { "node" } else { entry }
     let args : Array[String] = if is_js { [entry] } else { [] }
     match

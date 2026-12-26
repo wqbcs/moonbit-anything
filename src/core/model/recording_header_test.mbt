@@ -107,3 +107,24 @@ test "CS-52 --nondeterministic 解析：去重/规范顺序/非法 Usage" {
   assert_true(!@model.nondeterminism_matches(["time"], ["elapsed"]))
   assert_true(!@model.nondeterminism_matches([], ["time"]))
 }
+
+///|
+test "RF-33 / CS-55：录制 header 与动作行读取容忍 UTF-8 BOM" {
+  let bom_char = match (0xFEFF).to_char() {
+    Some(ch) => ch
+    None => fail("no BOM char")
+  }
+  let bom = String::from_array([bom_char])
+  let header_line = bom +
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let header = @model.parse_header(header_line) catch {
+    _ => fail("parse_header failed")
+  }
+  assert_eq(header.unit(), "hello")
+  let action_line = bom +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}"
+  let actions = @model.parse_actions([action_line]) catch {
+    _ => fail("parse_actions failed")
+  }
+  assert_eq(actions.length(), 1)
+}

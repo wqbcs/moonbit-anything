@@ -84,7 +84,7 @@ pub fn error_toolchain(String) -> EngineError
 
 pub fn error_usage(String) -> EngineError
 
-pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, manifest_nondeterministic? : Array[String]) -> Evaluation raise EngineError
+pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, manifest_nondeterministic? : Array[String], manifest_moon_version? : String) -> Evaluation raise EngineError
 
 pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
 
@@ -163,6 +163,8 @@ pub fn info_json(moon~ : String, mbt_any~ : String, node~ : String, targets_supp
 pub fn input_set_to_plan_text(String, unit~ : String) -> String raise EngineError
 
 pub fn inputs_report_json(unit~ : String, items~ : Int32, out~ : String) -> @json.Json
+
+pub fn is_js_entry(String) -> Bool
 
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
 
