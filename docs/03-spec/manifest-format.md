@@ -39,7 +39,7 @@
 | MF-06 | `unit` 必须与父目录名一致；不一致即 `raise` |
 | MF-07 | `targets` 是**已有录制**的后端集合；每项必须出现在 `recordings` 的键中 |
 | MF-08 | `recordings` 的键 ∈ {`js`,`wasm-gc`,`native`}；值必须是同目录下的相对文件名 |
-| MF-09 | `watch_files` 是副作用观测白名单（glob），未声明时为空数组；RF-16 只允许记录命中的路径 |
+| MF-09 | `watch_files` 是副作用观测白名单（glob），未声明时为空数组；RF-16 只允许记录命中的路径（W55 / CS-64：CLI `record --watch-files <csv>` 声明并写入；未提供时保留既有值） |
 | MF-10 | `input_source.kind` ∈ {`args`,`tests`,`file`}；`tests` 时必须给 `spec`（glob）（W46 实现：`input_source` 非对象 / kind 非法 / tests 缺非空 spec → `InvalidFormat` 4） |
 | MF-11 | `toolchain.moon` 与当前工具链不一致时，`gate` 必须警告；`targets` 中缺少请求的后端时直接失败（W43 / CS-55 已实现警告：评估时报告 `warnings[].code="toolchain-mismatch"` 且在 `not_proven` 追加「manifest.toolchain.moon 与当前工具链不一致（manifest=…, current=…；只告警；MF-11）」，不阻断 verdict） |
 | MF-12 | `bridge` 字段可选；存在时 `bridge.ir` 必须是非空字符串并指向真实文件（BI-01；相对 unit 目录解析）。形状校验（`bridge` 非对象 / `bridge.ir` 非非空字符串）与文件存在性校验（缺失 → `InvalidFormat` 4，消息含「bridge.ir 指向的文件不存在」）在加载 manifest 的路径生效（`run_unit` / CLI 的 `info`、`diff`、`gate`、`confidence`、`next`、`contract` 与 `record` 重录；W46 形状 + **W48 / CS-60 文件存在性**；`Manifest::bridge_ir()` 访问器）。**W52 / CS-62**：`bridge` 在 `--entry`/`--ir` 且 unit 目录存在 manifest 时写 `<dir>/bridge-ir.json` 并经 `manifest_with_bridge` 更新 manifest 的 `bridge` 字段（`{ir:"bridge-ir.json",lang}`，保留其它字段）；`bridge-ir.json` 已存在且无 `--force` → `Usage` 2；无 manifest / 录制模式不写 manifest |

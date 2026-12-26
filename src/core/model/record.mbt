@@ -359,3 +359,25 @@ fn filter_action_files(value : Json, watch_files : Array[String]) -> Json {
     _ => value
   }
 }
+
+///|
+/// W55 / RF-16：解析 `record --watch-files <csv>`（逗号分隔非空 glob；去重保留首次顺序；空条目/空串 → Usage 2）。
+pub fn parse_watch_files(raw : String) -> Array[String] raise EngineError {
+  let out : Array[String] = []
+  for item in raw.split(",") {
+    let text = item.trim()
+    if text.is_empty() {
+      raise error_usage(
+        "--watch-files 需要逗号分隔的非空 glob 列表（如 dist/**,*.txt）",
+      )
+    }
+    let owned = text.to_owned()
+    if !out.contains(owned) {
+      out.push(owned)
+    }
+  }
+  if out.length() == 0 {
+    raise error_usage("--watch-files 不能为空")
+  }
+  out
+}

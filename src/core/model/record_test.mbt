@@ -273,3 +273,40 @@ test "W52 / MF-14：record 写 created_at（首次=clock，重录可保留）" {
   assert_eq(parsed2.created_at(), Some("2026-02-03T04:05:06Z"))
   assert_eq(parsed2.updated_at(), Some("2026-03-04T05:06:07Z"))
 }
+
+///|
+test "W55 / RF-16：parse_watch_files 解析与 record 写 watch_files" {
+  assert_eq(@model.parse_watch_files(" dist/** , *.txt,dist/** "), [
+    "dist/**", "*.txt",
+  ])
+  for bad in ["", "   ", ",", "dist/**, ,tmp/**"] {
+    let code = try {
+      let _ = @model.parse_watch_files(bad)
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    assert_eq(code, 2)
+  }
+  let nl_text = @model.nl()
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let action = "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\",\"files\":{\"dist/a.txt\":\"x\",\"secret/b.txt\":\"y\"}}}"
+  let observed = header + nl_text + action + nl_text
+  let watches = @model.parse_watch_files("dist/**, *.txt") catch {
+    _ => fail("parse_watch_files failed")
+  }
+  let files = @model.record_from_observed(
+    observed,
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261207",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  assert_true(
+    files.manifest_text().contains("\"watch_files\":[\"dist/**\",\"*.txt\"]"),
+  )
+  assert_true(files.recording_text().contains("dist/a.txt"))
+  assert_true(!files.recording_text().contains("secret/b.txt"))
+}

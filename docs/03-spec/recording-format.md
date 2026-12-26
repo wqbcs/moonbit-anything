@@ -59,7 +59,7 @@
 | RF-13 | `expect.exit` 必填（整数）；信号退出记为负数（`-9`）。**W50 实现**：`parse_actions` 对 `call` 动作校验 `expect.exit` 存在且为整数 JSON 数字（负整数允许；非整数/非数字/缺失 → `InvalidFormat` 4，消息含 `expect.exit`），在写盘前拒绝；observed 运行时错误记录同样带 `exit:-1` + `error`；`http`/`ctor`/`method` 不受 RF-13 约束；`action_test` 覆盖 |
 | RF-14 | `stdout`/`stderr` 以字符串保存；二进制输出必须以 `{"b64": "..."}` 形式保存 |
 | RF-15 | 超过 1 MiB 的 `stdout`/`stderr` 必须截断并在 `expect.truncated` 标注 `{"stream":"stdout","bytes":12345678}` |
-| RF-16 | `expect.files` 仅记录 `manifest.watch_files` 声明的路径前缀；未声明则必须为空（W43 / CS-55 已实现：`record_from_observed` 按 `watch_files` 裁剪 `expect.files`——`dir/**` 目录前缀、`*` 后缀或精确路径；未声明或全部未命中时移除 `files` 键；CLI `record` 目前固定 `watch_files=[]`，故默认不保留 files） |
+| RF-16 | `expect.files` 仅记录 `manifest.watch_files` 声明的路径前缀；未声明则必须为空（W43 / CS-55 已实现：`record_from_observed` 按 `watch_files` 裁剪 `expect.files`——`dir/**` 目录前缀、`*` 后缀或精确路径；未声明或全部未命中时移除 `files` 键；CLI `record --watch-files <csv>` 声明（W55 / CS-64）；未声明时保留既有 manifest 的 watch_files，首次缺省 `[]`，故默认不保留 files） |
 | RF-34 | 错误分支的编码：`expect` 中出现 **`error` 键**（字符串，取值按 VR-07 的错误类别，如 `TypeError`）表示"该用例应当抛出"；不出现即表示应当正常返回。`error` 与 `exit` 可共存（先抛错后进程退出）。`not_proven` 的错误分支统计以本键为唯一依据 |
 
 ### 3.3 `http`（代理捕获）

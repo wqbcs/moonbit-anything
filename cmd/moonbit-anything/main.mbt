@@ -1172,9 +1172,16 @@ async fn main {
     } else {
       None
     }
-    let watches : Array[String] = match existing_manifest {
-      Some(m) => m.watch_files()
-      None => []
+    let watches : Array[String] = match parsed.flag("watch-files") {
+      Some(raw) =>
+        @model.parse_watch_files(raw) catch {
+          err => die_engine(err)
+        }
+      None =>
+        match existing_manifest {
+          Some(m) => m.watch_files()
+          None => []
+        }
     }
     let port : String? = match existing_manifest {
       Some(m) => m.port()

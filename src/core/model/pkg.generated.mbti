@@ -290,6 +290,8 @@ pub fn parse_stateful_plan_actions(String) -> Array[StatefulAction] raise Engine
 
 pub fn parse_test_output(String) -> TestOutcome
 
+pub fn parse_watch_files(String) -> Array[String] raise EngineError
+
 pub fn path_roots_from_env(String?, String?, String?) -> PathRoots
 
 pub fn placeholder_json_paths(@json.Json, PathRoots) -> @json.Json
