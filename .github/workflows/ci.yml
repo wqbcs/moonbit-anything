@@ -192,6 +192,9 @@ jobs:
             --dir .ci-stateful-mb --replay "$MB_PORT_BIN" --json > .ci-stateful-mb/gate.json
           grep -q '"verdict": "pass"' .ci-stateful-mb/gate.json
           grep -q '新输入探测：已运行 6 条，无不一致' .ci-stateful-mb/gate.json
+          # W38 / MF-18 / CS-49：manifest.port + port_target 声明端口包（native）→ gate 真实构建/测试并诚实标注 target 差异
+          grep -q '端口构建/测试：在 target=native 上执行（manifest.port_target）；未在裁决 target=js 上构建/测试端口包' .ci-stateful-mb/gate.json
+          ! grep -q '端口构建/测试：未执行' .ci-stateful-mb/gate.json
           # W37：stateful 输入集驱动 record --inputs（从原程序捕获状态录制），再回放 diff
           rm -rf .ci-stateful-rec && mkdir -p .ci-stateful-rec
           cat > .ci-stateful-rec/input-set.json <<'JSON'
@@ -558,6 +561,14 @@ jobs:
           printf 'not json\n' > .ci-bad-rec/recording.jsonl
           printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n' > .ci-bad-rec/observed.jsonl
           rec diff hello --dir .ci-bad-rec --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
+          # MF-18 / CS-49：manifest.port_target 非法 → 4 invalid-format
+          rm -rf .ci-bad-pt && mkdir -p .ci-bad-pt
+          cp examples/hello/manifest.json .ci-bad-pt/manifest.json
+          sed -i 's/"watch_files":\[\]/"watch_files":[],"port_target":"wasm-gc"/' .ci-bad-pt/manifest.json
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n' > .ci-bad-pt/observed.jsonl
+          rec gate hello --dir .ci-bad-pt --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
           # fuzz 单侧参数与非法 --per-input → 2 且不产生 plan 文件

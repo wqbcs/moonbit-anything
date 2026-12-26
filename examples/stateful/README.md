@@ -98,6 +98,13 @@ moon run --target native cmd/moonbit-anything -- gate stateful --dir .ci-statefu
 # 期望：verdict=pass（fuzz.json passed 参与 not_proven 第四维）
 ```
 
-> 说明：`manifest.json` 保持 `targets:["js"]` 且不声明 `port`：录制来自 JS 端口与 `port.js`，端口包却是
-> `supported_targets="+native"`；`gate --port` 会按录制 target（js）构建端口包，因此样例不写 `manifest.port`，
-> 而是用 `--replay` / `fuzz --port` 显式指定 native 端口入口。
+```bash
+# W38 / CS-49：manifest.port + port_target 声明端口包（native）后，gate 自动 moon build/test
+moon run --target native cmd/moonbit-anything -- gate stateful --dir examples/stateful --json
+# 期望：verdict=pass；not_proven 含「端口构建/测试：在 target=native 上执行（manifest.port_target）」且不含「未执行」
+```
+
+> 说明（W38 / MF-18 / CS-49）：`manifest.json` 的录制 target 仍是 `js`（录制来自 JS 端口与 `port.js`），
+> 但声明了 `port: "examples/stateful/port-moonbit"` 与 `port_target: "native"`：`gate` 会按 native 实际执行
+> `moon build --release` / `moon test`，并在 `not_proven` 写明「端口构建/测试：在 target=native 上执行
+> （manifest.port_target）；未在裁决 target=js 上构建/测试端口包」；`--replay` / `fuzz --port` 仍用于指定端口入口。

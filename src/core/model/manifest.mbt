@@ -1,12 +1,13 @@
 ///|
-/// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-16）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port
+/// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-18）
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target
 pub struct Manifest(
   String,
   Array[String],
   Map[String, String],
   Array[String],
   String,
+  String?,
   String?,
 )
 
@@ -18,8 +19,11 @@ pub fn Manifest::new(
   watch_files : Array[String],
   moon_version : String,
   port? : String,
+  port_target? : String,
 ) -> Manifest {
-  Manifest(unit, targets, recordings, watch_files, moon_version, port)
+  Manifest(
+    unit, targets, recordings, watch_files, moon_version, port, port_target,
+  )
 }
 
 ///|
@@ -51,6 +55,12 @@ pub fn Manifest::moon_version(self : Manifest) -> String {
 /// MF-16：端口包目录（可选；gate 在该目录执行 moon build/test）。
 pub fn Manifest::port(self : Manifest) -> String? {
   self.5
+}
+
+///|
+/// MF-18：端口构建/测试 target（可选，`js` 或 `native`；缺省沿用 gate 的评估 target）。
+pub fn Manifest::port_target(self : Manifest) -> String? {
+  self.6
 }
 
 ///|
@@ -197,5 +207,37 @@ pub fn parse_manifest(
       }
     None => None
   }
-  Manifest::new(unit, targets, recordings, watch_files, moon_version, port?)
+  // MF-18：port_target 可选；空白视为未声明；仅允许 js/native（gate 支持的后端）
+  let port_target : String? = match obj.get("port_target") {
+    Some(v) =>
+      match v {
+        String(text) => {
+          let trimmed = text.trim()
+          if trimmed.is_empty() {
+            None
+          } else if trimmed == "js" || trimmed == "native" {
+            Some(trimmed.to_owned())
+          } else {
+            raise error_invalid_format(
+              "manifest",
+              "port_target 必须是 js 或 native（MF-18）: \{text}",
+            )
+          }
+        }
+        _ =>
+          raise error_invalid_format(
+            "manifest", "port_target 必须是字符串（MF-18）",
+          )
+      }
+    None => None
+  }
+  Manifest::new(
+    unit,
+    targets,
+    recordings,
+    watch_files,
+    moon_version,
+    port?,
+    port_target?,
+  )
 }

@@ -48,6 +48,7 @@
 | MF-15 | `--target T` 时录制文件取 `recordings[T]`（相对 unit 目录）；观测文件优先 `observed.<T>.jsonl`，不存在时回退 `observed.jsonl`（CS-22）；`recordings[T]` 指向的录制 header 的 target 必须等于 T，否则 `InvalidFormat`（VR-25）；`T ∉ targets` 提示先 `record --target T`（MF-11） |
 | MF-16 | `port` 为可选字段（非空字符串，相对当前工作目录或绝对路径）：gate 的端口 MoonBit 包目录（CS-23）；空白或缺失视为未声明；非字符串 → `InvalidFormat`（4）；优先级：`--port` > `manifest.port` |
 | MF-17 | 可选文件 `contract.json`（录制完整性指纹，CT-01）：`record` / `contract --write` 写入；存在时 `gate` 必须校验（CT-03）；缺失不失败但 `not_proven` 追加「录制完整性：未签名（…）」 |
+| MF-18 | `port_target` 为可选字段（`js` 或 `native`；空白或缺失视为未声明；其他值或非字符串 → `InvalidFormat`（4））：`gate` 在端口包目录执行构建/测试时使用的 target（CS-49）；缺省沿用本次评估 target；与评估 target 不同时 `gate` 在 `not_proven` 写明「端口构建/测试：在 target=<port_target> 上执行（manifest.port_target）；未在裁决 target=<T> 上构建/测试端口包」 |
 
 ## 3. 生命周期
 
@@ -73,3 +74,4 @@
 | MF-T04 | 未声明 `watch_files` 时录制不得出现 `expect.files`（MF-09 + RF-16） |
 | MF-T05 | 工具链不一致时 `gate` 出警告但继续（MF-11） |
 | MF-T06 | `record` 后 `targets`/`updated_at` 正确更新（MF-14） |
+| MF-T07 | `port_target` 缺省为 None、合法值解析、空白视为未声明、非法值/非字符串被拒（MF-18） |

@@ -274,6 +274,8 @@ pub fn plan_is_stateful(String) -> Bool raise EngineError
 
 pub fn plan_next_steps(unit~ : String, verdict~ : String, not_proven~ : Array[String], fuzz~ : FuzzSummary, port_declared~ : Bool, dir~ : String, kind? : String) -> Array[NextStep]
 
+pub fn port_target_note(String, String) -> String?
+
 pub fn proxy_body_json(Bytes, save_cases? : Bool) -> @json.Json
 
 pub fn proxy_capture_actions(Array[ProxyCapture], save_cases? : Bool) -> Array[String]
@@ -319,6 +321,8 @@ pub fn resolve_max_report(String?) -> Int32 raise EngineError
 pub fn resolve_moon_version(String?, String) -> String
 
 pub fn resolve_port_dir(String?, String?) -> String?
+
+pub fn resolve_port_target(String?, String) -> String
 
 pub fn resolve_proxy_target(String?) -> String raise EngineError
 
@@ -611,10 +615,11 @@ pub fn JudgeOutcome::remaining(Self) -> Array[CaseDiff]
 pub fn JudgeOutcome::verdict(Self) -> Verdict
 pub fn JudgeOutcome::warning(Self) -> Bool
 
-pub struct Manifest(String, Array[String], Map[String, String], Array[String], String, String?)
+pub struct Manifest(String, Array[String], Map[String, String], Array[String], String, String?, String?)
 pub fn Manifest::moon_version(Self) -> String
-pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String, port? : String) -> Self
+pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String, port? : String, port_target? : String) -> Self
 pub fn Manifest::port(Self) -> String?
+pub fn Manifest::port_target(Self) -> String?
 pub fn Manifest::recording_for(Self, String) -> String?
 pub fn Manifest::targets(Self) -> Array[String]
 pub fn Manifest::unit(Self) -> String

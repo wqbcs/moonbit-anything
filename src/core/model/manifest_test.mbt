@@ -62,6 +62,31 @@ test "manifest schema 不匹配必须被拒" {
 }
 
 ///|
+test "MF-18 可选 port_target 字段解析与取值校验" {
+  let base = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  assert_eq(@model.parse_manifest(base, "hello").port_target(), None)
+  let prefix = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[]"
+  let suffix = ",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let with_target = prefix +
+    ",\"port\":\"port\",\"port_target\":\"native\"" +
+    suffix
+  let parsed = @model.parse_manifest(with_target, "hello")
+  assert_eq(parsed.port(), Some("port"))
+  assert_eq(parsed.port_target(), Some("native"))
+  let blank = prefix + ",\"port_target\":\"  \"" + suffix
+  assert_eq(@model.parse_manifest(blank, "hello").port_target(), None)
+  for tail in [",\"port_target\":\"wasm-gc\"", ",\"port_target\":123"] {
+    let code = try {
+      let _ = @model.parse_manifest(prefix + tail + suffix, "hello")
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    assert_eq(code, 4)
+  }
+}
+
+///|
 test "MF-16 可选 port 字段解析与类型校验" {
   let base = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
   let without = @model.parse_manifest(base, "hello")

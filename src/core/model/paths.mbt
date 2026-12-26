@@ -39,3 +39,27 @@ pub fn resolve_port_dir(flag : String?, manifest_port : String?) -> String? {
       }
   }
 }
+
+///|
+/// gate 端口构建/测试 target（MF-18 / CS-49）：`manifest.port_target` 优先，缺省沿用评估 target。
+pub fn resolve_port_target(
+  manifest_port_target : String?,
+  eval_target : String,
+) -> String {
+  match manifest_port_target {
+    Some(value) if !value.trim().is_empty() => value.trim().to_owned()
+    _ => eval_target
+  }
+}
+
+///|
+/// CS-49：端口构建 target 与评估 target 不同时的诚实披露行；相同返回 None。
+pub fn port_target_note(eval_target : String, port_target : String) -> String? {
+  if eval_target == port_target {
+    None
+  } else {
+    Some(
+      "端口构建/测试：在 target=\{port_target} 上执行（manifest.port_target）；未在裁决 target=\{eval_target} 上构建/测试端口包",
+    )
+  }
+}

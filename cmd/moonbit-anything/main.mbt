@@ -154,6 +154,19 @@ fn append_gate_build_gap(ev : @model.Evaluation) -> Unit {
 }
 
 ///|
+/// gate 端口构建 target 与评估 target 不同时的诚实披露（CS-49 / MF-18）。
+fn append_gate_port_target_note(
+  ev : @model.Evaluation,
+  eval_target : String,
+  port_target : String,
+) -> Unit {
+  match @model.port_target_note(eval_target, port_target) {
+    Some(line) => append_evaluation_note(ev, line)
+    None => ()
+  }
+}
+
+///|
 /// gate 缺少 contract.json 时的诚实披露（CT-03）：录制完整性未签名。
 fn append_gate_contract_gap(ev : @model.Evaluation) -> Unit {
   append_evaluation_note(
@@ -639,6 +652,10 @@ async fn main {
         @model.resolve_port_dir(parsed.flag("port"), manifest.port())
       None => None
     }
+    let manifest_port_target : String? = match gate_manifest {
+      Some(manifest) => manifest.port_target()
+      None => None
+    }
     let mut contract_signed = true
     match gate_manifest {
       Some(manifest) =>
@@ -691,8 +708,11 @@ async fn main {
         let target_fuzz = @model.load_fuzz_summary(fs, dir, unit, target=t) catch {
           err => die_engine(err)
         }
+        let stage_port_target = @model.resolve_port_target(
+          manifest_port_target, t,
+        )
         let (stage_build_ok, stage_tests_ok, stage_build_detail) = gate_build_test(
-          port_dir, t,
+          port_dir, stage_port_target,
         )
         let ev = @model.run_unit(
           fs,
@@ -714,7 +734,7 @@ async fn main {
         }
         match port_dir {
           None => append_gate_build_gap(ev)
-          Some(_) => ()
+          Some(_) => append_gate_port_target_note(ev, t, stage_port_target)
         }
         if !contract_signed {
           append_gate_contract_gap(ev)
@@ -751,9 +771,9 @@ async fn main {
       Some(t) => t
       None => ""
     }
-    // IP-19 / CS-23：gate 声明端口包时先做 moon build/test（每 target 一次）
-    let (stage_build_ok, stage_tests_ok, stage_build_detail) = if command ==
-      "gate" {
+    // IP-19 / CS-23 / CS-49：gate 声明端口包时先做 moon build/test（每 target 一次）；
+    // 构建 target 取 manifest.port_target，缺省沿用评估 target
+    let gate_port_target = if command == "gate" {
       let stage_target = match single_target {
         Some(t) => t
         None =>
@@ -761,7 +781,13 @@ async fn main {
             err => die_engine(err)
           }
       }
-      gate_build_test(port_dir, stage_target)
+      @model.resolve_port_target(manifest_port_target, stage_target)
+    } else {
+      ""
+    }
+    let (stage_build_ok, stage_tests_ok, stage_build_detail) = if command ==
+      "gate" {
+      gate_build_test(port_dir, gate_port_target)
     } else {
       (true, true, "")
     }
@@ -807,7 +833,15 @@ async fn main {
     if command == "gate" {
       match port_dir {
         None => append_gate_build_gap(evaluation)
-        Some(_) => ()
+        Some(_) => {
+          let eval_target = match single_target {
+            Some(t) => t
+            None => gate_eval_target
+          }
+          append_gate_port_target_note(
+            evaluation, eval_target, gate_port_target,
+          )
+        }
       }
       if !contract_signed {
         append_gate_contract_gap(evaluation)
