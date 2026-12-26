@@ -50,6 +50,14 @@ pub fn default_unit_dir(String?, String) -> String
 
 pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool, tolerance? : Double, validate_handles? : Bool) -> Array[CaseDiff] raise EngineError
 
+pub fn doctor_checks(moon~ : String, node~ : String, targets~ : Array[String], offline~ : Bool, env_detail~ : String, cwd~ : String) -> Array[DoctorCheck]
+
+pub fn doctor_json(moon~ : String, mbt_any~ : String, node~ : String, targets_supported~ : Array[String], offline~ : Bool, env_detail~ : String, cwd~ : String) -> @json.Json
+
+pub fn doctor_required_ok(Array[DoctorCheck]) -> Bool
+
+pub fn doctor_summary_lines(Array[DoctorCheck]) -> Array[String]
+
 pub fn drift_case_pairs(Array[CaseDiff]) -> Array[(String, String)]
 
 pub fn drift_report_json(unit~ : String, target~ : String, cases~ : Int32, diffs~ : Array[CaseDiff]) -> @json.Json
@@ -465,6 +473,7 @@ pub(all) enum Command {
   Mutate
   Inputs
   Bench
+  Doctor
   Unknown
 }
 pub fn Command::parse(String) -> Self
@@ -518,6 +527,12 @@ pub(all) enum DiffKind {
 pub fn DiffKind::is_hard_failure(Self) -> Bool
 pub fn DiffKind::parse(String) -> Self?
 pub fn DiffKind::to_string(Self) -> String
+
+pub struct DoctorCheck(String, Bool, Bool, String)
+pub fn DoctorCheck::detail(Self) -> String
+pub fn DoctorCheck::name(Self) -> String
+pub fn DoctorCheck::ok(Self) -> Bool
+pub fn DoctorCheck::required(Self) -> Bool
 
 pub struct Evaluation(Verdict, @json.Json, Array[String], Counts, Array[CaseDiff])
 pub fn Evaluation::cases(Self) -> Array[CaseDiff]

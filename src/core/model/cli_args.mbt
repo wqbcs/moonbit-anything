@@ -20,6 +20,7 @@ pub(all) enum Command {
   Mutate
   Inputs
   Bench
+  Doctor
   Unknown
 }
 
@@ -45,6 +46,7 @@ pub fn Command::to_string(self : Command) -> String {
     Mutate => "mutate"
     Inputs => "inputs"
     Bench => "bench"
+    Doctor => "doctor"
     Unknown => "unknown"
   }
 }
@@ -71,6 +73,7 @@ pub fn Command::parse(raw : String) -> Command {
     "mutate" => Mutate
     "inputs" => Inputs
     "bench" => Bench
+    "doctor" => Doctor
     _ => Unknown
   }
 }
@@ -194,6 +197,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Mutate => ["dir", "root", "json"]
     Inputs => ["seed", "unit", "out", "json"]
     Bench => ["dir", "root", "original", "port", "repeat", "json"]
+    Doctor => ["json"]
     Unknown => []
   }
 }
@@ -257,6 +261,7 @@ pub fn help_text() -> String {
     "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
     "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；仅提示，不作裁决）",
+    "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",

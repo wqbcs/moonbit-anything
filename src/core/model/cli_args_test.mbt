@@ -72,6 +72,7 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
     (["coverage", "u", "--dir", "d", "--max-report", "3"], "--max-report"),
     (["confidence", "u", "--dir", "d", "--report", "r.json"], "--report"),
     (["bench", "u", "--dir", "d", "--strict"], "--strict"),
+    (["doctor", "--strict"], "--strict"),
   ]
   for case in cases {
     let args = case.0
@@ -146,6 +147,8 @@ test "CS-17 已实现选项白名单通过校验" {
       "bench", "hello", "--dir", "examples/hello", "--original", "o.js", "--port",
       "p.js", "--repeat", "2", "--json",
     ],
+    ["doctor"],
+    ["doctor", "--json"],
     ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--float-tolerance", "1e-9"],
     [
       "reduce", "u", "--dir", "d", "--original", "o.js", "--port", "p.js", "--out",
@@ -165,8 +168,8 @@ test "CS-18 help_text 覆盖所有命令与通用选项" {
   let text = @model.help_text()
   let tokens : Array[String] = [
     "record", "diff", "gate", "selftest", "info", "coverage", "confidence", "bridge",
-    "fuzz", "scan", "reduce", "contract", "next", "drift", "mutate", "bench", "help",
-    "--help", "--dir", "--root", "--json", "退出码",
+    "fuzz", "scan", "reduce", "contract", "next", "drift", "mutate", "bench", "doctor",
+    "help", "--help", "--dir", "--root", "--json", "退出码",
   ]
   for token in tokens {
     assert_true(text.contains(token))

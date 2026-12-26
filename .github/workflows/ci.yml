@@ -194,7 +194,9 @@ jobs:
           grep -q '新输入探测：已运行 6 条，无不一致' .ci-stateful-mb/gate.json
 
       - name: CLI on js backend (expect exit 0)
-        run: moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
+        run: |
+          moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
+          moon run --target js cmd/moonbit-anything -- doctor
 
       - name: report projections (JUnit/TAP/SARIF/CTRF)
         run: |
@@ -627,6 +629,22 @@ jobs:
             --original examples/fuzz/original.js --port examples/fuzz/port.js \
             --repeat 1 --json > .ci-bench-bad.json
           grep -q '"matched": false' .ci-bench-bad.json
+
+      - name: doctor smoke (env self-check; exit 0 normally, exit 1 on required moon failure)
+        run: |
+          moon run --target native cmd/moonbit-anything -- doctor --json > .ci-doctor.json
+          grep -q '"schema": "moonbit-anything/doctor@1"' .ci-doctor.json
+          grep -q '"name": "moon"' .ci-doctor.json
+          grep -q '"name": "node"' .ci-doctor.json
+          grep -q '"ok": true' .ci-doctor.json
+          # 必需项 moon 失败（强制 unknown）→ 退出 1
+          set +e
+          MBT_ANY_MOON_VERSION=unknown moon run --target native cmd/moonbit-anything -- doctor --json > .ci-doctor-bad.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"ok": false' .ci-doctor-bad.json
+          grep -q '"name": "moon"' .ci-doctor-bad.json
 
       - name: gate pass case (expect 0)
         run: |

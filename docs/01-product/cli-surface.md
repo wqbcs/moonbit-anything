@@ -202,6 +202,13 @@ moonbit-anything inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>
 种子每行两种形状：`["arg","..."]`（argv 数组）或 `{"argv":[...],"stdin":"...","cwd":"...","env":{...}}`；只允许这四个键（含 `expect`/`stdout` 等观测字段 → `InvalidFormat` 4）。按行序生成 `i0001…`、`kind=argv`；`argv`/`stdin` 始终输出，`cwd`/`env` 非空才输出。
 人读：`inputs: wrote N item(s) -> <out>`；`--json` 输出 `inputs@1`：`{schema:"moonbit-anything/inputs@1", unit, items, out}`。缺 `--seed`/`--unit`/`--out` 或空值 → `Usage` 2；种子格式错误 → `InvalidFormat` 4 且**不写输出文件**；读写失败 → Io 3；js/native 均可用。
 
+### `doctor`
+```
+moonbit-anything doctor [--json]
+```
+环境自检（CS-48 / IP-36）：检查 `moon` 版本（必需；`unknown`/空 → 失败）、`node` 版本（可选，仅 `.js/.mjs/.cjs` 端口需要）、支持后端（`js,native`）、识别到的环境变量（`MBT_ANY_MOON_VERSION`/`MBT_ANY_ROOT`/`MBT_ANY_OFFLINE`/`NO_COLOR`，没有则 `none`）、当前目录（必需）。
+人读：首行 `doctor: mbt-any <v> targets=js,native offline=<bool>` + 逐项 `[ok|fail] <name> (<required|optional>): <detail>`；`--json` 输出 `doctor@1`：`{schema:"moonbit-anything/doctor@1", version, targets_supported, offline, checks:[{name, required, ok, detail}]}`。退出码：必需项全部 ok → 0，否则 1；`--json` 外不接受其它选项（CS-17）；js/native 均可用。
+
 ### `bench`
 ```
 moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> [--repeat N] [--json]
@@ -340,6 +347,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-45 | stateful 计划归约（IP-30 / RD-12…RD-15）：`reduce` 遇 `kind=stateful` 计划时按「贪心删除状态项（保留仍分歧的最小子集）→ 项 args 末尾删除 / 字符串置空 → 独立确认」简化并写出 `reduction@1`（顶层 `kind:"stateful"`，`source`/`reduced`/`steps[].candidate` 为 `{"items":[{op,class|handle+method,args}]}`）；候选计划重新编号 `c9990…`；无分歧 → `diverges=false`/`confirmed=false`；预算/退出码/写盘同 RD-07；仅 native |
 | CS-46 | fuzz 证据按 target 分文件（IP-34 / W34）：`fuzz` 执行同时写 `fuzz.<target>.json`（与 legacy `fuzz.json` 同内容）；读取（`gate`/`coverage`/`confidence`/`next`）优先目标级文件（`target` 与文件名不一致 → `InvalidFormat` 4），缺失才回退 legacy `fuzz.json` 且要求其 `target` 等同评估 target（不同 → 视为未跑）；`contract`/`record` 签名纳入存在的 `fuzz.<target>.json` 与 `fuzz.json`；`fuzz@1` 文件形状不变 |
 | CS-47 | `bench <unit> [--dir] [--root] --original <entry> --port <entry> [--repeat N] [--json]`（IP-35）：两侧各回放 N 次（默认 3，1..100），输出 `bench@1`（`original`/`port` 的 `runs_ms`/`min_ms`/`median_ms`、`ratio`、`matched`）；缺 `--original`/`--port` 或非法 `--repeat` → `Usage` 2；退出码恒 0（仅观测提示，不参与 verdict）；仅 native（js 报 `Toolchain` 3） |
+| CS-48 | `doctor [--json]`（IP-36）：环境自检——`moon`（必需，空/`unknown` 失败）、`node`（可选）、`targets`（js,native）、`env`（识别到的 MBT_ANY_*/NO_COLOR）、`cwd`（必需）；`--json` 输出 `doctor@1`（`{schema, version, targets_supported, offline, checks:[{name,required,ok,detail}]}`）；必需项全过 exit 0，否则 1；白名单仅 `json`；js/native 均可用 |
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；命令模板按录制类型（call/http/stateful）自适应（IP-31：stateful 不用 `--inputs`、http 用 `--http-proxy`）；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |

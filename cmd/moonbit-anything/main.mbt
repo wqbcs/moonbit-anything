@@ -2095,6 +2095,63 @@ async fn main {
     }
     exit_with(0)
   }
+  if command == "doctor" {
+    let moon_version = resolve_moon_version_now()
+    let node_version = probe_node_version()
+    let offline = @model.offline_from_env(@env.get_env_var("MBT_ANY_OFFLINE"))
+    let targets : Array[String] = ["js", "native"]
+    let env_parts : Array[String] = []
+    for
+      name in [
+        "MBT_ANY_MOON_VERSION", "MBT_ANY_ROOT", "MBT_ANY_OFFLINE", "NO_COLOR",
+      ] {
+      match @env.get_env_var(name) {
+        Some(value) if !value.is_empty() => env_parts.push(name + "=" + value)
+        _ => ()
+      }
+    }
+    let env_detail = if env_parts.length() == 0 {
+      "none"
+    } else {
+      env_parts.join("; ")
+    }
+    let cwd = match @env.current_dir() {
+      Some(path) => path
+      None => ""
+    }
+    let checks = @model.doctor_checks(
+      moon=moon_version,
+      node=node_version,
+      targets~,
+      offline~,
+      env_detail~,
+      cwd~,
+    )
+    if parsed.has_flag("json") {
+      println(
+        @model.doctor_json(
+          moon=moon_version,
+          mbt_any="0.0.1",
+          node=node_version,
+          targets_supported=targets,
+          offline~,
+          env_detail~,
+          cwd~,
+        ).stringify(indent=2),
+      )
+    } else {
+      println(
+        "doctor: mbt-any 0.0.1 targets=" +
+        targets.join(",") +
+        " offline=" +
+        offline.to_string(),
+      )
+      for line in @model.doctor_summary_lines(checks) {
+        println(line)
+      }
+    }
+    exit_with(if @model.doctor_required_ok(checks) { 0 } else { 1 })
+  }
   if command == "scan" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {
