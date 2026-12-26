@@ -193,6 +193,7 @@ jobs:
           moon build --target native examples/stateful/port-moonbit
           MB_PORT_BIN=_build/native/debug/build/examples/stateful/port-moonbit/port-moonbit
           if [ ! -x "$MB_PORT_BIN" ]; then MB_PORT_BIN="$MB_PORT_BIN.exe"; fi
+          test -x "$MB_PORT_BIN"
           rm -rf .ci-stateful-mb && mkdir -p .ci-stateful-mb
           cp examples/stateful/manifest.json examples/stateful/recording.jsonl .ci-stateful-mb/
           moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl \
@@ -353,6 +354,7 @@ jobs:
           moon build --target native examples/http-crud/port
           PORT_BIN=_build/native/debug/build/examples/http-crud/port/port
           if [ ! -x "$PORT_BIN" ]; then PORT_BIN="$PORT_BIN.exe"; fi
+          test -x "$PORT_BIN"
           moon run --target native cmd/moonbit-anything -- diff http-crud \
             --dir examples/http-crud --replay "$PORT_BIN" --json > .ci-http-port.json
           grep -q '"verdict": "pass"' .ci-http-port.json
@@ -475,6 +477,7 @@ jobs:
           moon build --target native examples/js-semantics/port
           PORT_BIN=_build/native/debug/build/examples/js-semantics/port/port
           if [ ! -x "$PORT_BIN" ]; then PORT_BIN="$PORT_BIN.exe"; fi
+          test -x "$PORT_BIN"
           # 1) 正例：MoonBit native 端口复现 10 个 JS 语义陷阱（CS-43 / JS-01…JS-12）
           moon run --target native cmd/moonbit-anything -- diff js-semantics \
             --dir examples/js-semantics --replay "$PORT_BIN" --json > .ci-js-semantics.json
@@ -536,6 +539,7 @@ jobs:
           moon build --target native examples/from-tests/port
           PORT_BIN=_build/native/debug/build/examples/from-tests/port/port
           if [ ! -x "$PORT_BIN" ]; then PORT_BIN="$PORT_BIN.exe"; fi
+          test -x "$PORT_BIN"
           moon run --target native cmd/moonbit-anything -- diff from-tests \
             --dir .ci-from-tests --replay "$PORT_BIN" --json > .ci-from-tests/report.json
           grep -q '"verdict": "pass"' .ci-from-tests/report.json

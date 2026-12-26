@@ -310,7 +310,7 @@ pub fn proxy_rewrite_url_port(String) -> String
 
 pub fn proxy_target_url(String, String?) -> String?
 
-pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, nondeterministic? : Array[String], roots? : PathRoots) -> RecordedFiles raise EngineError
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, nondeterministic? : Array[String], port? : String, port_target? : String, roots? : PathRoots) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
 

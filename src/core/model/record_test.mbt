@@ -176,3 +176,27 @@ test "RF-16 / CS-55：record 按 watch_files 裁剪 expect.files" {
   }
   assert_true(!files_none.recording_text().contains("\"files\""))
 }
+
+///|
+test "W46：record 保留 manifest 的 port / port_target 声明" {
+  let watches : Array[String] = ["dist/**"]
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    port="examples/hello/port",
+    port_target="native",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  let manifest = files.manifest_text()
+  assert_true(manifest.contains("\"port\":\"examples/hello/port\""))
+  assert_true(manifest.contains("\"port_target\":\"native\""))
+  let parsed = @model.parse_manifest(manifest, "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed.port(), Some("examples/hello/port"))
+  assert_eq(parsed.port_target(), Some("native"))
+}

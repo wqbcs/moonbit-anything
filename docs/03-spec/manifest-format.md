@@ -9,7 +9,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | MF-01 | 每个 unit 一个 `manifest.json`，位于 `.mbt-anything/units/<unit>/manifest.json` |
-| MF-02 | 编码 UTF-8、无 BOM、两空格缩进；键按本文档顺序输出（便于 diff） |
+| MF-02 | 编码 UTF-8、无 BOM、**紧凑单行**；键按本文档顺序输出（便于 diff；示例与 `record` 输出均为单行，W46 校正原“两空格缩进”描述） |
 | MF-03 | manifest 是**目录的唯一索引**：`recording.jsonl`、`bridge-ir.json`、`known-diffs.jsonl` 的存在性以它为准 |
 | MF-04 | 缺失 manifest 的 unit 视为无效，`diff`/`gate` 直接 `raise`（不猜默认值） |
 
@@ -35,16 +35,16 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| MF-05 | 必填：`schema`、`unit`、`entry`、`targets`、`recordings`、`toolchain` |
+| MF-05 | 必填：`schema`、`unit`、`entry`、`targets`、`recordings`、`toolchain`（W46 实现：`entry` 缺失或非对象 → `InvalidFormat` 4） |
 | MF-06 | `unit` 必须与父目录名一致；不一致即 `raise` |
 | MF-07 | `targets` 是**已有录制**的后端集合；每项必须出现在 `recordings` 的键中 |
 | MF-08 | `recordings` 的键 ∈ {`js`,`wasm-gc`,`native`}；值必须是同目录下的相对文件名 |
 | MF-09 | `watch_files` 是副作用观测白名单（glob），未声明时为空数组；RF-16 只允许记录命中的路径 |
-| MF-10 | `input_source.kind` ∈ {`args`,`tests`,`file`}；`tests` 时必须给 `spec`（glob） |
+| MF-10 | `input_source.kind` ∈ {`args`,`tests`,`file`}；`tests` 时必须给 `spec`（glob）（W46 实现：`input_source` 非对象 / kind 非法 / tests 缺非空 spec → `InvalidFormat` 4） |
 | MF-11 | `toolchain.moon` 与当前工具链不一致时，`gate` 必须警告；`targets` 中缺少请求的后端时直接失败（W43 / CS-55 已实现警告：评估时报告 `warnings[].code="toolchain-mismatch"` 且在 `not_proven` 追加「manifest.toolchain.moon 与当前工具链不一致（manifest=…, current=…；只告警；MF-11）」，不阻断 verdict） |
-| MF-12 | `bridge` 字段可选；存在时 `bridge.ir` 必须指向真实文件（BI-01） |
+| MF-12 | `bridge` 字段可选；存在时 `bridge.ir` 必须指向真实文件（BI-01）（W46 实现形状校验：`bridge` 非对象或 `bridge.ir` 存在但非非空字符串 → `InvalidFormat` 4；**文件存在性校验尚未实现**，标注限制） |
 | MF-13 | `nondeterministic`（可选字符串数组；缺失视为空数组；非数组/非字符串 → `InvalidFormat` 4）必须与对应 `recording.jsonl` 的 header 一致；评估（`diff`/`gate`/`next`/`confidence`）比较两侧集合（顺序无关），不一致**以 recording 为准**（归一化只读录制 header）并在报告 `warnings[]` 增 `{"code":"nondeterministic-mismatch","message":…}`、`not_proven` 追加「manifest.nondeterministic 与录制 header 不一致（以录制为准；MF-13）」（不阻断 verdict）；`record --nondeterministic` 写入 header 与 manifest 同一数组（CS-52） |
-| MF-14 | `updated_at` 由任何写操作更新；只读操作不得修改 manifest |
+| MF-14 | `updated_at` 可选；只读操作不得修改 manifest。**W46 诚实校正**：当前 `record` 重写 manifest 时不写 `updated_at`（自动时间戳未实现，标限制）；写操作会保留既有 `watch_files`/`port`/`port_target` 声明（不静默丢失） |
 | MF-15 | `--target T` 时录制文件取 `recordings[T]`（相对 unit 目录）；观测文件优先 `observed.<T>.jsonl`，不存在时回退 `observed.jsonl`（CS-22）；`recordings[T]` 指向的录制 header 的 target 必须等于 T，否则 `InvalidFormat`（VR-25）；`T ∉ targets` 提示先 `record --target T`（MF-11） |
 | MF-16 | `port` 为可选字段（非空字符串，相对当前工作目录或绝对路径）：gate 的端口 MoonBit 包目录（CS-23）；空白或缺失视为未声明；非字符串 → `InvalidFormat`（4）；优先级：`--port` > `manifest.port` |
 | MF-17 | 可选文件 `contract.json`（录制完整性指纹，CT-01）：`record` / `contract --write` 写入；存在时 `gate` 必须校验（CT-03）；缺失不失败但 `not_proven` 追加「录制完整性：未签名（…）」 |
@@ -54,9 +54,9 @@
 
 | 操作 | 对 manifest 的影响 |
 | --- | --- |
-| `record --target T` | 新增/覆盖 `recordings[T]`，加入 `targets`，更新 `updated_at` |
-| `bridge` | 写 `bridge` 字段 |
-| `diff` / `gate` | 只读（除 `--accept-known-diffs` 写 `known-diffs.jsonl`，且需更新 `updated_at`） |
+| `record --target T` | 重写 manifest：`recordings[T]`/`targets` 更新；保留既有 `watch_files`/`port`/`port_target`（W46）；不写 `updated_at`（未实现） |
+| `bridge` | 不修改 manifest（仅生成骨架；“写 `bridge` 字段”未实现） |
+| `diff` / `gate` | 只读（不自动写 `known-diffs.jsonl`；豁免条目由用户手工维护） |
 | `info` | 只读 |
 
 ## 4. 与 `--target all` 的关系
@@ -73,6 +73,7 @@
 | MF-T03 | `targets` 与 `recordings` 不一致被拒（MF-07） |
 | MF-T04 | 未声明 `watch_files` 时录制不得出现 `expect.files`（MF-09 + RF-16） |
 | MF-T05 | 工具链不一致时 `gate` 出警告但继续（MF-11） |
-| MF-T06 | `record` 后 `targets`/`updated_at` 正确更新（MF-14） |
+| MF-T06 | `record` 后 `targets` 正确更新并保留 watch/port 声明（MF-14 / W46；`updated_at` 未实现） |
 | MF-T07 | `port_target` 缺省为 None、合法值解析、空白视为未声明、非法值/非字符串被拒（MF-18） |
 | MF-T08 | `nondeterministic` 可选字段解析/类型校验，与 header 不一致时警告（MF-13） |
+| MF-T09 | `entry` 必填校验、`input_source`/`bridge` 形状校验（MF-05/10/12）与 `record` 保留 `port`/`port_target`（W46） |

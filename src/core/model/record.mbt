@@ -60,6 +60,8 @@ pub fn record_from_observed(
   moon_version~ : String,
   clock~ : String = "2026-01-01T00:00:00Z",
   nondeterministic~ : Array[String] = [],
+  port? : String,
+  port_target? : String,
   roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
@@ -143,6 +145,21 @@ pub fn record_from_observed(
     watches.push(Json::string(item))
   }
   manifest["watch_files"] = Json::array(watches)
+  // W46：重录时保留既有 manifest 的 port / port_target 声明（不静默丢失）
+  match port {
+    Some(value) =>
+      if !value.trim().is_empty() {
+        manifest["port"] = Json::string(value)
+      }
+    None => ()
+  }
+  match port_target {
+    Some(value) =>
+      if !value.trim().is_empty() {
+        manifest["port_target"] = Json::string(value)
+      }
+    None => ()
+  }
   manifest["nondeterministic"] = Json::array(nondeterministic_items)
   let toolchain : Map[String, Json] = Map([])
   toolchain["moon"] = Json::string(moon_version)

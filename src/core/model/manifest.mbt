@@ -155,6 +155,16 @@ pub fn parse_manifest(
       "manifest", "unit 与目录名不一致（MF-06）",
     )
   }
+  // MF-05 / W46：entry 必填且必须是对象
+  match obj.get("entry") {
+    Some(Object(_)) => ()
+    Some(_) =>
+      raise error_invalid_format("manifest", "entry 必须是对象（MF-05）")
+    None =>
+      raise error_invalid_format(
+        "manifest", "缺少必填字段 entry（MF-05）",
+      )
+  }
   let targets = manifest_string_array(obj, "targets")
   for target in targets {
     if !is_known_target(target) {
@@ -243,6 +253,58 @@ pub fn parse_manifest(
           )
       }
     None => None
+  }
+  // W46 / MF-10：input_source 可选；kind ∈ {args,tests,file}；tests 必须带非空 spec
+  match obj.get("input_source") {
+    Some(v) =>
+      match v {
+        Object(imap) =>
+          match imap.get("kind") {
+            Some(String(kind)) =>
+              if kind != "args" && kind != "tests" && kind != "file" {
+                raise error_invalid_format(
+                  "manifest", "input_source.kind 必须是 args/tests/file（MF-10）",
+                )
+              } else if kind == "tests" {
+                match imap.get("spec") {
+                  Some(String(spec)) if !spec.trim().is_empty() => ()
+                  _ =>
+                    raise error_invalid_format(
+                      "manifest", "input_source.kind=tests 时必须给 spec（MF-10）",
+                    )
+                }
+              }
+            _ =>
+              raise error_invalid_format(
+                "manifest", "input_source.kind 必须是字符串（MF-10）",
+              )
+          }
+        _ =>
+          raise error_invalid_format(
+            "manifest", "input_source 必须是对象（MF-10）",
+          )
+      }
+    None => ()
+  }
+  // W46 / MF-12：bridge 可选对象；bridge.ir 若存在必须是非空字符串（文件存在性需 FS，由调用方/CLI 检查）
+  match obj.get("bridge") {
+    Some(v) =>
+      match v {
+        Object(bmap) =>
+          match bmap.get("ir") {
+            Some(String(ir)) if !ir.trim().is_empty() => ()
+            Some(_) =>
+              raise error_invalid_format(
+                "manifest", "bridge.ir 必须是非空字符串（MF-12）",
+              )
+            None => ()
+          }
+        _ =>
+          raise error_invalid_format(
+            "manifest", "bridge 必须是对象（MF-12）",
+          )
+      }
+    None => ()
   }
   // MF-13：nondeterministic 可选字符串数组；缺失视为空数组，非数组/非字符串 → 4
   let nondeterministic : Array[String] = match obj.get("nondeterministic") {

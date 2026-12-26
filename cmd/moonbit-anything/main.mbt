@@ -1128,7 +1128,29 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let watches : Array[String] = []
+    // W46：重录时保留既有 manifest 的 watch_files/port/port_target
+    let existing_manifest : @model.Manifest? = if fs.exists(
+        dir + "/" + @model.manifest_file(),
+      ) {
+      let text = fs.read(dir + "/" + @model.manifest_file()) catch {
+        err => die_engine(err)
+      }
+      Some(@model.parse_manifest(text, unit) catch { err => die_engine(err) })
+    } else {
+      None
+    }
+    let watches : Array[String] = match existing_manifest {
+      Some(m) => m.watch_files()
+      None => []
+    }
+    let port : String? = match existing_manifest {
+      Some(m) => m.port()
+      None => None
+    }
+    let port_target : String? = match existing_manifest {
+      Some(m) => m.port_target()
+      None => None
+    }
     let moon_version = resolve_moon_version_now()
     let mut observed_text = ""
     let mut captured = 0
@@ -1228,6 +1250,8 @@ async fn main {
       moon_version~,
       clock~,
       nondeterministic~,
+      port?,
+      port_target?,
       roots=path_roots,
     ) catch {
       err => die_engine(err)

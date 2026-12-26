@@ -42,3 +42,5 @@ PRD 原写"平台：Linux x64、macOS arm64、Windows x64"（MVP 全支持）。
 | 规则 | 内容 |
 | --- | --- |
 | PM-05 | 平台支持口径的唯一权威是本文件；其它文档引用而不得自述 |
+
+> 实现口径注记（W46）：`info --json` / `doctor` 的 `targets_supported` 当前固定为 `["js","native"]`（按构建目标，不区分 OS）；Windows 上的 native/js 按本矩阵仍属 **E**（实验，CI 未覆盖），报告尚未携带 `experimental: true`（PM-03 未实现，已在 status-audit 登记）。

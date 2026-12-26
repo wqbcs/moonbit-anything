@@ -142,3 +142,42 @@ test "RF-33 / CS-55：manifest 读取容忍 UTF-8 BOM" {
   }
   assert_eq(parsed.unit(), "hello")
 }
+
+///|
+test "W46 / MF-05/10/12：entry 必填；input_source 与 bridge 形状校验" {
+  let no_entry = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let code_of = fn(text : String) -> Int32 {
+    let code = try {
+      let _ = @model.parse_manifest(text, "hello")
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    code
+  }
+  assert_eq(code_of(no_entry), 4)
+  let prefix = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[]"
+  let suffix = ",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  assert_eq(
+    code_of(
+      prefix +
+      ",\"input_source\":{\"kind\":\"tests\",\"spec\":\"test/**/*.js\"}" +
+      suffix,
+    ),
+    0,
+  )
+  assert_eq(
+    code_of(prefix + ",\"input_source\":{\"kind\":\"tests\"}" + suffix),
+    4,
+  )
+  assert_eq(
+    code_of(prefix + ",\"input_source\":{\"kind\":\"bogus\"}" + suffix),
+    4,
+  )
+  assert_eq(
+    code_of(prefix + ",\"bridge\":{\"ir\":\"bridge-ir.json\"}" + suffix),
+    0,
+  )
+  assert_eq(code_of(prefix + ",\"bridge\":{\"ir\":\"\"}" + suffix), 4)
+  assert_eq(code_of(prefix + ",\"bridge\":\"x\"" + suffix), 4)
+}
