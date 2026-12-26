@@ -286,3 +286,32 @@ test "W52 / MF-12：manifest_with_bridge 写入 bridge 并保留其它字段" {
   }
   assert_eq(code, 4)
 }
+
+///|
+test "W62 / CS-67 manifest_watch_files：无 manifest → []，有则读 watch_files，损坏 → 4" {
+  let manifest = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"w\",\"entry\":{\"kind\":\"exec\",\"path\":\"x.js\"},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[\"dist/**\",\"*.txt\"],\"toolchain\":{\"moon\":\"0.1.20261218\"}}"
+  let empty : Map[String, String] = Map([])
+  assert_eq(
+    @model.manifest_watch_files(@model.FileSystem::memory(empty), "u", "w"),
+    [],
+  )
+  let files : Map[String, String] = Map([])
+  files["u/manifest.json"] = manifest
+  assert_eq(
+    @model.manifest_watch_files(@model.FileSystem::memory(files), "u", "w"),
+    ["dist/**", "*.txt"],
+  )
+  let bad : Map[String, String] = Map([])
+  bad["u/manifest.json"] = "not json"
+  let code = try {
+    let _ = @model.manifest_watch_files(
+      @model.FileSystem::memory(bad),
+      "u",
+      "w",
+    )
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}

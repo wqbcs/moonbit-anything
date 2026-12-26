@@ -190,6 +190,8 @@ pub fn manifest_summary_json(String, String) -> @json.Json raise EngineError
 
 pub fn manifest_summary_of(Manifest) -> @json.Json
 
+pub fn manifest_watch_files(FileSystem, String, String) -> Array[String] raise EngineError
+
 pub fn manifest_with_bridge(String, String, String) -> String raise EngineError
 
 pub fn mark_experimental(@json.Json, Bool) -> @json.Json

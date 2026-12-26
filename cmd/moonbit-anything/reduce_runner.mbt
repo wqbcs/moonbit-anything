@@ -13,6 +13,7 @@ struct ReduceState {
   mut evaluations : Int32
   budget : Int32
   tolerance : Double
+  watch_files : Array[String]
   steps : Array[(String, @model.ReduceInput, Bool)]
 }
 
@@ -25,9 +26,10 @@ fn ReduceState::new(
   src : @model.ReduceInput,
   budget : Int32,
   tolerance : Double,
+  watch_files : Array[String],
 ) -> ReduceState {
   let steps : Array[(String, @model.ReduceInput, Bool)] = []
-  { current: src, evaluations: 0, budget, tolerance, steps, }
+  { current: src, evaluations: 0, budget, tolerance, watch_files, steps, }
 }
 
 ///|
@@ -80,12 +82,20 @@ async fn reduce_try(
     err => die_engine(err)
   }
   let original_lines = @harness.replay_plan_native(
-    recording_text, plan, original_entry, timeout_ms,
+    recording_text,
+    plan,
+    original_entry,
+    timeout_ms,
+    watch_files=st.watch_files,
   ) catch {
     err => die_engine(err)
   }
   let port_lines = @harness.replay_plan_native(
-    recording_text, plan, port_entry, timeout_ms,
+    recording_text,
+    plan,
+    port_entry,
+    timeout_ms,
+    watch_files=st.watch_files,
   ) catch {
     err => die_engine(err)
   }
@@ -184,6 +194,7 @@ async fn reduce_plan_divergence(
   timeout_ms : Int32,
   budget : Int32,
   tolerance : Double,
+  watch_files : Array[String],
 ) -> ReduceResult {
   let recording_lines = @model.split_text_lines(recording_text)
   let header_line = if recording_lines.length() == 0 {
@@ -232,7 +243,7 @@ async fn reduce_plan_divergence(
       ReduceResult(json, false, false, 0, budget)
     }
     Some(src) => {
-      let st = ReduceState::new(src, budget, tolerance)
+      let st = ReduceState::new(src, budget, tolerance, watch_files)
       // Phase 1：先试一把删光 argv（若仍分歧，直接省掉逐项删除）
       if st.current.argv().length() > 0 && st.evaluations < budget {
         let emptied = @model.ReduceInput::new([], st.current.stdin_text())

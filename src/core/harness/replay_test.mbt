@@ -200,6 +200,7 @@ async test "W61 / CS-66 replay 按 watch_files 采集文件副作用" {
     #|import { mkdirSync, writeFileSync } from "node:fs";
     #|mkdirSync("out", { recursive: true });
     #|writeFileSync("out/a.txt", "x");
+    #|writeFileSync("out/b.txt", "y");
     #|process.stdout.write("ok");
   @fs.write_text(script_path, script) catch {
     _ => fail("write script failed")
@@ -223,7 +224,9 @@ async test "W61 / CS-66 replay 按 watch_files 采集文件副作用" {
     fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(lines.length(), 2)
-  assert_true(lines[1].contains("\"files\":{\"out/a.txt\":\"x\"}"))
+  assert_true(
+    lines[1].contains("\"files\":{\"out/a.txt\":\"x\",\"out/b.txt\":\"y\"}"),
+  )
   let plain = @harness.replay_to_observed_native(recording, script_path, 20000) catch {
     _ => fail("replay failed")
   }
@@ -255,7 +258,13 @@ async test "W61 / CS-66 replay 按 watch_files 采集文件副作用" {
   assert_eq(plain.length(), 2)
   assert_true(!plain[1].contains("\"files\""))
   assert_eq(again.length(), 2)
-  assert_true(again[1].contains("\"files\":{\"out/a.txt\":\"x\"}"))
+  assert_true(
+    again[1].contains("\"files\":{\"out/a.txt\":\"x\",\"out/b.txt\":\"y\"}"),
+  )
   assert_eq(plan_lines.length(), 2)
-  assert_true(plan_lines[1].contains("\"files\":{\"out/a.txt\":\"x\"}"))
+  assert_true(
+    plan_lines[1].contains(
+      "\"files\":{\"out/a.txt\":\"x\",\"out/b.txt\":\"y\"}",
+    ),
+  )
 }

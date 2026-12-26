@@ -770,7 +770,9 @@ async fn main {
               err => die_engine(err)
             }
         }
-        let replay_watch_files = manifest_watch_files(replay_fs, dir, unit) catch {
+        let replay_watch_files = @model.manifest_watch_files(
+          replay_fs, dir, unit,
+        ) catch {
           err => die_engine(err)
         }
         let recording_text = replay_fs.read(recording_path) catch {
@@ -1529,6 +1531,9 @@ async fn main {
       err => die_engine(err)
     }
     let fs = @model.default_filesystem()
+    let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
     let (fuzz_rec_path, _) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
@@ -1543,12 +1548,20 @@ async fn main {
     let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
     let timeout_ms = 30000
     let original_lines = @harness.replay_plan_native(
-      recording_text, plan_text, original_entry, timeout_ms,
+      recording_text,
+      plan_text,
+      original_entry,
+      timeout_ms,
+      watch_files~,
     ) catch {
       err => die_engine(err)
     }
     let port_lines = @harness.replay_plan_native(
-      recording_text, plan_text, port_entry, timeout_ms,
+      recording_text,
+      plan_text,
+      port_entry,
+      timeout_ms,
+      watch_files~,
     ) catch {
       err => die_engine(err)
     }
@@ -1574,7 +1587,7 @@ async fn main {
       }
       reduce_plan_divergence(
         unit, recording_text, items, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget, float_tolerance,
+        port_entry, timeout_ms, budget, float_tolerance, watch_files,
       )
     }
     @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
@@ -1948,6 +1961,9 @@ async fn main {
       die(2, "--timeout 需要正整数（毫秒）")
     }
     let fs = @model.default_filesystem()
+    let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
     let (drift_rec_path, _) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
@@ -1962,7 +1978,10 @@ async fn main {
       err => die_engine(err)
     }
     let observed_lines = @harness.replay_to_observed_native(
-      recording_text, original_entry, timeout_ms,
+      recording_text,
+      original_entry,
+      timeout_ms,
+      watch_files~,
     ) catch {
       err => die_engine(err)
     }
@@ -2363,6 +2382,9 @@ async fn main {
       _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
     }
     let fs = @model.default_filesystem()
+    let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
     let (fuzz_exec_rec_path, _) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
@@ -2384,12 +2406,20 @@ async fn main {
         }
         let timeout_ms = 30000
         let original_lines = @harness.replay_plan_native(
-          recording_text, plan, original_entry, timeout_ms,
+          recording_text,
+          plan,
+          original_entry,
+          timeout_ms,
+          watch_files~,
         ) catch {
           err => die_engine(err)
         }
         let port_lines = @harness.replay_plan_native(
-          recording_text, plan, port_entry, timeout_ms,
+          recording_text,
+          plan,
+          port_entry,
+          timeout_ms,
+          watch_files~,
         ) catch {
           err => die_engine(err)
         }
@@ -2478,6 +2508,9 @@ async fn main {
       None => 3
     }
     let fs = @model.default_filesystem()
+    let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
     let (bench_rec_path, _) = default_recording_paths(fs, dir) catch {
       err => die_engine(err)
     }
@@ -2499,14 +2532,20 @@ async fn main {
     while iteration < repeat {
       let t0 = @async.now()
       original_lines = @harness.replay_to_observed_native(
-        recording_text, original_entry, timeout_ms,
+        recording_text,
+        original_entry,
+        timeout_ms,
+        watch_files~,
       ) catch {
         err => die_engine(err)
       }
       original_runs.push(@async.now() - t0)
       let t1 = @async.now()
       port_lines = @harness.replay_to_observed_native(
-        recording_text, port_entry, timeout_ms,
+        recording_text,
+        port_entry,
+        timeout_ms,
+        watch_files~,
       ) catch {
         err => die_engine(err)
       }
@@ -2741,21 +2780,6 @@ fn load_manifest_checked(
   let manifest = @model.parse_manifest(text, unit)
   @model.validate_bridge_ir(fs, dir, manifest)
   manifest
-}
-
-///|
-/// W61 / CS-66：从 unit 目录 manifest 读取 watch_files（无 manifest → 空）。
-fn manifest_watch_files(
-  fs : @model.FileSystem,
-  dir : String,
-  unit : String,
-) -> Array[String] raise @model.EngineError {
-  let path = dir + "/" + @model.manifest_file()
-  if !fs.exists(path) {
-    return []
-  }
-  let manifest = @model.parse_manifest(fs.read(path), unit)
-  manifest.watch_files()
 }
 
 ///|

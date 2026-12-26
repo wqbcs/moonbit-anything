@@ -432,3 +432,19 @@ pub fn manifest_with_bridge(
   out["bridge"] = Json::object(bridge)
   Json::object(out).stringify()
 }
+
+///|
+/// W62 / CS-67：从 unit 目录读取 manifest 的 `watch_files`（无 manifest → `[]`）；
+/// manifest 存在但不可解析/不合法 → EngineError（不静默忽略）。
+pub fn manifest_watch_files(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+) -> Array[String] raise EngineError {
+  let path = dir + "/" + manifest_file()
+  if !fs.exists(path) {
+    return []
+  }
+  let manifest = parse_manifest(fs.read(path), unit)
+  manifest.watch_files()
+}

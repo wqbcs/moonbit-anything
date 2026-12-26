@@ -260,9 +260,14 @@ fn snapshot_files_json(snapshot : Map[String, String]) -> Json? {
   if snapshot.is_empty() {
     return None
   }
-  let files : Map[String, Json] = Map([])
+  let keys : Array[String] = []
   for entry in snapshot {
-    files[entry.0] = Json::string(entry.1)
+    keys.push(entry.0)
+  }
+  keys.sort()
+  let files : Map[String, Json] = Map([])
+  for key in keys {
+    files[key] = Json::string(snapshot[key])
   }
   Some(Json::object(files))
 }
