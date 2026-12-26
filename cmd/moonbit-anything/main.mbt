@@ -1241,6 +1241,11 @@ async fn main {
       Some(m) => m.bridge_json()
       None => None
     }
+    // W71 / CS-76：重录时保留既有 manifest 的 input_source 对象
+    let input_source : Json? = match existing_manifest {
+      Some(m) => m.input_source_json()
+      None => None
+    }
     let moon_version = resolve_moon_version_now()
     let mut observed_text = ""
     let mut captured = 0
@@ -1354,6 +1359,7 @@ async fn main {
       port?,
       port_target?,
       bridge?,
+      input_source?,
       roots=path_roots,
     ) catch {
       err => die_engine(err)

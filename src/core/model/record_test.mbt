@@ -370,3 +370,42 @@ test "W70 / CS-75 record_from_observed 写入 bridge 字段（缺省不写）" {
   }
   assert_true(!plain.manifest_text().contains("\"bridge\""))
 }
+
+///|
+test "W71 / CS-76 record_from_observed 写入 input_source 字段（缺省不写）" {
+  let watches : Array[String] = []
+  let input_source : Json? = Some({
+    "kind": "tests",
+    "spec": "seed/tests.jsonl",
+  })
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+    input_source?,
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let manifest_text = files.manifest_text()
+  assert_true(
+    manifest_text.contains(
+      "\"input_source\":{\"kind\":\"tests\",\"spec\":\"seed/tests.jsonl\"}",
+    ),
+  )
+  let parsed = @model.parse_manifest(manifest_text, "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_true(parsed.input_source_json() is Some(_))
+  let plain = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  assert_true(!plain.manifest_text().contains("\"input_source\""))
+}

@@ -107,6 +107,7 @@ pub fn record_from_observed(
   port? : String,
   port_target? : String,
   bridge? : Json,
+  input_source? : Json,
   roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
@@ -218,6 +219,11 @@ pub fn record_from_observed(
   // W70 / CS-75：重录时保留既有 manifest 的 bridge 对象（ir/lang 等）
   match bridge {
     Some(value) => manifest["bridge"] = value
+    None => ()
+  }
+  // W71 / CS-76：重录时保留既有 manifest 的 input_source 对象（kind/spec 等）
+  match input_source {
+    Some(value) => manifest["input_source"] = value
     None => ()
   }
   let toolchain : Map[String, Json] = Map([])

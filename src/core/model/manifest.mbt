@@ -1,6 +1,6 @@
 ///|
 /// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-18）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at, created_at, bridge_json
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at, created_at, bridge_json, input_source_json
 pub struct Manifest(
   String,
   Array[String],
@@ -13,6 +13,7 @@ pub struct Manifest(
   String?,
   String?,
   String?,
+  Json?,
   Json?,
 )
 
@@ -30,6 +31,7 @@ pub fn Manifest::new(
   updated_at? : String,
   created_at? : String,
   bridge? : Json,
+  input_source? : Json,
 ) -> Manifest {
   let nondet = match nondeterministic {
     Some(value) => value
@@ -37,7 +39,7 @@ pub fn Manifest::new(
   }
   Manifest(
     unit, targets, recordings, watch_files, moon_version, port, port_target, nondet,
-    bridge_ir, updated_at, created_at, bridge,
+    bridge_ir, updated_at, created_at, bridge, input_source,
   )
 }
 
@@ -106,6 +108,12 @@ pub fn Manifest::created_at(self : Manifest) -> String? {
 /// W70 / CS-75：原始 `bridge` 对象（含 `ir`/`lang` 等字段；重录保留）。
 pub fn Manifest::bridge_json(self : Manifest) -> Json? {
   self.11
+}
+
+///|
+/// W71 / CS-76：原始 `input_source` 对象（含 `kind`/`spec` 等字段；重录保留）。
+pub fn Manifest::input_source_json(self : Manifest) -> Json? {
+  self.12
 }
 
 ///|
@@ -319,6 +327,11 @@ pub fn parse_manifest(
       }
     None => ()
   }
+  // W71 / CS-76：保留原始 input_source 对象（kind/spec 等）供重录回写
+  let input_source : Json? = match obj.get("input_source") {
+    Some(Object(imap)) => Some(Json::object(imap))
+    _ => None
+  }
   // W46 / W48 / MF-12：bridge 可选对象；bridge.ir 若存在必须是非空字符串
   // （文件存在性由 validate_bridge_ir 在 FS 可用时检查）
   let bridge_ir : String? = match obj.get("bridge") {
@@ -393,6 +406,7 @@ pub fn parse_manifest(
     updated_at?,
     created_at?,
     bridge?,
+    input_source?,
   )
 }
 

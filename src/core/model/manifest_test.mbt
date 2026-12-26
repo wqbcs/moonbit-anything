@@ -352,3 +352,17 @@ test "W70 / CS-75 manifest bridge_json 保留原始 bridge 对象（含 lang）"
   let parsed = @model.parse_manifest(plain, "u") catch { _ => fail("parse") }
   assert_true(parsed.bridge_json() is None)
 }
+
+///|
+test "W71 / CS-76 manifest input_source_json 保留原始 input_source 对象" {
+  let text = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"u\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"input_source\":{\"kind\":\"tests\",\"spec\":\"seed/tests.jsonl\"},\"toolchain\":{\"moon\":\"0.1.20261218\"}}"
+  let manifest = @model.parse_manifest(text, "u") catch { _ => fail("parse") }
+  guard manifest.input_source_json() is Some(Json::Object(map)) else {
+    fail("input_source json missing")
+  }
+  assert_eq(map.get("kind"), Some(Json::string("tests")))
+  assert_eq(map.get("spec"), Some(Json::string("seed/tests.jsonl")))
+  let plain = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"u\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261218\"}}"
+  let parsed = @model.parse_manifest(plain, "u") catch { _ => fail("parse") }
+  assert_true(parsed.input_source_json() is None)
+}
