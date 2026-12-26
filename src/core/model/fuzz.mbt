@@ -10,6 +10,44 @@ fn plan_item_id(index : Int32, variant : Int32) -> String {
 }
 
 ///|
+/// W66 / CS-71：取源动作的 `cwd`（非空字符串）；缺省/空串返回 ""（不写入计划项）。
+fn plan_input_cwd(input : Map[String, Json]) -> String {
+  match input.get("cwd") {
+    Some(String(text)) => if text.is_empty() { "" } else { text }
+    _ => ""
+  }
+}
+
+///|
+/// W66 / CS-71：取源动作的 `env`（仅字符串值，按 key 排序）；空/非对象 → `None`。
+fn plan_input_env(input : Map[String, Json]) -> Json? {
+  match input.get("env") {
+    Some(Object(env_map)) => {
+      let keys : Array[String] = []
+      for entry in env_map {
+        match entry.1 {
+          String(_) => keys.push(entry.0)
+          _ => ()
+        }
+      }
+      if keys.is_empty() {
+        return None
+      }
+      keys.sort()
+      let out : Map[String, Json] = Map([])
+      for key in keys {
+        match env_map.get(key) {
+          Some(String(text)) => out[key] = Json::string(text)
+          _ => ()
+        }
+      }
+      Some(Json::object(out))
+    }
+    _ => None
+  }
+}
+
+///|
 /// 为一个 `call` action 生成变异输入项（docs/03-spec/recording-format.md RF-32 的 input-set 格式）
 fn plan_item(
   case_id : String,
@@ -17,6 +55,8 @@ fn plan_item(
   variant : Int32,
   argv : Array[String],
   stdin : String,
+  cwd : String,
+  env : Json?,
 ) -> Json {
   let item : Map[String, Json] = Map([])
   item["id"] = Json::string(plan_item_id(index, variant))
@@ -28,6 +68,13 @@ fn plan_item(
   }
   item["argv"] = Json::array(mutated_argv)
   item["stdin"] = Json::string(mutate(stdin, variant))
+  if !cwd.is_empty() {
+    item["cwd"] = Json::string(cwd)
+  }
+  match env {
+    Some(value) => item["env"] = value
+    None => ()
+  }
   item["variant"] = Json::number(variant.to_double())
   Json::object(item)
 }
@@ -354,9 +401,15 @@ pub fn build_fuzz_plan(
               Some(String(text)) => text
               _ => ""
             }
+            let item_cwd = plan_input_cwd(input)
+            let item_env = plan_input_env(input)
             let mut variant = 0
             while variant < per_input {
-              items.push(plan_item(id, action_index, variant, argv, stdin))
+              items.push(
+                plan_item(
+                  id, action_index, variant, argv, stdin, item_cwd, item_env,
+                ),
+              )
               variant = variant + 1
             }
           }

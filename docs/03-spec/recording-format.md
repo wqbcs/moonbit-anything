@@ -118,7 +118,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | RF-31 | 代理采集：loopback 监听端口写入录制/观测时必须替换为 `$PORT` 占位符（RF-41）；**HTTP 回放侧**（`replay` / `diff --replay` / `gate --replay`，IP-20 / DR-26…DR-30）以 `PORT` 启动端口服务并把 `$PORT` 改写为新端口，逐条重放录制的 `t=http` 请求 |
-| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：`kind=argv` 与 `kind=stateful`（W37）；两者混用或其它 kind（含 http）→ `InvalidFormat` 4）；`--from-tests` 已按 ADR-0014 撤回（CS-34，工具不解析测试源码；输入集由外部导出/手写后用 `--inputs` 提供） |
+| RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：`kind=argv` 与 `kind=stateful`（W37）；两者混用或其它 kind（含 http）→ `InvalidFormat` 4）；`--from-tests` 已按 ADR-0014 撤回（CS-34，工具不解析测试源码；输入集由外部导出/手写后用 `--inputs` 提供）；W66 / CS-71：`fuzz` 生成的 `kind=argv` 计划项继承源动作的 `cwd`（非空时）与 `env`（仅字符串值、按 key 字典序；空则不写） |
 | RF-45 | `fuzz` 的输入变异支持 `call`（argv/stdin）、`http`（RF-47 配方）与 `stateful`（`ctor`/`method`，RF-48/RF-49）录制；同一录制混用类别（call/http/stateful）或未知 `t` → `InvalidFormat`（退出码 4），不得静默生成无意义变体；`reduce` 支持 `call`、`http` 与 `stateful` 计划（RD-08…RD-15）（CS-35 / CS-44 / CS-45） |
 | RF-46 | `kind=http` 计划项：`id` 满足 RF-10；必须有非空 `method`/`url`；`headers` 为对象；`body` 为字符串或 `{"b64"}`；HTTP 计划回放只接受全部 `kind=http` 的计划（混入其它 kind → `InvalidFormat` 4）（DR-31 / CS-37） |
 | RF-47 | HTTP 变异配方确定性（`variant % 4`）：0 请求体加 `x`、1 删请求体末字符、2 URL 路径追加 `/__fuzz__`（保留查询串、请求体不变）、3 方法改 `OPTIONS` 且请求体置空；`headers` 原样透传；计划项 id 用 `c9xxx` 独立号段 |

@@ -181,3 +181,38 @@ test "CS-35 / RF-45 / RF-49 fuzz 支持 stateful：ctor/method 计划项按配�
   }
   assert_eq(mixed_code, 4)
 }
+
+///|
+test "W66 / CS-71 build_fuzz_plan 继承源动作的 cwd 与非空 env" {
+  let recording : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"w\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"a\"],\"stdin\":\"\",\"cwd\":\"work/sub\",\"env\":{\"B\":\"2\",\"A\":\"1\"}},\"expect\":{\"exit\":0}}",
+  ]
+  let plan = @model.build_fuzz_plan(recording, per_input=2) catch {
+    _ => fail("build_fuzz_plan failed")
+  }
+  let items = @model.parse_plan_items(plan) catch { _ => fail("parse failed") }
+  assert_eq(items.length(), 2)
+  assert_eq(items[0].cwd(), "work/sub")
+  assert_eq(items[0].env().get("A"), Some("1"))
+  assert_eq(items[0].env().get("B"), Some("2"))
+  assert_eq(items[1].cwd(), "work/sub")
+  // env key 序确定性（排序：A 在 B 前）
+  let pos_a = plan.find("\"A\": \"1\"")
+  let pos_b = plan.find("\"B\": \"2\"")
+  assert_true(plan.contains("\"env\": {"))
+  match (pos_a, pos_b) {
+    (Some(a), Some(b)) => assert_true(a < b)
+    _ => fail("env keys missing")
+  }
+  // 无 cwd/env 的源动作不产生这两键
+  let plain : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"w\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{\"argv\":[]},\"expect\":{\"exit\":0}}",
+  ]
+  let plain_plan = @model.build_fuzz_plan(plain, per_input=1) catch {
+    _ => fail("build_fuzz_plan failed")
+  }
+  assert_true(!plain_plan.contains("\"cwd\""))
+  assert_true(!plain_plan.contains("\"env\""))
+}
