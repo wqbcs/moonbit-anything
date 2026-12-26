@@ -193,6 +193,11 @@ fn gate_verify_contract(
   }
   let contract_text = fs.read(path)
   let present : Array[(String, String)] = []
+  // W53 / CT-05：manifest.json 本身纳入契约保护
+  let manifest_path = dir + "/" + @model.manifest_file()
+  if fs.exists(manifest_path) {
+    present.push((@model.manifest_file(), fs.read(manifest_path)))
+  }
   let seen : Array[String] = []
   for t in manifest.targets() {
     match manifest.recording_for(t) {
@@ -1302,8 +1307,9 @@ async fn main {
     @model.write_text_file(manifest_path, files.manifest_text()) catch {
       err => die_io("无法写入 " + manifest_path + ": " + err.message())
     }
-    // IP-11 / CT-02：record 同时为录制（及已有 known-diffs）签名
+    // IP-11 / CT-02：record 同时为录制、manifest（W53）及已有 known-diffs 签名
     let signed : Array[(String, String)] = [
+      (@model.manifest_file(), files.manifest_text()),
       ("recording.jsonl", files.recording_text()),
     ]
     let kd_path = dir + "/" + @model.known_diffs_file()
@@ -1375,6 +1381,11 @@ async fn main {
     if files.length() == 0 {
       die(2, "manifest.targets 为空；请先 record（MF-07）")
     }
+    // W53 / CT-05：manifest.json 本身纳入契约保护
+    let manifest_text_for_contract = fs.read(dir + "/" + @model.manifest_file()) catch {
+      err => die_engine(err)
+    }
+    files.push((@model.manifest_file(), manifest_text_for_contract))
     let kd_path = dir + "/" + @model.known_diffs_file()
     if fs.exists(kd_path) {
       let kd = fs.read(kd_path) catch { err => die_engine(err) }

@@ -109,3 +109,29 @@ test "CS-53 / CT-05：空契约与事后新增未签名文件必须被拒" {
   assert_true(joined.contains("contract.files 为空"))
   assert_true(joined.contains("未签名文件 recording.jsonl"))
 }
+
+///|
+test "W53 / CT-05：manifest.json 纳入契约保护（未签名/篡改命中）" {
+  let recording = "{\"t\":\"header\"}\n"
+  let manifest = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"u\",\"port\":\"p\"}"
+  let signed = @model.contract_text("u", [
+    (@model.manifest_file(), manifest),
+    ("recording.jsonl", recording),
+  ])
+  let present : Array[(String, String)] = [
+    (@model.manifest_file(), manifest),
+    ("recording.jsonl", recording),
+  ]
+  assert_eq(@model.verify_contract(signed, "u", present).length(), 0)
+  let tampered = manifest.replace(old="\"port\":\"p\"", new="\"port\":\"evil\"")
+  let changed = @model.verify_contract(signed, "u", [
+    (@model.manifest_file(), tampered),
+    ("recording.jsonl", recording),
+  ])
+  assert_eq(changed.length(), 1)
+  assert_true(changed[0].contains("指纹不匹配 manifest.json"))
+  let unsigned = @model.contract_text("u", [("recording.jsonl", recording)])
+  let miss = @model.verify_contract(unsigned, "u", present)
+  assert_eq(miss.length(), 1)
+  assert_true(miss[0].contains("未签名文件 manifest.json"))
+}
