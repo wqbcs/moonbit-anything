@@ -1,0 +1,27 @@
+name: moonbit-anything
+description: Record, replay, diff and gate MoonBit ports against original programs
+inputs:
+  args:
+    description: Arguments passed to moonbit-anything (e.g. "gate hello --dir examples/hello")
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: hustcer/setup-moonbit@v1
+      with:
+        version: 0.1.20261207
+    - name: Build moonbit-anything
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        moon build --target native --release
+    - name: Run moonbit-anything
+      shell: bash
+      env:
+        MBT_ANY_INPUT_ARGS: ${{ inputs.args }}
+      run: |
+        exe="$GITHUB_ACTION_PATH/_build/native/release/build/cmd/moonbit-anything/moonbit-anything.exe"
+        if [ ! -f "$exe" ]; then
+          exe="${exe%.exe}"
+        fi
+        "$exe" $MBT_ANY_INPUT_ARGS

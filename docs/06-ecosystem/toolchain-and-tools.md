@@ -115,7 +115,7 @@ options(overrides: ["pkg/impl"])      // 覆盖默认实现（测试替身用这
 
 | 件 | 对标做法 [S-20] | 我们的落地 |
 | --- | --- | --- |
-| CI Action | 仓库自带 `action.yml` | M3：`action.yml` + `setup-moonbit` |
+| CI Action | 仓库自带 `action.yml` | W60：根目录 `action.yml`（composite：`setup-moonbit@v1` 0.1.20261207 → `moon build --target native --release` → 以 `inputs.args` 调用 CLI；远端未验证） |
 | Agent 插件 | `.agents/plugins/marketplace.json`、`.mcp.json`、`CLAUDE.md` | M3：MCP server + 插件清单 |
 | 样例库 | `demo/fixtures/<lang>-rs/`（含 cases + port + 说明） | M1：`examples/<unit>/`（含 recording + 端口 + README） |
 | 决策记录 | `DECISIONS.md` 表格 | 我们已用 ADR（更重，但可逐条引用） |

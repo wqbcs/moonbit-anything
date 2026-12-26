@@ -166,6 +166,7 @@
 | W57 占位符路径跨 OS 分隔符等价（IP-57 / VR-01 第 5 步补全） | VR-01 第 5 步：占位符路径段内 `\` 与 `/` 归一为 `/`；非占位符文本不改写；终止符停止 | `normalize_test.mbt` +1 则（W57 / VR-01：占位符路径跨 OS 等价、非占位符不改写、终止符停止）；`moon test` js 361/361、native 378/378；CI 未远端运行 |
 | W58 Windows 风格根路径大小写不敏感（IP-58 / VR-01 第 5 步补全） | VR-01 第 5 步：Windows 风格根（含 `\` 或 `:`）ASCII 大小写不敏感替换；POSIX 根保持大小写敏感 | `normalize_test.mbt` +1 则（W58 / VR-01：Windows 根小写匹配、POSIX 根不匹配）；`moon test` js 362/362、native 379/379；CI 未远端运行 |
 | W59 CI `platform-matrix` 跨 OS × target 矩阵 job（IP-59 / PM-01） | PM-01：CI 提供 ubuntu/macos/windows × js/native 六组合 check/test/CLI smoke；Windows × native（E）非阻断，其余 S 组合阻断 | `.github/workflows/ci.yml` `platform-matrix` job；本地 Windows 以同命令验证 js 362/362、native 379/379；远端 GitHub Actions 未运行 |
+| W60 GitHub Action `action.yml` 交付 + 文件副作用限制披露（IP-60） | 根目录 `action.yml`（composite：setup-moonbit → build native release → 以 inputs.args 调用）；status-audit §3 登记内置 replay 不采集文件副作用 | PyYAML 解析通过（composite 3 steps）；临 unit `diff` 实测 files `<absent>` 差异；无 MoonBit 源码改动（测试数不变）；远端 Action 未运行 |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
