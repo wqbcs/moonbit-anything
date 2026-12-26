@@ -364,6 +364,55 @@ async fn collect_mbt_source(dir : String) -> String {
 }
 
 ///|
+/// W75 / CS-80：递归收集端口目录中的非测试源文件（native；跳过构建/缓存目录）。
+#cfg(target="native")
+async fn scan_port_source_files(dir : String, out : Array[String]) -> Unit {
+  let entries = @fs.readdir(dir, sort=true) catch { _ => return }
+  for name in entries {
+    if name == "_build" ||
+      name == "target" ||
+      name == "node_modules" ||
+      name == ".git" {
+      continue
+    }
+    let p = dir + "/" + name
+    if @fs.kind(p) is Directory {
+      scan_port_source_files(p, out)
+    } else if @fs.kind(p) is Regular {
+      let lower = name.to_lower()
+      let is_source = lower.has_suffix(".mbt") ||
+        lower.has_suffix(".js") ||
+        lower.has_suffix(".mjs") ||
+        lower.has_suffix(".cjs")
+      let is_test = lower.has_suffix("_test.mbt") ||
+        lower.has_suffix("_wbtest.mbt")
+      if is_source && !is_test {
+        out.push(p)
+      }
+    }
+  }
+}
+
+///|
+/// W75 / CS-80：端口目录源文件收集入口（native）。
+#cfg(target="native")
+async fn collect_port_scan_files(dir : String) -> Array[String] {
+  let out : Array[String] = []
+  if @fs.kind(dir) is Directory {
+    scan_port_source_files(dir, out)
+  }
+  out
+}
+
+///|
+/// W75 / CS-80：js 后端不枚举目录，端口源目录扫描仅覆盖证据文件。
+#cfg(target="js")
+fn collect_port_scan_files(dir : String) -> Array[String] {
+  let _ = dir
+  []
+}
+
+///|
 /// W44 / CS-56 / VR-19：`--replay` 指向可读 JS 入口时的端口源码。
 fn replay_entry_source(
   replay_entry : String?,
@@ -2745,34 +2794,33 @@ async fn main {
     let (scan_rec_path, scan_obs_path) = default_recording_paths(fs, dir) catch {
       _ => (dir + "/recording.jsonl", dir + "/observed.jsonl")
     }
-    let targets : Array[String] = [
-      dir + "/recording.jsonl",
-      dir + "/observed.jsonl",
-      dir + "/known-diffs.jsonl",
-    ]
-    // W74 / CS-79：manifest 存在时扫描全部 target 的录制与 observed.<T>.jsonl
+    // W74 / CS-79 + W75 / CS-80：manifest 存在时覆盖多 target 录制与目标级证据
     let manifest_path = dir + "/" + @model.manifest_file()
-    if fs.exists(manifest_path) {
-      let manifest = @model.parse_manifest(fs.read(manifest_path), unit) catch {
-        err => die_engine(err)
-      }
-      for t in manifest.targets() {
-        match manifest.recording_for(t) {
-          Some(name) =>
-            if !targets.contains(dir + "/" + name) {
-              targets.push(dir + "/" + name)
-            }
-          None => ()
-        }
-        let observed_t = dir + "/observed." + t + ".jsonl"
-        if !targets.contains(observed_t) {
-          targets.push(observed_t)
-        }
-      }
+    let manifest : @model.Manifest? = if fs.exists(manifest_path) {
+      Some(
+        @model.parse_manifest(fs.read(manifest_path), unit) catch {
+          err => die_engine(err)
+        },
+      )
+    } else {
+      None
     }
+    let targets : Array[String] = @model.scan_unit_paths(dir, manifest)
     for extra in [scan_rec_path, scan_obs_path] {
       if !targets.contains(extra) {
         targets.push(extra)
+      }
+    }
+    // W75 / CS-80：manifest.port 指向的端口源目录（native；js 后端不枚举目录）
+    if manifest is Some(m) {
+      match m.port() {
+        Some(port_dir) =>
+          for path in collect_port_scan_files(port_dir) {
+            if !targets.contains(path) {
+              targets.push(path)
+            }
+          }
+        None => ()
       }
     }
     let mut total = 0

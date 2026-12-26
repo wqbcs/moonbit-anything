@@ -380,6 +380,8 @@ pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
 pub fn scan_secrets(String) -> Array[SecretFinding]
 
+pub fn scan_unit_paths(String, Manifest?) -> Array[String]
+
 pub fn seed_to_input_set(String, unit~ : String) -> (String, Int32) raise EngineError
 
 pub fn sha256_hex(String) -> String
