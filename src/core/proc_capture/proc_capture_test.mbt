@@ -64,3 +64,20 @@ async test "C4 native run 捕获真实进程输出与启动失败" {
     _ => assert_true(false)
   }
 }
+
+///|
+#cfg(target="native")
+test "RF-22 / DR-12：minimal_env 只含最小必要变量与显式 extra_env" {
+  let env = @proc_capture.minimal_env(extra_env={
+    "TZ": "UTC",
+    "NODE_ENV": "test",
+  })
+  let allowed = ["PATH", "SystemRoot", "SYSTEMROOT", "WINDIR", "TZ", "NODE_ENV"]
+  for entry in env {
+    assert_true(allowed.contains(entry.0))
+  }
+  assert_eq(env.get("TZ"), Some("UTC"))
+  assert_eq(env.get("NODE_ENV"), Some("test"))
+  assert_eq(env.get("HOME"), None)
+  assert_eq(env.get("USERPROFILE"), None)
+}

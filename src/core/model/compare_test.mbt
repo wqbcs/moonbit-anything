@@ -518,3 +518,45 @@ test "W45 / VR-06/07/08：错误类别映射与 message 比对" {
   assert_eq(@model.diff_recordings(obj_a, obj_b).length(), 0)
   assert_true(@model.diff_recordings(obj_a, obj_b, strict=true).length() > 0)
 }
+
+///|
+test "W49 / VR-08：--strict 只比对错误 message 的首个断言片段" {
+  let hdr = header_line("hello", "js")
+  let expected : Array[String] = [
+    hdr,
+    call_line(
+      "c0001", "{\"error\":{\"type\":\"TypeError\",\"message\":\"sum failed\\n  at foo (a.js:1)\"}}",
+    ),
+  ]
+  let same_segment : Array[String] = [
+    hdr,
+    call_line(
+      "c0001", "{\"error\":{\"type\":\"InvalidArgument\",\"message\":\"  sum   failed\\n stack B\"}}",
+    ),
+  ]
+  assert_eq(@model.diff_recordings(expected, same_segment).length(), 0)
+  assert_eq(
+    @model.diff_recordings(expected, same_segment, strict=true).length(),
+    0,
+  )
+  let leading_blank : Array[String] = [
+    hdr,
+    call_line(
+      "c0001", "{\"error\":{\"type\":\"TypeError\",\"message\":\"\\n\\n  sum failed\\nother\"}}",
+    ),
+  ]
+  assert_eq(
+    @model.diff_recordings(expected, leading_blank, strict=true).length(),
+    0,
+  )
+  let different : Array[String] = [
+    hdr,
+    call_line(
+      "c0001", "{\"error\":{\"type\":\"TypeError\",\"message\":\"other failure\\nsum failed\"}}",
+    ),
+  ]
+  assert_eq(@model.diff_recordings(expected, different).length(), 0)
+  assert_true(
+    @model.diff_recordings(expected, different, strict=true).length() > 0,
+  )
+}

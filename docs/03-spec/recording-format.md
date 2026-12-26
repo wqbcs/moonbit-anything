@@ -143,7 +143,7 @@
 | --- | --- |
 | RF-20 | 录制文件不得包含真实用户数据；`--save-cases` 未与 `--synthetic` 同用时必须拒绝执行（退出码 2） |
 | RF-21 | 录制中出现的绝对路径必须替换为占位符（`$ROOT`、`$TMP`；W39 / CS-50：`record` 把 `expect` 字符串与 `entry.path` 中命中环境根（home/root/tmp）的子串替换为 `$HOME`/`$ROOT`/`$TMP`；`input` 字段不替换；根外绝对路径、跨分隔符/跨平台路径不替换——未实现/未验证） |
-| RF-22 | 环境变量白名单：仅保存 `TZ`、`LANG`、`NODE_ENV` 等显式声明项，禁止全量 `env` 快照 |
+| RF-22 | 环境变量白名单：仅保存 `TZ`、`LANG`、`NODE_ENV` 等显式声明项，禁止全量 `env` 快照。**W49 实现口径**：子进程捕获/回放只传 DR-12 最小必要变量（PATH + Windows `SystemRoot`/`WINDIR`）与显式 `extra_env`（`proc_capture.minimal_env`），不继承全量进程环境；录制 `input.env` 只来自显式输入集/代理输入，不自动快照；`proc_capture_test` 校验仅白名单键与显式项 |
 | RF-23 | 录制文件入库前必须过 `moonbit-anything scan <unit>`：高精度匹配 PEM 私钥头、`sk-`、`AKIA…`、`ghp_`、**≥40 位**十六进制（sample 截断前 40 位）；**前缀必须位于词边界**（`task-…` 中的 `sk-` 不算）；命中即退出码 1 |
 
 ## 5. 版本与兼容

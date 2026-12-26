@@ -202,7 +202,39 @@ fn error_category_name(name : String) -> String {
 }
 
 ///|
-/// W45 / VR-06/07/08：错误比较签名（类别映射；非 strict 忽略 message；strict 含 message）。
+/// W49 / VR-08：错误消息的首个断言片段 = 首个非空白行，去首尾空白并把内部连续空白折叠为单空格。
+fn first_assertion_segment(message : String) -> String {
+  let mut line_text = ""
+  for raw in message.split("\n") {
+    let line = raw.trim()
+    if !line.is_empty() {
+      line_text = line.to_owned()
+      break
+    }
+  }
+  if line_text.is_empty() {
+    return ""
+  }
+  let chars : Array[Char] = []
+  let mut pending_space = false
+  for ch in line_text {
+    if ch == ' ' || ch == '\t' || ch == '\r' {
+      if chars.length() > 0 {
+        pending_space = true
+      }
+    } else {
+      if pending_space {
+        chars.push(' ')
+        pending_space = false
+      }
+      chars.push(ch)
+    }
+  }
+  String::from_array(chars)
+}
+
+///|
+/// W45 / VR-06/07/08：错误比较签名（类别映射；非 strict 忽略 message；strict 比首个断言片段）。
 fn error_signature(value : Json, strict : Bool) -> String {
   match value {
     String(name) => error_category_name(name)
@@ -224,6 +256,12 @@ fn error_signature(value : Json, strict : Bool) -> String {
         let rendered = if key == "type" || key == "name" || key == "category" {
           match field_value {
             String(name) => error_category_name(name)
+            _ => field_value.stringify()
+          }
+        } else if key == "message" && strict {
+          match field_value {
+            String(text) =>
+              Json::string(first_assertion_segment(text)).stringify()
             _ => field_value.stringify()
           }
         } else {
