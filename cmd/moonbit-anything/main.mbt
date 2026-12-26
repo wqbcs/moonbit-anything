@@ -1206,13 +1206,6 @@ async fn main {
     let plan_is_stateful = @model.plan_is_stateful(plan_text) catch {
       _ => false
     }
-    if plan_is_stateful {
-      die_engine(
-        @model.error_invalid_format(
-          "reduce", "reduce 尚不支持 stateful（ctor/method）计划；当前仅支持 call 与 http",
-        ),
-      )
-    }
     let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
     let timeout_ms = 30000
     let original_lines = @harness.replay_plan_native(
@@ -1230,6 +1223,14 @@ async fn main {
         err => die_engine(err)
       }
       reduce_http_plan_divergence(
+        unit, recording_text, actions, original_lines, port_lines, original_entry,
+        port_entry, timeout_ms, budget,
+      )
+    } else if plan_is_stateful {
+      let actions = @model.parse_stateful_plan_actions(plan_text) catch {
+        err => die_engine(err)
+      }
+      reduce_stateful_plan_divergence(
         unit, recording_text, actions, original_lines, port_lines, original_entry,
         port_entry, timeout_ms, budget,
       )

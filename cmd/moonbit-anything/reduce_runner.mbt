@@ -574,3 +574,210 @@ async fn reduce_http_plan_divergence(
     }
   }
 }
+
+///|
+/// IP-30 / RD-12…RD-15：stateful 归约状态（候选 = 状态项数组）。
+struct StatefulReduceState {
+  mut current : Array[@model.StatefulAction]
+  mut evaluations : Int32
+  budget : Int32
+  steps : Array[(String, Array[@model.StatefulAction], Bool)]
+}
+
+///|
+fn StatefulReduceState::new(
+  src : Array[@model.StatefulAction],
+  budget : Int32,
+) -> StatefulReduceState {
+  let steps : Array[(String, Array[@model.StatefulAction], Bool)] = []
+  { current: src, evaluations: 0, budget, steps, }
+}
+
+///|
+/// RD-13：stateful 单候选评估（两侧各跑一次候选状态计划，任一行 expect 分歧即分歧）。
+async fn stateful_reduce_try(
+  st : StatefulReduceState,
+  recording_text : String,
+  header_line : String,
+  original_entry : String,
+  port_entry : String,
+  timeout_ms : Int32,
+  phase : String,
+  candidate : Array[@model.StatefulAction],
+) -> Bool {
+  if st.evaluations >= st.budget || candidate.length() == 0 {
+    return false
+  }
+  st.evaluations = st.evaluations + 1
+  let plan = @model.stateful_reduce_plan_text(header_line, candidate) catch {
+    err => die_engine(err)
+  }
+  let original_lines = @harness.replay_plan_native(
+    recording_text, plan, original_entry, timeout_ms,
+  ) catch {
+    err => die_engine(err)
+  }
+  let port_lines = @harness.replay_plan_native(
+    recording_text, plan, port_entry, timeout_ms,
+  ) catch {
+    err => die_engine(err)
+  }
+  let diverges = @model.stateful_plan_diverges(original_lines, port_lines)
+  st.steps.push((phase, candidate, diverges))
+  if diverges {
+    st.current = candidate
+  }
+  diverges
+}
+
+///|
+/// RD-12 / RD-14：stateful 计划归约主流程——初始有分歧时：
+/// ① 贪心删除状态项（保留仍分歧的最小子集，至少 1 项）；
+/// ② 逐项缩 args（末尾删除直到不可删，再尝试把字符串参数置空）；
+/// ③ 独立确认（confirm-reduced）；预算耗尽即停。
+async fn reduce_stateful_plan_divergence(
+  unit : String,
+  recording_text : String,
+  actions : Array[@model.StatefulAction],
+  original_lines : Array[String],
+  port_lines : Array[String],
+  original_entry : String,
+  port_entry : String,
+  timeout_ms : Int32,
+  budget : Int32,
+) -> ReduceResult {
+  let recording_lines = @model.split_text_lines(recording_text)
+  let header_line = if recording_lines.length() == 0 {
+    ""
+  } else {
+    recording_lines[0]
+  }
+  if !@model.stateful_plan_diverges(original_lines, port_lines) {
+    let json = @model.stateful_reduction_json(
+      unit~,
+      source_items=actions,
+      reduced_items=actions,
+      diverges=false,
+      confirmed=false,
+      evaluations=0,
+      budget~,
+      budget_exhausted=false,
+      steps=[],
+    )
+    return ReduceResult(json, false, false, 0, budget)
+  }
+  let st = StatefulReduceState::new(actions, budget)
+  // Phase 1：贪心删除状态项（删除后仍分歧才接受；至少保留 1 项）
+  let mut changed = true
+  while changed && st.evaluations < budget {
+    changed = false
+    let mut i = 0
+    while i < st.current.length() && st.evaluations < budget {
+      if st.current.length() <= 1 {
+        break
+      }
+      let candidate = @model.stateful_reduce_drop_item(st.current, i)
+      if stateful_reduce_try(
+          st, recording_text, header_line, original_entry, port_entry, timeout_ms,
+          "drop-item", candidate,
+        ) {
+        changed = true
+      } else {
+        i = i + 1
+      }
+    }
+  }
+  // Phase 2：缩 args——末尾删除，之后尝试把字符串参数置空
+  let mut index = 0
+  while index < st.current.length() && st.evaluations < budget {
+    let mut shrinking = true
+    while shrinking && st.evaluations < budget {
+      let current_args = @model.stateful_reduce_item_args(st.current[index])
+      if current_args.length() == 0 {
+        shrinking = false
+      } else {
+        let next : Array[Json] = []
+        let mut k = 0
+        while k + 1 < current_args.length() {
+          next.push(current_args[k])
+          k = k + 1
+        }
+        let candidate = @model.stateful_reduce_with_args(
+          st.current,
+          index,
+          next,
+        )
+        if stateful_reduce_try(
+            st, recording_text, header_line, original_entry, port_entry, timeout_ms,
+            "arg-drop", candidate,
+          ) {
+
+        } else {
+          shrinking = false
+        }
+      }
+    }
+    let mut arg_index = 0
+    while st.evaluations < budget {
+      let current_args = @model.stateful_reduce_item_args(st.current[index])
+      if arg_index >= current_args.length() {
+        break
+      }
+      match current_args[arg_index] {
+        String(text) =>
+          if !text.is_empty() {
+            let replaced : Array[Json] = []
+            let mut m = 0
+            while m < current_args.length() {
+              if m == arg_index {
+                replaced.push(Json::string(""))
+              } else {
+                replaced.push(current_args[m])
+              }
+              m = m + 1
+            }
+            let candidate = @model.stateful_reduce_with_args(
+              st.current,
+              index,
+              replaced,
+            )
+            let _ = stateful_reduce_try(
+              st, recording_text, header_line, original_entry, port_entry, timeout_ms,
+              "arg-empty", candidate,
+            )
+          }
+        _ => ()
+      }
+      arg_index = arg_index + 1
+    }
+    index = index + 1
+  }
+  // Phase 3：独立确认
+  let exhausted = st.evaluations >= budget
+  let mut confirmed = false
+  if st.evaluations < budget {
+    confirmed = stateful_reduce_try(
+      st,
+      recording_text,
+      header_line,
+      original_entry,
+      port_entry,
+      timeout_ms,
+      "confirm-reduced",
+      st.current,
+    )
+  }
+  let final_exhausted = exhausted || st.evaluations >= budget
+  let json = @model.stateful_reduction_json(
+    unit~,
+    source_items=actions,
+    reduced_items=st.current,
+    diverges=true,
+    confirmed~,
+    evaluations=st.evaluations,
+    budget~,
+    budget_exhausted=final_exhausted,
+    steps=st.steps,
+  )
+  ReduceResult(json, true, confirmed, st.evaluations, budget)
+}

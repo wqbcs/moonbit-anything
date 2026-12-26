@@ -115,6 +115,24 @@ jobs:
             --original examples/stateful/port.js --port examples/stateful/port-wrong.js --per-input 2
           grep -q '"status":"mismatches"' .ci-stateful/fuzz.json
           grep -q '"mismatches":1' .ci-stateful/fuzz.json
+          # stateful 归约（IP-30 / RD-12…RD-15）：缩到 ctor + stats（args 空）并独立确认
+          moon run --target native cmd/moonbit-anything -- reduce stateful --dir .ci-stateful \
+            --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
+            --out .ci-stateful/reduction.json --per-input 2 --budget 40
+          grep -q '"kind": "stateful"' .ci-stateful/reduction.json
+          grep -q '"confirmed": true' .ci-stateful/reduction.json
+          grep -q '"diverges": true' .ci-stateful/reduction.json
+          awk '/"reduced"/{flag=1} /"diverges"/{flag=0} flag' .ci-stateful/reduction.json > .ci-stateful/reduced.json
+          grep -q '"op": "ctor"' .ci-stateful/reduced.json
+          grep -q '"method": "stats"' .ci-stateful/reduced.json
+          grep -q '"args": \[\]' .ci-stateful/reduced.json
+          ! grep -q '"method": "add"' .ci-stateful/reduced.json
+          # 无分歧时不伪造：diverges=false / confirmed=false
+          moon run --target native cmd/moonbit-anything -- reduce stateful --dir .ci-stateful \
+            --original examples/stateful/port.js --port examples/stateful/port.js \
+            --out .ci-stateful/reduction-none.json --per-input 2
+          grep -q '"diverges": false' .ci-stateful/reduction-none.json
+          grep -q '"confirmed": false' .ci-stateful/reduction-none.json
 
       - name: CLI on js backend (expect exit 0)
         run: moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
@@ -466,15 +484,18 @@ jobs:
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
-          # reduce 仍不支持 stateful 计划 → 4 invalid-format 且不写 reduction
-          rm -f .ci-reduce-stateful.json
+          # reduce 参数校验：非法 --budget / --per-input → 2 且不写 reduction
+          rm -f .ci-reduce-invalid.json
           rec reduce stateful --dir examples/stateful \
             --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
-            --out .ci-reduce-stateful.json --per-input 1
-          test "$code" -eq 4
-          test -z "$out"
-          grep -q "reduce 尚不支持 stateful" .ci-err.txt
-          test ! -f .ci-reduce-stateful.json
+            --out .ci-reduce-invalid.json --budget 0
+          test "$code" -eq 2
+          test ! -f .ci-reduce-invalid.json
+          rec reduce stateful --dir examples/stateful \
+            --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
+            --out .ci-reduce-invalid.json --per-input 0
+          test "$code" -eq 2
+          test ! -f .ci-reduce-invalid.json
           # --float-tolerance 非法（非正/非数）→ 2
           rec diff hello --dir examples/hello --float-tolerance 0
           test "$code" -eq 2

@@ -20,6 +20,8 @@ type ReduceState
 
 type ReduceTarget
 
+type StatefulReduceState
+
 type TraceData
 
 // Type aliases

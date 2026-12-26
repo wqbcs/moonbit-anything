@@ -326,6 +326,20 @@ pub fn stateful_err_expect(String) -> @json.Json
 
 pub fn stateful_error_expect(String, detail? : String) -> @json.Json
 
+pub fn stateful_plan_diverges(Array[String], Array[String]) -> Bool
+
+pub fn stateful_reduce_drop_item(Array[StatefulAction], Int32) -> Array[StatefulAction]
+
+pub fn stateful_reduce_item_args(StatefulAction) -> Array[@json.Json]
+
+pub fn stateful_reduce_item_json(StatefulAction) -> @json.Json
+
+pub fn stateful_reduce_plan_text(String, Array[StatefulAction]) -> String raise EngineError
+
+pub fn stateful_reduce_with_args(Array[StatefulAction], Int32, Array[@json.Json]) -> Array[StatefulAction]
+
+pub fn stateful_reduction_json(unit~ : String, source_items~ : Array[StatefulAction], reduced_items~ : Array[StatefulAction], diverges~ : Bool, confirmed~ : Bool, evaluations~ : Int32, budget~ : Int32, budget_exhausted~ : Bool, steps~ : Array[(String, Array[StatefulAction], Bool)]) -> @json.Json
+
 pub fn stateful_request_line(StatefulAction) -> String
 
 pub fn strip_ansi(String) -> String

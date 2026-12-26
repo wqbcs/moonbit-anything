@@ -43,5 +43,18 @@ moon run --target native cmd/moonbit-anything -- fuzz stateful --dir examples/st
 ```
 
 配方（`variant % 4`）：0 `class`/`method` 加 `__fuzz__`（未知类/方法）、1 最后参数加 `x`、
-2 删最后参数、3 method 换未知 handle / ctor 追加空参数。`reduce` 暂不支持 stateful 计划（`InvalidFormat` 4）。
+2 删最后参数、3 method 换未知 handle / ctor 追加空参数。
 注意：运行 fuzz 会在 unit 目录写 `fuzz.json`（CI 用临时目录）；样例目录不提交该文件。
+
+## 归约（reduce，IP-30 / RD-12…RD-15 / CS-45）
+
+```bash
+moon run --target native cmd/moonbit-anything -- reduce stateful --dir examples/stateful \
+  --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
+  --out .ci-stateful/reduction.json --per-input 2 --budget 40
+# 期望：exit 0；reduction@1 kind="stateful"；reduced = ctor TextStats args=[] + method stats args=[]；
+#       diverges=true confirmed=true evaluations=11/40
+```
+
+归约算法：贪心删除状态项（保留仍分歧的最小子集）→ 逐项缩 `args`（末尾删除、字符串置空）→ 独立确认；
+无分歧时输出 `diverges=false`；`--budget 1` → `budget_exhausted=true`、`confirmed=false`。
