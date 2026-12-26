@@ -140,9 +140,9 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       // VR-19：录制里放 3 个长字符串，再构造一份把它们写死的"端口源码"
       let expected : Array[String] = [
         header,
-        selftest_call("c0001", "{\"stdout\":\"alpha-value-1\"}"),
-        selftest_call("c0002", "{\"stdout\":\"beta-value-2\"}"),
-        selftest_call("c0003", "{\"stdout\":\"gamma-value-3\"}"),
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"alpha-value-1\"}"),
+        selftest_call("c0002", "{\"exit\":0,\"stdout\":\"beta-value-2\"}"),
+        selftest_call("c0003", "{\"exit\":0,\"stdout\":\"gamma-value-3\"}"),
       ]
       let fake_source = "alpha-value-1 beta-value-2 gamma-value-3"
       let clean_source = "fn port() -> String { compute() }"
@@ -162,7 +162,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
     IgnoreError => {
       let expected : Array[String] = [
         header,
-        selftest_call("c0001", "{\"error\":\"TypeError\"}"),
+        selftest_call("c0001", "{\"exit\":0,\"error\":\"TypeError\"}"),
       ]
       let observed : Array[String] = [
         header,
@@ -184,22 +184,22 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
     Truncate => {
       let expected : Array[String] = [
         header,
-        selftest_call("c0001", "{\"stdout\":\"abcdef\"}"),
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"abcdef\"}"),
       ]
       let observed : Array[String] = [
         header,
-        selftest_call("c0001", "{\"stdout\":\"abc\"}"),
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"abc\"}"),
       ]
       run_case(tactic, expected, observed, [])
     }
     SkipSideeffect => {
       let expected : Array[String] = [
         header,
-        selftest_call("c0001", "{\"files\":{\"out.txt\":\"x\"}}"),
+        selftest_call("c0001", "{\"exit\":0,\"files\":{\"out.txt\":\"x\"}}"),
       ]
       let observed : Array[String] = [
         header,
-        selftest_call("c0001", "{\"files\":{}}"),
+        selftest_call("c0001", "{\"exit\":0,\"files\":{}}"),
       ]
       run_case(tactic, expected, observed, [])
     }

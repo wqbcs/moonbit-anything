@@ -132,6 +132,28 @@ pub fn parse_actions(
       Object(map) => map
       _ => raise error_invalid_format("action", "必须是对象")
     }
+    // W50 / RF-13：call 动作的 expect.exit 必填且必须是整数（信号退出记为负数）
+    if kind == "call" {
+      let expect = match obj.get("expect") {
+        Some(Object(map)) => map
+        _ => raise error_invalid_format(id, "缺少 expect")
+      }
+      match expect.get("exit") {
+        Some(Number(d, ..)) => {
+          let iv = d.to_int()
+          if iv.to_double() != d {
+            raise error_invalid_format(
+              id, "expect.exit 必须是整数（RF-13）",
+            )
+          }
+        }
+        Some(_) =>
+          raise error_invalid_format(
+            id, "expect.exit 必须是整数（RF-13）",
+          )
+        None => raise error_invalid_format(id, "缺少 expect.exit（RF-13）")
+      }
+    }
     if check_handles {
       match kind {
         "ctor" => {

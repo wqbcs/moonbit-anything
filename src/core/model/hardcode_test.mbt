@@ -7,9 +7,9 @@ fn hc_header() -> String {
 fn hc_lines() -> Array[String] {
   [
     hc_header(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
-    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"beta-value-2\"}}",
-    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"gamma-value-3\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"alpha-value-1\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"beta-value-2\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"gamma-value-3\"}}",
   ]
 }
 
@@ -50,7 +50,7 @@ test "VR-19 干净源码不得误报" {
 test "VR-19 短字符串不进入字面量集合（避免误报）" {
   let lines : Array[String] = [
     hc_header(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"ok\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
   ]
   let literals = @model.collect_literals(lines) catch {
     _ => fail("collect_literals failed")
@@ -80,7 +80,7 @@ test "VR-19 命中明细包含字面量与出现次数" {
 test "VR-19 常见 MIME/协议字符串不计入证据（防误报）" {
   let lines : Array[String] = [
     hc_header(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"headers\":{\"content-type\":\"application/json\",\"x\":\"text/plain\"}}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"headers\":{\"content-type\":\"application/json\",\"x\":\"text/plain\"}}}",
   ]
   let literals = @model.collect_literals(lines) catch {
     _ => fail("collect_literals failed")

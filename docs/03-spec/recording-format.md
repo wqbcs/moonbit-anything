@@ -56,7 +56,7 @@
 
 | 规则 | 内容 |
 | --- | --- |
-| RF-13 | `expect.exit` 必填（整数）；信号退出记为负数（`-9`） |
+| RF-13 | `expect.exit` 必填（整数）；信号退出记为负数（`-9`）。**W50 实现**：`parse_actions` 对 `call` 动作校验 `expect.exit` 存在且为整数 JSON 数字（负整数允许；非整数/非数字/缺失 → `InvalidFormat` 4，消息含 `expect.exit`），在写盘前拒绝；observed 运行时错误记录同样带 `exit:-1` + `error`；`http`/`ctor`/`method` 不受 RF-13 约束；`action_test` 覆盖 |
 | RF-14 | `stdout`/`stderr` 以字符串保存；二进制输出必须以 `{"b64": "..."}` 形式保存 |
 | RF-15 | 超过 1 MiB 的 `stdout`/`stderr` 必须截断并在 `expect.truncated` 标注 `{"stream":"stdout","bytes":12345678}` |
 | RF-16 | `expect.files` 仅记录 `manifest.watch_files` 声明的路径前缀；未声明则必须为空（W43 / CS-55 已实现：`record_from_observed` 按 `watch_files` 裁剪 `expect.files`——`dir/**` 目录前缀、`*` 后缀或精确路径；未声明或全部未命中时移除 `files` 键；CLI `record` 目前固定 `watch_files=[]`，故默认不保留 files） |
@@ -174,7 +174,7 @@
 | RF-T06 | 绝对路径占位符替换（`record_test` / `normalize_test`；CI `path placeholders` 步骤） |
 | RF-T07 | 未知字段被忽略、主版本不符被拒 |
 | RF-T08 | `id` 唯一且递增；回放遇不连续即报错（RF-10/RF-03） |
-| RF-T09 | 信号退出记为负数（RF-13） |
+| RF-T09 | `expect.exit` 必填且为整数（负整数允许；缺失/非整数/非数字 → 4；RF-13 / W50）；信号退出记为负数 | `action_test.mbt`（W50 / RF-13） |
 | RF-T10 | 未开 `--save-cases` 时 body 落 `sha256` + 长度（RF-18） |
 | RF-T11 | `method` 的 `handle` 未由 `ctor` 建立时被拒（RF-28） |
 | RF-T12 | 跨语言哨兵在 `native` target 下的禁用规则（RF-30） |

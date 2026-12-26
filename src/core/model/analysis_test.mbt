@@ -2,7 +2,7 @@
 test "VR-26 覆盖统计从录制推出：无 stdin 维度、未校验文件" {
   let lines : Array[String] = [
     "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"stdin\":\"\"},\"expect\":{\"exit\":0}}",
-    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\"}}",
   ]
   let coverage = @model.summarize_coverage(lines, false) catch {
     _ => @model.Coverage::new(0, true, true)
@@ -21,7 +21,7 @@ test "VR-26 覆盖统计从录制推出：无 stdin 维度、未校验文件" {
 ///|
 test "VR-26 错误分支全覆盖时写\"无\"" {
   let lines : Array[String] = [
-    "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+    "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\"}}",
   ]
   let coverage = @model.summarize_coverage(lines, true) catch {
     _ => @model.Coverage::new(0, true, true)
@@ -70,9 +70,9 @@ fn rich_recording() -> Array[String] {
   [
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\"}",
     "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"--x\"],\"stdin\":\"in\",\"env\":{\"A\":\"1\"}},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
-    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
-    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"error\":\"RangeError\"}}",
-    "{\"t\":\"call\",\"id\":\"c0004\",\"input\":{},\"expect\":{\"status\":200,\"headers\":{\"x\":\"y\"},\"body\":\"{}\",\"stderr\":\"e\",\"files\":{\"out.txt\":\"x\"}}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"RangeError\"}}",
+    "{\"t\":\"call\",\"id\":\"c0004\",\"input\":{},\"expect\":{\"exit\":0,\"status\":200,\"headers\":{\"x\":\"y\"},\"body\":\"{}\",\"stderr\":\"e\",\"files\":{\"out.txt\":\"x\"}}}",
   ]
 }
 

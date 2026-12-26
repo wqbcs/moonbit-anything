@@ -9,10 +9,18 @@ fn header_line(unit : String, target : String) -> String {
 
 ///|
 fn call_line(id : String, expect : String) -> String {
+  // W50 / RF-13：测试夹具默认补 "exit":0（显式给出 exit 时保留），使 call 动作满足 expect.exit 必填
+  let ensured = if expect.contains("\"exit\"") {
+    expect
+  } else if expect == "{}" {
+    "{\"exit\":0}"
+  } else {
+    "{\"exit\":0," + expect[1:].to_owned()
+  }
   "{\"t\":\"call\",\"id\":\"" +
   id +
   "\",\"input\":{},\"expect\":" +
-  expect +
+  ensured +
   "}"
 }
 
@@ -29,7 +37,22 @@ fn call_line_json(id : String, expect : Json) -> String {
   m["t"] = Json::string("call")
   m["id"] = Json::string(id)
   m["input"] = Json::object(Map([]))
-  m["expect"] = expect
+  // W50 / RF-13：测试夹具默认补 "exit":0（显式给出 exit 时保留）
+  let ensured = match expect {
+    Object(map) =>
+      if map.get("exit") is Some(_) {
+        expect
+      } else {
+        let copy : Map[String, Json] = Map([])
+        copy["exit"] = Json::number(0.0)
+        for entry in map {
+          copy[entry.0] = entry.1
+        }
+        Json::object(copy)
+      }
+    _ => expect
+  }
+  m["expect"] = ensured
   Json::object(m).stringify()
 }
 
@@ -335,7 +358,7 @@ test "VR-01 第 5 步：环境根已知时占位符与真实路径等价" {
 test "VR-37 error-missing：录制有错误、端口正常返回只产出 error-missing" {
   let hdr = header_line("u", "js")
   let expected : Array[String] = [
-    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\"}}",
   ]
   let observed : Array[String] = [
     hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\"}}",
@@ -358,7 +381,7 @@ test "VR-37 error：端口抛错而录制未抛；类别不同归类 error；相
     hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
   ]
   let observed : Array[String] = [
-    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"RangeError\"}}",
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"RangeError\"}}",
   ]
   let diffs = @model.diff_recordings(expected, observed) catch {
     _ => fail("diff failed")
@@ -368,10 +391,10 @@ test "VR-37 error：端口抛错而录制未抛；类别不同归类 error；相
   assert_eq(diffs[0].fields()[0].actual(), "\"RangeError\"")
   // 两侧 error 类别不同 → error，字段为两值
   let expected2 : Array[String] = [
-    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\"}}",
   ]
   let observed2 : Array[String] = [
-    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"RangeError\"}}",
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"RangeError\"}}",
   ]
   let diffs2 = @model.diff_recordings(expected2, observed2) catch {
     _ => fail("diff failed")
@@ -381,10 +404,10 @@ test "VR-37 error：端口抛错而录制未抛；类别不同归类 error；相
   assert_eq(diffs2[0].fields()[0].path(), "$.error")
   // 相同 error + stdout 不同 → 继续比较并报 stdout
   let expected3 : Array[String] = [
-    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\",\"stdout\":\"a\"}}",
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\",\"stdout\":\"a\"}}",
   ]
   let observed3 : Array[String] = [
-    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\",\"stdout\":\"b\"}}",
+    hdr, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\",\"stdout\":\"b\"}}",
   ]
   let diffs3 = @model.diff_recordings(expected3, observed3) catch {
     _ => fail("diff failed")

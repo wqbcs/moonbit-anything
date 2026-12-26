@@ -11,7 +11,7 @@ fn actions_status(lines : Array[String]) -> Int32 {
 ///|
 test "RF-10/RF-12 合法动作序列解析成功" {
   let lines : Array[String] = [
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{}}", "{\"t\":\"http\",\"id\":\"c0002\",\"input\":{},\"expect\":{}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}", "{\"t\":\"http\",\"id\":\"c0002\",\"input\":{},\"expect\":{}}",
     "{\"t\":\"ctor\",\"id\":\"c0003\",\"input\":{\"class\":\"C\"},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
     "{\"t\":\"method\",\"id\":\"c0004\",\"input\":{\"handle\":\"h1\",\"method\":\"m\"},\"expect\":{\"ok\":1}}",
   ]
@@ -42,13 +42,13 @@ test "RF-12 缺少 expect 必须被拒" {
 test "RF-10 id 必须递增且唯一" {
   assert_eq(
     actions_status([
-      "{\"t\":\"call\",\"id\":\"c0002\",\"expect\":{}}", "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{}}",
+      "{\"t\":\"call\",\"id\":\"c0002\",\"expect\":{\"exit\":0}}", "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}",
     ]),
     4,
   )
   assert_eq(
     actions_status([
-      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{}}", "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{}}",
+      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}", "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}",
     ]),
     4,
   )
@@ -66,7 +66,9 @@ test "RF-10 非法 id 形式必须被拒" {
 ///|
 test "RF-05 空行必须被拒" {
   assert_eq(
-    actions_status(["{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{}}", "   "]),
+    actions_status([
+      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}", "   ",
+    ]),
     4,
   )
 }
@@ -128,5 +130,47 @@ test "RF-28 handle 重复必须被拒" {
       "{\"t\":\"ctor\",\"id\":\"c0002\",\"input\":{\"class\":\"C\"},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
     ]),
     4,
+  )
+}
+
+///|
+test "W50 / RF-13：call 动作的 expect.exit 必填且必须是整数" {
+  assert_eq(
+    actions_status(["{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}"]),
+    0,
+  )
+  assert_eq(
+    actions_status([
+      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":-9}}",
+    ]),
+    0,
+  )
+  assert_eq(
+    actions_status(["{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{}}"]),
+    4,
+  )
+  assert_eq(
+    actions_status([
+      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"stdout\":\"x\"}}",
+    ]),
+    4,
+  )
+  assert_eq(
+    actions_status([
+      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":1.5}}",
+    ]),
+    4,
+  )
+  assert_eq(
+    actions_status([
+      "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":\"0\"}}",
+    ]),
+    4,
+  )
+  assert_eq(
+    actions_status([
+      "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"status\":200}}",
+    ]),
+    0,
   )
 }

@@ -111,11 +111,11 @@ test "VR-10 unit 入口：显式接受后豁免生效" {
   let known = "{\"case_id\":\"c0001\",\"kind\":\"stdout\",\"reason\":\"版本号\",\"reviewer\":\"alice\"}"
   let expected : Array[String] = [
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"a\"}}",
   ]
   let observed : Array[String] = [
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"b\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"b\"}}",
   ]
   let evaluation = @model.evaluate_unit(
     unit_manifest(),

@@ -1,2 +1,2 @@
 {"t":"header","schema":"moonbit-anything/recording@1","unit":"fuzz","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
-{"t":"call","id":"c0001","input":{"argv":["a"],"stdin":"x"},"expect":{"stdout":"ok"}}
+{"t":"call","id":"c0001","input":{"argv":["a"],"stdin":"x"},"expect":{"exit":0,"stdout":"ok"}}

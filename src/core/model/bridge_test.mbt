@@ -2,7 +2,7 @@
 fn bridge_recording() -> Array[String] {
   [
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"alpha-value-1\"]},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"alpha-value-1\"]},\"expect\":{\"exit\":0,\"stdout\":\"alpha-value-1\"}}",
     "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0}}",
   ]
 }

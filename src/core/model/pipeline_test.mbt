@@ -82,7 +82,7 @@ test "端到端：退出码不同时 fail 且计数正确" {
 test "端到端：not_proven 四维度必须出现在报告里" {
   let expected : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"error\":\"TypeError\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":\"TypeError\"}}",
   ]
   let evaluation = @model.evaluate(
     expected,
@@ -339,9 +339,9 @@ test "VR-17 --allow-fallback 时回退不再导致 fail" {
 test "VR-19 端口源码含 3 个录制字面量时 verdict=fail 且报告含 warnings" {
   let expected : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
-    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"beta-value-2\"}}",
-    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"gamma-value-3\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"alpha-value-1\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"beta-value-2\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"gamma-value-3\"}}",
   ]
   let evaluation = @model.evaluate(
     expected,
@@ -373,7 +373,7 @@ test "VR-19 端口源码含 3 个录制字面量时 verdict=fail 且报告含 wa
 test "VR-19 干净源码不得导致 fail" {
   let lines : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"alpha-value-1\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"alpha-value-1\"}}",
   ]
   let evaluation = @model.evaluate(
     lines,
@@ -459,11 +459,11 @@ test "VR-26 ④ fuzz 已跑且无不一致时 pass" {
 test "VR-02 出现易变 HTTP 头时报告 loosened=http-headers" {
   let expected : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"headers\":{\"date\":\"A\"}}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"headers\":{\"date\":\"A\"}}}",
   ]
   let observed : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"headers\":{\"date\":\"B\"}}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"headers\":{\"date\":\"B\"}}}",
   ]
   let evaluation = @model.evaluate(
     expected,
@@ -491,15 +491,15 @@ test "VR-02 出现易变 HTTP 头时报告 loosened=http-headers" {
 test "VR-12 豁免超过 20% 时报告可见告警且 not_proven 置顶" {
   let expected : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
-    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
-    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"a\"}}",
   ]
   let observed : Array[String] = [
     hdr(),
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"b\"}}",
-    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
-    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"b\"}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"a\"}}",
+    "{\"t\":\"call\",\"id\":\"c0003\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"a\"}}",
   ]
   let ex = @model.Exemption::new(
     "c0001",
