@@ -258,6 +258,7 @@ pub fn evaluate(
   fuzz? : FuzzSummary,
   roots? : PathRoots,
   strict? : Bool,
+  tolerance? : Double,
   build_detail? : String,
 ) -> Evaluation raise EngineError {
   let is_strict = match strict {
@@ -280,11 +281,16 @@ pub fn evaluate(
     Some(value) => value
     None => PathRoots::none()
   }
+  let tol = match tolerance {
+    Some(value) => value
+    None => 1.0e-9
+  }
   let diffs = diff_recordings(
     expected,
     observed,
     roots=path_roots,
     strict=is_strict,
+    tolerance=tol,
   )
   // VR-30：构建/测试失败必须在差异列表里可见（kind=build，附首条错误/摘要）
   if !build_ok || !tests_ok {

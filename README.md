@@ -7,7 +7,7 @@
 
 **当前阶段：纯函数判定核心 + CLI 已可端到端运行（14 个子命令）。**
 现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `confidence` / `next` / `drift` / `mutate` / `bridge` / `fuzz` / `reduce` / `scan` / `replay` / `trace`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；`trace` 做仓库文档/测试自检；`record --http-proxy` 以本机显式 HTTP 代理捕获往返（仅 native，样例 `examples/http-crud`）；`record --inputs` 以输入集（`input-set@1`）驱动内建回放器产出观测并生成录制（仅 native）；`t=http` 录制可在 MoonBit HTTP 端口上回放（`replay` / `diff --replay` / `gate --replay`，仅 native；样例端口 `examples/http-crud/port/`）；HTTP 端口可用变异计划做双侧 fuzz（`fuzz --original <server-port> --port <port>`，写 `fuzz.json`）；6 个样例 + CI。
-`moon test --target js` 304/304、`--target native` 308/308（2026-12-25 实测）。
+`moon test --target js` 305/305、`--target native` 309/309（2026-12-25 实测）。
 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
 
 > **现在可以真的跑一次**（native 后端）：

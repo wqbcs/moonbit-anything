@@ -617,6 +617,11 @@ async fn main {
     let max_report = @model.resolve_max_report(parsed.flag("max-report")) catch {
       err => die_engine(err)
     }
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     // CS-23 / CT-03：gate 先取 manifest（端口包目录 + 录制列表），再做契约校验
     let gate_manifest : @model.Manifest? = if is_gate {
       let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
@@ -697,6 +702,7 @@ async fn main {
           target=t,
           build_detail=stage_build_detail,
           fuzz=fuzz_summary.for_target(t),
+          tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
         }
@@ -769,6 +775,7 @@ async fn main {
           target=t,
           build_detail=stage_build_detail,
           fuzz=fuzz_summary.for_target(gate_eval_target),
+          tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
         }
@@ -786,6 +793,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           build_detail=stage_build_detail,
           fuzz=fuzz_summary.for_target(gate_eval_target),
+          tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
         }

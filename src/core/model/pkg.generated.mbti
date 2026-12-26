@@ -26,9 +26,9 @@ pub fn collect_literals(Array[String]) -> Array[String] raise EngineError
 
 pub fn compare_action_ids(String, String) -> Int32
 
-pub fn compare_json(@json.Json, @json.Json, strict? : Bool) -> Array[FieldDiff]
+pub fn compare_json(@json.Json, @json.Json, strict? : Bool, tolerance? : Double) -> Array[FieldDiff]
 
-pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool) -> Array[FieldDiff]
+pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool, tolerance? : Double) -> Array[FieldDiff]
 
 pub fn contract_text(String, Array[(String, String)]) -> String
 
@@ -42,7 +42,7 @@ pub fn default_filesystem() -> FileSystem
 
 pub fn default_unit_dir(String?, String) -> String
 
-pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool) -> Array[CaseDiff] raise EngineError
+pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool, tolerance? : Double) -> Array[CaseDiff] raise EngineError
 
 pub fn drift_case_pairs(Array[CaseDiff]) -> Array[(String, String)]
 
@@ -70,9 +70,9 @@ pub fn error_toolchain(String) -> EngineError
 
 pub fn error_usage(String) -> EngineError
 
-pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, build_detail? : String) -> Evaluation raise EngineError
+pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String) -> Evaluation raise EngineError
 
-pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
+pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
 
 pub fn expect_of_observed_line(String) -> @json.Json?
 
@@ -192,7 +192,7 @@ pub fn normalize_timestamps(String) -> String
 
 pub fn not_proven_from(Coverage, Int32, Bool) -> NotProven
 
-pub fn numbers_equal(Double, Double, strict? : Bool) -> Bool
+pub fn numbers_equal(Double, Double, strict? : Bool, tolerance? : Double) -> Bool
 
 pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32) -> String
 
@@ -286,6 +286,8 @@ pub fn resolve_bridge_lang(String?) -> String raise EngineError
 
 pub fn resolve_bridge_target(String?) -> String raise EngineError
 
+pub fn resolve_float_tolerance(String?) -> Double raise EngineError
+
 pub fn resolve_max_report(String?) -> Int32 raise EngineError
 
 pub fn resolve_moon_version(String?, String) -> String
@@ -300,7 +302,7 @@ pub fn run_only(String) -> Array[TacticResult] raise EngineError
 
 pub fn run_tactic(Tactic) -> TacticResult raise EngineError
 
-pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, target? : String, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
+pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, target? : String, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
 
 pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 

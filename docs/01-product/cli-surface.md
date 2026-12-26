@@ -71,13 +71,14 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--max-report <n>` | 限制报告条目数（默认 50） |
 | `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33） |
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
+| `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate` 同样接受并透传 |
 
 ### `gate`
 ```
 moonbit-anything gate [OPTIONS] <unit>
 ```
 依次执行：contract 校验（若存在 `contract.json`）→ 回放 diff → `moon build --target T --release` → `moon test --target T` → 豁免/已知差异校验 → 读取 `fuzz.json`（若存在，参与 verdict 与 `not_proven` 第四维）→ 裁决。
-（构建/测试仅在声明端口包后执行，未声明时 `not_proven` 明示「未执行」，见 CS-23；contract 缺失时 `not_proven` 明示「未签名」，见 CS-24。）
+（构建/测试仅在声明端口包后执行，未声明时 `not_proven` 明示「未执行」，见 CS-23；contract 缺失时 `not_proven` 明示「未签名」，见 CS-24。gate 同样接受 `--float-tolerance <n>` 并透传到 diff 比较，非法 → Usage 2。）
 首行输出**必须**包含"这次没有证明什么"。
 
 | 选项 | 语义 |
@@ -322,4 +323,5 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |
+| CS-42 | `--float-tolerance <n>`（diff / gate，IP-26 / VR-34）：数值比较容差；非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准 max(|a|,\|b\|)）；缺省 `1e-9`；必须有限正数（非法 → Usage 2）；`--strict` 忽略容差；解析并拒绝 `0`/负数/`nan`/`inf`/非数字 |
 | CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |

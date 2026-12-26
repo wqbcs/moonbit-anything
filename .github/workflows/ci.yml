@@ -378,6 +378,11 @@ jobs:
           test -z "$out"
           grep -q "fuzz 仅支持 call 或 http 录制" .ci-err.txt
           test ! -f .ci-fuzz-stateful.json
+          # --float-tolerance 非法（非正/非数）→ 2
+          rec diff hello --dir examples/hello --float-tolerance 0
+          test "$code" -eq 2
+          rec gate hello --dir examples/hello --float-tolerance abc
+          test "$code" -eq 2
           # bridge 录制模式仅支持 call：http 录制 → 4 且不写骨架
           rm -rf .ci-bridge-http && mkdir -p .ci-bridge-http
           rec bridge http-crud --dir examples/http-crud --out .ci-bridge-http
@@ -387,7 +392,9 @@ jobs:
           test ! -f .ci-bridge-http/src/port.mbt
 
       - name: gate pass case (expect 0)
-        run: moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello
+        run: |
+          moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello
+          moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello --float-tolerance 1e-9
 
       - name: gate rejects tampered recording (contract)
         run: |

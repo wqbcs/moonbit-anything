@@ -154,14 +154,14 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Diff =>
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "strict",
-        "max-report", "replay", "timeout", "report-junit", "report-tap", "report-sarif",
-        "report-ctrf",
+        "max-report", "replay", "timeout", "float-tolerance", "report-junit", "report-tap",
+        "report-sarif", "report-ctrf",
       ]
     Gate =>
       [
         "dir", "root", "accept-known-diffs", "allow-fallback", "json", "report",
-        "replay", "timeout", "report-junit", "report-tap", "report-sarif", "report-ctrf",
-        "target", "port",
+        "replay", "timeout", "float-tolerance", "report-junit", "report-tap", "report-sarif",
+        "report-ctrf", "target", "port",
       ]
     Selftest => ["only"]
     Info => ["json", "dir", "root"]
@@ -226,7 +226,7 @@ pub fn help_text() -> String {
     "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
     "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟）",
-    "  diff <unit>        回放录制并比对端口（--json 输出 report@1）",
+    "  diff <unit>        回放录制并比对端口（--json 输出 report@1；--float-tolerance <n>）",
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>）",
     "  selftest           植入造假端口并验证工具会拒绝（7 类；--only <tactic> 只跑一类）",
     "  info [unit]        打印工具链版本与支持的 target（--json；给 unit 时附 manifest 摘要）",

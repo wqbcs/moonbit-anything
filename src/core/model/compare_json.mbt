@@ -87,6 +87,7 @@ fn compare_into(
   expected : Json,
   actual : Json,
   strict : Bool,
+  tolerance : Double,
   out : Array[FieldDiff],
 ) -> Unit {
   match (expected, actual) {
@@ -106,7 +107,7 @@ fn compare_into(
           _ => false
         }
       } else {
-        numbers_equal(a, b, strict~)
+        numbers_equal(a, b, strict~, tolerance~)
       }
       if !equal {
         out.push(FieldDiff(path, render(expected), render(actual)))
@@ -116,7 +117,7 @@ fn compare_into(
       let common = if a.length() < b.length() { a.length() } else { b.length() }
       let mut i = 0
       while i < common {
-        compare_into("\{path}[\{i}]", a[i], b[i], strict, out)
+        compare_into("\{path}[\{i}]", a[i], b[i], strict, tolerance, out)
         i = i + 1
       }
       if a.length() != b.length() {
@@ -140,6 +141,7 @@ fn compare_into(
               expected_value,
               actual_value,
               strict,
+              tolerance,
               out,
             )
           None =>
@@ -172,10 +174,14 @@ pub fn compare_json(
   expected : Json,
   actual : Json,
   strict? : Bool,
+  tolerance? : Double,
 ) -> Array[FieldDiff] {
-  match strict {
-    Some(flag) => compare_json_at("$", expected, actual, strict=flag)
-    None => compare_json_at("$", expected, actual)
+  match (strict, tolerance) {
+    (Some(flag), Some(tol)) =>
+      compare_json_at("$", expected, actual, strict=flag, tolerance=tol)
+    (Some(flag), None) => compare_json_at("$", expected, actual, strict=flag)
+    (None, Some(tol)) => compare_json_at("$", expected, actual, tolerance=tol)
+    (None, None) => compare_json_at("$", expected, actual)
   }
 }
 
@@ -186,13 +192,18 @@ pub fn compare_json_at(
   expected : Json,
   actual : Json,
   strict? : Bool,
+  tolerance? : Double,
 ) -> Array[FieldDiff] {
   let out : Array[FieldDiff] = []
   let is_strict = match strict {
     Some(flag) => flag
     None => false
   }
-  compare_into(path, expected, actual, is_strict, out)
+  let tol = match tolerance {
+    Some(value) => value
+    None => 1.0e-9
+  }
+  compare_into(path, expected, actual, is_strict, tol, out)
   // VR-01 第 9 步：输出按路径排序，保证报告稳定（不依赖 Map 迭代顺序）
   out.sort_by(fn(a : FieldDiff, b : FieldDiff) -> Int32 {
     if a.path() < b.path() {

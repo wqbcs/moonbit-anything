@@ -187,6 +187,7 @@ fn compare_expect(
   strict : Bool,
   normalize_time : Bool,
   roots : PathRoots,
+  tolerance : Double,
 ) -> Array[CaseDiff] {
   let out : Array[CaseDiff] = []
   let expected_obj = match expected {
@@ -269,7 +270,13 @@ fn compare_expect(
           } else {
             right
           }
-          for field in compare_json(compare_left, compare_right, strict~) {
+          for
+            field in compare_json(
+              compare_left,
+              compare_right,
+              strict~,
+              tolerance~,
+            ) {
             fields.push(field)
           }
         }
@@ -297,7 +304,13 @@ fn compare_expect(
       match actual_obj.get(key) {
         Some(actual_value) =>
           for
-            field in compare_json_at("$." + key, entry.1, actual_value, strict~) {
+            field in compare_json_at(
+              "$." + key,
+              entry.1,
+              actual_value,
+              strict~,
+              tolerance~,
+            ) {
             others.push(field)
           }
         None =>
@@ -328,6 +341,7 @@ pub fn diff_recordings(
   observed : Array[String],
   roots? : PathRoots,
   strict? : Bool,
+  tolerance? : Double,
 ) -> Array[CaseDiff] raise EngineError {
   if expected.length() == 0 || observed.length() == 0 {
     raise error_invalid_format("recording", "录制不能为空")
@@ -335,6 +349,10 @@ pub fn diff_recordings(
   let is_strict = match strict {
     Some(flag) => flag
     None => false
+  }
+  let tol = match tolerance {
+    Some(value) => value
+    None => 1.0e-9
   }
   let path_roots = match roots {
     Some(value) => value
@@ -419,6 +437,7 @@ pub fn diff_recordings(
           expected_header.has_nondeterminism("time") ||
           observed_header.has_nondeterminism("time"),
           path_roots,
+          tol,
         ) {
         diffs.push(CaseDiff::new(expected_id, item.kind(), item.fields()))
       }

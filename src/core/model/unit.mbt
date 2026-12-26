@@ -15,6 +15,7 @@ pub fn evaluate_unit(
   allow_fallback? : Bool,
   roots? : PathRoots,
   strict? : Bool,
+  tolerance? : Double,
   build_detail? : String,
   fuzz? : FuzzSummary,
 ) -> Evaluation raise EngineError {
@@ -69,6 +70,7 @@ pub fn evaluate_unit(
     allow_fallback=allow_fb,
     roots=roots_unwrapped,
     strict=is_strict,
+    tolerance?,
     build_detail?,
     fuzz?,
   )
