@@ -50,6 +50,27 @@ test "CS-41 observed_mutants：call/http/stateful 字段变异均被 diff 检出
 }
 
 ///|
+test "W63 / CS-68 observed_mutants：files-value 变异被 diff 检出" {
+  let header =
+    #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"h","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+  let line =
+    #|{"t":"call","id":"c0001","input":{},"expect":{"exit":0,"files":{"out/b.txt":"y","out/a.txt":"x"}}}
+  let rec : Array[String] = [header, line]
+  let mutants = @model.observed_mutants(line)
+  assert_eq(mutants.map(p => p.0), ["exit+1", "files-value"])
+  assert_true(mutants[1].1.contains("\"out/a.txt\":\"xMUTANT\""))
+  assert_false(mutants[1].1.contains("\"out/b.txt\":\"yMUTANT\""))
+  let diffs = @model.diff_recordings(rec, [header, mutants[1].1]) catch {
+    _ => []
+  }
+  assert_true(diffs.length() > 0)
+  // 空 files 对象无可变异字段（不生成 files-value）
+  let empty_line =
+    #|{"t":"call","id":"c0002","input":{},"expect":{"exit":0,"files":{}}}
+  assert_eq(@model.observed_mutants(empty_line).map(p => p.0), ["exit+1"])
+}
+
+///|
 test "CS-41 mutation_report_json 与 summary：baseline_ok / 存活清单" {
   let json = @model.mutation_report_json(
     unit="h",

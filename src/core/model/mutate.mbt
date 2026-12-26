@@ -21,6 +21,7 @@ fn mutant_name(key : String) -> String {
     "status" => "status+1"
     "headers" => "headers-value"
     "body" => "body+"
+    "files" => "files-value"
     "ok" => "ok-mutated"
     "error" => "error+"
     _ => key + "-mutated"
@@ -91,6 +92,33 @@ fn mutate_header_value(headers : Map[String, Json]) -> Json? {
 }
 
 ///|
+/// W63 / CS-68：files 变异——按字典序选确定的最小键，内容追加 MUTANT；空对象 → None。
+fn mutate_files_value(files : Map[String, Json]) -> Json? {
+  if files.length() == 0 {
+    return None
+  }
+  let mut chosen : String? = None
+  for entry in files {
+    match chosen {
+      None => chosen = Some(entry.0)
+      Some(current) => if lex_less(entry.0, current) { chosen = Some(entry.0) }
+    }
+  }
+  match chosen {
+    Some(key) =>
+      match files.get(key) {
+        Some(String(text)) => {
+          let copy = json_copy_map(files)
+          copy[key] = Json::string(mutate_string(text))
+          Some(Json::object(copy))
+        }
+        _ => None
+      }
+    None => None
+  }
+}
+
+///|
 fn mutate_field_value(key : String, value : Json) -> Json? {
   match (key, value) {
     ("exit", Number(v, ..)) => Some(Json::number(v + 1.0))
@@ -99,6 +127,7 @@ fn mutate_field_value(key : String, value : Json) -> Json? {
     ("stderr", String(text)) => Some(Json::string(mutate_string(text)))
     ("error", String(text)) => Some(Json::string(mutate_string(text)))
     ("headers", Object(map)) => mutate_header_value(map)
+    ("files", Object(map)) => mutate_files_value(map)
     ("body", String(text)) => Some(Json::string(mutate_string(text)))
     ("body", Object(map)) =>
       match map.get("sha256") {
@@ -126,7 +155,7 @@ fn mutate_field_value(key : String, value : Json) -> Json? {
 }
 
 ///|
-/// 从一行 observed 动作生成确定性变异体（固定字段顺序：exit/stdout/stderr/status/headers/body/ok/error）。
+/// 从一行 observed 动作生成确定性变异体（固定字段顺序：exit/stdout/stderr/status/headers/body/files/ok/error）。
 /// 返回 `(mutant_name, mutated_line)`；不可解析/无 expect/无可变异字段 → 空数组。
 pub fn observed_mutants(action_line : String) -> Array[(String, String)] {
   let out : Array[(String, String)] = []
@@ -141,7 +170,7 @@ pub fn observed_mutants(action_line : String) -> Array[(String, String)] {
   }
   for
     key in [
-      "exit", "stdout", "stderr", "status", "headers", "body", "ok", "error",
+      "exit", "stdout", "stderr", "status", "headers", "body", "files", "ok", "error",
     ] {
     match expect.get(key) {
       Some(value) =>
