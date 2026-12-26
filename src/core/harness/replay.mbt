@@ -221,12 +221,12 @@ async fn stateful_has_pending(reader : @process.ReadFromProcess) -> Bool {
 ///|
 /// stateful 回放（DR-20…DR-24）：启动一个端口进程，逐条发送 JSON 行并读回一行响应。
 #cfg(target="native")
-async fn replay_stateful_native(
+async fn replay_stateful_actions_native(
   recording_text : String,
+  actions : Array[@model.StatefulAction],
   entry : String,
   timeout_ms : Int32,
 ) -> Array[String] raise @model.EngineError {
-  let actions = @model.parse_stateful_actions(recording_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   let is_js = entry.has_suffix(".js") ||
     entry.has_suffix(".mjs") ||
@@ -351,6 +351,39 @@ async fn replay_stateful_native(
 }
 
 ///|
+/// 录制驱动的 stateful 回放（DR-20…DR-24）：动作来自录制里的 `ctor`/`method`。
+#cfg(target="native")
+async fn replay_stateful_native(
+  recording_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  replay_stateful_actions_native(
+    recording_text,
+    @model.parse_stateful_actions(recording_text),
+    entry,
+    timeout_ms,
+  )
+}
+
+///|
+/// 计划驱动的 stateful 回放（DR-32 / RF-48）：动作来自 `kind=stateful` 计划项。
+#cfg(target="native")
+async fn replay_stateful_plan_native(
+  recording_text : String,
+  plan_text : String,
+  entry : String,
+  timeout_ms : Int32,
+) -> Array[String] raise @model.EngineError {
+  replay_stateful_actions_native(
+    recording_text,
+    @model.parse_stateful_plan_actions(plan_text),
+    entry,
+    timeout_ms,
+  )
+}
+
+///|
 /// `--plan` 模式（DR-16…DR-19）：逐条执行 input-set，header 取自录制（DR-17）。
 #cfg(target="native")
 pub async fn replay_plan_native(
@@ -359,6 +392,11 @@ pub async fn replay_plan_native(
   entry : String,
   timeout_ms : Int32,
 ) -> Array[String] raise @model.EngineError {
+  if @model.plan_is_stateful(plan_text) {
+    return replay_stateful_plan_native(
+      recording_text, plan_text, entry, timeout_ms,
+    )
+  }
   if @model.plan_is_http(plan_text) {
     return replay_http_plan_native(recording_text, plan_text, entry, timeout_ms)
   }

@@ -96,6 +96,25 @@ jobs:
           cp examples/stateful/manifest.json examples/stateful/recording.jsonl .ci-stateful/
           cp examples/stateful/observed.ci.jsonl .ci-stateful/observed.jsonl
           moon run --target native cmd/moonbit-anything -- diff stateful --dir .ci-stateful
+          # stateful 输入变异（IP-29 / CS-44）：kind=stateful 计划项 + 单端口 JSON 行协议回放（DR-32）
+          moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful \
+            --plan .ci-stateful/plan.json --per-input 2
+          grep -q '"kind": "stateful"' .ci-stateful/plan.json
+          grep -q '"op": "ctor"' .ci-stateful/plan.json
+          grep -q '"op": "method"' .ci-stateful/plan.json
+          grep -q '"method": "add__fuzz__"' .ci-stateful/plan.json
+          # 正例：同一端口两侧一致（3 动作 × 2 = 6 项）
+          moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful \
+            --plan .ci-stateful/plan.json \
+            --original examples/stateful/port.js --port examples/stateful/port.js --per-input 2
+          grep -q '"status":"passed"' .ci-stateful/fuzz.json
+          grep -q '"cases":6' .ci-stateful/fuzz.json
+          # 反例：stats() 返回 lines+1 的端口必须被抓住（mismatches）
+          moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful \
+            --plan .ci-stateful/plan.json \
+            --original examples/stateful/port.js --port examples/stateful/port-wrong.js --per-input 2
+          grep -q '"status":"mismatches"' .ci-stateful/fuzz.json
+          grep -q '"mismatches":1' .ci-stateful/fuzz.json
 
       - name: CLI on js backend (expect exit 0)
         run: moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
@@ -447,13 +466,15 @@ jobs:
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
-          # fuzz 不支持 stateful 录制 → 4 invalid-format 且不写 plan
-          rm -f .ci-fuzz-stateful.json
-          rec fuzz stateful --dir examples/stateful --plan .ci-fuzz-stateful.json
+          # reduce 仍不支持 stateful 计划 → 4 invalid-format 且不写 reduction
+          rm -f .ci-reduce-stateful.json
+          rec reduce stateful --dir examples/stateful \
+            --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
+            --out .ci-reduce-stateful.json --per-input 1
           test "$code" -eq 4
           test -z "$out"
-          grep -q "fuzz 仅支持 call 或 http 录制" .ci-err.txt
-          test ! -f .ci-fuzz-stateful.json
+          grep -q "reduce 尚不支持 stateful" .ci-err.txt
+          test ! -f .ci-reduce-stateful.json
           # --float-tolerance 非法（非正/非数）→ 2
           rec diff hello --dir examples/hello --float-tolerance 0
           test "$code" -eq 2

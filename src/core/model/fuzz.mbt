@@ -80,10 +80,155 @@ fn http_plan_item(
 }
 
 ///|
-/// 生成 fuzz 计划（纯函数）：对 `call` 录制的 argv/stdin 做确定性变异，或对 `http` 录制的请求
-/// （method/url/headers/body）按 RF-47 配方变异，产出 RF-32 的 input-set JSON 文本。
-/// 执行侧（跑两侧程序）不在本函数内。仅支持 `call` 或 `http` 录制：stateful（`ctor`/`method`）
-/// 或混合动作明确报 `InvalidFormat`（不静默产出无意义的 argv 变体）。
+/// 读取 stateful 输入的 `args` 数组（缺省/非数组 → 空数组）；返回副本（不共享录制里的数组）。
+fn stateful_plan_args(input : Json) -> Array[Json] {
+  let out : Array[Json] = []
+  match input {
+    Object(map) =>
+      match map.get("args") {
+        Some(Array(items)) =>
+          for item in items {
+            out.push(item)
+          }
+        _ => ()
+      }
+    _ => ()
+  }
+  out
+}
+
+///|
+fn stateful_plan_field(input : Json, key : String) -> String {
+  match input {
+    Object(map) =>
+      match map.get(key) {
+        Some(String(text)) => text
+        _ => ""
+      }
+    _ => ""
+  }
+}
+
+///|
+/// 最后参数变异：为空则 `["x"]`；末项为字符串则末尾加 `x`，否则替换为 `"x"`。
+fn mutate_stateful_args_append_x(args : Array[Json]) -> Array[Json] {
+  let out : Array[Json] = []
+  let n = args.length()
+  if n == 0 {
+    out.push(Json::string("x"))
+    return out
+  }
+  let mut i = 0
+  while i < n {
+    if i + 1 == n {
+      match args[i] {
+        String(text) => out.push(Json::string(text + "x"))
+        _ => out.push(Json::string("x"))
+      }
+    } else {
+      out.push(args[i])
+    }
+    i = i + 1
+  }
+  out
+}
+
+///|
+/// 删最后参数：空 args → `[""]`。
+fn mutate_stateful_args_drop_last(args : Array[Json]) -> Array[Json] {
+  let out : Array[Json] = []
+  let n = args.length()
+  if n == 0 {
+    out.push(Json::string(""))
+    return out
+  }
+  let mut i = 0
+  while i < n - 1 {
+    out.push(args[i])
+    i = i + 1
+  }
+  out
+}
+
+///|
+/// 追加一个空字符串参数。
+fn mutate_stateful_args_append_empty(args : Array[Json]) -> Array[Json] {
+  let out : Array[Json] = []
+  for item in args {
+    out.push(item)
+  }
+  out.push(Json::string(""))
+  out
+}
+
+///|
+/// 为一个 `ctor`/`method` action 生成变异计划项（RF-48 / RF-49）。
+/// 配方（`variant % 4`）：
+///  0 `identity-broken`：ctor → `class + "__fuzz__"`；method → `method + "__fuzz__"`（未知类/方法）
+///  1 `last-arg-x`：最后参数加 `x`（空 args → `["x"]`）；2 `drop-last-arg`（空 args → `[""]`）
+///  3 method → `handle + "__fuzz__"`（未知 handle）；ctor → `args` 追加 `""`
+fn stateful_plan_item(
+  case_id : String,
+  index : Int32,
+  variant : Int32,
+  op : String,
+  input : Json,
+) -> Json {
+  let mode = variant % 4
+  let args = stateful_plan_args(input)
+  let item : Map[String, Json] = Map([])
+  item["id"] = Json::string(plan_item_id(index, variant))
+  item["from"] = Json::string(case_id)
+  item["kind"] = Json::string("stateful")
+  item["op"] = Json::string(op)
+  if op == "ctor" {
+    let class_name = stateful_plan_field(input, "class")
+    let planned_class = if mode == 0 {
+      class_name + "__fuzz__"
+    } else {
+      class_name
+    }
+    item["class"] = Json::string(planned_class)
+    let planned_args = if mode == 1 {
+      mutate_stateful_args_append_x(args)
+    } else if mode == 2 {
+      mutate_stateful_args_drop_last(args)
+    } else if mode == 3 {
+      mutate_stateful_args_append_empty(args)
+    } else {
+      args
+    }
+    item["args"] = Json::array(planned_args)
+  } else {
+    let handle = stateful_plan_field(input, "handle")
+    let method_name = stateful_plan_field(input, "method")
+    let planned_handle = if mode == 3 { handle + "__fuzz__" } else { handle }
+    let planned_method = if mode == 0 {
+      method_name + "__fuzz__"
+    } else {
+      method_name
+    }
+    item["handle"] = Json::string(planned_handle)
+    item["method"] = Json::string(planned_method)
+    let planned_args = if mode == 1 {
+      mutate_stateful_args_append_x(args)
+    } else if mode == 2 {
+      mutate_stateful_args_drop_last(args)
+    } else {
+      args
+    }
+    item["args"] = Json::array(planned_args)
+  }
+  item["variant"] = Json::number(variant.to_double())
+  Json::object(item)
+}
+
+///|
+/// 生成 fuzz 计划（纯函数）：对 `call` 录制的 argv/stdin 做确定性变异，对 `http` 录制的请求
+/// （method/url/headers/body）按 RF-47 配方变异，或对 `ctor`/`method`（stateful）录制按 RF-49
+/// 配方变异，产出 RF-32 的 input-set JSON 文本。
+/// 执行侧（跑两侧程序）不在本函数内。同一录制只能属于 call / http / stateful 一类；
+/// 混合动作或未知 `t` 明确报 `InvalidFormat`（不静默产出无意义的变体）。
 pub fn build_fuzz_plan(
   expected : Array[String],
   per_input~ : Int32,
@@ -98,6 +243,7 @@ pub fn build_fuzz_plan(
   let actions : Array[Json] = []
   let mut has_call = false
   let mut has_http = false
+  let mut has_stateful = false
   let mut index = 1
   while index < expected.length() {
     let value = @json.parse(expected[index].clamped_view()) catch {
@@ -115,18 +261,23 @@ pub fn build_fuzz_plan(
       has_call = true
     } else if kind == "http" {
       has_http = true
+    } else if kind == "ctor" || kind == "method" {
+      has_stateful = true
     } else {
       raise error_invalid_format(
         "fuzz",
-        "fuzz 仅支持 call 或 http 录制（遇到 t=\{kind}；stateful 输入变异尚未支持）",
+        "fuzz 仅支持 call、http 或 stateful（ctor/method）录制（遇到 t=\{kind}）",
       )
     }
     actions.push(value)
     index = index + 1
   }
-  if has_call && has_http {
+  let categories = (if has_call { 1 } else { 0 }) +
+    (if has_http { 1 } else { 0 }) +
+    (if has_stateful { 1 } else { 0 })
+  if categories > 1 {
     raise error_invalid_format(
-      "fuzz", "fuzz 不支持混合动作录制（call + http）；请拆分为独立 unit",
+      "fuzz", "fuzz 不支持混合动作录制（call/http/stateful）；请拆分为独立 unit",
     )
   }
   let items : Array[Json] = []
@@ -142,6 +293,10 @@ pub fn build_fuzz_plan(
           let input = match map.get("input") {
             Some(Object(obj)) => obj
             _ => Map([])
+          }
+          let action_kind = match map.get("t") {
+            Some(String(text)) => text
+            _ => ""
           }
           if has_http {
             let verb = match input.get("method") {
@@ -165,6 +320,20 @@ pub fn build_fuzz_plan(
               items.push(
                 http_plan_item(
                   id, action_index, variant, verb, url, headers, body_text,
+                ),
+              )
+              variant = variant + 1
+            }
+          } else if has_stateful {
+            let mut variant = 0
+            while variant < per_input {
+              items.push(
+                stateful_plan_item(
+                  id,
+                  action_index,
+                  variant,
+                  action_kind,
+                  Json::object(input),
                 ),
               )
               variant = variant + 1

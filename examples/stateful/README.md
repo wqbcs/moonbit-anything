@@ -20,3 +20,28 @@ moon run --target native cmd/moonbit-anything -- diff stateful --dir examples/st
 
 `port.js` 通过 stdin/stdout 的 JSON 行协议接受 `ctor`/`method` 调用（DR-20…DR-23），
 `observed.jsonl` 即由该命令生成（不是手写）；`replay` 会自动识别有状态录制。
+
+## 输入变异（fuzz，IP-29 / CS-44）
+
+`fuzz` 支持 stateful 录制：生成 `kind=stateful` 计划项（`ctor`/`method` 按 RF-49 配方变异），
+`replay --plan` / `fuzz --original/--port` 用单端口 JSON 行协议逐项执行（DR-32）。
+
+```bash
+# 生成计划（3 个动作 × per-input 2 = 6 项）
+moon run --target native cmd/moonbit-anything -- fuzz stateful --dir examples/stateful \
+  --plan .ci-stateful-plan.json --per-input 2
+# 正例：同一端口两侧一致 → passed
+moon run --target native cmd/moonbit-anything -- fuzz stateful --dir examples/stateful \
+  --plan .ci-stateful-plan.json --original examples/stateful/port.js \
+  --port examples/stateful/port.js --per-input 2
+# 期望：fuzz: cases=6 mismatches=0 status=passed
+# 反例：port-wrong.js 的 stats() 返回 lines+1 → mismatches
+moon run --target native cmd/moonbit-anything -- fuzz stateful --dir examples/stateful \
+  --plan .ci-stateful-plan.json --original examples/stateful/port.js \
+  --port examples/stateful/port-wrong.js --per-input 2
+# 期望：fuzz: cases=6 mismatches=1 status=mismatches
+```
+
+配方（`variant % 4`）：0 `class`/`method` 加 `__fuzz__`（未知类/方法）、1 最后参数加 `x`、
+2 删最后参数、3 method 换未知 handle / ctor 追加空参数。`reduce` 暂不支持 stateful 计划（`InvalidFormat` 4）。
+注意：运行 fuzz 会在 unit 目录写 `fuzz.json`（CI 用临时目录）；样例目录不提交该文件。

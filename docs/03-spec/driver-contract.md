@@ -79,6 +79,7 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 | DR-19 | 两侧（原程序 / 端口）各跑一次，产出两份 observed，用 `diff` 的 recording/observed 位置比对 |
 | DR-19a | `--plan` 模式同样适用 DR-07（>1 MiB 截断并标注 `truncated`）与 DR-10（超时） |
 | DR-31 | HTTP 计划（CS-37 / RF-46）：计划含 `kind=http` 项时，`replay --plan` 与 `fuzz --original/--port` 把 `--entry` 按 DR-26 当作 HTTP 端口服务（`PORT` 注入），逐项发送计划请求（`method`/`url`/`headers`/`body`，`$PORT` 改写按 DR-28）并输出 `{"t":"http","id":"<id>","expect":{...}}`；错误码同 DR-27/DR-28（`port-exited`/`ready-timeout`/`spawn-failed`/`unreplayable-url`/`unreplayable-body`/`timeout`/`request-failed`）；计划必须全为 `kind=http`（混入 argv 项 → `InvalidFormat` 4） |
+| DR-32 | stateful 计划（CS-44 / RF-48…RF-50）：计划含 `kind=stateful` 项时，`replay --plan` 与 `fuzz --original/--port` 启动**单个**端口进程（与 DR-20 同一 JSON 行协议），按项顺序发送 `ctor`/`method` 请求并逐行读响应；observed 每行 `{"t":"ctor"|"method","id":"<item id>","input":{class/args 或 handle/method/args},"expect":<响应或错误>}`；超时/坏响应/早退/协议错位/spawn 失败的错误码与恢复语义同 DR-20…DR-24；计划必须全为 `kind=stateful`（混入其它 kind → `InvalidFormat` 4） |
 
 ## 4.6 HTTP 回放（`t=http`，IP-20 / CS-33）
 
@@ -100,7 +101,7 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 - one-shot `call`：DR-04（header 原样复制）、DR-05/06（observed 行）、DR-07（>1 MiB 截断并用 `truncated{stream,bytes}` 标注，`@model.truncate_capture`）、DR-08（不跳动作）、DR-09（逐条独立子进程 + cwd）、DR-10（超时→`error:timeout`）、DR-11（启动失败→`spawn-failed`）、DR-12（env 仅 action.env + PATH；Windows 额外必要变量 SystemRoot/WINDIR）；
 - `--plan`（DR-16…DR-19）：`@model.parse_plan_items`（id 必须 `c`+≥4 位数字，否则 `InvalidFormat` 退出码 4）、`@model.observed_plan_line`（`input = {argv, stdin}`）、`replay_plan_native` 两侧各跑一次；
 - HTTP（DR-26…DR-31）：`@model.parse_http_actions` / `http_replay_url` / `http_replay_body_json` / `observed_http_line_json`（纯函数，`http_replay_test.mbt` 4 则）+ `replay_http_native`（录制驱动）/ `replay_http_plan_native`（计划驱动，`replay_plan_native` 自动分流），共用一个 `replay_http_actions_native` 引擎（启动 `PORT` 端口服务、就绪探测、逐条重放、响应头归一）；`diff http-crud --replay <port>` 实测 pass（cases=2 matched=2）；`fuzz http-crud --original server-port.js --port <port> --per-input 2` 实测 cases=4 mismatches=0（passed）；CI 步骤 `HTTP port replay`；
-- stateful（DR-20…DR-24）：`replay_stateful_native` spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，早退→`{err:"port-exited"}`；
+- stateful（DR-20…DR-24 / DR-32）：`replay_stateful_native`（录制驱动）/ `replay_stateful_plan_native`（`kind=stateful` 计划驱动，`replay_plan_native` 自动分流）共用 `replay_stateful_actions_native`：spawn 单端口 + shared stdin/stdout 管道逐行交互，超时→本动作 `timeout` + 后续 `not-executed`，非法响应→`bad-response` 并继续，早退→`{err:"port-exited"}`；
 - DR-13：`write_replay_output` 先写 `.tmp` 再 rename，失败不留半成品；`diff/gate --replay <entry>` 复用同一回放器（不写盘，经 `FileSystem::with_override` 注入）；
 - 仅 native 后端可用（js 后端报 `Toolchain` 退出码 3）。
 
@@ -116,3 +117,4 @@ CI 覆盖 `replay`（one-shot / `--plan` / 早退 port-exited / stateful / HTTP 
 | DR-T04 | 缺参数 → 退出码 2 |
 | DR-T05 | HTTP 回放：`PORT` 注入、`$PORT` 重写、`status/headers/body` 写入 observed（DR-26…DR-30） | `src/core/harness/replay_test.mbt` 1 则（native；无 node 跳过）；`http_replay_test.mbt` 4 则；CI `HTTP port replay` 步骤 |
 | DR-T06 | HTTP 计划回放：`kind=http` 计划项经 `PORT` 端口服务逐项执行（DR-31） | `harness/replay_test.mbt` 扩展断言；CI `HTTP port replay`（HTTP fuzz passed / 坏端口 mismatches） |
+| DR-T07 | stateful 计划回放：`kind=stateful` 计划项经单端口 JSON 行协议逐项执行，observed 行 `{t,id,input,expect}`（DR-32） | `harness/replay_test.mbt` 1 则（native；无 node 跳过）；CI `stateful fuzz` 步骤 |

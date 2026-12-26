@@ -342,6 +342,7 @@ pub fn diff_recordings(
   roots? : PathRoots,
   strict? : Bool,
   tolerance? : Double,
+  validate_handles? : Bool,
 ) -> Array[CaseDiff] raise EngineError {
   if expected.length() == 0 || observed.length() == 0 {
     raise error_invalid_format("recording", "录制不能为空")
@@ -358,6 +359,10 @@ pub fn diff_recordings(
     Some(value) => value
     None => PathRoots::none()
   }
+  let check_handles = match validate_handles {
+    Some(flag) => flag
+    None => true
+  }
   let expected_header = parse_header(expected[0])
   let observed_header = parse_header(observed[0])
   if expected_header.unit() != observed_header.unit() {
@@ -369,7 +374,7 @@ pub fn diff_recordings(
     )
   }
   // 结构校验：未知 t / id 倒序 / 缺 expect 必须在这里就失败（RF-10/11/12）
-  let _ = parse_actions(tail(expected))
+  let _ = parse_actions(tail(expected), validate_handles=check_handles)
   // observed 侧不校验 handle 关系（A6：端口分配不同 handle 属行为差异）
   let _ = parse_actions(tail(observed), validate_handles=false)
   let expected_ids : Array[String] = []

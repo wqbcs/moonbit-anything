@@ -80,22 +80,98 @@ test "RF-47 / CS-37 HTTP 录制生成变异计划：配方确定、headers 透�
 }
 
 ///|
-test "CS-35 / CS-37 fuzz 仅支持 call 或 http：stateful / 混合动作明确 InvalidFormat（4）" {
+test "CS-35 / RF-45 / RF-49 fuzz 支持 stateful：ctor/method 计划项按配方变异；混合动作仍 InvalidFormat（4）" {
   let stateful_recording : Array[String] = [
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"s\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
-    "{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"T\"},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
+    "{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"T\",\"args\":[\"a\"]},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
+    "{\"t\":\"method\",\"id\":\"c0002\",\"input\":{\"handle\":\"h1\",\"method\":\"add\",\"args\":[\"x\"]},\"expect\":{\"ok\":1}}",
   ]
-  let stateful_code = try {
-    ignore(@model.build_fuzz_plan(stateful_recording, per_input=1))
-    0
-  } catch {
-    err => err.exit_code()
+  let plan = @model.build_fuzz_plan(stateful_recording, per_input=4) catch {
+    _ => ""
   }
-  assert_eq(stateful_code, 4)
+  let parsed = @json.parse(plan.clamped_view()) catch {
+    _ => fail("plan must be JSON")
+  }
+  guard parsed is { "items": Array(items), .. } else { fail("items") }
+  assert_eq(items.length(), 8)
+  guard items[0]
+    is {
+      "id": String(id0),
+      "from": String(from0),
+      "kind": String(kind0),
+      "op": String(op0),
+      "class": String(class0),
+      "args": Array(args0),
+      "variant": Number(v0, ..),
+      ..
+    } else {
+    fail("item 0 shape")
+  }
+  assert_eq(id0, "c9010")
+  assert_eq(from0, "c0001")
+  assert_eq(kind0, "stateful")
+  assert_eq(op0, "ctor")
+  assert_eq(class0, "T__fuzz__")
+  assert_eq(args0.length(), 1)
+  assert_eq(v0.to_int(), 0)
+  guard items[1] is { "class": String(class1), "args": Array(args1), .. } else {
+    fail("item 1 shape")
+  }
+  assert_eq(class1, "T")
+  guard args1[0] is String(arg1) else { fail("arg1") }
+  assert_eq(arg1, "ax")
+  guard items[2] is { "args": Array(args2), .. } else { fail("item 2 shape") }
+  assert_eq(args2.length(), 0)
+  guard items[3] is { "args": Array(args3), .. } else { fail("item 3 shape") }
+  assert_eq(args3.length(), 2)
+  guard items[4]
+    is {
+      "id": String(id4),
+      "op": String(op4),
+      "handle": String(h4),
+      "method": String(m4),
+      "args": Array(a4),
+      ..
+    } else {
+    fail("item 4 shape")
+  }
+  assert_eq(id4, "c9020")
+  assert_eq(op4, "method")
+  assert_eq(h4, "h1")
+  assert_eq(m4, "add__fuzz__")
+  assert_eq(a4.length(), 1)
+  guard items[7]
+    is { "handle": String(h7), "method": String(m7), "args": Array(a7), .. } else {
+    fail("item 7 shape")
+  }
+  assert_eq(h7, "h1__fuzz__")
+  assert_eq(m7, "add")
+  assert_eq(a7.length(), 1)
+  // 同一录制：空 args 的 method 在 v1 → ["x"]、v2 → [""]
+  let empty_args_recording : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"s\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"method\",\"id\":\"c0001\",\"input\":{\"handle\":\"h1\",\"method\":\"stats\",\"args\":[]},\"expect\":{\"ok\":true}}",
+  ]
+  let empty_plan = @model.build_fuzz_plan(empty_args_recording, per_input=4) catch {
+    _ => ""
+  }
+  let empty_parsed = @json.parse(empty_plan.clamped_view()) catch {
+    _ => fail("plan must be JSON")
+  }
+  guard empty_parsed is { "items": Array(empty_items), .. } else {
+    fail("items")
+  }
+  guard empty_items[1] is { "args": Array(ea1), .. } else { fail("ea1") }
+  guard ea1[0] is String(ea1s) else { fail("ea1s") }
+  assert_eq(ea1s, "x")
+  guard empty_items[2] is { "args": Array(ea2), .. } else { fail("ea2") }
+  guard ea2[0] is String(ea2s) else { fail("ea2s") }
+  assert_eq(ea2s, "")
+  // 混合（call + stateful）→ 4
   let mixed_recording : Array[String] = [
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"m\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
     "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[]},\"expect\":{\"exit\":0}}",
-    "{\"t\":\"http\",\"id\":\"c0002\",\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"},\"expect\":{\"status\":200}}",
+    "{\"t\":\"ctor\",\"id\":\"c0002\",\"input\":{\"class\":\"T\"},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
   ]
   let mixed_code = try {
     ignore(@model.build_fuzz_plan(mixed_recording, per_input=1))

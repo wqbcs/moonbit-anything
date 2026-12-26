@@ -139,3 +139,60 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   assert_true(plan_lines[1].contains("\"id\":\"c9001\""))
   assert_true(plan_lines[1].contains("\"status\":200"))
 }
+
+///|
+/// DR-32 / RF-48：stateful 计划回放——单端口按项顺序发送 ctor/method，observed 行 `{t,id,input,expect}`；
+/// 无 node 环境（spawn-failed）跳过，不伪造通过。
+#cfg(target="native")
+async test "DR-32 stateful 计划回放：ctor/method 项走同一端口 JSON 行协议" {
+  let recording = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"sp\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}\n{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"TextStats\",\"args\":[]},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}\n"
+  let plan =
+    #|{"schema":"moonbit-anything/input-set@1","unit":"sp","target":"js","items":[
+    #| {"id":"c9001","kind":"stateful","op":"ctor","class":"TextStats","args":[]},
+    #| {"id":"c9002","kind":"stateful","op":"method","handle":"h1","method":"add","args":["x"]},
+    #| {"id":"c9003","kind":"stateful","op":"method","handle":"h1","method":"stats"}
+    #|]}
+  let dir = @fs.tmpdir(prefix="harness-stateful-plan-") catch { _ => return }
+  let port_path = dir + "/port.js"
+  let port =
+    #|import { createInterface } from "node:readline";
+    #|const rl = createInterface({ input: process.stdin });
+    #|rl.on("line", (line) => {
+    #|  const req = JSON.parse(line);
+    #|  if (req.op === "ctor") {
+    #|    process.stdout.write(JSON.stringify({ ok: true, handle: "h1" }) + "\n");
+    #|  } else if (req.method === "add") {
+    #|    process.stdout.write(JSON.stringify({ ok: 1 }) + "\n");
+    #|  } else {
+    #|    process.stdout.write(JSON.stringify({ ok: { words: 1, lines: 1 } }) + "\n");
+    #|  }
+    #|});
+  @fs.write_text(port_path, port) catch {
+    _ => {
+      @fs.remove(dir, recursive=true, allow_missing=true) catch {
+        _ => ()
+      }
+      return
+    }
+  }
+  let lines = @harness.replay_plan_native(recording, plan, port_path, 5000) catch {
+    _ => []
+  }
+  @fs.remove(dir, recursive=true, allow_missing=true) catch {
+    _ => ()
+  }
+  if lines.length() == 0 {
+    return
+  }
+  if lines.length() > 1 && lines[1].contains("spawn-failed") {
+    return
+  }
+  assert_eq(lines.length(), 4)
+  assert_true(lines[1].contains("\"id\":\"c9001\""))
+  assert_true(lines[1].contains("\"ok\":true"))
+  assert_true(lines[1].contains("\"handle\":\"h1\""))
+  assert_true(lines[2].contains("\"id\":\"c9002\""))
+  assert_true(lines[2].contains("\"ok\":1"))
+  assert_true(lines[3].contains("\"id\":\"c9003\""))
+  assert_true(lines[3].contains("\"words\":1"))
+}

@@ -111,15 +111,19 @@
 ```
 
 - `kind=argv` 项：`id`（RF-10）、`argv`、`stdin`（可选 `cwd`/`env`/`from`/`variant`）；
-- `kind=http` 项（RF-46）：`id`、`method`、`url`（含 `$PORT`）、可选 `headers`（对象）、`body`（字符串或 `{"b64"}`）、`from`、`variant`。
+- `kind=http` 项（RF-46）：`id`、`method`、`url`（含 `$PORT`）、可选 `headers`（对象）、`body`（字符串或 `{"b64"}`）、`from`、`variant`；
+- `kind=stateful` 项（RF-48）：`id`、`op`（`ctor`/`method`）、`ctor` 的 `class`，`method` 的 `handle`/`method`，`args`（JSON 数组，缺省 `[]`）、`from`、`variant`。
 
 | 规则 | 内容 |
 | --- | --- |
 | RF-31 | 代理采集：loopback 监听端口写入录制/观测时必须替换为 `$PORT` 占位符（RF-41）；**HTTP 回放侧**（`replay` / `diff --replay` / `gate --replay`，IP-20 / DR-26…DR-30）以 `PORT` 启动端口服务并把 `$PORT` 改写为新端口，逐条重放录制的 `t=http` 请求 |
 | RF-32 | 输入集格式独立且**只含输入不含观测**；`items[].id` 与录制中的 `id` 一一对应（`iNNNN`/`cNNNN` 按 items 顺序重编号为录制的 `c0001…`）；`record --inputs` 已接线（CS-32：仅 `kind=argv`，其它 kind → `InvalidFormat` 4）；`--from-tests` 已按 ADR-0014 撤回（CS-34，工具不解析测试源码；输入集由外部导出/手写后用 `--inputs` 提供） |
-| RF-45 | `fuzz` 的输入变异支持 `call`（argv/stdin）与 `http`（RF-47 配方）录制；stateful（`ctor`/`method`）或 call+http 混合动作 → `InvalidFormat`（退出码 4），不得静默生成无意义变体；`reduce` 仍仅支持 `call` 录制（http/stateful → `InvalidFormat` 4）（CS-35） |
+| RF-45 | `fuzz` 的输入变异支持 `call`（argv/stdin）、`http`（RF-47 配方）与 `stateful`（`ctor`/`method`，RF-48/RF-49）录制；同一录制混用类别（call/http/stateful）或未知 `t` → `InvalidFormat`（退出码 4），不得静默生成无意义变体；`reduce` 支持 `call` 与 `http` 录制，stateful 计划 → `InvalidFormat` 4（不写 reduction 文件）（CS-35 / CS-44） |
 | RF-46 | `kind=http` 计划项：`id` 满足 RF-10；必须有非空 `method`/`url`；`headers` 为对象；`body` 为字符串或 `{"b64"}`；HTTP 计划回放只接受全部 `kind=http` 的计划（混入其它 kind → `InvalidFormat` 4）（DR-31 / CS-37） |
 | RF-47 | HTTP 变异配方确定性（`variant % 4`）：0 请求体加 `x`、1 删请求体末字符、2 URL 路径追加 `/__fuzz__`（保留查询串、请求体不变）、3 方法改 `OPTIONS` 且请求体置空；`headers` 原样透传；计划项 id 用 `c9xxx` 独立号段 |
+| RF-48 | `kind=stateful` 计划项：`id` 满足 RF-10；`op` ∈ {`ctor`,`method`}；`ctor` 必须有非空 `class`，`method` 必须有非空 `handle` 与 `method`；`args` 必须是 JSON 数组（缺省 `[]`，元素可为任意 JSON 值）；stateful 计划必须全为 `kind=stateful`（混入其它 kind → `InvalidFormat` 4）；拒绝空 items（CS-44 / DR-32） |
+| RF-49 | stateful 变异配方确定性（`variant % 4`）：0 identity 加 `__fuzz__`（`ctor` 的 `class` / `method` 的 `method`，探测未知类/方法）；1 最后参数加 `x`（末项为字符串则末尾加 `x`，否则替换为 `"x"`；空 `args` → `["x"]`）；2 删最后参数（空 `args` → `[""]`）；3 `method` → `handle + "__fuzz__"`（未知 handle）、`ctor` → `args` 追加 `""`；`from`/`variant` 透传；计划项 id 用 `c9xxx` 独立号段 |
+| RF-50 | stateful 计划回放（DR-32）：全为 `kind=stateful` 的计划由单个端口进程按项顺序执行（JSON 行协议 DR-20…DR-24）；observed 每行 `{"t":"ctor"|"method","id":"<item id>","input":{class/args 或 handle/method/args},"expect":<端口响应或错误码>}`（`observed_stateful_line`）；`ctor` 失败（如 `{"err":"unknown-class"}`）合法；两侧比对用 `diff_recordings(validate_handles=false)`（不要求录制侧 `ctor` 必建 handle） |
 
 ### 3.6 由 `record` 生成（observed → recording）
 
@@ -177,5 +181,7 @@
 | RF-T16 | `record --http-proxy` 端到端：两次捕获 → `diff` 通过（易变头不导致失败）（RF-43） | CI `http-crud` 步骤；`examples/http-crud/client.mjs` |
 | RF-T17 | 输入集 → 回放 plan：`iNNNN`/`cNNNN` 按 items 顺序重编号为 `c0001…`、字段透传（argv/stdin/cwd/env）；schema/unit 不一致/空 items/非 argv kind/坏 id/argv 非字符串 → `InvalidFormat` 4（RF-32 / CS-32） | `input_set_test.mbt` 2 则；CI `record --inputs drives entry from an input-set` |
 | RF-T18 | HTTP 录制回放：`$PORT` 重写仅 loopback、body 形态镜像（sha256/明文/b64）、响应头归一；非 loopback URL → `unreplayable-url`；请求体哈希形态 → `unreplayable-body`（RF-31 / DR-28/DR-29） | `http_replay_test.mbt` 3 则 + `harness/replay_test.mbt` 1 则（native；含 unreplayable-body；无 node 跳过）；CI `HTTP port replay` 步骤 |
-| RF-T19 | fuzz 录制类型校验：stateful `ctor` / call+http 混合 → `InvalidFormat` 4（RF-45 / CS-35） | `fuzz_test.mbt` 1 则；CI `CLI failure paths`（fuzz stateful → 4，不写 plan） |
+| RF-T19 | fuzz 录制类型校验：call/http/stateful 混用或未知 `t` → `InvalidFormat` 4；stateful 录制生成 `kind=stateful` 计划项（RF-45 / CS-35 / CS-44） | `fuzz_test.mbt` 1 则（配方 + 混合仍 4）；CI `CLI failure paths`（reduce stateful → 4，不写 reduction） |
 | RF-T20 | HTTP 变异计划与回放：配方确定性 / headers 透传 / URL 后缀 / `OPTIONS`；`kind=http` 计划解析与混合拒绝；fuzz 原服务 vs 端口 `cases=4 mismatches=0`（RF-46 / RF-47） | `fuzz_test.mbt` 1 则 + `http_replay_test.mbt` 1 则 + `harness/replay_test.mbt` 扩展；CI `HTTP port replay`（HTTP fuzz passed + 坏端口 mismatches） |
+| RF-T21 | stateful 变异计划：每 action 每 variant 一项，配方（identity/last-arg-x/drop-last-arg/handle 或 append-empty）符合 RF-49；`kind=stateful` 计划项解析与 `stateful_request_line` 请求行（RF-48 / RF-49） | `fuzz_test.mbt`（stateful 用例）+ `stateful_plan_test.mbt` 2 则；CI `stateful fuzz`（plan 含 kind=stateful、passed/mismatches） |
+| RF-T22 | stateful 计划回放：单端口逐项执行、observed 行 `{t,id,input,expect}`、两侧比对 `validate_handles=false`（RF-50 / DR-32） | `harness/replay_test.mbt` 1 则（native；无 node 跳过）+ `stateful_plan_test.mbt` 1 则；CI `stateful fuzz`（`fuzz --original/--port` passed/mismatches） |
