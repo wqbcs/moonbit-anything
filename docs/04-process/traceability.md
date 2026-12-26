@@ -7,7 +7,7 @@
 
 | 列 | 含义 | 例 |
 | --- | --- | --- |
-| `ID` | 规格条目编号（RF-/VR-/MF-/BI-/HA-/ER-/VC-/PM-/BR-/PL-/TS-/IO-） | `VR-14` |
+| `ID` | 规格条目编号（RF-/VR-/MF-/BI-/HA-/ER-/VC-/PM-/BR-/PL-/TS-/IO-/JS-） | `VR-14` |
 | `测试` | 测试文件:测试名 | `src/core/judge/judge_test.mbt:fail_on_missing` |
 | `target` | 实际执行的 target | `native` / `js` / `both` |
 | `门禁` | 是否阻断合并 | `是` / `否` |
@@ -131,11 +131,13 @@
 | `src/core/proc_capture/`（组件 C4 / IP-16） | RF-14/RF-15/DR-07/DR-12：`captured_stream_info` 纯函数（UTF-8 文本 / 非法 UTF-8 → b64 / 超限截断 + 原始字节数 / 多字节边界回退 3 字节）、`minimal_env`、native `run`（超时、临时 stdin 文件与清理、启动失败；js 报 spawn-failed）；CLI 的 replay/gate/version/record --http-proxy 共用 | `proc_capture_test.mbt` 4 则（js 3 + native 1） |
 | `src/core/harness/`（组件 C1 / IP-16） | DR-04…DR-31：`replay_to_observed_native` / `replay_plan_native`（argv + HTTP 计划分流）/ `write_replay_output`（复用 C4；二进制经 `observed_call_line_json`/`observed_plan_line_json`）；DR-22 协议错位（`protocol-desync`）；HTTP（`replay_http_actions_native`，IP-20/IP-21）；js 报 Toolchain | `harness/replay_test.mbt`（stateful 多写一行 → protocol-desync；HTTP 回放/计划/unreplayable-body）+ `model/replay_test.mbt` + CI replay/gate/fuzz/stateful/HTTP |
 | `analysis`（真实覆盖）+ VR-37 error 归类（IP-14） | VR-26 / VR-37 / VR-38 / CS-07…CS-09：`summarize_coverage` 真实 dimensions/surfaces；`analyze_coverage(observed~)` 的 error_covered 与 evidence；`valid_evidence`；`coverage_json`（coverage@1）；`error_diff_case_ids`；`compare_expect` 的 error/error-missing 优先归类 | `analysis_test` +5 则、`compare_test` +2 则；CLI 实测：`coverage hello --json`（schema/unit/target/observed/dims 0/1/surfaces exit+stdout/evidence 2/fuzz not run）、`confidence hello --json`（+verdict pass+not_proven）、临时单元 error 分支 1/2 与证据限制、无 observed → covered 0 且无 error-branch 证据、confidence `错误分支未覆盖 (1/2)` |
+| `examples/js-semantics/port/main.mbt`（IP-27） | JS-01、JS-02、JS-03、JS-04、JS-05、JS-06、JS-07、JS-08、JS-09、JS-10、JS-11：JS 语义陷阱的 MoonBit native 端口（argv 协议、`js_number`/`json_number`/`js_object` 整数形键升序、`compare_code_units`、UTF-16 码元、`js_string_to_number`/`js_parse_int`、JS 值模型 ToPrimitive/`+`/`==`/`===`、`js_math_round`、`js_slice_units`、`js_to_upper` ß→SS） | `examples/js-semantics/port/port_wbtest.mbt` 8 则（白盒测试；主包不适用黑盒测试） |
+| `examples/js-semantics/` 样例 + `port-wrong.js`（IP-27 / JS-12） | Node 原程序 oracle + `record --inputs` 录制 + `manifest.port` 声明；反例端口在键序/默认排序/UTF-16/ß 四处实现错 | `diff --replay <port>` pass（cases=10 matched=10）、`gate --replay` pass 且无构建缺口、`fuzz` passed、`diff --replay port-wrong.js` exit 1（4 diffs：c0003/c0004/c0005/c0010）；CI `js-semantics example` |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如 VR-01 目前只实现 10 步中的 2 步），
 > 不得在里程碑验收时算作完成。
 
-合计：**305 个共享测试**（js 305/305、native 309/309；差异来自平台专属 `#cfg` 用例：native-only 5 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1 + HTTP 回放 1；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 305/305、native 309/309；静态统计（`trace`）tests=307 files=60、rules=369、mentioned=137、untraced=232、dangling_rules=0、dangling_test_files=0、docs=54（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**305 个共享测试**（js 305/305、native 317/317；差异来自平台专属 `#cfg` 用例：native-only 13 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 1 + HTTP 回放 1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 305/305、native 317/317；静态统计（`trace`）tests=307 files=60、rules=381、mentioned=149、untraced=232、dangling_rules=0、dangling_test_files=0、docs=55（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

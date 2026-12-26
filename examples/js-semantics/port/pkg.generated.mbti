@@ -1,0 +1,13 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-anything/moonbit-anything/examples/js-semantics/port"
+
+// Values
+
+// Errors
+
+// Types and methods
+type JsVal
+
+// Type aliases
+
+// Traits

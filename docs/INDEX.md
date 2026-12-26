@@ -2,7 +2,7 @@
 
 > 状态：`Draft`（起草）/ `Review`（待评审）/ `Approved`（已批准，可据此实现）/ `Implemented`（已实现并与代码对齐）/ `Superseded`（被取代）
 > 最后更新：2026-12-25
-> 口径：`Implemented` 要求该文档的可执行条目在 `04-process/traceability.md` 中 `TODO = 0`（TR-05）。各前缀目前仍有 TODO（见 traceability §3），**因此下表暂无可标 `Implemented` 的文档**；已实现的部分以 traceability §3.1 与 `04-process/status-audit.md` §1 为准（2026-12-25 复核）。
+> 口径：`Implemented` 要求该文档的可执行条目在 `04-process/traceability.md` 中 `TODO = 0`（TR-05）。各前缀目前仍有 TODO（见 traceability §3）；新落地的 JS 语义陷阱套件（`03-spec/js-semantics.md`，JS-01…JS-12）条目均已登记测试/CI，标 `Implemented`。已实现的部分以 traceability §3.1 与 `04-process/status-audit.md` §1 为准（2026-12-25 复核）。
 
 ## 00 调研
 
@@ -51,6 +51,7 @@
 | [errors-and-diagnostics.md](03-spec/errors-and-diagnostics.md) | Approved | 错误类型、退出码映射、`--json` 错误形态、日志与诊断包（ER-xx） |
 | [compatibility-and-versioning.md](03-spec/compatibility-and-versioning.md) | Approved | 四条版本线与兼容规则、`migrate` 决策（VC-xx） |
 | [platform-matrix.md](03-spec/platform-matrix.md) | Approved | 里程碑 × target × OS 支持矩阵（唯一权威，PM-xx） |
+| [js-semantics.md](03-spec/js-semantics.md) | Implemented | JS 语义陷阱套件（JS-xx）：Node 原程序 oracle ↔ MoonBit native 端口，10 个陷阱用例、反例与诚实边界（IP-27） |
 
 ## 04 流程
 

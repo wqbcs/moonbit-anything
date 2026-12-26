@@ -311,6 +311,47 @@ jobs:
           set -e
           test "$code" -eq 1
 
+      - name: js-semantics example (JS trap suite; IP-27)
+        run: |
+          moon build --target native examples/js-semantics/port
+          PORT_BIN=_build/native/debug/build/examples/js-semantics/port/port
+          if [ ! -x "$PORT_BIN" ]; then PORT_BIN="$PORT_BIN.exe"; fi
+          # 1) 正例：MoonBit native 端口复现 10 个 JS 语义陷阱（CS-43 / JS-01…JS-12）
+          moon run --target native cmd/moonbit-anything -- diff js-semantics \
+            --dir examples/js-semantics --replay "$PORT_BIN" --json > .ci-js-semantics.json
+          grep -q '"verdict": "pass"' .ci-js-semantics.json
+          grep -q '"cases": 10' .ci-js-semantics.json
+          grep -q '"matched": 10' .ci-js-semantics.json
+          # 2) gate：manifest.port 已声明 → 真实 build/test（port_wbtest.mbt 8 则白盒测试）
+          moon run --target native cmd/moonbit-anything -- gate js-semantics \
+            --dir examples/js-semantics --replay "$PORT_BIN" --json > .ci-js-gate.json
+          grep -q '"verdict": "pass"' .ci-js-gate.json
+          ! grep -q '端口构建/测试：未执行' .ci-js-gate.json
+          # 3) fuzz：变异 argv 下两侧协议一致（未知用例名同样一致）
+          rm -rf .ci-js-fuzz && mkdir -p .ci-js-fuzz
+          cp examples/js-semantics/recording.jsonl examples/js-semantics/manifest.json \
+            examples/js-semantics/contract.json .ci-js-fuzz/
+          moon run --target native cmd/moonbit-anything -- fuzz js-semantics \
+            --dir .ci-js-fuzz --plan .ci-js-fuzz/plan.json \
+            --original examples/js-semantics/original.js --port "$PORT_BIN" \
+            --per-input 1
+          grep -q '"status":"passed"' .ci-js-fuzz/fuzz.json
+          grep -q '"cases":10' .ci-js-fuzz/fuzz.json
+          # 4) 反例：4 处实现错的端口必须被抓住（c0003/c0004/c0005/c0010）
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff js-semantics \
+            --dir examples/js-semantics --replay examples/js-semantics/port-wrong.js \
+            --json > .ci-js-wrong.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-js-wrong.json
+          grep -q '"diff": 4' .ci-js-wrong.json
+          grep -q '"case_id": "c0003"' .ci-js-wrong.json
+          grep -q '"case_id": "c0004"' .ci-js-wrong.json
+          grep -q '"case_id": "c0005"' .ci-js-wrong.json
+          grep -q '"case_id": "c0010"' .ci-js-wrong.json
+
       - name: record --inputs drives entry from an input-set
         run: |
           rm -rf .ci-inputs && mkdir -p .ci-inputs

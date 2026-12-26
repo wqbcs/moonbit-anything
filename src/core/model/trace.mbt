@@ -5,7 +5,7 @@
 fn known_rule_prefixes() -> Array[String] {
   let known : Array[String] = [
     "RF", "MF", "VR", "CS", "ER", "DR", "BG", "IO", "BR", "FS", "PL", "PM", "TS",
-    "VC", "HA", "BI", "CT", "RD", "TR",
+    "VC", "HA", "BI", "CT", "RD", "TR", "JS",
   ]
   known
 }

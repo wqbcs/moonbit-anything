@@ -1,0 +1,1 @@
+{"schema":"moonbit-anything/manifest@1","unit":"js-semantics","entry":{"kind":"exec","path":"examples/js-semantics/original.js"},"targets":["native"],"recordings":{"native":"recording.jsonl"},"port":"examples/js-semantics/port","watch_files":[],"toolchain":{"moon":"0.1.20261218"}}
