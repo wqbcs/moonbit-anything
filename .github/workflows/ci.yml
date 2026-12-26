@@ -248,11 +248,30 @@ jobs:
             --original examples/hello/port.js --port examples/hello/port.js
           test -s .ci-fuzz-sum/fuzz.json
           grep -q '"status":"passed"' .ci-fuzz-sum/fuzz.json
+          # W34：同时写出目标级 fuzz.<target>.json
+          test -s .ci-fuzz-sum/fuzz.js.json
+          grep -q '"target":"js"' .ci-fuzz-sum/fuzz.js.json
           moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-fuzz-sum --json > .ci-fuzz-sum/confidence.json
           grep -q '"ran": true' .ci-fuzz-sum/confidence.json
           grep -q '新输入探测：已运行 1 条，无不一致' .ci-fuzz-sum/confidence.json
           moon run --target native cmd/moonbit-anything -- contract hello --dir .ci-fuzz-sum --write
           grep -q 'fuzz.json' .ci-fuzz-sum/contract.json
+          grep -q 'fuzz.js.json' .ci-fuzz-sum/contract.json
+          # W34：legacy fuzz.json 改成其它 target 的 mismatches，不得污染目标级 js 证据
+          printf '{"schema":"moonbit-anything/fuzz@1","unit":"hello","target":"native","cases":4,"mismatches":4,"status":"mismatches"}\n' > .ci-fuzz-sum/fuzz.json
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-fuzz-sum --json > .ci-fuzz-sum/confidence-isolated.json
+          grep -q '"ran": true' .ci-fuzz-sum/confidence-isolated.json
+          grep -q '新输入探测：已运行 1 条，无不一致' .ci-fuzz-sum/confidence-isolated.json
+          # 目标级文件名与内容 target 不一致 → InvalidFormat 4
+          rm -rf .ci-fuzz-bad && mkdir -p .ci-fuzz-bad
+          cp examples/hello/manifest.json examples/hello/recording.jsonl examples/hello/observed.jsonl .ci-fuzz-bad/
+          printf '{"schema":"moonbit-anything/fuzz@1","unit":"hello","target":"native","cases":1,"mismatches":0,"status":"passed"}\n' > .ci-fuzz-bad/fuzz.js.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-fuzz-bad --json > .ci-fuzz-bad/out.json
+          code=$?
+          set -e
+          test "$code" -eq 4
+          grep -q '"code": "invalid-format"' .ci-fuzz-bad/out.json
 
       - name: bridge --entry (MoonBit IR extractor)
         run: |

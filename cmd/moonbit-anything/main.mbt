@@ -194,9 +194,8 @@ fn gate_verify_contract(
   if fs.exists(kd) {
     present.push((@model.known_diffs_file(), fs.read(kd)))
   }
-  let fz = dir + "/" + @model.fuzz_file()
-  if fs.exists(fz) {
-    present.push((@model.fuzz_file(), fs.read(fz)))
+  for name in @model.fuzz_evidence_files(fs, dir, manifest.targets()) {
+    present.push((name, fs.read(dir + "/" + name)))
   }
   let mismatches = @model.verify_contract(contract_text, unit, present)
   if mismatches.length() > 0 {
@@ -648,15 +647,7 @@ async fn main {
         }
       None => ()
     }
-    // CS-29 / VR-26 ④：gate 读取 fuzz.json（缺失 → 未跑；非法 → InvalidFormat 4）
-    let fuzz_summary = if command == "gate" {
-      @model.load_fuzz_summary(fs, dir, unit) catch {
-        err => die_engine(err)
-      }
-    } else {
-      @model.FuzzSummary::none()
-    }
-    // fuzz.json 只对同 target 的评估生效（W20）；单 target 路径先解析评估 target
+    // fuzz 证据按 target 分文件（W34 / CS-46）；单 target 路径先解析评估 target
     let gate_eval_target = if command == "gate" {
       match single_target {
         Some(t) => t
@@ -667,6 +658,18 @@ async fn main {
       }
     } else {
       ""
+    }
+    // CS-29 / VR-26 ④：gate 读取 fuzz 证据（目标级优先，回退 legacy；缺失 → 未跑；非法 → InvalidFormat 4）
+    let fuzz_summary = if command == "gate" {
+      if all_targets {
+        @model.FuzzSummary::none()
+      } else {
+        @model.load_fuzz_summary(fs, dir, unit, target=gate_eval_target) catch {
+          err => die_engine(err)
+        }
+      }
+    } else {
+      @model.FuzzSummary::none()
     }
     // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
     if all_targets {
@@ -685,6 +688,9 @@ async fn main {
       let grouped : Array[(String, Json)] = []
       for t in targets {
         g_error_mode.target = t
+        let target_fuzz = @model.load_fuzz_summary(fs, dir, unit, target=t) catch {
+          err => die_engine(err)
+        }
         let (stage_build_ok, stage_tests_ok, stage_build_detail) = gate_build_test(
           port_dir, t,
         )
@@ -701,7 +707,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           target=t,
           build_detail=stage_build_detail,
-          fuzz=fuzz_summary.for_target(t),
+          fuzz=target_fuzz,
           tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
@@ -774,7 +780,7 @@ async fn main {
           strict=parsed.has_flag("strict"),
           target=t,
           build_detail=stage_build_detail,
-          fuzz=fuzz_summary.for_target(gate_eval_target),
+          fuzz=fuzz_summary,
           tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
@@ -1042,10 +1048,12 @@ async fn main {
       let kd = fs.read(kd_path) catch { err => die_engine(err) }
       signed.push((@model.known_diffs_file(), kd))
     }
-    let fz_path = dir + "/" + @model.fuzz_file()
-    if fs.exists(fz_path) {
-      let fz = fs.read(fz_path) catch { err => die_engine(err) }
-      signed.push((@model.fuzz_file(), fz))
+    let record_manifest = @model.parse_manifest(files.manifest_text(), unit) catch {
+      err => die_engine(err)
+    }
+    for name in @model.fuzz_evidence_files(fs, dir, record_manifest.targets()) {
+      let content = fs.read(dir + "/" + name) catch { err => die_engine(err) }
+      signed.push((name, content))
     }
     @model.write_text_file(contract_path, @model.contract_text(unit, signed)) catch {
       err => die_io("无法写入 " + contract_path + ": " + err.message())
@@ -1112,10 +1120,9 @@ async fn main {
       let kd = fs.read(kd_path) catch { err => die_engine(err) }
       files.push((@model.known_diffs_file(), kd))
     }
-    let fz_path = dir + "/" + @model.fuzz_file()
-    if fs.exists(fz_path) {
-      let fz = fs.read(fz_path) catch { err => die_engine(err) }
-      files.push((@model.fuzz_file(), fz))
+    for name in @model.fuzz_evidence_files(fs, dir, manifest.targets()) {
+      let content = fs.read(dir + "/" + name) catch { err => die_engine(err) }
+      files.push((name, content))
     }
     let contract_path = dir + "/contract.json"
     if parsed.has_flag("write") {
@@ -1331,15 +1338,14 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let fuzz = @model.load_fuzz_summary(fs, dir, unit) catch {
-      err => die_engine(err)
-    }
     let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
       fs, dir,
     ) catch {
       err => die_engine(err)
     }
-    let fuzz_scoped = fuzz.for_target(rec_target)
+    let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target=rec_target) catch {
+      err => die_engine(err)
+    }
     if parsed.has_flag("json") {
       let json = @model.coverage_json(
         unit=rec_unit,
@@ -1374,13 +1380,17 @@ async fn main {
       None => 0
     }
     let fs = @model.default_filesystem()
-    let fuzz = @model.load_fuzz_summary(fs, dir, unit) catch {
-      err => die_engine(err)
-    }
     let fuzz_target = recording_header_target(fs, dir) catch {
       err => die_engine(err)
     }
-    let fuzz_scoped = fuzz.for_target(fuzz_target)
+    let fuzz_scoped = @model.load_fuzz_summary(
+      fs,
+      dir,
+      unit,
+      target=fuzz_target,
+    ) catch {
+      err => die_engine(err)
+    }
     let float_tolerance = @model.resolve_float_tolerance(
       parsed.flag("float-tolerance"),
     ) catch {
@@ -1484,13 +1494,12 @@ async fn main {
         manifest.port(),
       )
       is Some(_)
-    let fuzz_summary = @model.load_fuzz_summary(fs, dir, unit) catch {
-      err => die_engine(err)
-    }
     let target = recording_header_target(fs, dir) catch {
       err => die_engine(err)
     }
-    let fuzz_scoped = fuzz_summary.for_target(target)
+    let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target~) catch {
+      err => die_engine(err)
+    }
     let float_tolerance = @model.resolve_float_tolerance(
       parsed.flag("float-tolerance"),
     ) catch {
@@ -1952,16 +1961,21 @@ async fn main {
         }
         let mismatches = diffs.length()
         let report_path = dir + "/" + @model.fuzz_file()
-        @model.write_text_file(
-          report_path,
-          @model.fuzz_report_json(
-            unit=header.unit(),
-            target=header.target(),
-            cases~,
-            mismatches~,
-          ),
-        ) catch {
+        let report_text = @model.fuzz_report_json(
+          unit=header.unit(),
+          target=header.target(),
+          cases~,
+          mismatches~,
+        )
+        @model.write_text_file(report_path, report_text) catch {
           err => die_io("无法写入 " + report_path + ": " + err.message())
+        }
+        let target_report_path = dir +
+          "/" +
+          @model.fuzz_target_file(header.target())
+        @model.write_text_file(target_report_path, report_text) catch {
+          err =>
+            die_io("无法写入 " + target_report_path + ": " + err.message())
         }
         println(
           "fuzz: cases=" +

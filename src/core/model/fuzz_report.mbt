@@ -9,6 +9,12 @@ pub fn fuzz_file() -> String {
 }
 
 ///|
+/// IP-34：目标级 fuzz 证据文件名（`fuzz.<target>.json`）。
+pub fn fuzz_target_file(target : String) -> String {
+  "fuzz." + target + ".json"
+}
+
+///|
 /// status 由 mismatches 唯一决定：0 → "passed"；>0 → "mismatches"。
 pub fn fuzz_status(mismatches : Int32) -> String {
   if mismatches == 0 {
@@ -103,15 +109,61 @@ pub fn parse_fuzz_report(
 }
 
 ///|
-/// 读取 unit 目录下的 `fuzz.json`；缺失 → `FuzzSummary::none()`（未跑）。
+/// 读取 unit 目录下的 fuzz 证据；缺失 → `FuzzSummary::none()`（未跑）。
+/// IP-34：给定 `target` 时优先读 `fuzz.<target>.json`（文件名 target 必须与内容一致，否则
+/// `InvalidFormat` 4）；目标级文件缺失才回退 legacy `fuzz.json`，且其 target 必须与评估 target
+/// 一致（不同 target → 视为未跑，不跨 target 冒充）。
 pub fn load_fuzz_summary(
   fs : FileSystem,
   dir : String,
   unit : String,
+  target? : String,
 ) -> FuzzSummary raise EngineError {
+  let wanted = match target {
+    Some(value) => value
+    None => ""
+  }
+  if wanted != "" {
+    let scoped_path = dir + "/" + fuzz_target_file(wanted)
+    if fs.exists(scoped_path) {
+      let summary = parse_fuzz_report(fs.read(scoped_path), unit~)
+      if summary.target() != wanted {
+        raise error_invalid_format(
+          "fuzz",
+          "fuzz.<target>.json 的 target 与文件名不一致: \{summary.target()} != \{wanted}",
+        )
+      }
+      return summary
+    }
+  }
   let path = dir + "/" + fuzz_file()
   if !fs.exists(path) {
     return FuzzSummary::none()
   }
-  parse_fuzz_report(fs.read(path), unit~)
+  let summary = parse_fuzz_report(fs.read(path), unit~)
+  if wanted != "" && summary.target() != wanted {
+    return FuzzSummary::none()
+  }
+  summary
+}
+
+///|
+/// IP-34：列出 unit 目录下存在的 fuzz 证据文件名（legacy `fuzz.json` 在前，
+/// 其后按 `targets` 顺序的去重 `fuzz.<target>.json`）；供 record/contract 签名复用。
+pub fn fuzz_evidence_files(
+  fs : FileSystem,
+  dir : String,
+  targets : Array[String],
+) -> Array[String] {
+  let out : Array[String] = []
+  if fs.exists(dir + "/" + fuzz_file()) {
+    out.push(fuzz_file())
+  }
+  for target in targets {
+    let name = fuzz_target_file(target)
+    if !out.contains(name) && fs.exists(dir + "/" + name) {
+      out.push(name)
+    }
+  }
+  out
 }

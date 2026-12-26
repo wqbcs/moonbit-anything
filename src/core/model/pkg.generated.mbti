@@ -90,6 +90,8 @@ pub fn fixture_test_fail() -> String
 
 pub fn fixture_test_ok() -> String
 
+pub fn fuzz_evidence_files(FileSystem, String, Array[String]) -> Array[String]
+
 pub fn fuzz_file() -> String
 
 pub fn fuzz_line(FuzzSummary) -> String
@@ -97,6 +99,8 @@ pub fn fuzz_line(FuzzSummary) -> String
 pub fn fuzz_report_json(unit~ : String, target~ : String, cases~ : Int32, mismatches~ : Int32) -> String
 
 pub fn fuzz_status(Int32) -> String
+
+pub fn fuzz_target_file(String) -> String
 
 pub fn generate_port(Array[String], unit~ : String, target? : String) -> Array[GeneratedFile] raise EngineError
 
@@ -156,7 +160,7 @@ pub fn known_diffs_file() -> String
 
 pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
 
-pub fn load_fuzz_summary(FileSystem, String, String) -> FuzzSummary raise EngineError
+pub fn load_fuzz_summary(FileSystem, String, String, target? : String) -> FuzzSummary raise EngineError
 
 pub fn manifest_file() -> String
 

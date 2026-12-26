@@ -123,3 +123,56 @@ test "CS-29 run_unit 消费 fuzz 汇总：mismatches>0 判 fail 且 not_proven �
     joined.contains("新输入探测：已运行 5 条，发现 1 处不一致"),
   )
 }
+
+///|
+test "IP-34 / CS-46 fuzz 证据按 target 分文件：目标级优先、legacy 回退与校验" {
+  let unit = "u"
+  let js_report = "{\"schema\":\"moonbit-anything/fuzz@1\",\"unit\":\"u\",\"target\":\"js\",\"cases\":2,\"mismatches\":0,\"status\":\"passed\"}\n"
+  let native_report = "{\"schema\":\"moonbit-anything/fuzz@1\",\"unit\":\"u\",\"target\":\"native\",\"cases\":4,\"mismatches\":3,\"status\":\"mismatches\"}\n"
+  let files : Map[String, String] = Map([])
+  files["d/fuzz.js.json"] = js_report
+  files["d/fuzz.native.json"] = native_report
+  let fs = @model.FileSystem::memory(files)
+  let js = @model.load_fuzz_summary(fs, "d", unit, target="js") catch {
+    _ => fail("js load")
+  }
+  assert_true(js.ran())
+  assert_eq(js.cases(), 2)
+  assert_eq(js.mismatches(), 0)
+  let nat = @model.load_fuzz_summary(fs, "d", unit, target="native") catch {
+    _ => fail("native load")
+  }
+  assert_true(nat.ran())
+  assert_eq(nat.mismatches(), 3)
+  let bad : Map[String, String] = Map([])
+  bad["d/fuzz.js.json"] = native_report
+  let bad_fs = @model.FileSystem::memory(bad)
+  let code = try {
+    ignore(@model.load_fuzz_summary(bad_fs, "d", unit, target="js"))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+  let legacy : Map[String, String] = Map([])
+  legacy["d/fuzz.json"] = js_report
+  let legacy_fs = @model.FileSystem::memory(legacy)
+  let l_js = @model.load_fuzz_summary(legacy_fs, "d", unit, target="js") catch {
+    _ => fail("legacy js")
+  }
+  assert_true(l_js.ran())
+  let l_nat = @model.load_fuzz_summary(legacy_fs, "d", unit, target="native") catch {
+    _ => fail("legacy nat")
+  }
+  assert_false(l_nat.ran())
+  let both : Map[String, String] = Map([])
+  both["d/fuzz.json"] = js_report
+  both["d/fuzz.js.json"] = js_report
+  both["d/fuzz.native.json"] = native_report
+  let both_fs = @model.FileSystem::memory(both)
+  let names = @model.fuzz_evidence_files(both_fs, "d", [
+    "native", "js", "wasm-gc",
+  ])
+  assert_eq(names, ["fuzz.json", "fuzz.native.json", "fuzz.js.json"])
+  assert_eq(@model.fuzz_target_file("js"), "fuzz.js.json")
+}
