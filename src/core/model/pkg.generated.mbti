@@ -104,6 +104,26 @@ pub fn group_target_reports(unit~ : String, targets~ : Array[(String, @json.Json
 
 pub fn help_text() -> String
 
+pub fn http_recording_request(String, String) -> HttpReduceRequest?
+
+pub fn http_reduce_plan_text(String, HttpReduceRequest) -> String raise EngineError
+
+pub fn http_reduce_request_json(HttpReduceRequest) -> @json.Json
+
+pub fn http_reduce_request_of_action(HttpReplayAction) -> HttpReduceRequest
+
+pub fn http_reduce_strip_fuzz_url(HttpReduceRequest) -> HttpReduceRequest
+
+pub fn http_reduce_with_body(HttpReduceRequest, String) -> HttpReduceRequest
+
+pub fn http_reduce_with_headers(HttpReduceRequest, Array[(String, String)]) -> HttpReduceRequest
+
+pub fn http_reduce_with_method(HttpReduceRequest, String) -> HttpReduceRequest
+
+pub fn http_reduce_with_url(HttpReduceRequest, String) -> HttpReduceRequest
+
+pub fn http_reduction_json(unit~ : String, source~ : HttpReduceRequest, reduced~ : HttpReduceRequest, diverges~ : Bool, confirmed~ : Bool, evaluations~ : Int32, budget~ : Int32, budget_exhausted~ : Bool, steps~ : Array[(String, HttpReduceRequest, Bool)]) -> @json.Json
+
 pub fn http_replay_body_json(@json.Json, Bytes) -> @json.Json
 
 pub fn http_replay_error_expect(String, detail? : String) -> @json.Json
@@ -491,8 +511,16 @@ pub fn HardcodeHit::count(Self) -> Int32
 pub fn HardcodeHit::literal(Self) -> String
 pub fn HardcodeHit::new(String, Int32) -> Self
 
-pub struct HttpReplayAction(String, @json.Json, @json.Json)
+pub struct HttpReduceRequest(String, String, Array[(String, String)], String)
+pub fn HttpReduceRequest::body(Self) -> String
+pub fn HttpReduceRequest::headers(Self) -> Array[(String, String)]
+pub fn HttpReduceRequest::new(String, String, Array[(String, String)], String) -> Self
+pub fn HttpReduceRequest::request_method(Self) -> String
+pub fn HttpReduceRequest::url(Self) -> String
+
+pub struct HttpReplayAction(String, @json.Json, @json.Json, String)
 pub fn HttpReplayAction::expected_body(Self) -> @json.Json
+pub fn HttpReplayAction::from_id(Self) -> String
 pub fn HttpReplayAction::id(Self) -> String
 pub fn HttpReplayAction::observed_expect(Self, Int32, Array[(String, String)], Bytes) -> @json.Json
 pub fn HttpReplayAction::request_body_bytes(Self) -> Bytes raise EngineError

@@ -257,6 +257,17 @@ jobs:
           grep -q '"verdict": "fail"' .ci-http-wrong/report.json
           grep -q 'http-status' .ci-http-wrong/report.json
           grep -q 'body-field' .ci-http-wrong/report.json
+          # HTTP 归约（RD-08…RD-11）：分歧请求缩到最小（body 空、headers 空）并独立确认
+          rm -rf .ci-http-red && mkdir -p .ci-http-red
+          cp examples/http-crud/recording.jsonl examples/http-crud/manifest.json \
+            examples/http-crud/contract.json .ci-http-red/
+          moon run --target native cmd/moonbit-anything -- reduce http-crud \
+            --dir .ci-http-red --original examples/http-crud/server-port.js \
+            --port .ci-http-wrong/wrong.js --out .ci-http-red/reduction.json \
+            --per-input 2 --budget 40
+          grep -q '"kind": "http"' .ci-http-red/reduction.json
+          grep -q '"confirmed": true' .ci-http-red/reduction.json
+          grep -q '"body": ""' .ci-http-red/reduction.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
           moon run --target native cmd/moonbit-anything -- replay \
             .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \

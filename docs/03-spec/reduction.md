@@ -19,6 +19,10 @@ moonbit-anything reduce <unit> --dir <unit-dir> --original <entry> --port <entry
 | RD-05 | 输出 `reduction.json`（schema `moonbit-anything/reduction@1`）：`{schema, unit, source:{argv,stdin}, reduced:{argv,stdin}, diverges, confirmed, evaluations, budget, budget_exhausted, steps:[{phase, candidate:{argv,stdin}, diverges}]}`。`confirmed` = 对最终 `reduced` 重新评估一次仍分歧（独立确认）；`evaluations` = 已执行的候选评估次数（含被拒候选与确认） |
 | RD-06 | 算法（确定性贪心 + ddmin，预算受限）：① 先试删光 argv；② 逐个删 argv 元素（仍分歧则保留删除）；③ 对每个剩余 argv 文本按码点 ddmin（切块删除，粒度 2→翻倍，自适应收缩）；④ 对 stdin 同样 ddmin；⑤ 独立确认（RD-05）。`evaluations ≥ budget` 立即停止并置 `budget_exhausted=true`；预算不足做确认时 `confirmed=false`（允许）；遇到 `confirm-reduced` 仍分歧即 `confirmed=true` |
 | RD-07 | 退出码与写盘：归约流程完成即 0（是否找到分歧/是否确认看 JSON 字段）；缺 `<unit>`/`--original`/`--port`/`--out` 或 `--budget` 非正整数 → `Usage`（2）；录制/IO 错误按 ER-04；仅 native 后端可执行（js 后端报 `Toolchain` 3，因内建回放仅 native）；`--out` 写盘走 `.tmp` + rename（DR-13） |
+| RD-08 | HTTP 归约输入模型 `HttpReduceRequest { method, url, headers, body }`；`reduction@1` 在 HTTP 归约时顶层带 `kind:"http"`（argv 形状保持不变），`source`/`reduced`/`steps[].candidate` 为请求对象；从首个分歧的 `kind=http` 计划项取源请求，按 `from` 找到录制原请求用于 method-restore |
+| RD-09 | HTTP 候选执行：`http_reduce_plan_text` 构造单-item `kind=http` 计划（`id=c9999`，unit/target 取录制 header）；两侧 `replay_plan_native` 比较 `expect`（RD-04 同源） |
+| RD-10 | HTTP 归约算法（确定性贪心 + ddmin，预算受限）：① body 文本按码点 ddmin（同 RD-06，末尾尝试清空）；② 丢弃全部 headers；③ 去掉 URL 的 `/__fuzz__` 变异后缀；④ 方法还原为录制原请求的方法（`from` 可解析时）；⑤ 独立确认（同 RD-05）；预算耗尽语义同 RD-06 |
+| RD-11 | HTTP 分支写盘/退出码同 RD-07；`reduction.json` 写 `.tmp` + rename；`--per-input`/`--budget` 校验不变；仅 native |
 
 ## 2. 与 fuzz / replay / diff 的关系
 
@@ -34,3 +38,4 @@ moonbit-anything reduce <unit> --dir <unit-dir> --original <entry> --port <entry
 | RD-T02 | `reduce_plan_text` 单-item 计划可被 `parse_plan_items` 回读（id `c9999`）；`expect_of_observed_line` 与 `expects_differ`（`reduction_test.mbt`） |
 | RD-T03 | `reduction_json` 结构：source/reduced/diverges/confirmed/evaluations/budget/budget_exhausted/steps（`reduction_test.mbt`） |
 | RD-T04 | CLI 端到端：`examples/fuzz` 分歧归约到 `argv=[]`、`stdin="x"` 且 `confirmed=true`；无分歧 → `diverges=false`；`--budget 1` → `budget_exhausted=true`、`confirmed=false`；用法错误 exit 2；js 后端 Toolchain 3（见 `status-audit.md` §6） |
+| RD-T05 | HTTP 归约：纯助手（请求变换/单-item 计划回读/`from` id/录制原请求 lookup）+ `reduction@1` http 形状（`http_reduction_test.mbt` 2 则）；CLI 端到端：分歧请求归约到 `body=""`、`headers={}`、`confirmed=true`（CI `HTTP port replay`） |

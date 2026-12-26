@@ -8,6 +8,8 @@ package "moonbit-anything/moonbit-anything/cmd/moonbit-anything"
 // Types and methods
 type ErrorMode
 
+type HttpReduceState
+
 type MoonRun
 
 type ProxyCaptureOutcome

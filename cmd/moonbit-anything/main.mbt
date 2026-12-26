@@ -1196,14 +1196,6 @@ async fn main {
       err => die_engine(err)
     }
     let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
-    if plan_is_http {
-      die(
-        4, "reduce 仅支持 call 录制（HTTP 输入归约尚未支持；fuzz 可执行 HTTP 计划）",
-      )
-    }
-    let items = @model.parse_plan_items(plan_text) catch {
-      err => die_engine(err)
-    }
     let timeout_ms = 30000
     let original_lines = @harness.replay_plan_native(
       recording_text, plan_text, original_entry, timeout_ms,
@@ -1215,10 +1207,23 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
-    let result = reduce_plan_divergence(
-      unit, recording_text, items, original_lines, port_lines, original_entry, port_entry,
-      timeout_ms, budget,
-    )
+    let result = if plan_is_http {
+      let actions = @model.parse_http_plan_actions(plan_text) catch {
+        err => die_engine(err)
+      }
+      reduce_http_plan_divergence(
+        unit, recording_text, actions, original_lines, port_lines, original_entry,
+        port_entry, timeout_ms, budget,
+      )
+    } else {
+      let items = @model.parse_plan_items(plan_text) catch {
+        err => die_engine(err)
+      }
+      reduce_plan_divergence(
+        unit, recording_text, items, original_lines, port_lines, original_entry,
+        port_entry, timeout_ms, budget,
+      )
+    }
     @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
       err => die_engine(err)
     }

@@ -3,8 +3,9 @@
 /// 输入 URL 重写、body 形态镜像、observed 行渲染都在这里；harness 只负责进程与网络。
 
 ///|
-/// 一条 HTTP 回放动作：`id`、`input`（method/url/headers/body）、录制的 `expect.body` 形态。
-pub struct HttpReplayAction(String, Json, Json)
+/// 一条 HTTP 回放动作：`id`、`input`（method/url/headers/body）、录制的 `expect.body` 形态、
+/// 来源录制动作 id（计划项 `from`，录制解析为空串）。
+pub struct HttpReplayAction(String, Json, Json, String)
 
 ///|
 pub fn HttpReplayAction::id(self : HttpReplayAction) -> String {
@@ -21,6 +22,12 @@ fn http_replay_input_string(input : Json, key : String) -> String {
       }
     _ => ""
   }
+}
+
+///|
+/// 来源录制动作 id（计划项 `from`；录制直读为空串）。
+pub fn HttpReplayAction::from_id(self : HttpReplayAction) -> String {
+  self.3
 }
 
 ///|
@@ -269,7 +276,7 @@ pub fn parse_http_actions(
         }
       _ => raise error_invalid_format(id, "http input 必须是对象")
     }
-    actions.push(HttpReplayAction(id, input, expect_body))
+    actions.push(HttpReplayAction(id, input, expect_body, ""))
     index = index + 1
   }
   actions
@@ -387,7 +394,11 @@ pub fn parse_http_plan_actions(
         )
       None => ()
     }
-    actions.push(HttpReplayAction(id, Json::object(input), null))
+    let from_id = match obj.get("from") {
+      Some(String(text)) => text
+      _ => ""
+    }
+    actions.push(HttpReplayAction(id, Json::object(input), null, from_id))
   }
   actions
 }
