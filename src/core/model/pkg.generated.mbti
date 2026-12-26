@@ -328,7 +328,7 @@ pub fn proxy_rewrite_url_port(String) -> String
 
 pub fn proxy_target_url(String, String?) -> String?
 
-pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, created_at? : String, nondeterministic? : Array[String], port? : String, port_target? : String, bridge? : @json.Json, input_source? : @json.Json, roots? : PathRoots) -> RecordedFiles raise EngineError
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, created_at? : String, nondeterministic? : Array[String], port? : String, port_target? : String, bridge? : @json.Json, input_source? : @json.Json, existing_targets? : Array[String], existing_recordings? : Map[String, String], roots? : PathRoots) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
 

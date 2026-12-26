@@ -1347,6 +1347,32 @@ async fn main {
       }
       observed_text = fs.read(observed_path) catch { err => die_engine(err) }
     }
+    // W72 / CS-77：从 observed header 取本次录制 target，供多 target manifest 合并命名
+    let observed_lines = @model.split_text_lines(observed_text)
+    if observed_lines.length() == 0 {
+      die_engine(@model.error_invalid_format("observed", "观测文件为空"))
+    }
+    let observed_header = @model.parse_header(observed_lines[0]) catch {
+      err => die_engine(err)
+    }
+    let target_for_record = observed_header.target()
+    let existing_targets : Array[String]? = match existing_manifest {
+      Some(m) => Some(m.targets())
+      None => None
+    }
+    let existing_recordings : Map[String, String]? = match existing_manifest {
+      Some(m) => {
+        let map : Map[String, String] = Map([])
+        for t in m.targets() {
+          match m.recording_for(t) {
+            Some(name) => map[t] = name
+            None => ()
+          }
+        }
+        Some(map)
+      }
+      None => None
+    }
     let files = @model.record_from_observed(
       observed_text,
       unit~,
@@ -1360,13 +1386,53 @@ async fn main {
       port_target?,
       bridge?,
       input_source?,
+      existing_targets?,
+      existing_recordings?,
       roots=path_roots,
     ) catch {
       err => die_engine(err)
     }
-    let recording_path = dir + "/recording.jsonl"
+    let record_manifest = @model.parse_manifest(files.manifest_text(), unit) catch {
+      err => die_engine(err)
+    }
+    let recording_filename = match
+      record_manifest.recording_for(target_for_record) {
+      Some(name) => name
+      None => "recording.jsonl"
+    }
+    let recording_path = dir + "/" + recording_filename
     let manifest_path = dir + "/manifest.json"
     let contract_path = dir + "/contract.json"
+    // W72 / CS-77：契约签所有 target 的录制（先读齐，失败不留半成品）
+    let signed : Array[(String, String)] = []
+    let seen_recording : Array[String] = []
+    for t in record_manifest.targets() {
+      match record_manifest.recording_for(t) {
+        Some(name) =>
+          if !seen_recording.contains(name) {
+            seen_recording.push(name)
+            let content = if name == recording_filename {
+              files.recording_text()
+            } else {
+              fs.read(dir + "/" + name) catch {
+                err => die_engine(err)
+              }
+            }
+            signed.push((name, content))
+          }
+        None => ()
+      }
+    }
+    signed.push((@model.manifest_file(), files.manifest_text()))
+    let kd_path = dir + "/" + @model.known_diffs_file()
+    if fs.exists(kd_path) {
+      let kd = fs.read(kd_path) catch { err => die_engine(err) }
+      signed.push((@model.known_diffs_file(), kd))
+    }
+    for name in @model.fuzz_evidence_files(fs, dir, record_manifest.targets()) {
+      let content = fs.read(dir + "/" + name) catch { err => die_engine(err) }
+      signed.push((name, content))
+    }
     if proxy_mode || inputs_mode {
       @model.write_text_file(observed_path, observed_text) catch {
         err => die_io("无法写入 " + observed_path + ": " + err.message())
@@ -1377,23 +1443,6 @@ async fn main {
     }
     @model.write_text_file(manifest_path, files.manifest_text()) catch {
       err => die_io("无法写入 " + manifest_path + ": " + err.message())
-    }
-    // IP-11 / CT-02：record 同时为录制、manifest（W53）及已有 known-diffs 签名
-    let signed : Array[(String, String)] = [
-      (@model.manifest_file(), files.manifest_text()),
-      ("recording.jsonl", files.recording_text()),
-    ]
-    let kd_path = dir + "/" + @model.known_diffs_file()
-    if fs.exists(kd_path) {
-      let kd = fs.read(kd_path) catch { err => die_engine(err) }
-      signed.push((@model.known_diffs_file(), kd))
-    }
-    let record_manifest = @model.parse_manifest(files.manifest_text(), unit) catch {
-      err => die_engine(err)
-    }
-    for name in @model.fuzz_evidence_files(fs, dir, record_manifest.targets()) {
-      let content = fs.read(dir + "/" + name) catch { err => die_engine(err) }
-      signed.push((name, content))
     }
     @model.write_text_file(contract_path, @model.contract_text(unit, signed)) catch {
       err => die_io("无法写入 " + contract_path + ": " + err.message())

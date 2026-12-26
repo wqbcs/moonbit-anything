@@ -409,3 +409,71 @@ test "W71 / CS-76 record_from_observed 写入 input_source 字段（缺省不写
   }
   assert_true(!plain.manifest_text().contains("\"input_source\""))
 }
+
+///|
+test "W72 / CS-77 record_from_observed 多 target 合并与录制文件命名" {
+  let watches : Array[String] = []
+  let single = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let m1 = @model.parse_manifest(single.manifest_text(), "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_eq(m1.targets(), ["js"])
+  assert_eq(m1.recording_for("js"), Some("recording.jsonl"))
+  // 新 target native：保留 js，新增 recording.native.jsonl
+  let native_observed = observed_text().replace(
+    old="\"target\":\"js\"",
+    new="\"target\":\"native\"",
+  )
+  let rec_map : Map[String, String] = Map([])
+  rec_map["js"] = "recording.jsonl"
+  let existing_targets : Array[String]? = Some(m1.targets())
+  let existing_recordings : Map[String, String]? = Some(rec_map)
+  let two = @model.record_from_observed(
+    native_observed,
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+    existing_targets?,
+    existing_recordings?,
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let m2 = @model.parse_manifest(two.manifest_text(), "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_eq(m2.targets(), ["js", "native"])
+  assert_eq(m2.recording_for("js"), Some("recording.jsonl"))
+  assert_eq(m2.recording_for("native"), Some("recording.native.jsonl"))
+  // 已有自定义录制名：重录 js 沿用原文件名并保留 native 顺序
+  let custom_map : Map[String, String] = Map([])
+  custom_map["js"] = "rec-js.jsonl"
+  custom_map["native"] = "rec-native.jsonl"
+  let existing_targets2 : Array[String]? = Some(["js", "native"])
+  let existing_recordings2 : Map[String, String]? = Some(custom_map)
+  let again = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+    existing_targets?=existing_targets2,
+    existing_recordings?=existing_recordings2,
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let m3 = @model.parse_manifest(again.manifest_text(), "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_eq(m3.targets(), ["js", "native"])
+  assert_eq(m3.recording_for("js"), Some("rec-js.jsonl"))
+  assert_eq(m3.recording_for("native"), Some("rec-native.jsonl"))
+}

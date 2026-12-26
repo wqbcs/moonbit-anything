@@ -108,6 +108,8 @@ pub fn record_from_observed(
   port_target? : String,
   bridge? : Json,
   input_source? : Json,
+  existing_targets? : Array[String],
+  existing_recordings? : Map[String, String],
   roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
@@ -191,9 +193,54 @@ pub fn record_from_observed(
   manifest["created_at"] = Json::string(created_value)
   manifest["updated_at"] = Json::string(clock)
   manifest["entry"] = Json::object(entry)
-  manifest["targets"] = Json::array([Json::string(target)])
+  // W72 / CS-77：多 target 合并——保留既有 targets/recordings；已有 target 重录沿用其录制文件名，
+  // 新 target 在已有其他 target 时用 `recording.<T>.jsonl`，首个 target 仍为 `recording.jsonl`。
+  let prior_targets : Array[String] = match existing_targets {
+    Some(v) => v
+    None => []
+  }
+  let prior_recordings : Map[String, String] = match existing_recordings {
+    Some(m) => m
+    None => Map([])
+  }
+  let target_order : Array[String] = []
+  for item in prior_targets {
+    if !target_order.contains(item) {
+      target_order.push(item)
+    }
+  }
+  if !target_order.contains(target) {
+    target_order.push(target)
+  }
+  let new_recording_name = match prior_recordings.get(target) {
+    Some(name) => name
+    None =>
+      if prior_targets.length() > 0 {
+        "recording." + target + ".jsonl"
+      } else {
+        "recording.jsonl"
+      }
+  }
+  let recording_names : Map[String, String] = Map([])
+  for item in target_order {
+    if item == target {
+      recording_names[item] = new_recording_name
+    } else {
+      match prior_recordings.get(item) {
+        Some(name) => recording_names[item] = name
+        None => recording_names[item] = "recording." + item + ".jsonl"
+      }
+    }
+  }
+  let targets_json : Array[Json] = []
+  for item in target_order {
+    targets_json.push(Json::string(item))
+  }
+  manifest["targets"] = Json::array(targets_json)
   let recordings : Map[String, Json] = Map([])
-  recordings[target] = Json::string("recording.jsonl")
+  for item in target_order {
+    recordings[item] = Json::string(recording_names[item])
+  }
   manifest["recordings"] = Json::object(recordings)
   let watches : Array[Json] = []
   for item in watch_files {
