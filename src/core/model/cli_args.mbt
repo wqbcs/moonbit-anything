@@ -162,24 +162,22 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       ]
     Diff =>
       [
-        "dir", "root", "accept-known-diffs", "allow-fallback", "json", "strict",
-        "max-report", "replay", "timeout", "float-tolerance", "report-junit", "report-tap",
-        "report-sarif", "report-ctrf",
+        "dir", "root", "accept-known-diffs", "json", "strict", "max-report", "replay",
+        "timeout", "float-tolerance", "report-junit", "report-tap", "report-sarif",
+        "report-ctrf",
       ]
     Gate =>
       [
-        "dir", "root", "accept-known-diffs", "allow-fallback", "json", "report",
-        "replay", "timeout", "float-tolerance", "report-junit", "report-tap", "report-sarif",
-        "report-ctrf", "target", "port",
+        "dir", "root", "accept-known-diffs", "json", "report", "replay", "timeout",
+        "float-tolerance", "report-junit", "report-tap", "report-sarif", "report-ctrf",
+        "target", "port",
       ]
     Selftest => ["only"]
     Info => ["json", "dir", "root"]
     Bridge => ["dir", "root", "out", "ir", "entry", "force", "lang", "target"]
     Coverage => ["dir", "root", "json"]
     Confidence =>
-      [
-        "dir", "root", "json", "accept-known-diffs", "allow-fallback", "float-tolerance",
-      ]
+      ["dir", "root", "json", "accept-known-diffs", "float-tolerance"]
     Fuzz =>
       [
         "dir", "root", "plan", "per-input", "original", "port", "float-tolerance",
@@ -275,6 +273,44 @@ pub fn help_text() -> String {
     "详见 docs/01-product/cli-surface.md。",
   ]
   lines.join("\n")
+}
+
+///|
+/// CS-53：解析 `--accept-known-diffs <n>`：缺省 0；必须是非负十进制整数（拒绝 `0x3` 等非十进制写法），
+/// 否则 Usage（退出码 2）；不得静默按 0 处理。
+pub fn resolve_accepted_count(raw : String?) -> Int32 raise EngineError {
+  match raw {
+    None => 0
+    Some(text) => {
+      let trimmed = text.trim()
+      let mut all_digits = trimmed.length() > 0
+      let mut i = 0
+      while i < trimmed.length() {
+        match trimmed.get_char(i) {
+          Some(ch) => if !ch.is_ascii_digit() { all_digits = false }
+          None => all_digits = false
+        }
+        i = i + 1
+      }
+      if !all_digits {
+        raise error_usage(
+          "--accept-known-diffs 需要非负十进制整数，实际: " + text,
+        )
+      }
+      let value : Int32 = @string.parse_int(trimmed) catch {
+        _ =>
+          raise error_usage(
+            "--accept-known-diffs 需要非负十进制整数，实际: " + text,
+          )
+      }
+      if value < 0 {
+        raise error_usage(
+          "--accept-known-diffs 需要非负十进制整数，实际: " + text,
+        )
+      }
+      value
+    }
+  }
 }
 
 ///|

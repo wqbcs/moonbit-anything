@@ -36,9 +36,11 @@
 ## 4.1 本地验证命令（M1 起）
 
 ```bash
-moon check --target js && moon check --target native
+moon fmt --check && moon check --deny-warn --target js && moon check --deny-warn --target native
 moon test  --target js && moon test  --target native
-moon fmt                 # CI 会跑；提交前先跑
+moon fmt                       # 格式化；CI 跑 --check
+moon run --target native cmd/moonbit-anything -- trace --root . --check   # 文档/规则/测试自检
+# 说明：js 端口/回放/CI e2e 需要 node（PATH 可用）；CI 另外跑约 90 条 moon run 端到端断言。
 ```
 
 文档与代码同时改动时，先跑上面的命令，再更新 `docs/04-process/traceability.md`。

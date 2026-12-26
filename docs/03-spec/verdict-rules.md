@@ -21,7 +21,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | VR-01 | 归一化步骤的顺序不可调整；每步必须可单独关闭（用于定位）。**实现进度**：1 CRLF、2 ANSI、3 行尾空白、4 收尾换行、5 路径占位符（W39 / CS-50：CLI 注入环境根 home/root/tmp，比较期把真实根与 `$HOME`/`$ROOT`/`$TMP` 归一到 `<home>`/`<root>`/`<tmp>`，stdout/stderr 与 JSON 字符串叶子都走第 5 步）、6 时间戳（含日/时校验）、7 内存/耗时数字（W40 / CS-51：header 声明 `elapsed`/`memory` 时把 `ms`/`mb` 数字归一为 `<ms>`/`<mb>`）、8 HTTP 头（strict 下不剥离）、9 差异路径排序、10 浮点容差已实现（10 步全部实现；第 7 步单位限 `ms`/`mb`） |
-| VR-02 | 任何一步的放行都必须在报告中以 `loosened:["..."]` 显式列出；已实现的取值：`crlf`、`ansi`、`paths`（W39 / CS-50：任一动作行引用 `$HOME`/`$ROOT`/`$TMP` 或已知环境根时登记）、`http-headers`、`elapsed`、`memory`（W40 / CS-51：对应维度已声明且动作行命中 `ms`/`mb` 数字；`--strict` 下不登记，因第 7 步关闭）。未发生的步骤不得登记 |
+| VR-02 | 任何一步的放行都必须在报告中以 `loosened:["..."]` 显式列出；已实现的取值：`crlf`、`ansi`、`paths`（W39 / CS-50：任一动作行引用 `$HOME`/`$ROOT`/`$TMP` 或已知环境根时登记）、`http-headers`、`elapsed`、`memory`（W40 / CS-51：对应维度已声明且动作行命中 `ms`/`mb` 数字）。**W42 / CS-54**：`--strict` 下未放行的步骤不得登记（`crlf`/`ansi`/`http-headers`/`elapsed`/`memory` 仅在非 strict 登记；第 5 步 `paths` 在 strict 仍生效故可登记）。未发生的步骤不得登记 |
 | VR-03 | `--strict` 关闭 1–4、6–10 步，仅保留第 5 步（路径占位符必须还原；W39 / CS-50 已实现）：含真实环境根与占位符的字符串仍可判等；CRLF/ANSI/行尾空白/时间戳/耗时内存数字/HTTP 头/浮点容忍的差异在 strict 下仍严格报出 |
 
 ## 2. 差异类型（`kind` 枚举，封闭集）
@@ -73,14 +73,14 @@
 | VR-14 | 存在任一 `missing`/`extra`/`exit`/`error`/`error-missing`/`timeout` 类差异 → 直接 `fail`，不受豁免影响 |
 | VR-15 | 首行输出必须是 `not_proven` 摘要；空则输出"未证明：无（全部录制覆盖）"，不得省略该行 |
 | VR-16 | `not_proven` 至少包含：录制未覆盖的错误分支数量、录制未覆盖的输入维度 |
-| VR-17 | 回放中出现"回退到原程序"的用例，默认计入 `fail`（`kind=extra` 且 `fallback=true`）；`--allow-fallback` 时改为单独计数并从裁决中剔除 |
+| VR-17 | 回放中出现"回退到原程序"的用例，默认计入 `fail`（`kind=extra` 且 `fallback=true`）；`--allow-fallback` 时改为单独计数并从裁决中剔除。**实现状态（W42 审计 / CS-53）**：pipeline 纯函数层支持 `fallbacks` 列表（`selftest`/单测覆盖），但 v0.1 无回退数据源（replay 不产出 fallback 标记），因此 `--allow-fallback` 从白名单移除（传入 → `Usage` 2），不再静默无效果 |
 | VR-18 | 任何解析/IO 失败 → `verdict=error`，退出码 4，不输出 `pass` |
 
 ## 6. 反造假（selftest 必测项）
 
 | 规则 | 内容 |
 | --- | --- |
-| VR-19 | 端口源码中出现 ≥ 3 个**去重后**的录制值字面量（长度 ≥ 8，排除常见 MIME/协议噪音如 `application/json`、`utf-8`、`localhost`）→ 报告必须写 `warnings[]`（`code=suspected-hardcode`，含 `literals[]`），`not_proven` 追加一行，且 `verdict=fail`。**M1 不识别数值字面量**（需 AST），已在 traceability 标为部分 |
+| VR-19 | 端口源码中出现 ≥ 3 个**去重后**的录制值字面量（长度 ≥ 8，排除常见 MIME/协议噪音如 `application/json`、`utf-8`、`localhost`）→ 报告必须写 `warnings[]`（`code=suspected-hardcode`，含 `literals[]`），`not_proven` 追加一行，且 `verdict=fail`。**M1 不识别数值字面量**（需 AST），已在 traceability 标为部分。**实现状态（W42 审计）**：纯函数 `collect_literals`/`is_suspected_hardcode`/`pipeline` 的 `port_source` 路径与 `selftest` 第 1 类生效；但 CLI（`diff`/`gate`/`confidence`/`next`）尚未提供端口源码输入（未传 `port_source`），CLI 暂不会产出 `suspected-hardcode`（列入待接线，不得当作已覆盖） |
 | VR-20 | 录制回放全部命中但 `fuzz`（M3）全部不命中 → `confidence` 必须降级并给出证据 |
 | VR-21 | `selftest` 必须覆盖：硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序、篡改已签名录制，共 7 类（第 7 类 `tamper-record`：CT-03/CT-05，ADR-0013） |
 

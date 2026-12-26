@@ -110,9 +110,8 @@ test "CS-17 已实现选项白名单通过校验" {
     ],
     [
       "diff", "u", "--dir", "d", "--json", "--strict", "--max-report", "5", "--replay",
-      "port.js", "--timeout", "5000", "--accept-known-diffs", "2", "--allow-fallback",
-      "--report-junit", "a", "--report-tap", "b", "--report-sarif", "c", "--report-ctrf",
-      "e",
+      "port.js", "--timeout", "5000", "--accept-known-diffs", "2", "--report-junit",
+      "a", "--report-tap", "b", "--report-sarif", "c", "--report-ctrf", "e",
     ],
     ["gate", "u", "--dir", "d", "--json", "--report", "r.json", "--root", "w"],
     ["gate", "u", "--dir", "d", "--target", "all"],
@@ -132,9 +131,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["info", "hello", "--dir", "examples/hello", "--json"],
     ["info", "hello", "--root", ".ci-root"],
     ["coverage", "u", "--dir", "d", "--json"],
-    [
-      "confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1", "--allow-fallback",
-    ],
+    ["confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1"],
     ["bridge", "u", "--dir", "d", "--out", "o", "--ir", "i.json", "--force"],
     ["bridge", "u", "--entry", "text.ts", "--out", "o"],
     ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--per-input", "2"],
@@ -158,9 +155,59 @@ test "CS-17 已实现选项白名单通过校验" {
     ["confidence", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
   ]
   for args in cases {
-    let parsed = @model.parse_args(args)
-    @model.validate_flags(parsed)
+    let parsed = @model.parse_args(args) catch {
+      _ => fail("parse_args failed")
+    }
+    @model.validate_flags(parsed) catch {
+      _ => fail("validate_flags failed")
+    }
   }
+  // 选项值必须真实解析（不得静默忽略）
+  let p1 = @model.parse_args([
+    "diff", "u", "--max-report", "5", "--dir", "d", "--strict",
+  ])
+  assert_eq(p1.flag("max-report"), Some("5"))
+  assert_eq(p1.flag("dir"), Some("d"))
+  assert_true(p1.has_flag("strict"))
+  let p2 = @model.parse_args([
+    "gate", "u", "--target", "native", "--port", "port",
+  ])
+  assert_eq(p2.flag("target"), Some("native"))
+  assert_eq(p2.flag("port"), Some("port"))
+  let p3 = @model.parse_args([
+    "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--nondeterministic",
+    "time,elapsed",
+  ])
+  assert_eq(p3.flag("nondeterministic"), Some("time,elapsed"))
+  // W42 / CS-53：--allow-fallback 未接线（无 fallback 数据源）→ fail-fast Usage 2
+  let rejected = try {
+    let p = @model.parse_args(["diff", "u", "--allow-fallback"])
+    @model.validate_flags(p)
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(rejected, 2)
+}
+
+///|
+test "CS-53 resolve_accepted_count：非负十进制严格校验" {
+  assert_eq(@model.resolve_accepted_count(None), 0)
+  assert_eq(@model.resolve_accepted_count(Some("2")), 2)
+  assert_eq(@model.resolve_accepted_count(Some(" 0 ")), 0)
+  let code_of = fn(raw : String?) -> Int32 {
+    let code = try {
+      ignore(@model.resolve_accepted_count(raw))
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    code
+  }
+  assert_eq(code_of(Some("-1")), 2)
+  assert_eq(code_of(Some("0x3")), 2)
+  assert_eq(code_of(Some("3x")), 2)
+  assert_eq(code_of(Some("")), 2)
 }
 
 ///|

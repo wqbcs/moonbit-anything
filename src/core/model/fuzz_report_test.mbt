@@ -54,7 +54,7 @@ test "CS-29 load_fuzz_summary：缺失 → none；存在 → ran；非法 → In
   let missing : Map[String, String] = Map([])
   let fs_missing = @model.FileSystem::memory(missing)
   let none = @model.load_fuzz_summary(fs_missing, "u", "u") catch {
-    _ => @model.FuzzSummary::new(false, 1, 1)
+    _ => fail("load_fuzz_summary failed")
   }
   assert_true(!none.ran())
   let files : Map[String, String] = Map([])
@@ -66,7 +66,7 @@ test "CS-29 load_fuzz_summary：缺失 → none；存在 → ran；非法 → In
   )
   let fs_ok = @model.FileSystem::memory(files)
   let summary = @model.load_fuzz_summary(fs_ok, "u", "u") catch {
-    _ => @model.FuzzSummary::none()
+    _ => fail("load_fuzz_summary failed")
   }
   assert_true(summary.ran())
   assert_eq(summary.cases(), 6)

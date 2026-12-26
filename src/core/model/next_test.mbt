@@ -109,6 +109,7 @@ test "IP-31 / CS-39 next 按录制类型给出可执行命令模板（stateful/h
     kind="http",
   )
   let http_record_steps = http_steps.filter(s => s.id() != "confirm-gate")
+  assert_true(http_record_steps.length() > 0)
   for step in http_record_steps {
     assert_true(step.command().contains("--http-proxy"))
     assert_false(step.command().contains("--inputs"))
@@ -122,6 +123,7 @@ test "IP-31 / CS-39 next 按录制类型给出可执行命令模板（stateful/h
     dir="d",
   )
   let call_record_steps = call_steps.filter(s => s.id() != "confirm-gate")
+  assert_true(call_record_steps.length() > 0)
   for step in call_record_steps {
     assert_true(step.command().contains("--inputs"))
   }

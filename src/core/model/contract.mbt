@@ -80,6 +80,12 @@ pub fn verify_contract(
     _ => raise error_invalid_format("contract", "files 必须是对象")
   }
   let mismatches : Array[String] = []
+  // CT-03/CT-05：空契约（未签名任何文件）不得被视为已签名
+  if files.length() == 0 {
+    mismatches.push(
+      "contract.files 为空（未签名任何文件；contract --write 可重签）",
+    )
+  }
   for entry in files {
     let name = entry.0
     let expected_sha = match entry.1 {
@@ -122,6 +128,16 @@ pub fn verify_contract(
           }
         }
       }
+    }
+  }
+  // CT-05：实际存在但未签名的受保护文件必须命中（防事后新增 known-diffs/fuzz 绕过）
+  for pair in present {
+    if !files.contains(pair.0) {
+      mismatches.push(
+        "未签名文件 " +
+        pair.0 +
+        "（contract.json 未覆盖；contract --write 可重签）",
+      )
     }
   }
   mismatches.sort()

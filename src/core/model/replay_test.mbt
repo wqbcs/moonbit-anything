@@ -83,8 +83,12 @@ test "DR-07 truncate_capture：超 1 MiB 截断并记录原始字节数，observ
   // "é" UTF-8 为 2 字节：总共 8 字节，截断到 5 字节时会落在字符边界前
   let (head, bytes) = @model.truncate_capture(big, 5)
   assert_eq(bytes, 8)
-  // 5 字节 = 2 个完整 é（4 字节）+ 1 个不完整字节，decode_lossy 会补一个替换字符
-  assert_true(head.length() <= 3)
+  // 5 字节 = 2 个完整 é（4 字节）+ 1 个不完整字节，decode_lossy 补一个 U+FFFD
+  let replacement = match (0xFFFD).to_char() {
+    Some(ch) => ch
+    None => fail("no replacement char")
+  }
+  assert_eq(head, "éé" + String::from_array([replacement]))
   let text = "{\"t\":\"header\"}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}\n"
   let call = @model.parse_replay_calls(text)[0]
   let line = @model.observed_call_line(

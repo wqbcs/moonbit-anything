@@ -328,6 +328,8 @@ pub fn replay_header_line(String) -> String raise EngineError
 
 pub fn report_string_field(@json.Json, String) -> String
 
+pub fn resolve_accepted_count(String?) -> Int32 raise EngineError
+
 pub fn resolve_bridge_lang(String?) -> String raise EngineError
 
 pub fn resolve_bridge_target(String?) -> String raise EngineError

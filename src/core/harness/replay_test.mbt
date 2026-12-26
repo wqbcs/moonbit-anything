@@ -5,7 +5,9 @@
 #cfg(target="native")
 async test "DR-22 stateful 多写一行 → protocol-desync" {
   let recording = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"st\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}\n{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"TextStats\",\"args\":[\"\\t\"]},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}\n{\"t\":\"method\",\"id\":\"c0002\",\"input\":{\"handle\":\"h1\",\"method\":\"add\",\"args\":[\"a.b.c\"]},\"expect\":{\"ok\":1}}\n{\"t\":\"method\",\"id\":\"c0003\",\"input\":{\"handle\":\"h1\",\"method\":\"stats\",\"args\":[]},\"expect\":{\"ok\":{\"words\":1,\"lines\":1}}}\n"
-  let dir = @fs.tmpdir(prefix="harness-stateful-") catch { _ => return }
+  let dir = @fs.tmpdir(prefix="harness-stateful-") catch {
+    _ => fail("tmpdir failed")
+  }
   let port_path = dir + "/port.js"
   let port =
     #|import { createInterface } from "node:readline";
@@ -20,26 +22,19 @@ async test "DR-22 stateful 多写一行 → protocol-desync" {
     #|  }
     #|});
   @fs.write_text(port_path, port) catch {
-    _ => {
-      @fs.remove(dir, recursive=true, allow_missing=true) catch {
-        _ => ()
-      }
-      return
-    }
+    _ => fail("write port failed")
   }
   let lines = @harness.replay_to_observed_native(recording, port_path, 5000) catch {
-    _ => []
+    _ => fail("replay failed")
   }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {
     _ => ()
   }
   if lines.length() == 0 {
-    // 无 node 环境：直接跳过（不伪造通过）
-    return
+    fail("replay 未返回任何行")
   }
   if lines.length() > 1 && lines[1].contains("spawn-failed") {
-    // 无 node 环境：spawn 失败也跳过
-    return
+    fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(lines.length(), 4)
   assert_true(!lines[1].contains("protocol-desync"))
@@ -56,7 +51,9 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
     #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"hp","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
     #|{"t":"http","id":"c0001","input":{"method":"POST","url":"http://127.0.0.1:$PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"},"expect":{"status":201,"headers":{"content-type":"application/json"},"body":"{\"id\":1,\"title\":\"a\"}"}}
     #|{"t":"http","id":"c0002","input":{"method":"GET","url":"http://127.0.0.1:$PORT/posts/1","body":""},"expect":{"status":200,"headers":{"content-type":"application/json"},"body":"{\"id\":1,\"title\":\"a\"}"}}
-  let dir = @fs.tmpdir(prefix="harness-http-") catch { _ => return }
+  let dir = @fs.tmpdir(prefix="harness-http-") catch {
+    _ => fail("tmpdir failed")
+  }
   let port_path = dir + "/server.js"
   let server =
     #|import { createServer } from "node:http";
@@ -77,15 +74,10 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
     #|});
     #|server.listen(port, "127.0.0.1");
   @fs.write_text(port_path, server) catch {
-    _ => {
-      @fs.remove(dir, recursive=true, allow_missing=true) catch {
-        _ => ()
-      }
-      return
-    }
+    _ => fail("write port failed")
   }
   let lines = @harness.replay_to_observed_native(recording, port_path, 10000) catch {
-    _ => []
+    _ => fail("replay failed")
   }
   // 未开 --save-cases 的录制：请求体只有哈希，无法重放 → 显式 unreplayable-body（不猜明文）
   let hashed_recording =
@@ -94,7 +86,7 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   let hashed_lines = @harness.replay_to_observed_native(
     hashed_recording, port_path, 10000,
   ) catch {
-    _ => []
+    _ => fail("replay failed")
   }
   // 计划驱动（DR-31）：kind=http 计划项经 PORT 端口服务重放
   let plan =
@@ -102,16 +94,16 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   let plan_lines = @harness.replay_plan_native(
     recording, plan, port_path, 10000,
   ) catch {
-    _ => []
+    _ => fail("replay failed")
   }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {
     _ => ()
   }
   if lines.length() == 0 {
-    return
+    fail("replay 未返回任何行")
   }
   if lines.length() > 1 && lines[1].contains("spawn-failed") {
-    return
+    fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(lines.length(), 3)
   assert_true(lines[1].contains("\"status\":201"))
@@ -122,18 +114,18 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   assert_true(lines[2].contains("\"status\":200"))
   assert_true(!lines[1].contains("\"error\""))
   if hashed_lines.length() == 0 {
-    return
+    fail("replay 未返回任何行")
   }
   if hashed_lines.length() > 1 && hashed_lines[1].contains("spawn-failed") {
-    return
+    fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(hashed_lines.length(), 2)
   assert_true(hashed_lines[1].contains("\"error\":\"unreplayable-body\""))
   if plan_lines.length() == 0 {
-    return
+    fail("replay 未返回任何行")
   }
   if plan_lines.length() > 1 && plan_lines[1].contains("spawn-failed") {
-    return
+    fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(plan_lines.length(), 2)
   assert_true(plan_lines[1].contains("\"id\":\"c9001\""))
@@ -152,7 +144,9 @@ async test "DR-32 stateful 计划回放：ctor/method 项走同一端口 JSON �
     #| {"id":"c9002","kind":"stateful","op":"method","handle":"h1","method":"add","args":["x"]},
     #| {"id":"c9003","kind":"stateful","op":"method","handle":"h1","method":"stats"}
     #|]}
-  let dir = @fs.tmpdir(prefix="harness-stateful-plan-") catch { _ => return }
+  let dir = @fs.tmpdir(prefix="harness-stateful-plan-") catch {
+    _ => fail("tmpdir failed")
+  }
   let port_path = dir + "/port.js"
   let port =
     #|import { createInterface } from "node:readline";
@@ -168,24 +162,19 @@ async test "DR-32 stateful 计划回放：ctor/method 项走同一端口 JSON �
     #|  }
     #|});
   @fs.write_text(port_path, port) catch {
-    _ => {
-      @fs.remove(dir, recursive=true, allow_missing=true) catch {
-        _ => ()
-      }
-      return
-    }
+    _ => fail("write port failed")
   }
   let lines = @harness.replay_plan_native(recording, plan, port_path, 5000) catch {
-    _ => []
+    _ => fail("replay failed")
   }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {
     _ => ()
   }
   if lines.length() == 0 {
-    return
+    fail("replay 未返回任何行")
   }
   if lines.length() > 1 && lines[1].contains("spawn-failed") {
-    return
+    fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(lines.length(), 4)
   assert_true(lines[1].contains("\"id\":\"c9001\""))

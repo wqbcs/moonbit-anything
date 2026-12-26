@@ -27,8 +27,17 @@ test "CS-40 drift_report_json：按 case 去重、保留首次 kind、干净时 
   assert_true(text.contains("\"drifted\":1"))
   assert_true(text.contains("\"case_id\":\"c0001\""))
   assert_true(!text.contains("c0002"))
-  // 干净：录制对自己的重放无差异
-  let clean = @model.drift_report_json(unit="h", target="native", cases=2, diffs=[])
+  // 干净：录制对自己的重放无差异（真实跑 diff_recordings，不伪造字面量）
+  let clean_diffs = @model.diff_recordings(recording, recording) catch {
+    _ => fail("diff_recordings failed")
+  }
+  assert_eq(clean_diffs.length(), 0)
+  let clean = @model.drift_report_json(
+    unit="h",
+    target="native",
+    cases=2,
+    diffs=clean_diffs,
+  )
   let clean_text = clean.stringify()
   assert_true(clean_text.contains("\"drifted\":0"))
   assert_true(clean_text.contains("\"drifted_cases\":[]"))

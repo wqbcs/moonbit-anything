@@ -3,7 +3,7 @@
 test "FS-03/04 native 读写往返与缺失文件错误" {
   let path = "fs_probe_test.tmp"
   @model.native_write(path, "hello\nfile") catch {
-    _ => ()
+    _ => fail("native_write failed")
   }
   assert_true(@model.native_exists(path))
   let content = @model.native_read(path) catch { _ => "<error>" }
@@ -22,7 +22,7 @@ test "FS-03/04 native 读写往返与缺失文件错误" {
 test "FS-04 空文件返回空串" {
   let path = "fs_probe_empty.tmp"
   @model.native_write(path, "") catch {
-    _ => ()
+    _ => fail("native_write failed")
   }
   let content = @model.native_read(path) catch { _ => "<error>" }
   assert_eq(content, "")

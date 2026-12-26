@@ -22,7 +22,9 @@ fn perf_recording(count : Int32) -> Array[String] {
 test "性能基线：1000 条动作解析+比对+裁决 < 5s（回归警报）" {
   let lines = perf_recording(1000)
   let start = @async.now()
-  let diffs = @model.diff_recordings(lines, lines) catch { _ => [] }
+  let diffs = @model.diff_recordings(lines, lines) catch {
+    _ => fail("diff_recordings failed")
+  }
   assert_eq(diffs.length(), 0)
   let evaluation = @model.evaluate(
     lines,

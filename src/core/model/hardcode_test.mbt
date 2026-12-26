@@ -52,7 +52,9 @@ test "VR-19 短字符串不进入字面量集合（避免误报）" {
     hc_header(),
     "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"stdout\":\"ok\"}}",
   ]
-  let literals = @model.collect_literals(lines) catch { _ => [] }
+  let literals = @model.collect_literals(lines) catch {
+    _ => fail("collect_literals failed")
+  }
   assert_eq(literals.length(), 0)
   let suspected = @model.is_suspected_hardcode("ok ok ok", lines) catch {
     _ => true
@@ -80,7 +82,9 @@ test "VR-19 常见 MIME/协议字符串不计入证据（防误报）" {
     hc_header(),
     "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"headers\":{\"content-type\":\"application/json\",\"x\":\"text/plain\"}}}",
   ]
-  let literals = @model.collect_literals(lines) catch { _ => [] }
+  let literals = @model.collect_literals(lines) catch {
+    _ => fail("collect_literals failed")
+  }
   assert_eq(literals.length(), 0)
   let suspected = @model.is_suspected_hardcode(
     "application/json text/plain utf-8", lines,

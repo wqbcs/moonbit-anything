@@ -310,8 +310,11 @@ test "端口分配不同 handle 属行为差异，不得报格式错误" {
     "{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"C\"},\"expect\":{\"ok\":true,\"handle\":\"h2\"}}",
     "{\"t\":\"method\",\"id\":\"c0002\",\"input\":{\"handle\":\"h2\",\"method\":\"m\"},\"expect\":{\"ok\":1}}",
   ]
-  let diffs = @model.diff_recordings(expected, observed) catch { _ => [] }
-  assert_true(diffs.length() > 0)
+  let diffs = @model.diff_recordings(expected, observed) catch {
+    _ => fail("diff_recordings failed")
+  }
+  assert_eq(diffs.length(), 1)
+  assert_eq(diffs[0].kind().to_string(), "body-field")
 }
 
 ///|

@@ -1,13 +1,4 @@
 ///|
-fn action_count(lines : Array[String]) -> Int32 {
-  if lines.length() == 0 {
-    0
-  } else {
-    lines.length() - 1
-  }
-}
-
-///|
 test "VR-26 覆盖统计从录制推出：无 stdin 维度、未校验文件" {
   let lines : Array[String] = [
     "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"stdin\":\"\"},\"expect\":{\"exit\":0}}",
@@ -40,9 +31,15 @@ test "VR-26 错误分支全覆盖时写\"无\"" {
 }
 
 ///|
-test "action_count 不把 header 计入" {
-  let lines : Array[String] = ["h", "a", "b"]
-  assert_eq(action_count(lines), 2)
+test "VR-26 header 不计入动作数（Coverage::actions）" {
+  let lines : Array[String] = [
+    "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{},\"expect\":{\"exit\":0}}",
+  ]
+  let coverage = @model.summarize_coverage(lines, false) catch {
+    _ => fail("summarize_coverage failed")
+  }
+  assert_eq(coverage.actions(), 2)
 }
 
 ///|

@@ -86,3 +86,26 @@ test "CT-03/CT-05 篡改与缺失被契约校验命中，unit 不一致报 Inval
   }
   assert_eq(bad_schema, 4)
 }
+
+///|
+test "CS-53 / CT-05：空契约与事后新增未签名文件必须被拒" {
+  let recording = "{\"t\":\"header\"}\n"
+  let text = @model.contract_text("u", [("recording.jsonl", recording)])
+  let extra = @model.verify_contract(text, "u", [
+    ("recording.jsonl", recording),
+    ("known-diffs.jsonl", "{\"case_id\":\"c0001\"}"),
+  ]) catch {
+    _ => fail("verify_contract failed")
+  }
+  assert_eq(extra.length(), 1)
+  assert_true(extra[0].contains("未签名文件 known-diffs.jsonl"))
+  let empty_contract = "{\"schema\":\"moonbit-anything/contract@1\",\"unit\":\"u\",\"files\":{}}"
+  let empty = @model.verify_contract(empty_contract, "u", [
+    ("recording.jsonl", recording),
+  ]) catch {
+    _ => fail("verify_contract failed")
+  }
+  let joined = empty.join("；")
+  assert_true(joined.contains("contract.files 为空"))
+  assert_true(joined.contains("未签名文件 recording.jsonl"))
+}

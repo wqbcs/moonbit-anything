@@ -556,7 +556,10 @@ async fn main {
   if command == "selftest" {
     let results = match parsed.flag("only") {
       Some(raw) => @model.run_only(raw) catch { err => die_engine(err) }
-      None => @model.run_all() catch { _ => [] }
+      None => @model.run_all() catch { err => die_engine(err) }
+    }
+    if results.length() == 0 {
+      die(4, "selftest 未返回任何结果（拒绝空结果假绿）")
     }
     let mut failed = 0
     for result in results {
@@ -614,9 +617,10 @@ async fn main {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
-    let accepted = match parsed.flag("accept-known-diffs") {
-      Some(raw) => @string.parse_int(raw) catch { _ => 0 }
-      None => 0
+    let accepted = @model.resolve_accepted_count(
+      parsed.flag("accept-known-diffs"),
+    ) catch {
+      err => die_engine(err)
     }
     // IP-06：--replay <entry> 用 MoonBit 内建回放器生成本次 observed（不写盘）
     let observed_override : Array[String]? = match parsed.flag("replay") {
@@ -1447,9 +1451,10 @@ async fn main {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
-    let accepted = match parsed.flag("accept-known-diffs") {
-      Some(raw) => @string.parse_int(raw) catch { _ => 0 }
-      None => 0
+    let accepted = @model.resolve_accepted_count(
+      parsed.flag("accept-known-diffs"),
+    ) catch {
+      err => die_engine(err)
     }
     let fs = @model.default_filesystem()
     let fuzz_target = recording_header_target(fs, dir) catch {
@@ -1485,6 +1490,10 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
+    // 诚实披露：confidence 不执行构建/测试，不得让 verdict=pass 被误读为含构建证据
+    append_evaluation_note(
+      evaluation, "端口构建/测试：未执行（confidence 不做构建/测试；需要构建证据请用 gate）",
+    )
     // IP-14：confidence = 真实覆盖/证据 + evaluation 的 verdict/not_proven（CS-07…CS-09）
     let rec_lines = @model.split_text_lines(
       fs.read(dir + "/recording.jsonl") catch {
@@ -1579,6 +1588,16 @@ async fn main {
       err => die_engine(err)
     }
     let moon_version = resolve_moon_version_now()
+    let kd_path = dir + "/" + @model.known_diffs_file()
+    let next_accepted : Int32 = if fs.exists(kd_path) {
+      let kd_text = fs.read(kd_path) catch { err => die_engine(err) }
+      let (exemptions, _) = @model.parse_known_diffs(kd_text) catch {
+        err => die_engine(err)
+      }
+      exemptions.length()
+    } else {
+      0
+    }
     let evaluation = @model.run_unit(
       fs,
       dir,
@@ -1587,7 +1606,7 @@ async fn main {
       true,
       moon_version~,
       mbt_any_version="0.0.1",
-      accepted_count=0,
+      accepted_count=next_accepted,
       allow_fallback=false,
       tolerance=float_tolerance,
       roots=path_roots,

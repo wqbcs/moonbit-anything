@@ -54,9 +54,10 @@ pub fn RecordingHeader::nondeterministic(
 }
 
 ///|
-/// CS-52 / RF-52：已知非确定维度（规范顺序）。
+/// CS-52 / RF-52：`--nondeterministic` 可声明的维度（规范顺序）；
+/// `unicode-normalization`（VR-24）尚未实现，CLI 拒绝声明（header 手写仍可被解析但比较时忽略）。
 pub fn known_nondeterminism_dimensions() -> Array[String] {
-  ["time", "elapsed", "memory", "unicode-normalization"]
+  ["time", "elapsed", "memory"]
 }
 
 ///|
@@ -76,7 +77,7 @@ pub fn parse_nondeterministic_dimensions(
       raise error_usage(
         "--nondeterministic 未知维度: " +
         name +
-        "（允许: time,elapsed,memory,unicode-normalization）",
+        "（允许: time,elapsed,memory）",
       )
     }
     if !picked.contains(name) {

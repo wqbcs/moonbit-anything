@@ -685,3 +685,45 @@ test "MF-13 / CS-52：manifest 与 header 的 nondeterministic 不一致时警�
     !ok_eval.report().stringify().contains("nondeterministic-mismatch"),
   )
 }
+
+///|
+test "CS-53 / VR-02：strict 下未放行的步骤不得登记 loosened" {
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let expected : Array[String] = [
+    header, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\\r\\n\",\"headers\":{\"date\":\"x\"}}}",
+  ]
+  let observed : Array[String] = [
+    header, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"ok\\n\",\"headers\":{\"date\":\"y\"}}}",
+  ]
+  let strict_eval = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    strict=true,
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  let strict_report = strict_eval.report().stringify()
+  assert_true(!strict_report.contains("\"crlf\""))
+  assert_true(!strict_report.contains("\"http-headers\""))
+  let loose_eval = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  let loose_report = loose_eval.report().stringify()
+  assert_true(loose_report.contains("\"crlf\""))
+  assert_true(loose_report.contains("\"http-headers\""))
+}

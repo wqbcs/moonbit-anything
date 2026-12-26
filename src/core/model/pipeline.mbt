@@ -499,13 +499,15 @@ pub fn evaluate(
     None => ()
   }
   let loosened : Array[String] = []
-  if any_cr(expected) || any_cr(observed) {
+  // VR-02 / VR-03：strict 下 1–4/6–10 未放行，不得登记；仅第 5 步（paths）在 strict 也生效
+  if !is_strict && (any_cr(expected) || any_cr(observed)) {
     loosened.push("crlf")
   }
-  if any_esc(expected) || any_esc(observed) {
+  if !is_strict && (any_esc(expected) || any_esc(observed)) {
     loosened.push("ansi")
   }
-  if has_volatile_headers(expected) || has_volatile_headers(observed) {
+  if !is_strict &&
+    (has_volatile_headers(expected) || has_volatile_headers(observed)) {
     loosened.push("http-headers")
   }
   if any_path_reference(expected, path_roots) ||

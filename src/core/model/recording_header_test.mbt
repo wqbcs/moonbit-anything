@@ -84,10 +84,10 @@ test "CS-52 --nondeterministic 解析：去重/规范顺序/非法 Usage" {
     ["time", "elapsed", "memory"],
   )
   assert_eq(
-    @model.parse_nondeterministic_dimensions("unicode-normalization") catch {
+    @model.parse_nondeterministic_dimensions("time,elapsed,memory") catch {
       _ => []
     },
-    ["unicode-normalization"],
+    ["time", "elapsed", "memory"],
   )
   let code_of = fn(raw : String) -> Int32 {
     let code = try {

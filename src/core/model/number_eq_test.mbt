@@ -65,10 +65,12 @@ test "CS-42 --float-tolerance：解析、相对/绝对容差与 strict 优先级
   let observed : Array[String] = [
     header, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"\",\"stderr\":\"\",\"n\":1.01}}",
   ]
-  let d_default = @model.diff_recordings(expected, observed) catch { _ => [] }
+  let d_default = @model.diff_recordings(expected, observed) catch {
+    _ => fail("diff_recordings failed")
+  }
   assert_true(d_default.length() > 0)
   let d_loose = @model.diff_recordings(expected, observed, tolerance=0.05) catch {
-    _ => []
+    _ => fail("diff_recordings failed")
   }
   assert_eq(d_loose.length(), 0)
 }
