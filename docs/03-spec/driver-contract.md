@@ -24,7 +24,7 @@ moonbit-anything replay <recording.jsonl> --entry <path-to-port> --out <observed
 | --- | --- |
 | DR-04 | `--out` 首行必须是录制里的 **header 原样复制**（保证 `diff_recordings` 的 unit/target 校验通过） |
 | DR-05 | 其后每个 action 一行：`{"t":"call","id":"<录制里的 id>","input":<原 input>,"expect":{...}}` |
-| DR-06 | `expect` 至少包含 `exit`（整数；信号退出为负数）与 `stdout`/`stderr`（字符串） |
+| DR-06 | `expect` 至少包含 `exit`（整数；信号退出为负数）与 `stdout`/`stderr`（字符串）；可选 `files`：受监视文件在动作结束后的内容快照（`watch_files` glob 语义见 RF-16；未声明或未命中时不出现该键，W61 / CS-66） |
 | DR-07 | 超过 1 MiB 的输出必须截断并加 `"truncated":{"stream":"stdout","bytes":N}`（与 RF-15 一致） |
 | DR-08 | 顺序必须与录制一致（RF-03）；不得跳过任何 action |
 

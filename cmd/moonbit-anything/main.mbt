@@ -770,12 +770,20 @@ async fn main {
               err => die_engine(err)
             }
         }
+        let replay_watch_files = manifest_watch_files(replay_fs, dir, unit) catch {
+          err => die_engine(err)
+        }
         let recording_text = replay_fs.read(recording_path) catch {
           err => die_engine(err)
         }
         replay_observed_path = observed_path
         Some(
-          @harness.replay_to_observed_native(recording_text, entry, timeout_ms) catch {
+          @harness.replay_to_observed_native(
+            recording_text,
+            entry,
+            timeout_ms,
+            watch_files=replay_watch_files,
+          ) catch {
             err => die_engine(err)
           },
         )
@@ -1296,7 +1304,11 @@ async fn main {
       header_map["pins"] = Json::object(pins)
       let header_line = Json::object(header_map).stringify()
       let observed_lines = @harness.replay_plan_native(
-        header_line, plan_text, entry_path, 30000,
+        header_line,
+        plan_text,
+        entry_path,
+        30000,
+        watch_files=watches,
       ) catch {
         err => die_engine(err)
       }
@@ -2661,6 +2673,11 @@ async fn main {
     if timeout_ms <= 0 {
       die(2, "--timeout 需要正整数（毫秒）")
     }
+    let watch_files : Array[String]? = match parsed.flag("watch-files") {
+      Some(raw) =>
+        Some(@model.parse_watch_files(raw) catch { err => die_engine(err) })
+      None => None
+    }
     let fs = @model.default_filesystem()
     let recording_text = fs.read(recording_path) catch {
       err => die_engine(err)
@@ -2669,13 +2686,22 @@ async fn main {
       Some(plan_path) => {
         let plan_text = fs.read(plan_path) catch { err => die_engine(err) }
         @harness.replay_plan_native(
-          recording_text, plan_text, entry, timeout_ms,
+          recording_text,
+          plan_text,
+          entry,
+          timeout_ms,
+          watch_files?,
         ) catch {
           err => die_engine(err)
         }
       }
       None =>
-        @harness.replay_to_observed_native(recording_text, entry, timeout_ms) catch {
+        @harness.replay_to_observed_native(
+          recording_text,
+          entry,
+          timeout_ms,
+          watch_files?,
+        ) catch {
           err => die_engine(err)
         }
     }
@@ -2715,6 +2741,21 @@ fn load_manifest_checked(
   let manifest = @model.parse_manifest(text, unit)
   @model.validate_bridge_ir(fs, dir, manifest)
   manifest
+}
+
+///|
+/// W61 / CS-66：从 unit 目录 manifest 读取 watch_files（无 manifest → 空）。
+fn manifest_watch_files(
+  fs : @model.FileSystem,
+  dir : String,
+  unit : String,
+) -> Array[String] raise @model.EngineError {
+  let path = dir + "/" + @model.manifest_file()
+  if !fs.exists(path) {
+    return []
+  }
+  let manifest = @model.parse_manifest(fs.read(path), unit)
+  manifest.watch_files()
 }
 
 ///|

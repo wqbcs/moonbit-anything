@@ -185,3 +185,77 @@ async test "DR-32 stateful 计划回放：ctor/method 项走同一端口 JSON �
   assert_true(lines[3].contains("\"id\":\"c9003\""))
   assert_true(lines[3].contains("\"words\":1"))
 }
+
+///|
+/// W61 / CS-66：replay 按 watch_files 在 call 之后快照受监视文件，写入 observed `expect.files`
+/// （不依赖调用前状态：文件已存在同内容也照样采集）；未声明 watch_files 时不产生 `files` 键。
+/// 无 node 环境（spawn-failed）跳过，不伪造通过。
+#cfg(target="native")
+async test "W61 / CS-66 replay 按 watch_files 采集文件副作用" {
+  let dir = @fs.tmpdir(prefix="harness-watch-") catch {
+    _ => fail("tmpdir failed")
+  }
+  let script_path = dir + "/side.js"
+  let script =
+    #|import { mkdirSync, writeFileSync } from "node:fs";
+    #|mkdirSync("out", { recursive: true });
+    #|writeFileSync("out/a.txt", "x");
+    #|process.stdout.write("ok");
+  @fs.write_text(script_path, script) catch {
+    _ => fail("write script failed")
+  }
+  let cwd = dir.replace_all(old="\\", new="/")
+  let recording = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"watch\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[],\"cwd\":\"" +
+    cwd +
+    "\"},\"expect\":{\"exit\":0,\"stdout\":\"ok\",\"stderr\":\"\"}}\n"
+  let lines = @harness.replay_to_observed_native(
+    recording,
+    script_path,
+    20000,
+    watch_files=["out/**"],
+  ) catch {
+    _ => fail("replay failed")
+  }
+  if lines.length() == 0 {
+    fail("replay 未返回任何行")
+  }
+  if lines.length() > 1 && lines[1].contains("spawn-failed") {
+    fail("需要 node 环境（spawn-failed）")
+  }
+  assert_eq(lines.length(), 2)
+  assert_true(lines[1].contains("\"files\":{\"out/a.txt\":\"x\"}"))
+  let plain = @harness.replay_to_observed_native(recording, script_path, 20000) catch {
+    _ => fail("replay failed")
+  }
+  // 再次带 watch_files 回放（文件已存在同内容）：快照语义仍到出 files（不因无变化而漏报）
+  let again = @harness.replay_to_observed_native(
+    recording,
+    script_path,
+    20000,
+    watch_files=["out/**"],
+  ) catch {
+    _ => fail("replay failed")
+  }
+  // 计划驱动（kind=call 项）同样采集
+  let plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"watch\",\"target\":\"js\",\"items\":[{\"id\":\"c9001\",\"argv\":[],\"cwd\":\"" +
+    cwd +
+    "\"}]}"
+  let plan_lines = @harness.replay_plan_native(
+    recording,
+    plan,
+    script_path,
+    20000,
+    watch_files=["out/**"],
+  ) catch {
+    _ => fail("replay failed")
+  }
+  @fs.remove(dir, recursive=true, allow_missing=true) catch {
+    _ => ()
+  }
+  assert_eq(plain.length(), 2)
+  assert_true(!plain[1].contains("\"files\""))
+  assert_eq(again.length(), 2)
+  assert_true(again[1].contains("\"files\":{\"out/a.txt\":\"x\"}"))
+  assert_eq(plan_lines.length(), 2)
+  assert_true(plan_lines[1].contains("\"files\":{\"out/a.txt\":\"x\"}"))
+}

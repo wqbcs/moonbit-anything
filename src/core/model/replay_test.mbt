@@ -254,3 +254,34 @@ test "CS-55 is_js_entry：大小写不敏感后缀判定" {
   assert_false(@model.is_js_entry("port.mbt"))
   assert_false(@model.is_js_entry("portjs"))
 }
+
+///|
+test "W61 / CS-66 observed 行可带 expect.files（无 files 时不出现该键）" {
+  let text = "{\"t\":\"header\"}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  let call = @model.parse_replay_calls(text)[0]
+  let files : Json? = Some({ "dist/a.txt": "x" })
+  let line = @model.observed_call_line_json(
+    call,
+    0,
+    Json::string(""),
+    Json::string(""),
+    files?,
+  )
+  let parsed = @json.parse(line.clamped_view())
+  guard parsed
+    is { "expect": { "files": { "dist/a.txt": String(content), .. }, .. }, .. } else {
+    fail("bad observed line")
+  }
+  assert_eq(content, "x")
+  let plain = @model.observed_call_line(call, 0, "out", "err")
+  assert_true(!plain.contains("\"files\""))
+  let text_line = @model.observed_call_line(call, 0, "out", "err", files?)
+  assert_true(text_line.contains("\"files\":{\"dist/a.txt\":\"x\"}"))
+  // plan observed 行同样支持 files
+  let plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"items\":[{\"id\":\"c9001\",\"argv\":[]}]}"
+  let item = @model.parse_plan_items(plan)[0]
+  let plan_plain = @model.observed_plan_line(item, 0, "ok", "")
+  assert_true(!plan_plain.contains("\"files\""))
+  let plan_line = @model.observed_plan_line(item, 0, "ok", "", files?)
+  assert_true(plan_line.contains("\"files\":{\"dist/a.txt\":\"x\"}"))
+}

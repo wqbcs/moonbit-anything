@@ -165,6 +165,7 @@ fn capture_expect(
   detail? : String,
   truncated_stream? : String,
   truncated_bytes? : Int32,
+  files? : Json,
 ) -> Json {
   let expect : Map[String, Json] = Map([])
   expect["exit"] = Json::number(exit_code.to_double())
@@ -187,6 +188,10 @@ fn capture_expect(
     }
     _ => ()
   }
+  match files {
+    Some(value) => expect["files"] = value
+    None => ()
+  }
   Json::object(expect)
 }
 
@@ -202,6 +207,7 @@ pub fn observed_call_line_json(
   detail? : String,
   truncated_stream? : String,
   truncated_bytes? : Int32,
+  files? : Json,
 ) -> String {
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string("call")
@@ -215,6 +221,7 @@ pub fn observed_call_line_json(
     detail?,
     truncated_stream?,
     truncated_bytes?,
+    files?,
   )
   Json::object(obj).stringify()
 }
@@ -230,6 +237,7 @@ pub fn observed_call_line(
   detail? : String,
   truncated_stream? : String,
   truncated_bytes? : Int32,
+  files? : Json,
 ) -> String {
   observed_call_line_json(
     call,
@@ -240,6 +248,7 @@ pub fn observed_call_line(
     detail?,
     truncated_stream?,
     truncated_bytes?,
+    files?,
   )
 }
 
@@ -573,6 +582,7 @@ pub fn observed_plan_line_json(
   detail? : String,
   truncated_stream? : String,
   truncated_bytes? : Int32,
+  files? : Json,
 ) -> String {
   let input : Map[String, Json] = Map([])
   let argv_json : Array[Json] = []
@@ -593,6 +603,7 @@ pub fn observed_plan_line_json(
     detail?,
     truncated_stream?,
     truncated_bytes?,
+    files?,
   )
   Json::object(obj).stringify()
 }
@@ -608,6 +619,7 @@ pub fn observed_plan_line(
   detail? : String,
   truncated_stream? : String,
   truncated_bytes? : Int32,
+  files? : Json,
 ) -> String {
   observed_plan_line_json(
     item,
@@ -618,6 +630,7 @@ pub fn observed_plan_line(
     detail?,
     truncated_stream?,
     truncated_bytes?,
+    files?,
   )
 }
 

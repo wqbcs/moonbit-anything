@@ -71,7 +71,7 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--strict` | 关闭归一化步骤 1–4、6–10（保留第 5 步路径占位符还原，VR-03 / CS-50） |
 | `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
 | `--max-report <n>` | 限制报告条目数（默认 50） |
-| `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33） |
+| `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33）；W61 / CS-66：若 unit 目录存在 manifest，则按其 `watch_files` 采集 observed `expect.files` |
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
 | `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate`/`next`/`confidence`/`fuzz`/`reduce` 同样接受并透传（W33） |
 
@@ -97,7 +97,7 @@ moonbit-anything gate [OPTIONS] <unit>
 
 ### `replay`
 ```
-moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <entry> --out <observed.jsonl> [--timeout <ms>]
+moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <entry> --out <observed.jsonl> [--timeout <ms>] [--watch-files <csv>]
 ```
 把录制（或 fuzz 计划）打到端口上，产出 `observed.jsonl`（DR-01…DR-30；取代旧 `driver/driver.mjs`，ADR-0010 / IP-06）。
 **仅 native 后端可用**（js 后端报 `Toolchain`，退出码 3）。
@@ -108,6 +108,7 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 | `--out <observed.jsonl>` | 输出路径；先写 `.tmp` 再重命名（DR-13，失败不留半成品） |
 | `--plan <input-set.json>` | fuzz 计划模式（DR-16…DR-19 / DR-31）：逐条执行 `items[]`，不用录制的动作列表；支持 `kind=argv` 与 `kind=http` 计划（全为 `kind=http` 时走 HTTP 端口服务回放） |
 | `--timeout <ms>` | 单条子进程超时（默认 30000；正整数，否则 `Usage` 2） |
+| `--watch-files <csv>` | 文件副作用采集白名单（W61 / CS-66 / RF-16）：逗号分隔非空 glob（同 `record --watch-files` 语义；非法/空 → `Usage` 2）；每个 one-shot call / 计划项结束后快照命中的受监视文件（相对 `call.cwd`），写入 observed `expect.files`；未提供时不采集；stateful/HTTP 回放暂不采集 |
 
 自动分流：录制含 `t=http` 动作时走 HTTP 回放（DR-26…DR-30 / CS-33：以 `PORT` 启动 `--entry` 作为 HTTP 端口服务，`$PORT` 改写为新端口并逐条重放请求）；首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24）；否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。
 
@@ -363,6 +364,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-59 | W47 审计收尾：① `info` 无 `<unit>` 时传 `--dir`/`--root` 改为 fail-fast（`Usage` 2，消息含「--dir/--root 仅与 info <unit> 同用」；此前静默无效）；② 示例外部测试 `examples/from-tests/node/external.test.mjs` 支持环境变量 `MBT_FROM_TESTS_SEED=<path>` 改写种子输出路径（缺省仍写 `seed/tests.jsonl`，仅示例脚本行为、非工具契约）；③ CI `from-tests example` 用临时种子并断言受版本控制的 fixture `seed/tests.jsonl` 未被改写；CI `CLI failure paths` 增 `info --dir`/`info --root` → 2 |
 | CS-62 | W52 审计收尾：① MF-14 `record` 写 `created_at`（首次= `--pin-clock`，重录由 CLI 读取既有 manifest 保留；`updated_at` 仍为本次时钟；解析为可选非空字符串，非法 → 4）；② MF-12 `bridge` 在 `--entry`/`--ir` 且 unit 目录存在 manifest 时写 `<dir>/bridge-ir.json` 并更新 manifest `bridge`（`{ir:"bridge-ir.json",lang}`，保留其它字段，不写 `updated_at`）；`bridge-ir.json` 已存在且无 `--force` → `Usage` 2；无 manifest 或录制模式不写 manifest；`manifest_with_bridge` 纯函数承载 |
 | CS-65 | W56 / MF-15：默认录制解析（无 `--target`）：`recording.jsonl` 存在则沿用 legacy；否则若 manifest 只有一个 target，则用 `manifest.recordings[T]` 录制并优先 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）；多 target 且无 `recording.jsonl` → `InvalidFormat` 4（提示 `--target <T>` / `--target all`）；适用于 `diff`/`gate`（含 `--replay`，`--target T` 用 recordings[T]）/`confidence`/`next`/`coverage`/`fuzz`/`drift`/`mutate`/`bench`/`bridge` 录制模式/`scan` 等默认读取路径 |
+| CS-66 | W61 / RF-16 / DR-06：内建回放按 `watch_files` 采集文件副作用——`replay` 与 `replay --plan` 新增 `--watch-files <csv>`（解析同 CS-64：逗号分隔非空 glob、去重保序、空条目/空串 → `Usage` 2）；`diff`/`gate --replay` 自动读取 unit 目录 `manifest.json` 的 `watch_files`（无 manifest → 空）；`record --inputs` 把 `--watch-files`/既有 manifest 的 `watch_files` 透传给 `replay_plan_native`；每个 one-shot call / 计划项结束后按 RF-16 glob 语义快照命中的受监视文件（相对 `call.cwd`，文本内容）写入 observed `expect.files`（空快照不写键）；stateful/HTTP 回放与 HTTP/stateful 计划暂不采集；仅 native 后端（js 报 `Toolchain` 3） |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

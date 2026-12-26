@@ -45,6 +45,7 @@ fn push_observed_call(
   observed : Array[String],
   call : @model.ReplayCall,
   proc : @proc_capture.CapturedProcess,
+  files? : Json,
 ) -> Unit {
   let stdout_json = proc.stdout().to_json()
   let stderr_json = proc.stderr().to_json()
@@ -59,6 +60,7 @@ fn push_observed_call(
         stderr_json,
         truncated_stream="stderr",
         truncated_bytes=err_total,
+        files?,
       ),
     )
   } else if out_total > 0 {
@@ -70,6 +72,7 @@ fn push_observed_call(
         stderr_json,
         truncated_stream="stdout",
         truncated_bytes=out_total,
+        files?,
       ),
     )
   } else {
@@ -79,6 +82,7 @@ fn push_observed_call(
         proc.exit_code(),
         stdout_json,
         stderr_json,
+        files?,
       ),
     )
   }
@@ -90,6 +94,7 @@ fn push_observed_plan(
   observed : Array[String],
   item : @model.PlanItem,
   proc : @proc_capture.CapturedProcess,
+  files? : Json,
 ) -> Unit {
   let stdout_json = proc.stdout().to_json()
   let stderr_json = proc.stderr().to_json()
@@ -104,6 +109,7 @@ fn push_observed_plan(
         stderr_json,
         truncated_stream="stderr",
         truncated_bytes=err_total,
+        files?,
       ),
     )
   } else if out_total > 0 {
@@ -115,6 +121,7 @@ fn push_observed_plan(
         stderr_json,
         truncated_stream="stdout",
         truncated_bytes=out_total,
+        files?,
       ),
     )
   } else {
@@ -124,6 +131,7 @@ fn push_observed_plan(
         proc.exit_code(),
         stdout_json,
         stderr_json,
+        files?,
       ),
     )
   }
@@ -149,10 +157,125 @@ async fn run_one_shot(
 
 ///|
 #cfg(target="native")
+fn watch_pattern_root(pattern : String) -> String {
+  if pattern.has_suffix("/**") {
+    return pattern[:pattern.length() - 3].to_owned()
+  }
+  if pattern.has_suffix("*") {
+    let head = pattern[:pattern.length() - 1].to_owned()
+    match head.rev_find("/") {
+      Some(index) => return head[:index].to_owned()
+      None => return ""
+    }
+  }
+  ""
+}
+
+///|
+/// W61 / CS-66：读取文件文本；不存在或不可读 → `None`。
+#cfg(target="native")
+async fn read_text_opt(path : String) -> String? noraise {
+  let text = @fs.read_text(path) catch { _ => return None }
+  Some(text)
+}
+
+///|
+/// W61 / CS-66：分类路径（0=跳过、1=目录、2=常规文件）。
+#cfg(target="native")
+async fn watch_kind(path : String) -> Int32 noraise {
+  let kind = @fs.kind(path) catch { _ => return 0 }
+  match kind {
+    Directory => 1
+    Regular => 2
+    _ => 0
+  }
+}
+
+///|
+/// W61 / CS-66：递归收集 `base/rel_root` 下的常规文件相对路径（相对 `base`）。
+#cfg(target="native")
+async fn walk_watch_dir(
+  base : String,
+  rel_root : String,
+  out : Array[String],
+) -> Unit noraise {
+  let dir = if rel_root.is_empty() {
+    base
+  } else if base.is_empty() {
+    rel_root
+  } else {
+    base + "/" + rel_root
+  }
+  let entries = @fs.readdir(dir) catch { _ => return }
+  for name in entries {
+    let rel = if rel_root.is_empty() { name } else { rel_root + "/" + name }
+    let path = if base.is_empty() { rel } else { base + "/" + rel }
+    let kind = watch_kind(path)
+    if kind == 1 {
+      walk_watch_dir(base, rel, out)
+    } else if kind == 2 {
+      out.push(rel)
+    }
+  }
+}
+
+///|
+/// W61 / CS-66：按 watch_files 快照相关文件（相对路径 → 文本内容）。
+/// 含 `*` 的 pattern 遍历其根后按 `watch_path_matches` 过滤；精确路径直接作为候选。
+#cfg(target="native")
+async fn snapshot_watch_files(
+  base : String,
+  patterns : Array[String],
+) -> Map[String, String] noraise {
+  let candidates : Array[String] = []
+  for pattern in patterns {
+    if pattern.has_suffix("*") {
+      let root = watch_pattern_root(pattern)
+      let found : Array[String] = []
+      walk_watch_dir(base, root, found)
+      for rel in found {
+        if @model.watch_path_matches(rel, pattern) && !candidates.contains(rel) {
+          candidates.push(rel)
+        }
+      }
+    } else if !candidates.contains(pattern) {
+      candidates.push(pattern)
+    }
+  }
+  let snapshot : Map[String, String] = Map([])
+  for rel in candidates {
+    let path = if base.is_empty() { rel } else { base + "/" + rel }
+    match read_text_opt(path) {
+      Some(text) => snapshot[rel] = text
+      None => ()
+    }
+  }
+  snapshot
+}
+
+///|
+/// W61 / CS-66：把快照转成 observed `files` JSON；空快照 → `None`（不写 `files` 键）。
+#cfg(target="native")
+fn snapshot_files_json(snapshot : Map[String, String]) -> Json? {
+  if snapshot.is_empty() {
+    return None
+  }
+  let files : Map[String, Json] = Map([])
+  for entry in snapshot {
+    files[entry.0] = Json::string(entry.1)
+  }
+  Some(Json::object(files))
+}
+
+///|
+/// W61 / CS-66：one-shot 回放；带 `watch_files` 时在每个 call 之后快照受监视文件，
+/// 写入 observed `expect.files`（动作结束后受监视文件的内容，不依赖调用前状态）。
+#cfg(target="native")
 pub async fn replay_to_observed_native(
   recording_text : String,
   entry : String,
   timeout_ms : Int32,
+  watch_files? : Array[String],
 ) -> Array[String] raise @model.EngineError {
   if @model.recording_is_stateful(recording_text) {
     return replay_stateful_native(recording_text, entry, timeout_ms)
@@ -161,6 +284,11 @@ pub async fn replay_to_observed_native(
     return replay_http_native(recording_text, entry, timeout_ms)
   }
   let calls = @model.parse_replay_calls(recording_text)
+  let patterns = match watch_files {
+    Some(values) => values
+    None => []
+  }
+  let capture_files = patterns.length() > 0
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
     let is_js = @model.is_js_entry(entry)
@@ -177,11 +305,24 @@ pub async fn replay_to_observed_native(
     } catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }
+    let changed_files = if capture_files {
+      snapshot_files_json(snapshot_watch_files(call.cwd(), patterns))
+    } else {
+      None
+    }
     match outcome {
-      ReplayDone(proc) => push_observed_call(observed, call, proc)
+      ReplayDone(proc) =>
+        push_observed_call(observed, call, proc, files?=changed_files)
       ReplayTimeout =>
         observed.push(
-          @model.observed_call_line(call, -1, "", "", error_code="timeout"),
+          @model.observed_call_line(
+            call,
+            -1,
+            "",
+            "",
+            error_code="timeout",
+            files?=changed_files,
+          ),
         )
       ReplaySpawnFailed(detail) =>
         observed.push(
@@ -192,6 +333,7 @@ pub async fn replay_to_observed_native(
             detail,
             error_code="spawn-failed",
             detail~,
+            files?=changed_files,
           ),
         )
     }
@@ -386,12 +528,14 @@ async fn replay_stateful_plan_native(
 
 ///|
 /// `--plan` 模式（DR-16…DR-19）：逐条执行 input-set，header 取自录制（DR-17）。
+/// W61 / CS-66：带 `watch_files` 时每个 one-shot 项之后快照受监视文件写入 `expect.files`。
 #cfg(target="native")
 pub async fn replay_plan_native(
   recording_text : String,
   plan_text : String,
   entry : String,
   timeout_ms : Int32,
+  watch_files? : Array[String],
 ) -> Array[String] raise @model.EngineError {
   if @model.plan_is_stateful(plan_text) {
     return replay_stateful_plan_native(
@@ -405,6 +549,11 @@ pub async fn replay_plan_native(
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   let is_js = @model.is_js_entry(entry)
   let program = if is_js { "node" } else { entry }
+  let patterns = match watch_files {
+    Some(values) => values
+    None => []
+  }
+  let capture_files = patterns.length() > 0
   for item in items {
     let args : Array[String] = if is_js { [entry] } else { [] }
     for extra in item.argv() {
@@ -420,11 +569,24 @@ pub async fn replay_plan_native(
     ) catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }
+    let changed_files = if capture_files {
+      snapshot_files_json(snapshot_watch_files(item.cwd(), patterns))
+    } else {
+      None
+    }
     match outcome {
-      ReplayDone(proc) => push_observed_plan(observed, item, proc)
+      ReplayDone(proc) =>
+        push_observed_plan(observed, item, proc, files?=changed_files)
       ReplayTimeout =>
         observed.push(
-          @model.observed_plan_line(item, -1, "", "", error_code="timeout"),
+          @model.observed_plan_line(
+            item,
+            -1,
+            "",
+            "",
+            error_code="timeout",
+            files?=changed_files,
+          ),
         )
       ReplaySpawnFailed(detail) =>
         observed.push(
@@ -435,6 +597,7 @@ pub async fn replay_plan_native(
             detail,
             error_code="spawn-failed",
             detail~,
+            files?=changed_files,
           ),
         )
     }

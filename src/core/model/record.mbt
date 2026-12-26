@@ -299,8 +299,8 @@ pub fn validate_pin_clock(raw : String) -> String raise EngineError {
 }
 
 ///|
-/// RF-16 / CS-55：watch_files 白名单匹配（`dir/**` 目录前缀、`*` 后缀、精确路径）。
-fn watch_pattern_matches(name : String, pattern : String) -> Bool {
+/// W43 / CS-55；W61：公开为 `watch_path_matches`（harness 快照也用同一套语义）。
+pub fn watch_path_matches(name : String, pattern : String) -> Bool {
   if pattern.has_suffix("/**") {
     let prefix = pattern[:pattern.length() - 3].to_owned() + "/"
     name.has_prefix(prefix)
@@ -324,7 +324,7 @@ fn filter_action_files(value : Json, watch_files : Array[String]) -> Json {
               for entry in files_map {
                 let mut allowed = false
                 for pattern in watch_files {
-                  if watch_pattern_matches(entry.0, pattern) {
+                  if watch_path_matches(entry.0, pattern) {
                     allowed = true
                   }
                 }
