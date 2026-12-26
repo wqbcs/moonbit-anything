@@ -685,10 +685,15 @@ async fn main {
     let is_gate = command == "gate"
     let mut all_targets = false
     let mut single_target : String? = None
-    match (if is_gate { parsed.flag("target") } else { None }) {
+    match parsed.flag("target") {
       None => ()
       Some(value) =>
         if value == "all" {
+          if !is_gate {
+            die(
+              2, "diff 不支持 --target all（请按单个 target 各跑一次）",
+            )
+          }
           if parsed.has_flag("replay") {
             die(
               2, "--target all 不能与 --replay 同用（请按单个 target 各跑一次）",
@@ -712,10 +717,15 @@ async fn main {
           single_target = Some(value)
         } else if value == "wasm-gc" {
           die(
-            2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native/all",
+            2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native（gate 另支持 all）",
           )
         } else {
-          die(2, "未知的 --target: " + value + "（可用: js/native/all）")
+          die(
+            2,
+            "未知的 --target: " +
+            value +
+            "（可用: js/native，gate 另支持 all）",
+          )
         }
     }
     let dir = match parsed.flag("dir") {

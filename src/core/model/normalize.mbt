@@ -52,7 +52,7 @@ pub fn strip_bom(input : String) -> String {
 
 ///|
 /// 最小可用归一化：先剥 BOM，再统一 CRLF，最后收尾换行。
-/// 完整管线（ANSI 剥离、路径占位符、时间戳）见 verdict-rules.md VR-01（第 7 步未实现）。
+/// 完整管线（ANSI 剥离、路径占位符、时间戳、耗时/内存数字）见 verdict-rules.md VR-01。
 pub fn normalize_minimal(input : String) -> String {
   normalize_final_newline(normalize_newlines(strip_bom(input)))
 }
