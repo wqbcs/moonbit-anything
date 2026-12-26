@@ -1246,13 +1246,18 @@ async fn main {
         }
       None => "2026-01-01T00:00:00Z"
     }
+    // W69 / CS-74：重录时未提供 --nondeterministic 则保留既有 manifest 的声明
     let nondeterministic : Array[String] = match
       parsed.flag("nondeterministic") {
       Some(raw) =>
         @model.parse_nondeterministic_dimensions(raw) catch {
           err => die_engine(err)
         }
-      None => []
+      None =>
+        match existing_manifest {
+          Some(m) => m.nondeterministic()
+          None => []
+        }
     }
     if proxy_mode {
       let save_cases = parsed.has_flag("save-cases")
