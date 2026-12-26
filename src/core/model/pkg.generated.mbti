@@ -44,6 +44,12 @@ pub fn default_unit_dir(String?, String) -> String
 
 pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool) -> Array[CaseDiff] raise EngineError
 
+pub fn drift_case_pairs(Array[CaseDiff]) -> Array[(String, String)]
+
+pub fn drift_report_json(unit~ : String, target~ : String, cases~ : Int32, diffs~ : Array[CaseDiff]) -> @json.Json
+
+pub fn drift_summary_line(unit~ : String, target~ : String, cases~ : Int32, drifted~ : Int32) -> String
+
 pub fn drop_argv(ReduceInput, Int32) -> ReduceInput
 
 pub fn error_contract(String) -> EngineError
@@ -408,6 +414,7 @@ pub(all) enum Command {
   Contract
   Trace
   Next
+  Drift
   Unknown
 }
 pub fn Command::parse(String) -> Self

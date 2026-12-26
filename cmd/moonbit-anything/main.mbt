@@ -1508,6 +1508,80 @@ async fn main {
     }
     exit_with(0)
   }
+  if command == "drift" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "缺少 unit 名")
+    }
+    let unit = positionals[0]
+    g_error_mode.unit = unit
+    let dir = match parsed.flag("dir") {
+      Some(custom) => custom
+      None => resolve_root_dir(parsed, unit)
+    }
+    let original_entry = match parsed.flag("original") {
+      Some(path) => path
+      None => die(2, "drift 需要 --original <entry>")
+    }
+    let timeout_ms = match parsed.flag("timeout") {
+      Some(raw) =>
+        @string.parse_int(raw) catch {
+          _ => die(2, "--timeout 需要正整数（毫秒）")
+        }
+      None => 30000
+    }
+    if timeout_ms <= 0 {
+      die(2, "--timeout 需要正整数（毫秒）")
+    }
+    let fs = @model.default_filesystem()
+    let recording_text = fs.read(dir + "/recording.jsonl") catch {
+      err => die_engine(err)
+    }
+    let recording_lines = @model.split_text_lines(recording_text)
+    if recording_lines.length() == 0 {
+      die_engine(@model.error_invalid_format("recording", "录制不能为空"))
+    }
+    let header = @model.parse_header(recording_lines[0]) catch {
+      err => die_engine(err)
+    }
+    let observed_lines = @harness.replay_to_observed_native(
+      recording_text, original_entry, timeout_ms,
+    ) catch {
+      err => die_engine(err)
+    }
+    let diffs = @model.diff_recordings(recording_lines, observed_lines) catch {
+      err => die_engine(err)
+    }
+    let cases = if recording_lines.length() > 1 {
+      recording_lines.length() - 1
+    } else {
+      0
+    }
+    if parsed.has_flag("json") {
+      println(
+        @model.drift_report_json(
+          unit=header.unit(),
+          target=header.target(),
+          cases~,
+          diffs~,
+        ).stringify(indent=2),
+      )
+    } else {
+      let pairs = @model.drift_case_pairs(diffs)
+      println(
+        @model.drift_summary_line(
+          unit=header.unit(),
+          target=header.target(),
+          cases~,
+          drifted=pairs.length(),
+        ),
+      )
+      for pair in pairs {
+        println("drift case " + pair.0 + ": " + pair.1)
+      }
+    }
+    exit_with(if diffs.length() > 0 { 1 } else { 0 })
+  }
   if command == "bridge" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {

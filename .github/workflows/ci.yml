@@ -274,6 +274,17 @@ jobs:
           grep -q '"kind": "http"' .ci-http-red/reduction.json
           grep -q '"confirmed": true' .ci-http-red/reduction.json
           grep -q '"body": ""' .ci-http-red/reduction.json
+          # drift：录制仍描述原程序（真实服务 → 0；假服务 → 漂移 exit 1）
+          moon run --target native cmd/moonbit-anything -- drift http-crud \
+            --dir examples/http-crud --original examples/http-crud/server-port.js --json > .ci-http-drift.json
+          grep -q '"drifted": 0' .ci-http-drift.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- drift http-crud \
+            --dir examples/http-crud --original .ci-http-wrong/wrong.js --json > .ci-http-drift-bad.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"drifted": 2' .ci-http-drift-bad.json
           # 不监听端口的入口必须显式失败（port-exited），不得静默通过
           moon run --target native cmd/moonbit-anything -- replay \
             .ci-http-hash/recording.jsonl --entry "$PORT_BIN" \
