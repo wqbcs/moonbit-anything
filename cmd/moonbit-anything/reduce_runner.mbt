@@ -14,6 +14,8 @@ struct ReduceState {
   budget : Int32
   tolerance : Double
   watch_files : Array[String]
+  cwd : String
+  env : Map[String, String]
   steps : Array[(String, @model.ReduceInput, Bool)]
 }
 
@@ -27,9 +29,20 @@ fn ReduceState::new(
   budget : Int32,
   tolerance : Double,
   watch_files : Array[String],
+  cwd : String,
+  env : Map[String, String],
 ) -> ReduceState {
   let steps : Array[(String, @model.ReduceInput, Bool)] = []
-  { current: src, evaluations: 0, budget, tolerance, watch_files, steps, }
+  {
+    current: src,
+    evaluations: 0,
+    budget,
+    tolerance,
+    watch_files,
+    cwd,
+    env,
+    steps,
+  }
 }
 
 ///|
@@ -78,7 +91,12 @@ async fn reduce_try(
     return false
   }
   st.evaluations = st.evaluations + 1
-  let plan = @model.reduce_plan_text(header_line, candidate) catch {
+  let plan = @model.reduce_plan_text(
+    header_line,
+    candidate,
+    cwd=st.cwd,
+    env=st.env,
+  ) catch {
     err => die_engine(err)
   }
   let original_lines = @harness.replay_plan_native(
@@ -203,6 +221,8 @@ async fn reduce_plan_divergence(
     recording_lines[0]
   }
   let mut source : @model.ReduceInput? = None
+  let mut source_cwd = "."
+  let mut source_env : Map[String, String] = Map([])
   let mut found = false
   let mut i = 0
   while i < items.length() && !found {
@@ -219,6 +239,8 @@ async fn reduce_plan_divergence(
             source = Some(
               @model.ReduceInput::new(item.argv(), item.stdin_text()),
             )
+            source_cwd = item.cwd()
+            source_env = item.env()
             found = true
           }
         _ => ()
@@ -243,7 +265,9 @@ async fn reduce_plan_divergence(
       ReduceResult(json, false, false, 0, budget)
     }
     Some(src) => {
-      let st = ReduceState::new(src, budget, tolerance, watch_files)
+      let st = ReduceState::new(
+        src, budget, tolerance, watch_files, source_cwd, source_env,
+      )
       // Phase 1：先试一把删光 argv（若仍分歧，直接省掉逐项删除）
       if st.current.argv().length() > 0 && st.evaluations < budget {
         let emptied = @model.ReduceInput::new([], st.current.stdin_text())

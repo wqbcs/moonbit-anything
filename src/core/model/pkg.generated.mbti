@@ -336,7 +336,7 @@ pub fn recording_is_stateful(String) -> Bool raise EngineError
 
 pub fn recording_kind_of(String) -> String raise EngineError
 
-pub fn reduce_plan_text(String, ReduceInput) -> String raise EngineError
+pub fn reduce_plan_text(String, ReduceInput, cwd? : String, env? : Map[String, String]) -> String raise EngineError
 
 pub fn reduction_json(unit~ : String, source~ : ReduceInput, reduced~ : ReduceInput, diverges~ : Bool, confirmed~ : Bool, evaluations~ : Int32, budget~ : Int32, budget_exhausted~ : Bool, steps~ : Array[(String, ReduceInput, Bool)]) -> @json.Json
 

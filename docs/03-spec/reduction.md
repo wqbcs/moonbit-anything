@@ -13,8 +13,8 @@ moonbit-anything reduce <unit> --dir <unit-dir> --original <entry> --port <entry
 | 规则 | 内容 |
 | --- | --- |
 | RD-01 | 输入来源：用 `build_fuzz_plan` 从 unit 的 `recording.jsonl` 生成计划（`--per-input` 同 fuzz，默认 3）；用内建回放器把同一份计划分别打到 `--original` 与 `--port` 两侧（`replay_plan_native`，每条超时 30s）；按计划顺序取**首个两侧 `expect` 有差异**的项作为归约源（`compare_json` 判定，RD-04）。两侧全部一致 → 产出 `diverges=false` 的 `reduction.json`，退出码 0 |
-| RD-02 | 归约输入模型 `ReduceInput { argv, stdin }`：fuzz 计划只变异这两项；cwd/env 不参与归约。纯助手：`ReduceInput::new/argv/stdin_text`、`drop_argv`、`replace_argv_arg`、`with_stdin`（越界返回副本） |
-| RD-03 | 候选执行与计划构造：`reduce_plan_text(header_line, input)` 把候选包成单-item input-set（id=`c9999`，满足 RF-10；unit/target 取录制 header）；每次评估对两侧各跑一次单-item 计划，比较两侧 `expect` |
+| RD-02 | 归约输入模型 `ReduceInput { argv, stdin }`：fuzz 计划只变异这两项；cwd/env 不参与归约（不输出不变异）。纯助手：`ReduceInput::new/argv/stdin_text`、`drop_argv`、`replace_argv_arg`、`with_stdin`（越界返回副本）。**W67 / CS-72**：执行候选时仍从分歧源计划项继承 `cwd`/`env`（否则自定义执行环境的单元归约判定失真） |
+| RD-03 | 候选执行与计划构造：`reduce_plan_text(header_line, input, cwd?, env?)` 把候选包成单-item input-set（id=`c9999`，满足 RF-10；unit/target 取录制 header）；W67 / CS-72：可选 `cwd`（非空且 ≠ `.`）与 `env`（非空、按 key 字典序）写入计划项；每次评估对两侧各跑一次单-item 计划，比较两侧 `expect` |
 | RD-04 | 分歧判定与 diff 同源：`expect_of_observed_line(line)` 取 observed 行的 `expect`（解析失败/缺字段 → None）；`expects_differ(a,b) := compare_json(a,b).length() > 0` |
 | RD-05 | 输出 `reduction.json`（schema `moonbit-anything/reduction@1`）：`{schema, unit, source:{argv,stdin}, reduced:{argv,stdin}, diverges, confirmed, evaluations, budget, budget_exhausted, steps:[{phase, candidate:{argv,stdin}, diverges}]}`。`confirmed` = 对最终 `reduced` 重新评估一次仍分歧（独立确认）；`evaluations` = 已执行的候选评估次数（含被拒候选与确认） |
 | RD-06 | 算法（确定性贪心 + ddmin，预算受限）：① 先试删光 argv；② 逐个删 argv 元素（仍分歧则保留删除）；③ 对每个剩余 argv 文本按码点 ddmin（切块删除，粒度 2→翻倍，自适应收缩）；④ 对 stdin 同样 ddmin；⑤ 独立确认（RD-05）。`evaluations ≥ budget` 立即停止并置 `budget_exhausted=true`；预算不足做确认时 `confirmed=false`（允许）；遇到 `confirm-reduced` 仍分歧即 `confirmed=true` |
@@ -39,7 +39,7 @@ moonbit-anything reduce <unit> --dir <unit-dir> --original <entry> --port <entry
 | 用例 ID | 测试点 |
 | --- | --- |
 | RD-T01 | `ReduceInput` 纯助手：drop/replace/stdin/越界（`reduction_test.mbt`） |
-| RD-T02 | `reduce_plan_text` 单-item 计划可被 `parse_plan_items` 回读（id `c9999`）；`expect_of_observed_line` 与 `expects_differ`（`reduction_test.mbt`） |
+| RD-T02 | `reduce_plan_text` 单-item 计划可被 `parse_plan_items` 回读（id `c9999`）；cwd/env 透传（W67 / CS-72）；`expect_of_observed_line` 与 `expects_differ`（`reduction_test.mbt`） |
 | RD-T03 | `reduction_json` 结构：source/reduced/diverges/confirmed/evaluations/budget/budget_exhausted/steps（`reduction_test.mbt`） |
 | RD-T04 | CLI 端到端：`examples/fuzz` 分歧归约到 `argv=[]`、`stdin="x"` 且 `confirmed=true`；无分歧 → `diverges=false`；`--budget 1` → `budget_exhausted=true`、`confirmed=false`；用法错误 exit 2；js 后端 Toolchain 3（见 `status-audit.md` §6） |
 | RD-T05 | HTTP 归约：纯助手（请求变换/单-item 计划回读/`from` id/录制原请求 lookup）+ `reduction@1` http 形状（`http_reduction_test.mbt` 2 则）；CLI 端到端：分歧请求归约到 `body=""`、`headers={}`、`confirmed=true`（CI `HTTP port replay`） |

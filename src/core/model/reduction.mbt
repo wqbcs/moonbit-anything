@@ -63,9 +63,13 @@ pub fn with_stdin(input : ReduceInput, text : String) -> ReduceInput {
 ///|
 /// RD-03：为单个候选输入构造 input-set 计划文本（单条 item，id=`c9999`，满足 RF-10）。
 /// header 取记录的 header 行（unit/target 与录制一致）。
+/// W67 / CS-72：可选 `cwd`/`env` 透传到计划项（非默认 `cwd` ≠ `.`、非空 `env` 按 key 排序），
+/// 使带自定义执行环境的录制在归约候选评估中保持原环境（不参与归约输入本身）。
 pub fn reduce_plan_text(
   header_line : String,
   input : ReduceInput,
+  cwd? : String,
+  env? : Map[String, String],
 ) -> String raise EngineError {
   let header = parse_header(header_line)
   let item : Map[String, Json] = Map([])
@@ -76,6 +80,29 @@ pub fn reduce_plan_text(
   }
   item["argv"] = Json::array(argv_json)
   item["stdin"] = Json::string(input.stdin_text())
+  match cwd {
+    Some(text) =>
+      if !text.is_empty() && text != "." {
+        item["cwd"] = Json::string(text)
+      }
+    None => ()
+  }
+  match env {
+    Some(map) =>
+      if map.length() > 0 {
+        let keys : Array[String] = []
+        for entry in map {
+          keys.push(entry.0)
+        }
+        keys.sort()
+        let env_json : Map[String, Json] = Map([])
+        for key in keys {
+          env_json[key] = Json::string(map[key])
+        }
+        item["env"] = Json::object(env_json)
+      }
+    None => ()
+  }
   let root : Map[String, Json] = Map([])
   root["schema"] = Json::string("moonbit-anything/input-set@1")
   root["unit"] = Json::string(header.unit())

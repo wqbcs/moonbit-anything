@@ -121,3 +121,29 @@ test "CS-42 / RD-04 expects_differ / stateful_plan_diverges 透传浮点容差" 
     @model.stateful_plan_diverges(left_lines, right_lines, tolerance=0.05),
   )
 }
+
+///|
+test "W67 / CS-72 reduce_plan_text 透传 cwd 与非空 env（默认不写键）" {
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let input = @model.ReduceInput::new(["--x"], "")
+  let plain = @model.reduce_plan_text(header, input)
+  assert_true(!plain.contains("\"cwd\""))
+  assert_true(!plain.contains("\"env\""))
+  let env : Map[String, String] = Map([("B", "2"), ("A", "1")])
+  let text = @model.reduce_plan_text(header, input, cwd="work/sub", env~)
+  let items = @model.parse_plan_items(text)
+  assert_eq(items.length(), 1)
+  assert_eq(items[0].cwd(), "work/sub")
+  assert_eq(items[0].env().get("A"), Some("1"))
+  assert_eq(items[0].env().get("B"), Some("2"))
+  assert_true(text.contains("\"cwd\":\"work/sub\""))
+  let pos_a = text.find("\"A\":\"1\"")
+  let pos_b = text.find("\"B\":\"2\"")
+  match (pos_a, pos_b) {
+    (Some(a), Some(b)) => assert_true(a < b)
+    _ => fail("env keys missing")
+  }
+  // cwd "." 视为默认，不写键
+  let dot = @model.reduce_plan_text(header, input, cwd=".")
+  assert_true(!dot.contains("\"cwd\""))
+}
