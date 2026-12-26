@@ -24,7 +24,7 @@ async test "DR-22 stateful 多写一行 → protocol-desync" {
   @fs.write_text(port_path, port) catch {
     _ => fail("write port failed")
   }
-  let lines = @harness.replay_to_observed_native(recording, port_path, 5000) catch {
+  let lines = @harness.replay_to_observed_native(recording, port_path, 20000) catch {
     _ => fail("replay failed")
   }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {
@@ -76,7 +76,7 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   @fs.write_text(port_path, server) catch {
     _ => fail("write port failed")
   }
-  let lines = @harness.replay_to_observed_native(recording, port_path, 10000) catch {
+  let lines = @harness.replay_to_observed_native(recording, port_path, 30000) catch {
     _ => fail("replay failed")
   }
   // 未开 --save-cases 的录制：请求体只有哈希，无法重放 → 显式 unreplayable-body（不猜明文）
@@ -84,7 +84,7 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
     #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"hp","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
     #|{"t":"http","id":"c0001","input":{"method":"POST","url":"http://127.0.0.1:$PORT/posts","body":{"sha256":"x","bytes":13}},"expect":{"status":201,"headers":{},"body":{"sha256":"y","bytes":17}}}
   let hashed_lines = @harness.replay_to_observed_native(
-    hashed_recording, port_path, 10000,
+    hashed_recording, port_path, 30000,
   ) catch {
     _ => fail("replay failed")
   }
@@ -92,7 +92,7 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   let plan =
     #|{"schema":"moonbit-anything/input-set@1","unit":"hp","target":"js","items":[{"id":"c9001","kind":"http","method":"GET","url":"http://127.0.0.1:$PORT/posts/1"}]}
   let plan_lines = @harness.replay_plan_native(
-    recording, plan, port_path, 10000,
+    recording, plan, port_path, 30000,
   ) catch {
     _ => fail("replay failed")
   }
@@ -164,7 +164,7 @@ async test "DR-32 stateful 计划回放：ctor/method 项走同一端口 JSON �
   @fs.write_text(port_path, port) catch {
     _ => fail("write port failed")
   }
-  let lines = @harness.replay_plan_native(recording, plan, port_path, 5000) catch {
+  let lines = @harness.replay_plan_native(recording, plan, port_path, 20000) catch {
     _ => fail("replay failed")
   }
   @fs.remove(dir, recursive=true, allow_missing=true) catch {

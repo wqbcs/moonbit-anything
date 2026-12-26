@@ -822,7 +822,8 @@ async fn main {
       None => ()
     }
     // fuzz 证据按 target 分文件（W34 / CS-46）；单 target 路径先解析评估 target
-    let gate_eval_target = if command == "gate" {
+    // W54 / CS-22：--target all 逐 target 读 manifest.recordings[T]，不要求默认 recording.jsonl
+    let gate_eval_target = if command == "gate" && !all_targets {
       match single_target {
         Some(t) => t
         None =>

@@ -891,6 +891,30 @@ jobs:
           test "$code" -eq 4
           echo "$out" | grep -q "contract-mismatch"
 
+      - name: gate --target all uses manifest recordings (CS-22 / W54)
+        run: |
+          rm -rf .ci-all && mkdir -p .ci-all
+          cat > .ci-all/rec-js.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"multi","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"ok"}}
+          JSONL
+          cat > .ci-all/rec-native.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"multi","target":"native","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"ok"}}
+          JSONL
+          cp .ci-all/rec-js.jsonl .ci-all/observed.js.jsonl
+          cp .ci-all/rec-native.jsonl .ci-all/observed.native.jsonl
+          cat > .ci-all/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"multi","entry":{"kind":"exec","path":"x.js"},"targets":["js","native"],"recordings":{"js":"rec-js.jsonl","native":"rec-native.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          test ! -f .ci-all/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- gate multi --dir .ci-all --target all --json > .ci-all/all.json
+          grep -q '"verdict": "pass"' .ci-all/all.json
+          grep -q '"target": "js"' .ci-all/all.json
+          grep -q '"target": "native"' .ci-all/all.json
+          moon run --target native cmd/moonbit-anything -- gate multi --dir .ci-all --target js --json > .ci-all/js.json
+          grep -q '"verdict": "pass"' .ci-all/js.json
+
       - name: gate requires explicit known-diffs acceptance
         run: |
           mkdir -p .ci-gate
@@ -899,11 +923,11 @@ jobs:
           JSON
           cat > .ci-gate/recording.jsonl <<'JSONL'
           {"t":"header","schema":"moonbit-anything/recording@1","unit":"kd","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
-          {"t":"call","id":"c0001","input":{},"expect":{"stdout":"a"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"a"}}
           JSONL
           cat > .ci-gate/observed.jsonl <<'JSONL'
           {"t":"header","schema":"moonbit-anything/recording@1","unit":"kd","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
-          {"t":"call","id":"c0001","input":{},"expect":{"stdout":"b"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"b"}}
           JSONL
           cat > .ci-gate/known-diffs.jsonl <<'JSONL'
           {"case_id":"c0001","kind":"stdout","reason":"known","reviewer":"ci"}

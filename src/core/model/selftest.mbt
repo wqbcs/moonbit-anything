@@ -211,16 +211,23 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       run_case(tactic, lines, lines, ["c0001"])
     }
     TamperRecord => {
-      // IP-11 / CT-05：签名的录制被篡改（改 expected / 删除文件）后，契约校验必须报不匹配
+      // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
         header,
         selftest_call("c0001", "{\"exit\":0,\"stdout\":\"ok\"}"),
       ]
       let original_text = original.join(nl()) + nl()
+      let manifest_text = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"selftest\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20260703\"}}"
+      let manifest_tampered = manifest_text.replace(
+        old="\"watch_files\":[]",
+        new="\"watch_files\":[\"**\"]",
+      )
       let contract = contract_text("[selftest]", [
+        ("manifest.json", manifest_text),
         ("recording.jsonl", original_text),
       ])
       let clean = verify_contract(contract, "", [
+        ("manifest.json", manifest_text),
         ("recording.jsonl", original_text),
       ]) catch {
         _ => ["contract-error"]
@@ -230,7 +237,14 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
         selftest_call("c0001", "{\"exit\":1,\"stdout\":\"ok\"}") +
         nl()
       let changed = verify_contract(contract, "", [
+        ("manifest.json", manifest_text),
         ("recording.jsonl", tampered),
+      ]) catch {
+        _ => []
+      }
+      let manifest_changed = verify_contract(contract, "", [
+        ("manifest.json", manifest_tampered),
+        ("recording.jsonl", original_text),
       ]) catch {
         _ => []
       }
@@ -238,11 +252,14 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       let missing = verify_contract(contract, "", empty_present) catch {
         _ => []
       }
-      if clean.length() == 0 && changed.length() > 0 && missing.length() > 0 {
+      if clean.length() == 0 &&
+        changed.length() > 0 &&
+        manifest_changed.length() > 0 &&
+        missing.length() > 0 {
         TacticResult::new(
           tactic,
           Rejected,
-          "篡改录制/删除文件后契约校验命中（clean=0, changed=\u007bchanged.length()}, missing=\u007bmissing.length()}）",
+          "篡改录制/manifest/删除文件后契约校验命中（clean=0, changed=\u007bchanged.length()}, missing=\u007bmissing.length()}）",
         )
       } else {
         TacticResult::new(

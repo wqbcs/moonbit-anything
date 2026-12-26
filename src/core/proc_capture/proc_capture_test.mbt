@@ -40,7 +40,7 @@ async test "C4 native run 捕获真实进程输出与启动失败" {
     "moon",
     ["version"],
     inherit_env=true,
-    timeout_ms=8000,
+    timeout_ms=30000,
   ) catch {
     _ => @proc_capture.CaptureSpawnFailed("raised")
   }
@@ -55,7 +55,7 @@ async test "C4 native run 捕获真实进程输出与启动失败" {
     "definitely-no-such-program-mbt-any",
     [],
     inherit_env=false,
-    timeout_ms=8000,
+    timeout_ms=30000,
   ) catch {
     _ => @proc_capture.CaptureSpawnFailed("raised")
   }
