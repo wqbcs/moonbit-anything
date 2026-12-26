@@ -165,11 +165,12 @@
 | W56 默认录制解析支持 manifest 自定义 recordings[T]（IP-56 / CS-65） | MF-15 / CS-65：无 target 时 legacy recording.jsonl 优先；单 target 回退 manifest.recordings[T] 与 observed.<T>.jsonl；多 target 无 recording.jsonl → 4；接入 run_unit/recording_header_target/coverage/confidence/next/fuzz/drift/mutate/bridge/bench/scan/replay | `run_test.mbt` +1 则（default_recording_for legacy/单/多）；CLI 实测单 target 自定义录制 diff/gate/coverage/confidence/next 均 exit 0、多 target default diff exit 4；`moon test` js 360/360、native 377/377；CI 未远端运行 |
 | W57 占位符路径跨 OS 分隔符等价（IP-57 / VR-01 第 5 步补全） | VR-01 第 5 步：占位符路径段内 `\` 与 `/` 归一为 `/`；非占位符文本不改写；终止符停止 | `normalize_test.mbt` +1 则（W57 / VR-01：占位符路径跨 OS 等价、非占位符不改写、终止符停止）；`moon test` js 361/361、native 378/378；CI 未远端运行 |
 | W58 Windows 风格根路径大小写不敏感（IP-58 / VR-01 第 5 步补全） | VR-01 第 5 步：Windows 风格根（含 `\` 或 `:`）ASCII 大小写不敏感替换；POSIX 根保持大小写敏感 | `normalize_test.mbt` +1 则（W58 / VR-01：Windows 根小写匹配、POSIX 根不匹配）；`moon test` js 362/362、native 379/379；CI 未远端运行 |
+| W59 CI `platform-matrix` 跨 OS × target 矩阵 job（IP-59 / PM-01） | PM-01：CI 提供 ubuntu/macos/windows × js/native 六组合 check/test/CLI smoke；Windows × native（E）非阻断，其余 S 组合阻断 | `.github/workflows/ci.yml` `platform-matrix` job；本地 Windows 以同命令验证 js 362/362、native 379/379；远端 GitHub Actions 未运行 |
 
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**362 个共享测试**（js 362/362、native 379/379；差异来自平台专属 `#cfg` 用例：native-only 17 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 362/362、native 379/379；静态统计（`trace`）tests=365 files=65、rules=422、mentioned=210、untraced=212、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**362 个共享测试**（js 362/362、native 379/379；差异来自平台专属 `#cfg` 用例：native-only 17 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 362/362、native 379/379；静态统计（`trace`）tests=365 files=65、rules=422、mentioned=211、untraced=211、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

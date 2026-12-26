@@ -1018,3 +1018,45 @@ jobs:
           cp examples/hello/manifest.json examples/hello/recording.jsonl .ci-unit/
           cp examples/hello/observed.ci.jsonl .ci-unit/observed.jsonl
           moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-unit
+
+  platform-matrix:
+    name: platform ${{ matrix.os }} (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        target: [js, native]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    # PM-03 / platform-matrix：Windows × native 当前为 E（实验，不阻断）
+    continue-on-error: ${{ matrix.os == 'windows-latest' && matrix.target == 'native' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup MoonBit
+        uses: hustcer/setup-moonbit@v1
+        with:
+          version: 0.1.20261207
+
+      - name: Cache MoonBit home
+        uses: actions/cache@v4
+        with:
+          path: ~/.moon
+          key: ${{ runner.os }}-moon-platform-${{ matrix.target }}-0.1.20261207-${{ hashFiles('moon.mod', '**/moon.pkg') }}
+          restore-keys: |
+            ${{ runner.os }}-moon-platform-${{ matrix.target }}-0.1.20261207-
+
+      - name: Check (${{ matrix.target }})
+        run: moon check --deny-warn --target ${{ matrix.target }}
+
+      - name: Test (${{ matrix.target }})
+        run: moon test --target ${{ matrix.target }}
+
+      - name: CLI smoke (${{ matrix.target }})
+        run: |
+          moon run --target ${{ matrix.target }} cmd/moonbit-anything -- diff hello --dir examples/hello
+          moon run --target ${{ matrix.target }} cmd/moonbit-anything -- gate hello --dir examples/hello
