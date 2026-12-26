@@ -73,5 +73,6 @@ pub fn evaluate_unit(
     tolerance?,
     build_detail?,
     fuzz?,
+    manifest_nondeterministic=manifest.nondeterministic(),
   )
 }

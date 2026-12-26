@@ -1,6 +1,6 @@
 ///|
 /// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-18）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic
 pub struct Manifest(
   String,
   Array[String],
@@ -9,6 +9,7 @@ pub struct Manifest(
   String,
   String?,
   String?,
+  Array[String],
 )
 
 ///|
@@ -20,9 +21,14 @@ pub fn Manifest::new(
   moon_version : String,
   port? : String,
   port_target? : String,
+  nondeterministic? : Array[String],
 ) -> Manifest {
+  let nondet = match nondeterministic {
+    Some(value) => value
+    None => []
+  }
   Manifest(
-    unit, targets, recordings, watch_files, moon_version, port, port_target,
+    unit, targets, recordings, watch_files, moon_version, port, port_target, nondet,
   )
 }
 
@@ -61,6 +67,12 @@ pub fn Manifest::port(self : Manifest) -> String? {
 /// MF-18：端口构建/测试 target（可选，`js` 或 `native`；缺省沿用 gate 的评估 target）。
 pub fn Manifest::port_target(self : Manifest) -> String? {
   self.6
+}
+
+///|
+/// MF-13 / CS-52：manifest 声明的非确定维度（缺省空数组）。
+pub fn Manifest::nondeterministic(self : Manifest) -> Array[String] {
+  self.7
 }
 
 ///|
@@ -231,6 +243,18 @@ pub fn parse_manifest(
       }
     None => None
   }
+  // MF-13：nondeterministic 可选字符串数组；缺失视为空数组，非数组/非字符串 → 4
+  let nondeterministic : Array[String] = match obj.get("nondeterministic") {
+    Some(value) =>
+      match value {
+        Array(_) => manifest_string_array(obj, "nondeterministic")
+        _ =>
+          raise error_invalid_format(
+            "manifest", "nondeterministic 必须是数组（MF-13）",
+          )
+      }
+    None => []
+  }
   Manifest::new(
     unit,
     targets,
@@ -239,5 +263,6 @@ pub fn parse_manifest(
     moon_version,
     port?,
     port_target?,
+    nondeterministic~,
   )
 }

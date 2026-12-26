@@ -74,3 +74,36 @@ test "RF-08 pins 类型错误必须报错" {
   let pins_array = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"hello\",\"target\":\"js\",\"entry\":{},\"pins\":[1],\"nondeterministic\":[\"time\"]}"
   assert_eq(header_status(pins_array), 4)
 }
+
+///|
+test "CS-52 --nondeterministic 解析：去重/规范顺序/非法 Usage" {
+  assert_eq(
+    @model.parse_nondeterministic_dimensions("memory, time,elapsed,time") catch {
+      _ => []
+    },
+    ["time", "elapsed", "memory"],
+  )
+  assert_eq(
+    @model.parse_nondeterministic_dimensions("unicode-normalization") catch {
+      _ => []
+    },
+    ["unicode-normalization"],
+  )
+  let code_of = fn(raw : String) -> Int32 {
+    let code = try {
+      ignore(@model.parse_nondeterministic_dimensions(raw))
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    code
+  }
+  assert_eq(code_of("pid"), 2)
+  assert_eq(code_of("time,,memory"), 2)
+  assert_eq(code_of(""), 2)
+  assert_true(
+    @model.nondeterminism_matches(["time", "elapsed"], ["elapsed", "time"]),
+  )
+  assert_true(!@model.nondeterminism_matches(["time"], ["elapsed"]))
+  assert_true(!@model.nondeterminism_matches([], ["time"]))
+}

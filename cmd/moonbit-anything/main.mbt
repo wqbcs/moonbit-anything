@@ -1004,6 +1004,14 @@ async fn main {
         }
       None => "2026-01-01T00:00:00Z"
     }
+    let nondeterministic : Array[String] = match
+      parsed.flag("nondeterministic") {
+      Some(raw) =>
+        @model.parse_nondeterministic_dimensions(raw) catch {
+          err => die_engine(err)
+        }
+      None => []
+    }
     if proxy_mode {
       let save_cases = parsed.has_flag("save-cases")
       let synthetic = parsed.has_flag("synthetic")
@@ -1084,6 +1092,7 @@ async fn main {
       watch_files=watches,
       moon_version~,
       clock~,
+      nondeterministic~,
       roots=path_roots,
     ) catch {
       err => die_engine(err)

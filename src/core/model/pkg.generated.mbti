@@ -84,7 +84,7 @@ pub fn error_toolchain(String) -> EngineError
 
 pub fn error_usage(String) -> EngineError
 
-pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String) -> Evaluation raise EngineError
+pub fn evaluate(Array[String], Array[String], Array[Exemption], Int32, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, skips? : Array[(String, String)], fallbacks? : Array[String], allow_fallback? : Bool, port_source? : String, fuzz? : FuzzSummary, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, manifest_nondeterministic? : Array[String]) -> Evaluation raise EngineError
 
 pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool, Bool, moon_version~ : String, mbt_any_version~ : String, accepted_count? : Int32, allow_fallback? : Bool, roots? : PathRoots, strict? : Bool, tolerance? : Double, build_detail? : String, fuzz? : FuzzSummary) -> Evaluation raise EngineError
 
@@ -172,6 +172,8 @@ pub fn judge(Array[CaseDiff], Array[Exemption], Int32, Bool, Bool, Bool) -> Judg
 
 pub fn known_diffs_file() -> String
 
+pub fn known_nondeterminism_dimensions() -> Array[String]
+
 pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
 
 pub fn load_fuzz_summary(FileSystem, String, String, target? : String) -> FuzzSummary raise EngineError
@@ -195,6 +197,8 @@ pub fn native_write(String, String) -> Unit raise EngineError
 pub fn next_json(unit~ : String, target~ : String, verdict~ : String, fuzz~ : FuzzSummary, steps~ : Array[NextStep]) -> @json.Json
 
 pub fn nl() -> String
+
+pub fn nondeterminism_matches(Array[String], Array[String]) -> Bool
 
 pub fn normalize_elapsed_numbers(String) -> String
 
@@ -262,6 +266,8 @@ pub fn parse_moon_version(String) -> String
 
 pub fn parse_node_version(String) -> String
 
+pub fn parse_nondeterministic_dimensions(String) -> Array[String] raise EngineError
+
 pub fn parse_plan_items(String) -> Array[PlanItem] raise EngineError
 
 pub fn parse_replay_calls(String) -> Array[ReplayCall] raise EngineError
@@ -302,7 +308,7 @@ pub fn proxy_rewrite_url_port(String) -> String
 
 pub fn proxy_target_url(String, String?) -> String?
 
-pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, roots? : PathRoots) -> RecordedFiles raise EngineError
+pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, nondeterministic? : Array[String], roots? : PathRoots) -> RecordedFiles raise EngineError
 
 pub fn recording_file() -> String
 
@@ -627,9 +633,10 @@ pub fn JudgeOutcome::remaining(Self) -> Array[CaseDiff]
 pub fn JudgeOutcome::verdict(Self) -> Verdict
 pub fn JudgeOutcome::warning(Self) -> Bool
 
-pub struct Manifest(String, Array[String], Map[String, String], Array[String], String, String?, String?)
+pub struct Manifest(String, Array[String], Map[String, String], Array[String], String, String?, String?, Array[String])
 pub fn Manifest::moon_version(Self) -> String
-pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String, port? : String, port_target? : String) -> Self
+pub fn Manifest::new(String, Array[String], Map[String, String], Array[String], String, port? : String, port_target? : String, nondeterministic? : Array[String]) -> Self
+pub fn Manifest::nondeterministic(Self) -> Array[String]
 pub fn Manifest::port(Self) -> String?
 pub fn Manifest::port_target(Self) -> String?
 pub fn Manifest::recording_for(Self, String) -> String?
@@ -675,6 +682,7 @@ pub fn RecordedFiles::recording_text(Self) -> String
 
 pub struct RecordingHeader(String, String, Array[String])
 pub fn RecordingHeader::has_nondeterminism(Self, String) -> Bool
+pub fn RecordingHeader::nondeterministic(Self) -> Array[String]
 pub fn RecordingHeader::target(Self) -> String
 pub fn RecordingHeader::unit(Self) -> String
 

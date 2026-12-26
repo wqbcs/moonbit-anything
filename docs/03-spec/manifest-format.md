@@ -43,7 +43,7 @@
 | MF-10 | `input_source.kind` ∈ {`args`,`tests`,`file`}；`tests` 时必须给 `spec`（glob） |
 | MF-11 | `toolchain.moon` 与当前工具链不一致时，`gate` 必须警告；`targets` 中缺少请求的后端时直接失败 |
 | MF-12 | `bridge` 字段可选；存在时 `bridge.ir` 必须指向真实文件（BI-01） |
-| MF-13 | `nondeterministic` 必须与对应 `recording.jsonl` 的 header 一致；不一致以 recording 为准并警告 |
+| MF-13 | `nondeterministic`（可选字符串数组；缺失视为空数组；非数组/非字符串 → `InvalidFormat` 4）必须与对应 `recording.jsonl` 的 header 一致；评估（`diff`/`gate`/`next`/`confidence`）比较两侧集合（顺序无关），不一致**以 recording 为准**（归一化只读录制 header）并在报告 `warnings[]` 增 `{"code":"nondeterministic-mismatch","message":…}`、`not_proven` 追加「manifest.nondeterministic 与录制 header 不一致（以录制为准；MF-13）」（不阻断 verdict）；`record --nondeterministic` 写入 header 与 manifest 同一数组（CS-52） |
 | MF-14 | `updated_at` 由任何写操作更新；只读操作不得修改 manifest |
 | MF-15 | `--target T` 时录制文件取 `recordings[T]`（相对 unit 目录）；观测文件优先 `observed.<T>.jsonl`，不存在时回退 `observed.jsonl`（CS-22）；`recordings[T]` 指向的录制 header 的 target 必须等于 T，否则 `InvalidFormat`（VR-25）；`T ∉ targets` 提示先 `record --target T`（MF-11） |
 | MF-16 | `port` 为可选字段（非空字符串，相对当前工作目录或绝对路径）：gate 的端口 MoonBit 包目录（CS-23）；空白或缺失视为未声明；非字符串 → `InvalidFormat`（4）；优先级：`--port` > `manifest.port` |
@@ -75,3 +75,4 @@
 | MF-T05 | 工具链不一致时 `gate` 出警告但继续（MF-11） |
 | MF-T06 | `record` 后 `targets`/`updated_at` 正确更新（MF-14） |
 | MF-T07 | `port_target` 缺省为 None、合法值解析、空白视为未声明、非法值/非字符串被拒（MF-18） |
+| MF-T08 | `nondeterministic` 可选字段解析/类型校验，与 header 不一致时警告（MF-13） |

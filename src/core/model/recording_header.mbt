@@ -46,6 +46,72 @@ fn require_string(
 }
 
 ///|
+/// MF-13 / CS-52：header 声明的非确定维度列表（解析顺序）。
+pub fn RecordingHeader::nondeterministic(
+  self : RecordingHeader,
+) -> Array[String] {
+  self.2
+}
+
+///|
+/// CS-52 / RF-52：已知非确定维度（规范顺序）。
+pub fn known_nondeterminism_dimensions() -> Array[String] {
+  ["time", "elapsed", "memory", "unicode-normalization"]
+}
+
+///|
+/// CS-52 / RF-52：解析 `--nondeterministic <csv>`：逗号分隔、去空白、去重、规范顺序；
+/// 空条目或未知维度 → Usage（2）。
+pub fn parse_nondeterministic_dimensions(
+  raw : String,
+) -> Array[String] raise EngineError {
+  let known = known_nondeterminism_dimensions()
+  let picked : Array[String] = []
+  for part in raw.split(",") {
+    let name = part.trim().to_owned()
+    if name.is_empty() {
+      raise error_usage("--nondeterministic 含空条目: " + raw)
+    }
+    if !known.contains(name) {
+      raise error_usage(
+        "--nondeterministic 未知维度: " +
+        name +
+        "（允许: time,elapsed,memory,unicode-normalization）",
+      )
+    }
+    if !picked.contains(name) {
+      picked.push(name)
+    }
+  }
+  let out : Array[String] = []
+  for dim in known {
+    if picked.contains(dim) {
+      out.push(dim)
+    }
+  }
+  out
+}
+
+///|
+/// MF-13：比较 manifest 与录制 header 的 nondeterministic 维度集合（顺序无关）。
+pub fn nondeterminism_matches(
+  manifest_dims : Array[String],
+  header_dims : Array[String],
+) -> Bool {
+  for dim in manifest_dims {
+    if !header_dims.contains(dim) {
+      return false
+    }
+  }
+  for dim in header_dims {
+    if !manifest_dims.contains(dim) {
+      return false
+    }
+  }
+  true
+}
+
+///|
 /// 校验录制首行，返回解析后的头信息。
 /// RF-06 必填字段、RF-07 target 取值、RF-08 clock 缺失必须声明 time。
 pub fn parse_header(line : String) -> RecordingHeader raise EngineError {

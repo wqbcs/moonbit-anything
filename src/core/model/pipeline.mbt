@@ -305,6 +305,7 @@ pub fn evaluate(
   strict? : Bool,
   tolerance? : Double,
   build_detail? : String,
+  manifest_nondeterministic? : Array[String],
 ) -> Evaluation raise EngineError {
   let is_strict = match strict {
     Some(flag) => flag
@@ -480,6 +481,22 @@ pub fn evaluate(
   }
   if hardcode_suspected && verdict.to_string() != "error" {
     verdict = Verdict::Fail
+  }
+  // MF-13 / CS-52：manifest.nondeterministic 与录制 header 不一致 → 以录制为准并警告
+  match manifest_nondeterministic {
+    Some(manifest_dims) =>
+      if expected.length() > 0 {
+        let header_dims = parse_header(expected[0]).nondeterministic()
+        if !nondeterminism_matches(manifest_dims, header_dims) {
+          let message = "manifest.nondeterministic 与录制 header 不一致（以录制为准；MF-13）"
+          not_proven_lines.push(message)
+          let warning : Map[String, Json] = Map([])
+          warning["code"] = Json::string("nondeterministic-mismatch")
+          warning["message"] = Json::string(message)
+          warnings.push(Json::object(warning))
+        }
+      }
+    None => ()
   }
   let loosened : Array[String] = []
   if any_cr(expected) || any_cr(observed) {

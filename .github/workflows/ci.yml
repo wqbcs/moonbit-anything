@@ -621,6 +621,23 @@ jobs:
           set -e
           test "$code" -eq 1
           grep -q '"verdict": "fail"' .ci-metrics/undeclared.json
+          # W41 / CS-52 / MF-13：record --nondeterministic 写入 header+manifest；manifest 不一致以录制为准并警告
+          rm -rf .ci-nondet && mkdir -p .ci-nondet
+          printf 'console.log("took 12ms");\n' > .ci-nondet/entry.js
+          printf '{"schema":"moonbit-anything/input-set@1","unit":"nondetdemo","items":[{"id":"i0001","kind":"argv","argv":[],"stdin":""}]}\n' > .ci-nondet/input-set.json
+          moon run --target native cmd/moonbit-anything -- record nondetdemo --dir .ci-nondet \
+            --inputs .ci-nondet/input-set.json --entry .ci-nondet/entry.js \
+            --observed .ci-nondet/observed.jsonl --target js --pin-clock 2026-01-01T00:00:00Z \
+            --nondeterministic elapsed
+          grep -q '"nondeterministic":\["elapsed"\]' .ci-nondet/recording.jsonl
+          grep -q '"nondeterministic":\["elapsed"\]' .ci-nondet/manifest.json
+          sed -i 's/"nondeterministic":\["elapsed"\]/"nondeterministic":["memory"]/' .ci-nondet/manifest.json
+          moon run --target native cmd/moonbit-anything -- replay .ci-nondet/recording.jsonl \
+            --entry .ci-nondet/entry.js --out .ci-nondet/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff nondetdemo --dir .ci-nondet --json > .ci-nondet/diff.json
+          grep -q '"verdict": "pass"' .ci-nondet/diff.json
+          grep -q 'nondeterministic-mismatch' .ci-nondet/diff.json
+          grep -q 'manifest.nondeterministic 与录制 header 不一致' .ci-nondet/diff.json
 
       - name: CLI failure paths (usage/io/format exit codes; stderr contract)
         run: |
@@ -707,6 +724,9 @@ jobs:
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/mixed-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o2.jsonl --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
+          # W41 / CS-52：record --nondeterministic 非法维度 → 2
+          rec record hello --dir .ci-bad-rec --observed .ci-bad-rec/obs.jsonl --entry examples/hello/port.js --nondeterministic pid
+          test "$code" -eq 2
           # bench：缺 --port / 非法 --repeat → 2
           rec bench hello --dir examples/hello --original examples/hello/port.js
           test "$code" -eq 2

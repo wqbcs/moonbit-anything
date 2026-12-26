@@ -158,7 +158,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Record =>
       [
         "observed", "entry", "dir", "root", "http-proxy", "save-cases", "synthetic",
-        "target", "pin-clock", "inputs",
+        "target", "pin-clock", "inputs", "nondeterministic",
       ]
     Diff =>
       [
@@ -245,7 +245,7 @@ pub fn help_text() -> String {
   let lines : Array[String] = [
     "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
-    "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟）",
+    "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟；--nondeterministic <csv> 声明非确定维度 time,elapsed,memory,unicode-normalization）",
     "  diff <unit>        回放录制并比对端口（--json 输出 report@1；--float-tolerance <n>）",
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>）",
     "  selftest           植入造假端口并验证工具会拒绝（7 类；--only <tactic> 只跑一类）",

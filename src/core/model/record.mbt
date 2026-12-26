@@ -59,6 +59,7 @@ pub fn record_from_observed(
   watch_files~ : Array[String],
   moon_version~ : String,
   clock~ : String = "2026-01-01T00:00:00Z",
+  nondeterministic~ : Array[String] = [],
   roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
@@ -116,7 +117,12 @@ pub fn record_from_observed(
   let pins : Map[String, Json] = Map([])
   pins["clock"] = Json::string(clock)
   recording_header["pins"] = Json::object(pins)
-  recording_header["nondeterministic"] = Json::array([])
+  // CS-52 / RF-52 / MF-13：录制 header 与 manifest 写入同一 nondeterministic 维度
+  let nondeterministic_items : Array[Json] = []
+  for dim in nondeterministic {
+    nondeterministic_items.push(Json::string(dim))
+  }
+  recording_header["nondeterministic"] = Json::array(nondeterministic_items)
   let recording_lines : Array[String] = [
     json_line(Json::object(recording_header)),
   ]
@@ -136,6 +142,7 @@ pub fn record_from_observed(
     watches.push(Json::string(item))
   }
   manifest["watch_files"] = Json::array(watches)
+  manifest["nondeterministic"] = Json::array(nondeterministic_items)
   let toolchain : Map[String, Json] = Map([])
   toolchain["moon"] = Json::string(moon_version)
   manifest["toolchain"] = Json::object(toolchain)

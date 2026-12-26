@@ -26,16 +26,17 @@
 
 ### `record`
 ```
-moonbit-anything record <unit> --observed <observed.jsonl> --entry <path> [--dir <dir>] [--root <dir>]
-moonbit-anything record <unit> --http-proxy --entry <program> --observed <observed.jsonl> [--target <js|native>] [--save-cases --synthetic] [--dir <dir>] [--root <dir>]
-moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observed <observed.jsonl> [--target <js|native>] [--pin-clock <iso8601>] [--dir <dir>] [--root <dir>]
+moonbit-anything record <unit> --observed <observed.jsonl> --entry <path> [--nondeterministic <csv>] [--dir <dir>] [--root <dir>]
+moonbit-anything record <unit> --http-proxy --entry <program> --observed <observed.jsonl> [--target <js|native>] [--save-cases --synthetic] [--nondeterministic <csv>] [--dir <dir>] [--root <dir>]
+moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observed <observed.jsonl> [--target <js|native>] [--pin-clock <iso8601>] [--nondeterministic <csv>] [--dir <dir>] [--root <dir>]
 ```
 | 选项 | 语义 |
 | --- | --- |
 | `--observed <file>` | 普通模式：输入 `observed.jsonl`；`--http-proxy` 模式：**捕获输出路径**（写入后再按 RF-35…RF-38 生成录制）；`--inputs` 模式：**观测输出路径**（先由内建回放器按输入集驱动 `--entry` 写入，再生成录制）（CS-32） |
 | `--entry <path>` | 普通模式：被测入口（写入 `manifest.entry.path`）；`--http-proxy` 模式：产生流量而被运行的捕获程序（`.js/.mjs/.cjs` 经 `node` 运行，其余直接执行） |
 | `--inputs <file>` | 输入集驱动录制（`input-set@1`，格式见 `03-spec/recording-format.md` §3.5；CS-32）：按 items 顺序重编号为 `c0001…` 并经内建回放器驱动 `--entry` 产出 observed，再生成录制；支持全 `kind=argv`（argv/stdin 输入）或全 `kind=stateful`（W37 / RF-51：ctor/method 序列，经 DR-32 单端口回放产出状态 observed）；混用或其它 kind → `InvalidFormat` 4；与 `--http-proxy` 互斥（Usage 2）；仅 native 后端（js 报 `Toolchain` 3） |
-| `--pin-clock <iso8601>` | 固定时间源：提供时须为 ISO-8601（`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`，非法 → Usage 2），写入录制 header 的 `pins.clock`（`--http-proxy`/`--inputs` 模式同时写入 observed header）；缺省 `2026-01-01T00:00:00Z`（可复现；与 RF-36 一致），`nondeterministic` 缺省空数组（CS-30） |
+| `--pin-clock <iso8601>` | 固定时间源：提供时须为 ISO-8601（`YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`，非法 → Usage 2），写入录制 header 的 `pins.clock`（`--http-proxy`/`--inputs` 模式同时写入 observed header）；缺省 `2026-01-01T00:00:00Z`（可复现；与 RF-36 一致），`nondeterministic` 缺省空数组（CS-30）；可用 `--nondeterministic` 声明（CS-52） |
+| `--nondeterministic <csv>` | 声明非确定维度（CS-52 / RF-52）：逗号分隔，允许 `time`/`elapsed`/`memory`/`unicode-normalization`；去重并规范顺序写入录制 header 与 manifest 的 `nondeterministic`；空条目/未知值 → `Usage` 2；缺省空数组 |
 | `--target <js\|native>` | `--http-proxy` / `--inputs` 模式下观测头/录制的 `target`（缺省 `js`）；**wasm-gc 为 v0.2 实验，传该值返回 Usage 2**；两种模式之外使用 → Usage 2（不静默忽略）（CS-28/CS-32） |
 | `--http-proxy` | 启动本地显式 HTTP 代理（`127.0.0.1` 临时端口），以 `HTTP_PROXY`/`http_proxy` 指向它运行 `--entry` 程序并捕获 HTTP 往返（CS-28 / RF-39…RF-44；仅 native 后端） |
 | `--save-cases` | 保存明文请求/响应（body）；**仅允许合成数据**，缺 `--synthetic` 时 `Usage` 2 |
@@ -263,7 +264,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 
 `setup`、`go`、`bench`、`app *`、`obligations`、`prove`。
 
-> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 仍未实现（`moon bench` 已在工具链侧可用，但本工具尚未包装）。
+> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项。
 
 ## 4. 环境变量
 
@@ -350,7 +351,8 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-48 | `doctor [--json]`（IP-36）：环境自检——`moon`（必需，空/`unknown` 失败）、`node`（可选）、`targets`（js,native）、`env`（识别到的 MBT_ANY_*/NO_COLOR）、`cwd`（必需）；`--json` 输出 `doctor@1`（`{schema, version, targets_supported, offline, checks:[{name,required,ok,detail}]}`）；必需项全过 exit 0，否则 1；白名单仅 `json`；js/native 均可用 |
 | CS-49 | 端口构建 target 声明（W38 / MF-18）：`manifest.port_target` ∈ {`js`,`native`}（其它值或非字符串 → `InvalidFormat` 4；空白视为未声明）；声明后 `gate` 在端口包目录以该 target 执行 `moon build --target T --release` → `moon test --target T`（`--target all` 的每个 target 均用它）；未声明时 T = 本次评估 target；T ≠ 评估 target 时 `not_proven` 追加「端口构建/测试：在 target=<T> 上执行（manifest.port_target）；未在裁决 target=<评估 target> 上构建/测试端口包」（不把另一 target 的构建/测试当作评估 target 的证据）；`--port` 仍只覆盖端口包目录，不影响 `port_target` |
 | CS-50 | 路径占位符闭环（W39 / VR-01 第 5 步 / VR-02 / VR-03 / RF-21）：CLI 从环境推导路径根（home：`HOME` 优先、回退 `USERPROFILE`；tmp：`TMPDIR`/`TMP`/`TEMP`；root：当前工作目录）并注入全部比较与 `record`；`record`（含 `--inputs`/`--http-proxy`）把 `expect` 字符串与 `entry.path` 中命中根的子串替换为 `$HOME`/`$ROOT`/`$TMP`（长根优先），`input` 不替换；比较期（`diff`/`gate`/`next`/`confidence`/`coverage`/`drift`/`mutate`/`fuzz`/`bench`）把真实根与占位符归一到 `<home>`/`<root>`/`<tmp>`，对 stdout/stderr 与 JSON 字符串叶子（files/body 等）生效；`--strict` 仅保留第 5 步；发生路径引用时报告 `loosened` 增 `paths`；跨分隔符/跨平台路径与 `input` 占位符还原未实现 |
-| CS-51 | 内存/耗时数字归一（W40 / VR-01 第 7 步 / VR-02 / RF-09）：声明 `nondeterministic` 维度 `elapsed` 时非 strict 比较把 `<数字>[空格]ms`（单位大小写不敏感、前后有词边界）归一为 `<ms>`；声明 `memory` 时把 `<数字>[空格]mb` 归一为 `<mb>`；作用于 stdout/stderr 与 JSON 字符串叶子；`--strict` 关闭第 7 步不归一；命中时 `loosened` 记 `elapsed`/`memory`（未声明或未命中不登记）；单位仅 `ms`/`mb`（`s`/`kb`/`gb` 等未实现）；可通过编辑录制 header 的 `nondeterministic`（并 `contract --write` 重签）启用 |
+| CS-51 | 内存/耗时数字归一（W40 / VR-01 第 7 步 / VR-02 / RF-09）：声明 `nondeterministic` 维度 `elapsed` 时非 strict 比较把 `<数字>[空格]ms`（单位大小写不敏感、前后有词边界）归一为 `<ms>`；声明 `memory` 时把 `<数字>[空格]mb` 归一为 `<mb>`；作用于 stdout/stderr 与 JSON 字符串叶子；`--strict` 关闭第 7 步不归一；命中时 `loosened` 记 `elapsed`/`memory`（未声明或未命中不登记）；单位仅 `ms`/`mb`（`s`/`kb`/`gb` 等未实现）；可通过编辑录制 header 的 `nondeterministic`（并 `contract --write` 重签）启用，或用 `record --nondeterministic` 声明（CS-52） |
+| CS-52 | 非确定维度声明闭环（W41 / RF-52 / MF-13）：`record --nondeterministic <csv>` 解析封闭集维度（去重、规范顺序 `time,elapsed,memory,unicode-normalization`；空条目/未知 → `Usage` 2），写入录制 header 与 manifest 的 `nondeterministic`；manifest 解析该字段（缺失 → 空数组，非法类型 → 4）；`diff`/`gate`/`next`/`confidence` 评估时比对 manifest 与录制 header 的维度集合，不一致以录制为准并在 `warnings[]` 增 `nondeterministic-mismatch` + `not_proven` 行（不阻断 verdict）；其余子命令不接受该选项 |
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；命令模板按录制类型（call/http/stateful）自适应（IP-31：stateful 不用 `--inputs`、http 用 `--http-proxy`）；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |

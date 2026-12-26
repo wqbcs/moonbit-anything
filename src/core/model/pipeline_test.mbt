@@ -638,3 +638,50 @@ test "VR-01 第 7 步 / VR-02：声明 elapsed/memory 时 loosened 记录，未�
   assert_eq(undeclared_eval.verdict().to_string(), "fail")
   assert_true(!undeclared_eval.report().stringify().contains("\"elapsed\""))
 }
+
+///|
+test "MF-13 / CS-52：manifest 与 header 的 nondeterministic 不一致时警告（以录制为准）" {
+  let expected : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"took 12ms\\n\"}}",
+  ]
+  let observed : Array[String] = [
+    hdr(),
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"stdout\":\"took 9ms\\n\"}}",
+  ]
+  let evaluation = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    manifest_nondeterministic=["elapsed"],
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(evaluation.verdict().to_string(), "fail")
+  let report = evaluation.report().stringify()
+  assert_true(report.contains("\"nondeterministic-mismatch\""))
+  assert_true(
+    report.contains("manifest.nondeterministic 与录制 header 不一致"),
+  )
+  let ok_eval = @model.evaluate(
+    expected,
+    observed,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    manifest_nondeterministic=[],
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_true(
+    !ok_eval.report().stringify().contains("nondeterministic-mismatch"),
+  )
+}

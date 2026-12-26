@@ -121,3 +121,26 @@ test "CS-50 / RF-21：record 把 expect 与 entry.path 中的环境根替换为�
   let actions = @model.parse_actions(@model.tail(lines)) catch { _ => [] }
   assert_eq(actions.length(), 1)
 }
+
+///|
+test "CS-52 / RF-52：record 写入 nondeterministic 到 header 与 manifest" {
+  let watches : Array[String] = []
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    nondeterministic=["time", "elapsed"],
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let recording = files.recording_text()
+  assert_true(recording.contains("\"nondeterministic\":[\"time\",\"elapsed\"]"))
+  let manifest = files.manifest_text()
+  assert_true(manifest.contains("\"nondeterministic\":[\"time\",\"elapsed\"]"))
+  let parsed = @model.parse_manifest(manifest, "hello") catch {
+    _ => @model.Manifest::new("", [], Map([]), [], "")
+  }
+  assert_eq(parsed.nondeterministic(), ["time", "elapsed"])
+}
