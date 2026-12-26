@@ -192,6 +192,22 @@ jobs:
             --dir .ci-stateful-mb --replay "$MB_PORT_BIN" --json > .ci-stateful-mb/gate.json
           grep -q '"verdict": "pass"' .ci-stateful-mb/gate.json
           grep -q '新输入探测：已运行 6 条，无不一致' .ci-stateful-mb/gate.json
+          # W37：stateful 输入集驱动 record --inputs（从原程序捕获状态录制），再回放 diff
+          rm -rf .ci-stateful-rec && mkdir -p .ci-stateful-rec
+          cat > .ci-stateful-rec/input-set.json <<'JSON'
+          {"schema":"moonbit-anything/input-set@1","unit":"stateful","items":[{"id":"i0001","kind":"stateful","op":"ctor","class":"TextStats","args":["|"]},{"id":"i0002","kind":"stateful","op":"method","handle":"h1","method":"add","args":["x"]},{"id":"i0003","kind":"stateful","op":"method","handle":"h1","method":"stats","args":[]}]}
+          JSON
+          moon run --target native cmd/moonbit-anything -- record stateful --dir .ci-stateful-rec \
+            --inputs .ci-stateful-rec/input-set.json --entry examples/stateful/port.js \
+            --observed .ci-stateful-rec/observed.jsonl --target js --pin-clock 2026-01-01T00:00:00Z
+          grep -q '"t":"ctor"' .ci-stateful-rec/recording.jsonl
+          grep -q '"t":"method"' .ci-stateful-rec/recording.jsonl
+          grep -q '"handle":"h1"' .ci-stateful-rec/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- replay .ci-stateful-rec/recording.jsonl \
+            --entry examples/stateful/port.js --out .ci-stateful-rec/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff stateful --dir .ci-stateful-rec --json > .ci-stateful-rec/diff.json
+          grep -q '"verdict": "pass"' .ci-stateful-rec/diff.json
+          grep -q '"matched": 3' .ci-stateful-rec/diff.json
 
       - name: CLI on js backend (expect exit 0)
         run: |
@@ -591,6 +607,11 @@ jobs:
           test "$code" -eq 2
           rec confidence hello --dir examples/hello --float-tolerance abc
           test "$code" -eq 2
+          # record --inputs：混用 argv/stateful → 4 invalid-format
+          printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"argv","argv":[]},{"id":"i0002","kind":"stateful","op":"ctor","class":"T"}]}\n' > .ci-bad-rec/mixed-input.json
+          rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/mixed-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o2.jsonl --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
           # bench：缺 --port / 非法 --repeat → 2
           rec bench hello --dir examples/hello --original examples/hello/port.js
           test "$code" -eq 2
