@@ -97,8 +97,16 @@ pub fn expect_of_observed_line(line : String) -> Json? {
 
 ///|
 /// RD-04：两侧 `expect` 是否有差异（复用 `compare_json` 的全部比较规则）。
-pub fn expects_differ(original_expect : Json, port_expect : Json) -> Bool {
-  compare_json(original_expect, port_expect).length() > 0
+pub fn expects_differ(
+  original_expect : Json,
+  port_expect : Json,
+  tolerance? : Double,
+) -> Bool {
+  match tolerance {
+    Some(tol) =>
+      compare_json(original_expect, port_expect, tolerance=tol).length() > 0
+    None => compare_json(original_expect, port_expect).length() > 0
+  }
 }
 
 ///|

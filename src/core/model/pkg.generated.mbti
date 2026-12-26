@@ -76,7 +76,7 @@ pub fn evaluate_unit(String, String, Array[String], Array[String], String, Bool,
 
 pub fn expect_of_observed_line(String) -> @json.Json?
 
-pub fn expects_differ(@json.Json, @json.Json) -> Bool
+pub fn expects_differ(@json.Json, @json.Json, tolerance? : Double) -> Bool
 
 pub fn extract_ir(unit~ : String, entry~ : String, source~ : String, moon_version~ : String) -> String
 
@@ -328,7 +328,7 @@ pub fn stateful_err_expect(String) -> @json.Json
 
 pub fn stateful_error_expect(String, detail? : String) -> @json.Json
 
-pub fn stateful_plan_diverges(Array[String], Array[String]) -> Bool
+pub fn stateful_plan_diverges(Array[String], Array[String], tolerance? : Double) -> Bool
 
 pub fn stateful_reduce_drop_item(Array[StatefulAction], Int32) -> Array[StatefulAction]
 

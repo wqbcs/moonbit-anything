@@ -106,7 +106,8 @@ jobs:
           # 正例：同一端口两侧一致（3 动作 × 2 = 6 项）
           moon run --target native cmd/moonbit-anything -- fuzz stateful --dir .ci-stateful \
             --plan .ci-stateful/plan.json \
-            --original examples/stateful/port.js --port examples/stateful/port.js --per-input 2
+            --original examples/stateful/port.js --port examples/stateful/port.js --per-input 2 \
+            --float-tolerance 1e-9
           grep -q '"status":"passed"' .ci-stateful/fuzz.json
           grep -q '"cases":6' .ci-stateful/fuzz.json
           # gate 消费 stateful fuzz.json（passed）→ verdict=pass 且 not_proven 反映实况
@@ -155,7 +156,7 @@ jobs:
           # stateful 归约（IP-30 / RD-12…RD-15）：缩到 ctor + stats（args 空）并独立确认
           moon run --target native cmd/moonbit-anything -- reduce stateful --dir .ci-stateful \
             --original examples/stateful/port.js --port examples/stateful/port-wrong.js \
-            --out .ci-stateful/reduction.json --per-input 2 --budget 40
+            --out .ci-stateful/reduction.json --per-input 2 --budget 40 --float-tolerance 1e-9
           grep -q '"kind": "stateful"' .ci-stateful/reduction.json
           grep -q '"confirmed": true' .ci-stateful/reduction.json
           grep -q '"diverges": true' .ci-stateful/reduction.json
@@ -554,10 +555,20 @@ jobs:
             --out .ci-reduce-invalid.json --per-input 0
           test "$code" -eq 2
           test ! -f .ci-reduce-invalid.json
-          # --float-tolerance 非法（非正/非数）→ 2
+          # --float-tolerance 非法（非正/非数）→ 2（diff/gate/fuzz/reduce/next/confidence 均拒绝，不写产物）
           rec diff hello --dir examples/hello --float-tolerance 0
           test "$code" -eq 2
           rec gate hello --dir examples/hello --float-tolerance abc
+          test "$code" -eq 2
+          rec fuzz hello --dir examples/hello --plan .ci-ft-plan.json --float-tolerance 0
+          test "$code" -eq 2
+          test ! -f .ci-ft-plan.json
+          rec reduce hello --dir examples/hello --original examples/hello/port.js --port examples/hello/port.js --out .ci-ft-red.json --float-tolerance abc
+          test "$code" -eq 2
+          test ! -f .ci-ft-red.json
+          rec next hello --dir examples/hello --float-tolerance 0
+          test "$code" -eq 2
+          rec confidence hello --dir examples/hello --float-tolerance abc
           test "$code" -eq 2
           # inputs：坏种子（含观测字段 expect）→ 4 且不写输出；缺必填 → 2
           rm -f .ci-bad-input-set.json
@@ -580,6 +591,8 @@ jobs:
         run: |
           moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello
           moon run --target native cmd/moonbit-anything -- gate hello --dir examples/hello --float-tolerance 1e-9
+          moon run --target native cmd/moonbit-anything -- next hello --dir examples/hello --float-tolerance 1e-9
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir examples/hello --float-tolerance 1e-9
 
       - name: gate rejects tampered recording (contract)
         run: |

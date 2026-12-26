@@ -171,14 +171,22 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Bridge => ["dir", "root", "out", "ir", "entry", "force", "lang", "target"]
     Coverage => ["dir", "root", "json"]
     Confidence =>
-      ["dir", "root", "json", "accept-known-diffs", "allow-fallback"]
-    Fuzz => ["dir", "root", "plan", "per-input", "original", "port"]
+      [
+        "dir", "root", "json", "accept-known-diffs", "allow-fallback", "float-tolerance",
+      ]
+    Fuzz =>
+      [
+        "dir", "root", "plan", "per-input", "original", "port", "float-tolerance",
+      ]
     Scan => ["dir", "root"]
     Replay => ["entry", "plan", "out", "timeout"]
-    Reduce => ["dir", "root", "per-input", "original", "port", "out", "budget"]
+    Reduce =>
+      [
+        "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
+      ]
     Contract => ["dir", "root", "write"]
     Trace => ["root", "json", "check"]
-    Next => ["dir", "root", "json", "port"]
+    Next => ["dir", "root", "json", "port", "float-tolerance"]
     Drift => ["dir", "root", "original", "json", "timeout"]
     Mutate => ["dir", "root", "json"]
     Inputs => ["seed", "unit", "out", "json"]

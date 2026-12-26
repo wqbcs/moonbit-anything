@@ -1195,6 +1195,11 @@ async fn main {
       None => 50
     }
     let per_input = fuzz_per_input(parsed)
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let fs = @model.default_filesystem()
     let recording_text = fs.read(dir + "/recording.jsonl") catch {
       err => die_engine(err)
@@ -1224,7 +1229,7 @@ async fn main {
       }
       reduce_http_plan_divergence(
         unit, recording_text, actions, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget,
+        port_entry, timeout_ms, budget, float_tolerance,
       )
     } else if plan_is_stateful {
       let actions = @model.parse_stateful_plan_actions(plan_text) catch {
@@ -1232,7 +1237,7 @@ async fn main {
       }
       reduce_stateful_plan_divergence(
         unit, recording_text, actions, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget,
+        port_entry, timeout_ms, budget, float_tolerance,
       )
     } else {
       let items = @model.parse_plan_items(plan_text) catch {
@@ -1240,7 +1245,7 @@ async fn main {
       }
       reduce_plan_divergence(
         unit, recording_text, items, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget,
+        port_entry, timeout_ms, budget, float_tolerance,
       )
     }
     @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
@@ -1376,6 +1381,11 @@ async fn main {
       err => die_engine(err)
     }
     let fuzz_scoped = fuzz.for_target(fuzz_target)
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
       fs,
@@ -1387,6 +1397,7 @@ async fn main {
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
+      tolerance=float_tolerance,
       fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)
@@ -1480,6 +1491,11 @@ async fn main {
       err => die_engine(err)
     }
     let fuzz_scoped = fuzz_summary.for_target(target)
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let moon_version = resolve_moon_version_now()
     let evaluation = @model.run_unit(
       fs,
@@ -1491,6 +1507,7 @@ async fn main {
       mbt_any_version="0.0.1",
       accepted_count=0,
       allow_fallback=false,
+      tolerance=float_tolerance,
       fuzz=fuzz_scoped,
     ) catch {
       err => die_engine(err)
@@ -1875,6 +1892,11 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let per_input = fuzz_per_input(parsed)
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let plan_path = match parsed.flag("plan") {
       Some(path) => path
       None => die(2, "fuzz 需要 --plan <输出路径>")
@@ -1919,6 +1941,7 @@ async fn main {
           original_lines,
           port_lines,
           validate_handles=false,
+          tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
         }

@@ -141,6 +141,13 @@ test "CS-17 已实现选项白名单通过校验" {
       "p.js",
     ],
     ["scan", "u", "--dir", "d"],
+    ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--float-tolerance", "1e-9"],
+    [
+      "reduce", "u", "--dir", "d", "--original", "o.js", "--port", "p.js", "--out",
+      "r.json", "--float-tolerance", "0.05",
+    ],
+    ["next", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
+    ["confidence", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
   ]
   for args in cases {
     let parsed = @model.parse_args(args)

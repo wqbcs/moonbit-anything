@@ -100,3 +100,24 @@ test "RD-05 reduction_json 结构：候选/确认/预算/步骤" {
   assert_eq(phase, "argv-drop")
   assert_eq(c_stdin, "x")
 }
+
+///|
+test "CS-42 / RD-04 expects_differ / stateful_plan_diverges 透传浮点容差" {
+  let left = @json.parse("{\"ok\":{\"words\":1,\"lines\":1}}") catch {
+    _ => fail("json")
+  }
+  let right = @json.parse("{\"ok\":{\"words\":1,\"lines\":1.01}}") catch {
+    _ => fail("json")
+  }
+  assert_true(@model.expects_differ(left, right))
+  assert_false(@model.expects_differ(left, right, tolerance=0.05))
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"s\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let line_left = "{\"t\":\"method\",\"id\":\"c9990\",\"input\":{\"handle\":\"h1\",\"method\":\"stats\",\"args\":[]},\"expect\":{\"ok\":{\"words\":1,\"lines\":1}}}"
+  let line_right = "{\"t\":\"method\",\"id\":\"c9990\",\"input\":{\"handle\":\"h1\",\"method\":\"stats\",\"args\":[]},\"expect\":{\"ok\":{\"words\":1,\"lines\":1.01}}}"
+  let left_lines : Array[String] = [header, line_left]
+  let right_lines : Array[String] = [header, line_right]
+  assert_true(@model.stateful_plan_diverges(left_lines, right_lines))
+  assert_false(
+    @model.stateful_plan_diverges(left_lines, right_lines, tolerance=0.05),
+  )
+}

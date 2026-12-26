@@ -173,6 +173,7 @@ pub fn stateful_reduce_drop_item(
 pub fn stateful_plan_diverges(
   original_lines : Array[String],
   port_lines : Array[String],
+  tolerance? : Double,
 ) -> Bool {
   if original_lines.length() != port_lines.length() {
     return true
@@ -184,7 +185,11 @@ pub fn stateful_plan_diverges(
         expect_of_observed_line(original_lines[i]),
         expect_of_observed_line(port_lines[i]),
       ) {
-      (Some(a), Some(b)) => if expects_differ(a, b) { return true }
+      (Some(a), Some(b)) =>
+        match tolerance {
+          Some(tol) => if expects_differ(a, b, tolerance=tol) { return true }
+          None => if expects_differ(a, b) { return true }
+        }
       _ => return true
     }
     i = i + 1

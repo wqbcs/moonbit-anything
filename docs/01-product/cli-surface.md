@@ -71,7 +71,7 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--max-report <n>` | 限制报告条目数（默认 50） |
 | `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33） |
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
-| `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate` 同样接受并透传 |
+| `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate`/`next`/`confidence`/`fuzz`/`reduce` 同样接受并透传（W33） |
 
 ### `gate`
 ```
@@ -122,7 +122,7 @@ moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write]
 moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]
 ```
 fuzz 归约（IP-12 / IP-22，规格见 `03-spec/reduction.md` RD-01…RD-11）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认；HTTP 计划：body ddmin → 丢弃 headers → 去掉 `/__fuzz__` → 方法还原 → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）；支持 `call`、`http` 与 `stateful` 录制（stateful 归约按 RD-12…RD-15：删除状态项 → 缩 args → 独立确认，输出顶层带 `kind:"stateful"`，CS-44/CS-45）；HTTP 归约输出带 `kind:"http"`（CS-38）。
-`--budget` 默认 50（正整数，否则 Usage 2）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。
+`--budget` 默认 50（正整数，否则 Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，透传到分歧判定）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。
 
 ### `trace`
 ```
@@ -137,7 +137,7 @@ moonbit-anything trace [--root <dir>] [--json] [--check]
 ```
 moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--per-input N] [--original <entry> --port <entry>]
 ```
-生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32/RF-46/RF-47/RF-48/RF-49）；支持 `call`（argv/stdin 变异）、`t=http`（请求 method/url/headers/body 变异，`kind=http` 计划项）与 stateful（`ctor`/`method`，`kind=stateful` 计划项，配方 RF-49：identity 加 `__fuzz__` / 最后参数加 x / 删最后参数 / method 换 handle 或 ctor 追加空参数）录制；同一录制混用类别（call/http/stateful）或未知 `t` → `InvalidFormat` 4（CS-35/CS-37/CS-44）；`--per-input N` 为正整数（非法 → Usage 2）。
+生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32/RF-46/RF-47/RF-48/RF-49）；支持 `call`（argv/stdin 变异）、`t=http`（请求 method/url/headers/body 变异，`kind=http` 计划项）与 stateful（`ctor`/`method`，`kind=stateful` 计划项，配方 RF-49：identity 加 `__fuzz__` / 最后参数加 x / 删最后参数 / method 换 handle 或 ctor 追加空参数）录制；同一录制混用类别（call/http/stateful）或未知 `t` → `InvalidFormat` 4（CS-35/CS-37/CS-44）；`--per-input N` 为正整数（非法 → Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，非法 → Usage 2；透传到两侧观测比较）。
 提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json`（`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）；HTTP 计划执行时两侧入口均为 `PORT` 契约的 HTTP 端口服务（DR-26/DR-31，样例 `examples/http-crud/server-port.js` 与 `examples/http-crud/port/`）；stateful 计划执行时两侧入口均为同一 JSON 行协议的状态端口（DR-32，样例 `examples/stateful/port.js`；两侧观测用 `validate_handles=false` 比对）。
 `coverage` / `confidence` / `gate` 读 `<dir>/fuzz.json`（缺失 → 未跑；非法 → `InvalidFormat` 4）：`fuzz` 字段与 `not_proven` 的「新输入探测」行使用真实数据；`gate` 在 mismatches>0 时判 `verdict=fail`；`fuzz.json` 的 `target` 只作用于同 target 的评估（不同 target → 视为未跑，不跨 target 冒充）（CS-09 / CS-29）。
 
@@ -178,7 +178,7 @@ moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [-
 ```
 根据当前证据给出确定性的下一步建议（**只给命令，不执行**；CS-39）：读取 manifest/录制/observed/known-diffs/fuzz.json，跑与 diff 同源的评估（不构建/不回放）。建议 id（按序）：`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port`；无其他缺口时给 `confirm-gate`。命令中的占位符用 `<original-entry>` / `<port-entry>` / `<input-set.json>` / `<port-dir>`。
 `--json` 输出 `next@1`：`{schema, unit, target, verdict, fuzz:{ran,cases,mismatches}, steps:[{id,reason,command}]}`；人读输出 `next: unit=… target=… verdict=…` + 逐条编号建议与 `run: <command>`。退出码 0（建议不表示失败）；`fuzz.json` 非法 → `InvalidFormat` 4；缺 manifest/录制/observed 按 ER-04；js/native 均可用。
-命令模板按录制类型自适应（IP-31 / CS-39）：`call` 的补录建议用 `record --inputs <input-set.json>`；`stateful` 用 `record --observed <observed.jsonl> --entry <entry>`（stateful 不支持 `--inputs`）；`http` 用 `record --http-proxy --save-cases --synthetic --entry <original-entry> --observed <observed.jsonl>`。
+命令模板按录制类型自适应（IP-31 / CS-39）：`call` 的补录建议用 `record --inputs <input-set.json>`；`stateful` 用 `record --observed <observed.jsonl> --entry <entry>`（stateful 不支持 `--inputs`）；`http` 用 `record --http-proxy --save-cases --synthetic --entry <original-entry> --observed <observed.jsonl>`。`next` 接受 `--float-tolerance <n>`（同 CS-42，透传到 `run_unit` 评估）。
 
 ### `drift`
 ```
@@ -207,7 +207,7 @@ moonbit-anything inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>
 moonbit-anything coverage <unit> [--json]
 moonbit-anything confidence <unit> [--json]
 ```
-报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）：
+报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）；`coverage` 不做值比较，不接受该选项：
 
 ```json
 { "schema": "moonbit-anything/coverage@1", "unit": "my-cli", "target": "js", "observed": true,
@@ -334,6 +334,6 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；命令模板按录制类型（call/http/stateful）自适应（IP-31：stateful 不用 `--inputs`、http 用 `--http-proxy`）；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-40 | `drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]`（IP-24）：把录制动作重放到 `--original`（call/stateful/HTTP 分流同 `replay`），与录制 `diff_recordings` 得出漂移；`--json` 输出 `drift@1`（`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`，按 case 去重保留首次 kind）；退出码 0 无漂移 / 1 有漂移；只读不写回；仅 native |
 | CS-41 | `mutate <unit> [--dir <dir>] [--root <dir>] [--json]`（IP-25）：读 `recording.jsonl` + `observed.jsonl`；基线不一致 → `baseline_ok=false` 退出 1；否则对每条 observed 动作生成确定性变异体（`exit+1`/`stdout+`/`stderr+`/`status+1`/`headers-value`/`body+`/`ok-mutated`/`error+` + `drop-action`），`diff_recordings` 检出则 killed；survived>0 退出 1；`--json` 输出 `mutation@1`；只读不重建端口；js/native 均可用 |
-| CS-42 | `--float-tolerance <n>`（diff / gate，IP-26 / VR-34）：数值比较容差；非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准 max(|a|,\|b\|)）；缺省 `1e-9`；必须有限正数（非法 → Usage 2）；`--strict` 忽略容差；解析并拒绝 `0`/负数/`nan`/`inf`/非数字 |
+| CS-42 | `--float-tolerance <n>`（diff / gate / next / confidence / fuzz / reduce，IP-26 / W33 / VR-34）：数值比较容差；非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准 max(|a|,\|b\|)）；缺省 `1e-9`；必须有限正数（非法 → Usage 2）；`--strict` 忽略容差；解析并拒绝 `0`/负数/`nan`/`inf`/非数字；`fuzz` 两侧观测比较、`reduce` 分歧判定（`expects_differ` / `stateful_plan_diverges`）与 `next`/`confidence` 的 `run_unit` 评估均透传容差（`coverage` 不做值比较，不接受该选项） |
 | CS-43 | `inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json> [--json]`（IP-28 / IX-01…IX-07）：外部输入种子（JSONL）→ `input-set@1`；对象行仅允许 `argv`/`stdin`/`cwd`/`env`（任何观测字段或未知字段 → `InvalidFormat` 4）；按行序 `i0001…`、`kind=argv`；缺必填或空值 → `Usage` 2；格式错误 → 4 且不写输出文件；`--json` 输出 `inputs@1`（`{schema, unit, items, out}`）；白名单 `seed/unit/out/json`；js/native 均可用；不执行被测程序、不解析测试源码 |
 | CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |
