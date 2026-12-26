@@ -15,6 +15,7 @@ pub(all) enum Command {
   Reduce
   Contract
   Trace
+  Next
   Unknown
 }
 
@@ -35,6 +36,7 @@ pub fn Command::to_string(self : Command) -> String {
     Reduce => "reduce"
     Contract => "contract"
     Trace => "trace"
+    Next => "next"
     Unknown => "unknown"
   }
 }
@@ -56,6 +58,7 @@ pub fn Command::parse(raw : String) -> Command {
     "reduce" => Reduce
     "contract" => Contract
     "trace" => Trace
+    "next" => Next
     _ => Unknown
   }
 }
@@ -166,6 +169,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Reduce => ["dir", "root", "per-input", "original", "port", "out", "budget"]
     Contract => ["dir", "root", "write"]
     Trace => ["root", "json", "check"]
+    Next => ["dir", "root", "json", "port"]
     Unknown => []
   }
 }
@@ -224,6 +228,7 @@ pub fn help_text() -> String {
     "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
+    "  next <unit>        根据当前证据给出下一步命令（不执行；--json）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",

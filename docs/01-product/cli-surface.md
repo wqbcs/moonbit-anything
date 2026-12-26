@@ -171,6 +171,13 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 
 > 实现状态（2026-12-25，ADR-0010 / IP-07）：CLI 形式为 `bridge <unit> [--dir <dir>] [--root <dir>] [--out <dir>] [--ir <bridge-ir.json> | --entry <ts/js>] [--force] [--lang js] [--target <js|native>]`；`--entry` 用 MoonBit 内建文本提取器（`parser.name = moonbit-text-extractor`），旧 `bridge/extract-ir.mjs` 已删除；`--lang` 仅支持 `js`（缺省 js；其它 → Usage 2）；`--target` 缺省 `js`，`js`/`native` 写入 `moon.mod` 的 `preferred_target`（wasm-gc/其它 → Usage 2）（CS-30）；录制模式仅支持 `call` 录制（`t=http`/`ctor`/`method` → `InvalidFormat` 4、不写骨架，BG-18 / CS-36）。
 
+### `next`
+```
+moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]
+```
+根据当前证据给出确定性的下一步建议（**只给命令，不执行**；CS-39）：读取 manifest/录制/observed/known-diffs/fuzz.json，跑与 diff 同源的评估（不构建/不回放）。建议 id（按序）：`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port`；无其他缺口时给 `confirm-gate`。命令中的占位符用 `<original-entry>` / `<port-entry>` / `<input-set.json>` / `<port-dir>`。
+`--json` 输出 `next@1`：`{schema, unit, target, verdict, fuzz:{ran,cases,mismatches}, steps:[{id,reason,command}]}`；人读输出 `next: unit=… target=… verdict=…` + 逐条编号建议与 `run: <command>`。退出码 0（建议不表示失败）；`fuzz.json` 非法 → `InvalidFormat` 4；缺 manifest/录制/observed 按 ER-04；js/native 均可用。
+
 ### `coverage` / `confidence`
 ```
 moonbit-anything coverage <unit> [--json]
@@ -298,4 +305,5 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-35 | `fuzz` / `reduce` 的输入变异：`fuzz` 与 `reduce` 都支持 `call` 与 `http` 录制（stateful `ctor`/`method`、call+http 混合 → `InvalidFormat` 4）；错误均不写 plan/reduction 文件（不静默生成无意义变体；RF-45） |
 | CS-37 | HTTP 输入变异与计划回放（IP-21 / RF-46 / RF-47 / DR-31）：`fuzz` 对 `t=http` 录制生成 `kind=http` 计划项（`method`/`url`/`headers`/`body` + `from`/`variant`，id 用 `c9xxx` 号段，配方确定性：0 体加 `x`、1 删末字符、2 URL 加 `/__fuzz__`、3 改 `OPTIONS` 且体置空）；`replay --plan` / `fuzz --original/--port` 以 `PORT` 启动端口服务逐项重放并比对（错误码同 DR-27/DR-28）；计划必须全为 `kind=http`（混入 argv → `InvalidFormat` 4）；`reduce` 支持 HTTP 计划（RD-08…RD-11 / CS-38） |
 | CS-38 | HTTP 计划归约（IP-22 / RD-08…RD-11）：`reduce` 遇 `kind=http` 计划时从首个分歧项取请求（`method`/`url`/`headers`/`body`），按「body 码点 ddmin → 丢弃 headers → 去 `/__fuzz__` 后缀 → 方法还原为录制原请求 → 独立确认」简化并写出 `reduction@1`（顶层 `kind:"http"`，`source`/`reduced`/`steps[].candidate` 为请求对象）；预算/退出码/写盘同 RD-07；仅 native |
+| CS-39 | `next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]`（IP-23）：只读证据（manifest/录制/observed/fuzz.json），以与 diff 同源的评估推导确定性建议（`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port` / `confirm-gate`）；**永不执行建议的命令**；`--json` 输出 `next@1`；退出码 0；js/native 均可用 |
 | CS-36 | `bridge` 录制模式仅支持 `call` 录制：录制含 `t=http` / `ctor` / `method` 动作 → `InvalidFormat`（4）且不写骨架文件（BG-18；不静默生成不可用的桩；HTTP/stateful 请按回放契约手写入口或用 `--entry`/`--ir`） |

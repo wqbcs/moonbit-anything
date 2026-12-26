@@ -1431,6 +1431,83 @@ async fn main {
     }
     exit_with(exit_code_for(evaluation.verdict()))
   }
+  if command == "next" {
+    let positionals = parsed.positionals()
+    if positionals.length() == 0 {
+      die(2, "缺少 unit 名")
+    }
+    let unit = positionals[0]
+    g_error_mode.unit = unit
+    let dir = match parsed.flag("dir") {
+      Some(custom) => custom
+      None => resolve_root_dir(parsed, unit)
+    }
+    let fs = @model.default_filesystem()
+    let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
+      err => die_engine(err)
+    }
+    let manifest = @model.parse_manifest(manifest_text, unit) catch {
+      err => die_engine(err)
+    }
+    let port_declared = @model.resolve_port_dir(
+        parsed.flag("port"),
+        manifest.port(),
+      )
+      is Some(_)
+    let fuzz_summary = @model.load_fuzz_summary(fs, dir, unit) catch {
+      err => die_engine(err)
+    }
+    let target = recording_header_target(fs, dir) catch {
+      err => die_engine(err)
+    }
+    let fuzz_scoped = fuzz_summary.for_target(target)
+    let moon_version = resolve_moon_version_now()
+    let evaluation = @model.run_unit(
+      fs,
+      dir,
+      unit,
+      true,
+      true,
+      moon_version~,
+      mbt_any_version="0.0.1",
+      accepted_count=0,
+      allow_fallback=false,
+      fuzz=fuzz_scoped,
+    ) catch {
+      err => die_engine(err)
+    }
+    let verdict_text = evaluation.verdict().to_string()
+    let steps = @model.plan_next_steps(
+      unit~,
+      verdict=verdict_text,
+      not_proven=evaluation.not_proven(),
+      fuzz=fuzz_scoped,
+      port_declared~,
+      dir~,
+    )
+    if parsed.has_flag("json") {
+      println(
+        @model.next_json(
+          unit~,
+          target~,
+          verdict=verdict_text,
+          fuzz=fuzz_scoped,
+          steps~,
+        ).stringify(indent=2),
+      )
+    } else {
+      println(
+        "next: unit=" + unit + " target=" + target + " verdict=" + verdict_text,
+      )
+      let mut index = 1
+      for step in steps {
+        println(index.to_string() + ". [" + step.id() + "] " + step.reason())
+        println("   run: " + step.command())
+        index = index + 1
+      }
+    }
+    exit_with(0)
+  }
   if command == "bridge" {
     let positionals = parsed.positionals()
     if positionals.length() == 0 {

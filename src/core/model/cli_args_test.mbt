@@ -153,8 +153,8 @@ test "CS-18 help_text 覆盖所有命令与通用选项" {
   let text = @model.help_text()
   let tokens : Array[String] = [
     "record", "diff", "gate", "selftest", "info", "coverage", "confidence", "bridge",
-    "fuzz", "scan", "reduce", "contract", "help", "--help", "--dir", "--root", "--json",
-    "退出码",
+    "fuzz", "scan", "reduce", "contract", "next", "help", "--help", "--dir", "--root",
+    "--json", "退出码",
   ]
   for token in tokens {
     assert_true(text.contains(token))
@@ -174,4 +174,18 @@ test "IP-15 trace 子命令白名单与 help" {
     err => err.message()
   }
   assert_true(msg.contains("--dir"))
+  // CS-39 next 白名单：dir/root/json/port 合法；--plan 拒绝
+  let next_parsed = @model.parse_args([
+    "next", "u", "--dir", "d", "--port", "p", "--json",
+  ])
+  @model.validate_flags(next_parsed)
+  assert_eq(next_parsed.command().to_string(), "next")
+  let next_bad = @model.parse_args(["next", "u", "--plan", "p"])
+  let next_msg = try {
+    @model.validate_flags(next_bad)
+    "<ok>"
+  } catch {
+    err => err.message()
+  }
+  assert_true(next_msg.contains("--plan"))
 }
