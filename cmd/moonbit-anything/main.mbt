@@ -2750,6 +2750,26 @@ async fn main {
       dir + "/observed.jsonl",
       dir + "/known-diffs.jsonl",
     ]
+    // W74 / CS-79：manifest 存在时扫描全部 target 的录制与 observed.<T>.jsonl
+    let manifest_path = dir + "/" + @model.manifest_file()
+    if fs.exists(manifest_path) {
+      let manifest = @model.parse_manifest(fs.read(manifest_path), unit) catch {
+        err => die_engine(err)
+      }
+      for t in manifest.targets() {
+        match manifest.recording_for(t) {
+          Some(name) =>
+            if !targets.contains(dir + "/" + name) {
+              targets.push(dir + "/" + name)
+            }
+          None => ()
+        }
+        let observed_t = dir + "/observed." + t + ".jsonl"
+        if !targets.contains(observed_t) {
+          targets.push(observed_t)
+        }
+      }
+    }
     for extra in [scan_rec_path, scan_obs_path] {
       if !targets.contains(extra) {
         targets.push(extra)
