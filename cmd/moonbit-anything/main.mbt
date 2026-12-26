@@ -599,6 +599,12 @@ async fn main {
     } else {
       None
     }
+    // W47 / CS-59：无 unit 时 --dir/--root 无效果，fail-fast（不静默忽略，CS-17 精神）
+    if unit_opt is None {
+      if parsed.flag("dir") is Some(_) || parsed.flag("root") is Some(_) {
+        die(2, "--dir/--root 仅与 info <unit> 同用")
+      }
+    }
     let manifest_json = match unit_opt {
       None => Json::null()
       Some(unit) => {

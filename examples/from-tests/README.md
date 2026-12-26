@@ -15,6 +15,8 @@
 ```bash
 # 1) 运行外部测试，生成种子（每次重写，内容确定）
 node --test examples/from-tests/node/external.test.mjs
+# 也可用环境变量改写输出路径（不覆盖受版本控制的 fixture；CI 即用此法）：
+# MBT_FROM_TESTS_SEED=/tmp/seed.jsonl node --test examples/from-tests/node/external.test.mjs
 
 # 2) 种子 → input-set@1（工具侧唯一入口；不解析测试源码）
 moon run --target native cmd/moonbit-anything -- inputs \

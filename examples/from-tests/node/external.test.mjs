@@ -1,7 +1,8 @@
 // 「外部测试」示例（Node 内置 node:test，无第三方依赖；IP-28 / IX-05）：
 // 现有测试本来就在调用原程序；每个用例顺手把"用到的输入"写成一行种子（seed JSONL）。
 // 运行：node --test examples/from-tests/node/external.test.mjs
-// 产物：examples/from-tests/seed/tests.jsonl（每次运行重写，内容确定）
+// 产物：examples/from-tests/seed/tests.jsonl（每次运行重写，内容确定；
+//   W47：可用环境变量 MBT_FROM_TESTS_SEED=<path> 改写输出路径，CI 用临时种子避免脏树）
 //
 // Jest / Vitest / MoonBit 测试只需照搬同样的 1 行 recordCase（把 input 追加到种子文件），
 // 工具本身不解析测试源码（ADR-0014 / CS-34 不变）。
@@ -11,7 +12,9 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const seedPath = fileURLToPath(new URL("../seed/tests.jsonl", import.meta.url));
+const seedPath =
+  process.env.MBT_FROM_TESTS_SEED ||
+  fileURLToPath(new URL("../seed/tests.jsonl", import.meta.url));
 const originalPath = fileURLToPath(new URL("../original.js", import.meta.url));
 writeFileSync(seedPath, "");
 

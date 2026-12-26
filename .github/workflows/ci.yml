@@ -518,11 +518,14 @@ jobs:
       - name: from-tests example (external tests → input-set@1 → record --inputs; IP-28)
         run: |
           # 1) 外部测试（Node 内置 node:test，零依赖）生成种子 JSONL（5 行，内容确定）
-          node --test examples/from-tests/node/external.test.mjs
-          test "$(wc -l < examples/from-tests/seed/tests.jsonl)" -eq 5
+          # W47：用 MBT_FROM_TESTS_SEED 指向临时种子，避免改写受版本控制的 fixture
+          rm -f .ci-from-tests-seed.jsonl
+          MBT_FROM_TESTS_SEED=.ci-from-tests-seed.jsonl node --test examples/from-tests/node/external.test.mjs
+          test "$(wc -l < .ci-from-tests-seed.jsonl)" -eq 5
+          test -z "$(git status --porcelain examples/from-tests/seed/tests.jsonl)"
           # 2) 种子 → input-set@1（CS-43）；与仓库内 input-set.json 逐字节一致
           moon run --target native cmd/moonbit-anything -- inputs \
-            --seed examples/from-tests/seed/tests.jsonl --unit from-tests \
+            --seed .ci-from-tests-seed.jsonl --unit from-tests \
             --out .ci-from-tests-input-set.json --json > .ci-from-tests-inputs.json
           grep -q '"schema": "moonbit-anything/inputs@1"' .ci-from-tests-inputs.json
           grep -q '"items": 5' .ci-from-tests-inputs.json
@@ -744,6 +747,11 @@ jobs:
           rec info nope --json
           test "$code" -eq 3
           echo "$out" | grep -q '"code": "io"'
+          # W47 / CS-59：info 无 unit 时 --dir/--root 无意义 → 2（不静默忽略）
+          rec info --dir examples/hello
+          test "$code" -eq 2
+          rec info --root .
+          test "$code" -eq 2
           # record --inputs 不支持 http kind → 4 invalid-format
           printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"http"}]}\n' > .ci-bad-rec/http-input.json
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
