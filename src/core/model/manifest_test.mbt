@@ -181,3 +181,64 @@ test "W46 / MF-05/10/12：entry 必填；input_source 与 bridge 形状校验" {
   assert_eq(code_of(prefix + ",\"bridge\":{\"ir\":\"\"}" + suffix), 4)
   assert_eq(code_of(prefix + ",\"bridge\":\"x\"" + suffix), 4)
 }
+
+///|
+test "W48 / MF-12：bridge.ir 访问器与文件存在性校验" {
+  let base = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  let without = @model.parse_manifest(base, "hello")
+  assert_eq(without.bridge_ir(), None)
+  let prefix = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[]"
+  let suffix = ",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let with_bridge = prefix +
+    ",\"bridge\":{\"ir\":\"bridge-ir.json\",\"lang\":\"js\"}" +
+    suffix
+  let parsed = @model.parse_manifest(with_bridge, "hello")
+  assert_eq(parsed.bridge_ir(), Some("bridge-ir.json"))
+  let files : Map[String, String] = { "u/bridge-ir.json": "{}" }
+  let fs = @model.FileSystem::memory(files)
+  let ok = try {
+    @model.validate_bridge_ir(fs, "u", parsed)
+    true
+  } catch {
+    _ => false
+  }
+  assert_true(ok)
+  let ok_slash = try {
+    @model.validate_bridge_ir(fs, "u/", parsed)
+    true
+  } catch {
+    _ => false
+  }
+  assert_true(ok_slash)
+  let empty : Map[String, String] = Map([])
+  let missing_fs = @model.FileSystem::memory(empty)
+  let code = try {
+    @model.validate_bridge_ir(missing_fs, "u", parsed)
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}
+
+///|
+test "W48 / MF-14：updated_at 可选字段解析与类型校验" {
+  let base = manifest_text("[\"js\"]", "{\"js\":\"recording.jsonl\"}")
+  assert_eq(@model.parse_manifest(base, "hello").updated_at(), None)
+  let prefix = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"hello\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[]"
+  let suffix = ",\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let with_ts = prefix + ",\"updated_at\":\"2026-12-25T01:02:03Z\"" + suffix
+  assert_eq(
+    @model.parse_manifest(with_ts, "hello").updated_at(),
+    Some("2026-12-25T01:02:03Z"),
+  )
+  for tail in [",\"updated_at\":123", ",\"updated_at\":\"  \""] {
+    let code = try {
+      let _ = @model.parse_manifest(prefix + tail + suffix, "hello")
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    assert_eq(code, 4)
+  }
+}

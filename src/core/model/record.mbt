@@ -135,6 +135,8 @@ pub fn record_from_observed(
   let manifest : Map[String, Json] = Map([])
   manifest["schema"] = Json::string("moonbit-anything/manifest@1")
   manifest["unit"] = Json::string(unit)
+  // W48 / MF-14：record 以本次 pin clock 写入 updated_at（确定性，与 header pins.clock 同源）
+  manifest["updated_at"] = Json::string(clock)
   manifest["entry"] = Json::object(entry)
   manifest["targets"] = Json::array([Json::string(target)])
   let recordings : Map[String, Json] = Map([])

@@ -1,6 +1,6 @@
 ///|
 /// unit 的索引文件（docs/03-spec/manifest-format.md MF-01…MF-18）
-/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic
+/// 字段顺序：unit, targets, recordings, watch_files, moon_version, port, port_target, nondeterministic, bridge_ir, updated_at
 pub struct Manifest(
   String,
   Array[String],
@@ -10,6 +10,8 @@ pub struct Manifest(
   String?,
   String?,
   Array[String],
+  String?,
+  String?,
 )
 
 ///|
@@ -22,6 +24,8 @@ pub fn Manifest::new(
   port? : String,
   port_target? : String,
   nondeterministic? : Array[String],
+  bridge_ir? : String,
+  updated_at? : String,
 ) -> Manifest {
   let nondet = match nondeterministic {
     Some(value) => value
@@ -29,6 +33,7 @@ pub fn Manifest::new(
   }
   Manifest(
     unit, targets, recordings, watch_files, moon_version, port, port_target, nondet,
+    bridge_ir, updated_at,
   )
 }
 
@@ -73,6 +78,18 @@ pub fn Manifest::port_target(self : Manifest) -> String? {
 /// MF-13 / CS-52：manifest 声明的非确定维度（缺省空数组）。
 pub fn Manifest::nondeterministic(self : Manifest) -> Array[String] {
   self.7
+}
+
+///|
+/// W48 / MF-12：`bridge.ir`（可选；相对 unit 目录的文件名）。
+pub fn Manifest::bridge_ir(self : Manifest) -> String? {
+  self.8
+}
+
+///|
+/// W48 / MF-14：`updated_at`（可选；record 以 `--pin-clock` 写入）。
+pub fn Manifest::updated_at(self : Manifest) -> String? {
+  self.9
 }
 
 ///|
@@ -286,25 +303,38 @@ pub fn parse_manifest(
       }
     None => ()
   }
-  // W46 / MF-12：bridge 可选对象；bridge.ir 若存在必须是非空字符串（文件存在性需 FS，由调用方/CLI 检查）
-  match obj.get("bridge") {
+  // W46 / W48 / MF-12：bridge 可选对象；bridge.ir 若存在必须是非空字符串
+  // （文件存在性由 validate_bridge_ir 在 FS 可用时检查）
+  let bridge_ir : String? = match obj.get("bridge") {
     Some(v) =>
       match v {
         Object(bmap) =>
           match bmap.get("ir") {
-            Some(String(ir)) if !ir.trim().is_empty() => ()
+            Some(String(ir)) if !ir.trim().is_empty() => Some(ir)
             Some(_) =>
               raise error_invalid_format(
                 "manifest", "bridge.ir 必须是非空字符串（MF-12）",
               )
-            None => ()
+            None => None
           }
         _ =>
           raise error_invalid_format(
             "manifest", "bridge 必须是对象（MF-12）",
           )
       }
-    None => ()
+    None => None
+  }
+  // W48 / MF-14：updated_at 可选；存在时必须是非空字符串
+  let updated_at : String? = match obj.get("updated_at") {
+    Some(v) =>
+      match v {
+        String(text) if !text.trim().is_empty() => Some(text)
+        _ =>
+          raise error_invalid_format(
+            "manifest", "updated_at 必须是非空字符串（MF-14）",
+          )
+      }
+    None => None
   }
   // MF-13：nondeterministic 可选字符串数组；缺失视为空数组，非数组/非字符串 → 4
   let nondeterministic : Array[String] = match obj.get("nondeterministic") {
@@ -327,5 +357,33 @@ pub fn parse_manifest(
     port?,
     port_target?,
     nondeterministic~,
+    bridge_ir?,
+    updated_at?,
   )
+}
+
+///|
+/// W48 / MF-12：`bridge.ir` 必须指向真实文件（相对 unit 目录）。
+/// 纯函数层不接触 FS，由 CLI / `run_unit` 在加载 manifest 时调用。
+pub fn validate_bridge_ir(
+  fs : FileSystem,
+  unit_dir : String,
+  manifest : Manifest,
+) -> Unit raise EngineError {
+  match manifest.bridge_ir() {
+    Some(ir) => {
+      let base = if unit_dir.has_suffix("/") || unit_dir.has_suffix("\\") {
+        unit_dir
+      } else {
+        unit_dir + "/"
+      }
+      if !fs.exists(base + ir) {
+        raise error_invalid_format(
+          "manifest",
+          "bridge.ir 指向的文件不存在: \{ir}（MF-12）",
+        )
+      }
+    }
+    None => ()
+  }
 }

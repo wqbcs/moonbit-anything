@@ -19,7 +19,12 @@ pub fn manifest_summary_json(
   manifest_text : String,
   unit : String,
 ) -> Json raise EngineError {
-  let manifest = parse_manifest(manifest_text, unit)
+  manifest_summary_of(parse_manifest(manifest_text, unit))
+}
+
+///|
+/// W48：已解析 manifest 的 `{unit, targets}` 摘要。
+pub fn manifest_summary_of(manifest : Manifest) -> Json {
   let obj : Map[String, Json] = Map([])
   obj["unit"] = Json::string(manifest.unit())
   let targets : Array[Json] = []

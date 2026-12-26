@@ -613,12 +613,10 @@ async fn main {
           None => resolve_root_dir(parsed, unit)
         }
         let fs = @model.default_filesystem()
-        let text = fs.read(dir + "/" + @model.manifest_file()) catch {
+        let manifest = load_manifest_checked(fs, dir, unit) catch {
           err => die_engine(err)
         }
-        @model.manifest_summary_json(text, unit) catch {
-          err => die_engine(err)
-        }
+        @model.manifest_summary_of(manifest)
       }
     }
     if parsed.has_flag("json") {
@@ -762,11 +760,8 @@ async fn main {
     }
     // CS-23 / CT-03：gate 先取 manifest（端口包目录 + 录制列表），再做契约校验
     let gate_manifest : @model.Manifest? = if is_gate {
-      let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
-        err => die_engine(err)
-      }
       Some(
-        @model.parse_manifest(manifest_text, unit) catch {
+        load_manifest_checked(fs, dir, unit) catch {
           err => die_engine(err)
         },
       )
@@ -785,16 +780,12 @@ async fn main {
     // W44 / CS-56 / VR-19：定位端口源码（manifest.port 目录 / --replay JS 入口）供硬编码检测
     let source_manifest : @model.Manifest? = match gate_manifest {
       Some(manifest) => Some(manifest)
-      None => {
-        let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
-          err => die_engine(err)
-        }
+      None =>
         Some(
-          @model.parse_manifest(manifest_text, unit) catch {
+          load_manifest_checked(fs, dir, unit) catch {
             err => die_engine(err)
           },
         )
-      }
     }
     let source_port_dir : String? = match source_manifest {
       Some(manifest) =>
@@ -847,10 +838,7 @@ async fn main {
     }
     // gate --target all（VR-29 / CS-22）：对 manifest 每个 target 各评估一次，分组报告 + 最差 verdict
     if all_targets {
-      let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
-        err => die_engine(err)
-      }
-      let manifest = @model.parse_manifest(manifest_text, unit) catch {
+      let manifest = load_manifest_checked(fs, dir, unit) catch {
         err => die_engine(err)
       }
       let targets = manifest.targets()
@@ -1138,10 +1126,11 @@ async fn main {
     let existing_manifest : @model.Manifest? = if fs.exists(
         dir + "/" + @model.manifest_file(),
       ) {
-      let text = fs.read(dir + "/" + @model.manifest_file()) catch {
-        err => die_engine(err)
-      }
-      Some(@model.parse_manifest(text, unit) catch { err => die_engine(err) })
+      Some(
+        load_manifest_checked(fs, dir, unit) catch {
+          err => die_engine(err)
+        },
+      )
     } else {
       None
     }
@@ -1329,10 +1318,7 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
-      err => die_engine(err)
-    }
-    let manifest = @model.parse_manifest(manifest_text, unit) catch {
+    let manifest = load_manifest_checked(fs, dir, unit) catch {
       err => die_engine(err)
     }
     let files : Array[(String, String)] = []
@@ -1635,10 +1621,7 @@ async fn main {
       err => die_engine(err)
     }
     let moon_version = resolve_moon_version_now()
-    let conf_manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
-      err => die_engine(err)
-    }
-    let conf_manifest = @model.parse_manifest(conf_manifest_text, unit) catch {
+    let conf_manifest = load_manifest_checked(fs, dir, unit) catch {
       err => die_engine(err)
     }
     let port_source = resolve_port_source(
@@ -1738,10 +1721,7 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let manifest_text = fs.read(dir + "/" + @model.manifest_file()) catch {
-      err => die_engine(err)
-    }
-    let manifest = @model.parse_manifest(manifest_text, unit) catch {
+    let manifest = load_manifest_checked(fs, dir, unit) catch {
       err => die_engine(err)
     }
     let port_declared = @model.resolve_port_dir(
@@ -2544,4 +2524,17 @@ fn resolve_root_dir(parsed : @model.ParsedArgs, unit : String) -> String {
     None => @env.get_env_var("MBT_ANY_ROOT")
   }
   @model.default_unit_dir(root, unit)
+}
+
+///|
+/// W48 / MF-12：读入并校验 manifest（含 `bridge.ir` 文件存在性）。
+fn load_manifest_checked(
+  fs : @model.FileSystem,
+  dir : String,
+  unit : String,
+) -> @model.Manifest raise @model.EngineError {
+  let text = fs.read(dir + "/" + @model.manifest_file())
+  let manifest = @model.parse_manifest(text, unit)
+  @model.validate_bridge_ir(fs, dir, manifest)
+  manifest
 }

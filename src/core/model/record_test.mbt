@@ -200,3 +200,40 @@ test "W46：record 保留 manifest 的 port / port_target 声明" {
   assert_eq(parsed.port(), Some("examples/hello/port"))
   assert_eq(parsed.port_target(), Some("native"))
 }
+
+///|
+test "W48 / MF-14：record 以 pin clock 写入 manifest.updated_at" {
+  let watches : Array[String] = []
+  let files = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+    clock="2026-02-03T04:05:06Z",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  let manifest = files.manifest_text()
+  assert_true(manifest.contains("\"updated_at\":\"2026-02-03T04:05:06Z\""))
+  let parsed = @model.parse_manifest(manifest, "hello") catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed.updated_at(), Some("2026-02-03T04:05:06Z"))
+  let files_default = @model.record_from_observed(
+    observed_text(),
+    unit="hello",
+    entry_path="dist/hello.js",
+    watch_files=watches,
+    moon_version="0.1.20260703",
+  ) catch {
+    _ => fail("record_from_observed failed")
+  }
+  let parsed_default = @model.parse_manifest(
+    files_default.manifest_text(),
+    "hello",
+  ) catch {
+    _ => fail("parse_manifest failed")
+  }
+  assert_eq(parsed_default.updated_at(), Some("2026-01-01T00:00:00Z"))
+}

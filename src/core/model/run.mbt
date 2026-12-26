@@ -68,6 +68,8 @@ pub fn run_unit(
   }
   let manifest_text = fs.read(dir + "/" + manifest_file())
   let manifest = parse_manifest(manifest_text, unit_name)
+  // W48 / MF-12：bridge.ir 必须指向真实文件（相对 unit 目录）
+  validate_bridge_ir(fs, dir, manifest)
   // MF-11 / binding-strategy §5：指定 target 时只读该 target 的录制；
   // 观测文件优先 `observed.<target>.jsonl`，不存在则回退 `observed.jsonl`（FS-15）。
   let (recording_name, observed_path) = match target {
