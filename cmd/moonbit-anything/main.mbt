@@ -2712,12 +2712,26 @@ async fn main {
     if timeout_ms <= 0 {
       die(2, "--timeout 需要正整数（毫秒）")
     }
+    let fs = @model.default_filesystem()
     let watch_files : Array[String]? = match parsed.flag("watch-files") {
       Some(raw) =>
         Some(@model.parse_watch_files(raw) catch { err => die_engine(err) })
-      None => None
+      None => {
+        // W64 / CS-69：未显式提供时，自动读取录制同目录 manifest 的 watch_files
+        let from_manifest = @model.manifest_watch_files(
+          fs,
+          parent_dir_of(recording_path),
+          "",
+        ) catch {
+          err => die_engine(err)
+        }
+        if from_manifest.length() > 0 {
+          Some(from_manifest)
+        } else {
+          None
+        }
+      }
     }
-    let fs = @model.default_filesystem()
     let recording_text = fs.read(recording_path) catch {
       err => die_engine(err)
     }
@@ -2780,6 +2794,27 @@ fn load_manifest_checked(
   let manifest = @model.parse_manifest(text, unit)
   @model.validate_bridge_ir(fs, dir, manifest)
   manifest
+}
+
+///|
+/// W64 / CS-69：取路径所在目录（兼容 `/` 与 `\`；无分隔符 → `.`；根路径返回根）。
+fn parent_dir_of(path : String) -> String {
+  let mut cut = -1
+  match path.rev_find("/") {
+    Some(index) => cut = index
+    None => ()
+  }
+  match path.rev_find("\\") {
+    Some(index) => if index > cut { cut = index }
+    None => ()
+  }
+  if cut < 0 {
+    "."
+  } else if cut == 0 {
+    path[:1].to_owned()
+  } else {
+    path[:cut].to_owned()
+  }
 }
 
 ///|

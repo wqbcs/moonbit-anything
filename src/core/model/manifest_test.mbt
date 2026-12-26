@@ -315,3 +315,25 @@ test "W62 / CS-67 manifest_watch_files：无 manifest → []，有则读 watch_f
   }
   assert_eq(code, 4)
 }
+
+///|
+test "W64 / CS-69 manifest_watch_files：unit 为空跳过 MF-06（replay 自动读取用）" {
+  let manifest = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"other\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"recording.jsonl\"},\"watch_files\":[\"dist/**\"],\"toolchain\":{\"moon\":\"0.1.20261218\"}}"
+  let files : Map[String, String] = Map([])
+  files["u/manifest.json"] = manifest
+  assert_eq(
+    @model.manifest_watch_files(@model.FileSystem::memory(files), "u", ""),
+    ["dist/**"],
+  )
+  let code = try {
+    let _ = @model.manifest_watch_files(
+      @model.FileSystem::memory(files),
+      "u",
+      "w",
+    )
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}
