@@ -386,6 +386,14 @@ jobs:
           # W34：同时写出目标级 fuzz.<target>.json
           test -s .ci-fuzz-sum/fuzz.js.json
           grep -q '"target":"js"' .ci-fuzz-sum/fuzz.js.json
+          # W124 / CS-129：--json 在执行模式 stdout 输出美化 fuzz@1（与 fuzz.json 同证据）
+          moon run --target native cmd/moonbit-anything -- fuzz hello --dir .ci-fuzz-sum \
+            --per-input 1 --plan .ci-fuzz-sum/plan-json.json \
+            --original examples/hello/port.js --port examples/hello/port.js --json \
+            > .ci-fuzz-sum/fuzz-stdout.json
+          grep -q '"schema": "moonbit-anything/fuzz@1"' .ci-fuzz-sum/fuzz-stdout.json
+          grep -q '"status": "passed"' .ci-fuzz-sum/fuzz-stdout.json
+          ! grep -q '^fuzz: cases=' .ci-fuzz-sum/fuzz-stdout.json
           moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-fuzz-sum --json > .ci-fuzz-sum/confidence.json
           grep -q '"ran": true' .ci-fuzz-sum/confidence.json
           grep -q '新输入探测：已运行 1 条，无不一致' .ci-fuzz-sum/confidence.json
@@ -930,6 +938,10 @@ jobs:
           test "$code" -eq 2
           test ! -f .ci-plan.json
           rec fuzz hello --dir examples/hello --plan .ci-plan.json --per-input 0
+          test "$code" -eq 2
+          test ! -f .ci-plan.json
+          # W124 / CS-129：计划模式（无 --original/--port）不接受 --json → 2 且不写 plan
+          rec fuzz hello --dir examples/hello --plan .ci-plan.json --json
           test "$code" -eq 2
           test ! -f .ci-plan.json
           # selftest 未知 tactic → 2

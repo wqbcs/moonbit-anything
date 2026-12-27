@@ -25,12 +25,12 @@ pub fn fuzz_status(mismatches : Int32) -> String {
 }
 
 ///|
-pub fn fuzz_report_json(
+pub fn fuzz_report_value(
   unit~ : String,
   target~ : String,
   cases~ : Int32,
   mismatches~ : Int32,
-) -> String {
+) -> Json {
   let obj : Map[String, Json] = Map([])
   obj["schema"] = Json::string("moonbit-anything/fuzz@1")
   obj["unit"] = Json::string(unit)
@@ -38,7 +38,17 @@ pub fn fuzz_report_json(
   obj["cases"] = Json::number(cases.to_double())
   obj["mismatches"] = Json::number(mismatches.to_double())
   obj["status"] = Json::string(fuzz_status(mismatches))
-  Json::object(obj).stringify() + nl()
+  Json::object(obj)
+}
+
+///|
+pub fn fuzz_report_json(
+  unit~ : String,
+  target~ : String,
+  cases~ : Int32,
+  mismatches~ : Int32,
+) -> String {
+  fuzz_report_value(unit~, target~, cases~, mismatches~).stringify() + nl()
 }
 
 ///|

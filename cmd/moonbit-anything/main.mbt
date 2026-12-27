@@ -2816,6 +2816,11 @@ async fn main {
       (None, None) => None
       _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
     }
+    let json_output = parsed.has_flag("json")
+    match (json_output, run_entries) {
+      (true, None) => die(2, "fuzz 的 --json 需要 --original 与 --port")
+      _ => ()
+    }
     let fs = @model.default_filesystem()
     let target_opt = optional_single_target(parsed, "fuzz")
     match target_opt {
@@ -2908,16 +2913,27 @@ async fn main {
           err =>
             die_io("无法写入 " + target_report_path + ": " + err.message())
         }
-        println(
-          "fuzz: cases=" +
-          cases.to_string() +
-          " mismatches=" +
-          mismatches.to_string() +
-          " status=" +
-          @model.fuzz_status(mismatches) +
-          " -> " +
-          report_path,
-        )
+        if json_output {
+          println(
+            @model.fuzz_report_value(
+              unit=header.unit(),
+              target=header.target(),
+              cases~,
+              mismatches~,
+            ).stringify(indent=2),
+          )
+        } else {
+          println(
+            "fuzz: cases=" +
+            cases.to_string() +
+            " mismatches=" +
+            mismatches.to_string() +
+            " status=" +
+            @model.fuzz_status(mismatches) +
+            " -> " +
+            report_path,
+          )
+        }
         exit_with(0)
       }
       None => ()

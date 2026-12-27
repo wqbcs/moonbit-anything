@@ -120,6 +120,8 @@ pub fn fuzz_line(FuzzSummary) -> String
 
 pub fn fuzz_report_json(unit~ : String, target~ : String, cases~ : Int32, mismatches~ : Int32) -> String
 
+pub fn fuzz_report_value(unit~ : String, target~ : String, cases~ : Int32, mismatches~ : Int32) -> @json.Json
+
 pub fn fuzz_status(Int32) -> String
 
 pub fn fuzz_target_file(String) -> String

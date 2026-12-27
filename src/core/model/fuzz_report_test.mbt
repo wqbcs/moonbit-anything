@@ -21,6 +21,17 @@ test "CS-29 fuzz 报告生成与解析往返" {
   assert_eq(@model.fuzz_status(0), "passed")
   let ok = @model.parse_fuzz_report(passed, unit="fuzz")
   assert_eq(ok.mismatches(), 0)
+  // W124 / CS-129：CLI --json 使用同一 fuzz@1 结构的美化输出
+  let pretty = @model.fuzz_report_value(
+    unit="fuzz",
+    target="js",
+    cases=4,
+    mismatches=2,
+  ).stringify(indent=2)
+  assert_true(pretty.contains("\"schema\": \"moonbit-anything/fuzz@1\""))
+  let pretty_summary = @model.parse_fuzz_report(pretty, unit="fuzz")
+  assert_eq(pretty_summary.cases(), 4)
+  assert_eq(pretty_summary.mismatches(), 2)
 }
 
 ///|

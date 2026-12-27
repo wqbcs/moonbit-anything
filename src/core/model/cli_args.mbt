@@ -184,7 +184,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Fuzz =>
       [
         "dir", "root", "plan", "per-input", "original", "port", "float-tolerance",
-        "target", "strict",
+        "target", "strict", "json",
       ]
     Scan => ["dir", "root", "json"]
     Replay => ["entry", "plan", "out", "timeout", "watch-files"]
@@ -258,7 +258,7 @@ pub fn help_text() -> String {
     "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>；--strict）",
     "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>）",
-    "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>；--strict",
+    "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json（--json 输出 fuzz@1）；--target <js|native>；--strict",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
     "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict）",

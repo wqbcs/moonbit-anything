@@ -70,7 +70,6 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
     (["scan", "u", "--dir", "d", "--save-cases"], "--save-cases"),
     (["coverage", "u", "--dir", "d", "--max-report", "3"], "--max-report"),
     (["confidence", "u", "--dir", "d", "--report", "r.json"], "--report"),
-    (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--json"], "--json"),
     (["doctor", "--strict"], "--strict"),
   ]
   for case in cases {
@@ -156,6 +155,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["bridge", "u", "--dir", "d", "--out", "o", "--ir", "i.json", "--force"],
     ["bridge", "u", "--entry", "text.ts", "--out", "o"],
     ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--per-input", "2"],
+    ["fuzz", "u", "--dir", "d", "--plan", "p.json", "--json"],
     [
       "fuzz", "u", "--dir", "d", "--plan", "p.json", "--original", "o.js", "--port",
       "p.js",
