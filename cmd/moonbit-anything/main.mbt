@@ -2695,7 +2695,13 @@ async fn main {
           err => die_engine(err)
         }
       None => {
-        let (bridge_rec_path, _) = default_recording_paths(fs, dir) catch {
+        // W128 / CS-133：显式 --target T 且 manifest 含 T 时按 recordings[T] 读取（多 target 可定向）
+        let bridge_rec_path = @model.bridge_source_recording_path(
+          fs,
+          dir,
+          unit,
+          target?=parsed.flag("target"),
+        ) catch {
           err => die_engine(err)
         }
         let recording_text = fs.read(bridge_rec_path) catch {

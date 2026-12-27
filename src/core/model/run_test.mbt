@@ -297,3 +297,102 @@ test "W56 / MF-15：默认录制选择（legacy 优先 / 单 target 回退 / 多
   }
   assert_eq(code, 4)
 }
+
+///|
+/// W128 / CS-133：bridge 录制模式 --target T 选录制（manifest 含 T → recordings[T]；否则 CS-65 默认）。
+test "W128 / CS-133 bridge_source_recording_path：--target 选 target 录制，否则默认解析" {
+  let manifest_multi = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"multi\",\"entry\":{},\"targets\":[\"js\",\"native\"],\"recordings\":{\"js\":\"rec-js.jsonl\",\"native\":\"rec-native.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  let header_js = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"multi\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let header_native = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"multi\",\"target\":\"native\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let files : Map[String, String] = Map([])
+  files["u/manifest.json"] = manifest_multi
+  files["u/rec-js.jsonl"] = header_js
+  files["u/rec-native.jsonl"] = header_native
+  let fs = @model.FileSystem::memory(files)
+  let js_path = @model.bridge_source_recording_path(
+    fs,
+    "u",
+    "multi",
+    target="js",
+  ) catch {
+    _ => fail("bridge_source_recording_path failed")
+  }
+  assert_eq(js_path, "u/rec-js.jsonl")
+  let native_path = @model.bridge_source_recording_path(
+    fs,
+    "u",
+    "multi",
+    target="native",
+  ) catch {
+    _ => fail("bridge_source_recording_path failed")
+  }
+  assert_eq(native_path, "u/rec-native.jsonl")
+  // 多 target 且无 recording.jsonl、未传 --target → 仍按 CS-65 报 4（保持旧默认语义）
+  let multi_code = try {
+    ignore(@model.bridge_source_recording_path(fs, "u", "multi"))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(multi_code, 4)
+  // manifest 存在但不含请求 target → 回退默认解析（legacy recording.jsonl 优先）
+  let single_files : Map[String, String] = Map([])
+  single_files["u/manifest.json"] = "{\"schema\":\"moonbit-anything/manifest@1\",\"unit\":\"u\",\"entry\":{},\"targets\":[\"js\"],\"recordings\":{\"js\":\"rec-js.jsonl\"},\"watch_files\":[],\"toolchain\":{\"moon\":\"0.1.20261207\"}}"
+  single_files["u/recording.jsonl"] = header_js
+  let single_fs = @model.FileSystem::memory(single_files)
+  let fallback = @model.bridge_source_recording_path(
+    single_fs,
+    "u",
+    "u",
+    target="native",
+  ) catch {
+    _ => fail("bridge_source_recording_path failed")
+  }
+  assert_eq(fallback, "u/recording.jsonl")
+  // 单 target 无 legacy → 不传 --target 回退 recordings[T]；传 --target 走 target 分支
+  let no_legacy : Map[String, String] = Map([])
+  no_legacy["u/manifest.json"] = single_files["u/manifest.json"]
+  no_legacy["u/rec-js.jsonl"] = header_js
+  let no_legacy_fs = @model.FileSystem::memory(no_legacy)
+  let default_path = @model.bridge_source_recording_path(no_legacy_fs, "u", "u") catch {
+    _ => fail("bridge_source_recording_path failed")
+  }
+  assert_eq(default_path, "u/rec-js.jsonl")
+  let targeted = @model.bridge_source_recording_path(
+    no_legacy_fs,
+    "u",
+    "u",
+    target="js",
+  ) catch {
+    _ => fail("bridge_source_recording_path failed")
+  }
+  assert_eq(targeted, "u/rec-js.jsonl")
+  // target 分支 header target 不一致 → InvalidFormat 4（VR-25）
+  let bad : Map[String, String] = Map([])
+  bad["u/manifest.json"] = manifest_multi
+  bad["u/rec-js.jsonl"] = header_js
+  bad["u/rec-native.jsonl"] = header_js
+  let bad_fs = @model.FileSystem::memory(bad)
+  let mismatch_code = try {
+    ignore(
+      @model.bridge_source_recording_path(bad_fs, "u", "multi", target="native"),
+    )
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(mismatch_code, 4)
+  // 无 manifest + legacy → --target 仅影响 preferred_target，仍读 recording.jsonl
+  let legacy_only : Map[String, String] = Map([])
+  legacy_only["u/recording.jsonl"] = header_js
+  let legacy_fs = @model.FileSystem::memory(legacy_only)
+  let legacy_path = @model.bridge_source_recording_path(
+    legacy_fs,
+    "u",
+    "u",
+    target="native",
+  ) catch {
+    _ => fail("bridge_source_recording_path failed")
+  }
+  assert_eq(legacy_path, "u/recording.jsonl")
+}

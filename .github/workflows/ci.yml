@@ -1133,6 +1133,14 @@ jobs:
           {"schema":"moonbit-anything/manifest@1","unit":"multi","entry":{"kind":"exec","path":"x.js"},"targets":["js","native"],"recordings":{"js":"rec-js.jsonl","native":"rec-native.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
           JSON
           test ! -f .ci-all/recording.jsonl
+          # W128 / CS-133：bridge 录制模式 --target T 读取 manifest.recordings[T]（多 target 不再死胡同）
+          rm -rf .ci-all/bridge-js && mkdir -p .ci-all/bridge-js/src
+          moon run --target native cmd/moonbit-anything -- bridge multi --dir .ci-all --target js --out .ci-all/bridge-js
+          grep -qF 'preferred_target = "js"' .ci-all/bridge-js/moon.mod
+          test -s .ci-all/bridge-js/src/port.mbt
+          rm -rf .ci-all/bridge-native && mkdir -p .ci-all/bridge-native/src
+          moon run --target native cmd/moonbit-anything -- bridge multi --dir .ci-all --target native --out .ci-all/bridge-native
+          grep -qF 'preferred_target = "native"' .ci-all/bridge-native/moon.mod
           moon run --target native cmd/moonbit-anything -- gate multi --dir .ci-all --target all --json > .ci-all/all.json
           grep -q '"verdict": "pass"' .ci-all/all.json
           grep -q '"target": "js"' .ci-all/all.json

@@ -20,6 +20,8 @@ pub fn bench_stats(Array[Int64]) -> BenchStats
 
 pub fn bench_summary_line(unit~ : String, target~ : String, cases~ : Int32, repeat~ : Int32, original~ : BenchStats, port~ : BenchStats, matched~ : Bool) -> String
 
+pub fn bridge_source_recording_path(FileSystem, String, String, target? : String) -> String raise EngineError
+
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
 
 pub fn build_report(unit~ : String, target~ : String, verdict~ : Verdict, counts~ : Array[Int32], loosened~ : Array[String], not_proven~ : Array[String], skipped_reasons~ : Array[(String, String)], diffs~ : Array[CaseDiff], toolchain~ : @json.Json, warnings? : Array[@json.Json]) -> @json.Json

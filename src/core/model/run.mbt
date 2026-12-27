@@ -247,3 +247,38 @@ pub fn target_recording_paths(
   }
   (rec_path, observed_path)
 }
+
+///|
+/// W128 / CS-133：bridge 录制模式的录制选择——显式 `--target T` 且 manifest 存在并含 T 时，
+/// 按 `target_recording_paths` 读取 `manifest.recordings[T]`（VR-25 校验 header target==T）；
+/// 否则保持 CS-65 默认解析（legacy `recording.jsonl` 优先；单 target 回退 recordings[T]；多 target 报 4）。
+pub fn bridge_source_recording_path(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+  target? : String,
+) -> String raise EngineError {
+  match target {
+    Some(t) =>
+      if fs.exists(dir + "/" + manifest_file()) {
+        let manifest_text = fs.read(dir + "/" + manifest_file())
+        let manifest = parse_manifest(manifest_text, "")
+        if manifest.targets().contains(t) {
+          let (path, _) = target_recording_paths(fs, dir, unit, t)
+          return path
+        }
+      }
+    None => ()
+  }
+  let default_rec = dir + "/" + recording_file()
+  if fs.exists(default_rec) {
+    return default_rec
+  }
+  if fs.exists(dir + "/" + manifest_file()) {
+    let manifest_text = fs.read(dir + "/" + manifest_file())
+    let manifest = parse_manifest(manifest_text, "")
+    let (rec_name, _) = default_recording_for(fs, dir, manifest)
+    return dir + "/" + rec_name
+  }
+  default_rec
+}
