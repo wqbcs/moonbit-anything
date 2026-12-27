@@ -405,11 +405,56 @@ async fn collect_port_scan_files(dir : String) -> Array[String] {
 }
 
 ///|
-/// W75 / CS-80：js 后端不枚举目录，端口源目录扫描仅覆盖证据文件。
+/// W79 / CS-84：js 后端用 Node fs 递归收集端口目录中的非测试源文件（与 native 同规则）。
+#cfg(target="js")
+extern "js" fn js_scan_port_files_raw(dir : String) -> String =
+  #|(dir) => {
+  #|  const fs = globalThis.process.getBuiltinModule("fs");
+  #|  const path = globalThis.process.getBuiltinModule("path");
+  #|  const out = [];
+  #|  const walk = (d) => {
+  #|    let names;
+  #|    try { names = fs.readdirSync(d); } catch { return; }
+  #|    names.sort();
+  #|    for (const name of names) {
+  #|      if (name === "_build" || name === "target" || name === "node_modules" || name === ".git") continue;
+  #|      const p = path.join(d, name).split(path.sep).join("/");
+  #|      let st;
+  #|      try { st = fs.statSync(p); } catch { continue; }
+  #|      if (st.isDirectory()) { walk(p); continue; }
+  #|      if (!st.isFile()) continue;
+  #|      const lower = name.toLowerCase();
+  #|      const isSource = lower.endsWith(".mbt") || lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".cjs");
+  #|      const isTest = lower.endsWith("_test.mbt") || lower.endsWith("_wbtest.mbt");
+  #|      if (isSource && !isTest) out.push(p);
+  #|    }
+  #|  };
+  #|  let root;
+  #|  try { root = fs.statSync(dir); } catch { return "[]"; }
+  #|  if (!root.isDirectory()) return "[]";
+  #|  walk(dir);
+  #|  return JSON.stringify(out);
+  #|}
+
+///|
+/// W79 / CS-84：端口目录源文件收集入口（js；解析 JS 返回的路径数组）。
 #cfg(target="js")
 fn collect_port_scan_files(dir : String) -> Array[String] {
-  let _ = dir
-  []
+  let out : Array[String] = []
+  let parsed = @json.parse(js_scan_port_files_raw(dir).clamped_view()) catch {
+    _ => return out
+  }
+  match parsed {
+    Array(items) =>
+      for item in items {
+        match item {
+          String(text) => out.push(text)
+          _ => ()
+        }
+      }
+    _ => ()
+  }
+  out
 }
 
 ///|
