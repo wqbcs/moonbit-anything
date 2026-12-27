@@ -333,7 +333,11 @@ pub fn build_fuzz_plan(
   let mut index = 1
   while index < expected.length() {
     let value = @json.parse(expected[index].clamped_view()) catch {
-      _ => raise error_invalid_format("action", "不是合法 JSON")
+      _ =>
+        raise error_invalid_format(
+          "action",
+          "第 \{index + 1} 行: 不是合法 JSON",
+        )
     }
     let kind = match value {
       Object(map) =>
@@ -352,7 +356,7 @@ pub fn build_fuzz_plan(
     } else {
       raise error_invalid_format(
         "fuzz",
-        "fuzz 仅支持 call、http 或 stateful（ctor/method）录制（遇到 t=\{kind}）",
+        "第 \{index + 1} 行: fuzz 仅支持 call、http 或 stateful（ctor/method）录制（遇到 t=\{kind}）",
       )
     }
     actions.push(value)

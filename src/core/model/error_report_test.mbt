@@ -225,3 +225,30 @@ test "W144 / CS-149 validate_recording_lines：错误带文件路径与行号" {
   assert_eq(@model.error_file_from_location("recording"), None)
   assert_eq(@model.error_file_from_location("action"), None)
 }
+
+///|
+/// W145 / CS-150：build_fuzz_plan 解析错误消息带「第 N 行」（非法 JSON / 不支持的 t）。
+test "W145 / CS-150 build_fuzz_plan 错误带 第 N 行" {
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let lines : Array[String] = [header, "{not json}"]
+  let message = try {
+    let _ = @model.build_fuzz_plan(lines, per_input=2)
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(message =~ re"第 2 行")
+  assert_eq(@model.error_line_from_message(message), Some(2))
+  let bad_kind_lines : Array[String] = [
+    header, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}",
+    "{\"t\":\"panic\",\"id\":\"c0002\",\"input\":{},\"expect\":{}}",
+  ]
+  let kind_message = try {
+    let _ = @model.build_fuzz_plan(bad_kind_lines, per_input=2)
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(kind_message =~ re"第 3 行")
+  assert_eq(@model.error_line_from_message(kind_message), Some(3))
+}

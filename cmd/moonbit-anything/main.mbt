@@ -621,9 +621,14 @@ fn analyze_unit_coverage(
   let recording_text = fs.read(recording_path)
   let lines = @model.split_text_lines(recording_text)
   if lines.length() == 0 {
-    raise @model.error_invalid_format("recording", "录制不能为空")
+    raise @model.error_with_file(
+      @model.error_invalid_format("recording", "录制不能为空"),
+      recording_path,
+    )
   }
-  let header = @model.parse_header(lines[0])
+  let header = @model.parse_header(lines[0]) catch {
+    err => raise @model.error_with_file(err, recording_path)
+  }
   let mut observed_present = false
   let mut error_diffs : Array[String] = []
   if fs.exists(observed_path) {
@@ -1919,12 +1924,12 @@ async fn main {
     let lines = @model.split_text_lines(recording_text)
     if lines.length() > 0 {
       let reduce_header = @model.parse_header(lines[0]) catch {
-        err => die_engine(err)
+        err => die_engine_recording(err, fuzz_rec_path)
       }
       note_error_target(reduce_header.target())
     }
     let plan_text = @model.build_fuzz_plan(lines, per_input~) catch {
-      err => die_engine(err)
+      err => die_engine_recording(err, fuzz_rec_path)
     }
     let plan_is_stateful = @model.plan_is_stateful(plan_text) catch {
       _ => false
@@ -2969,12 +2974,12 @@ async fn main {
     let lines = @model.split_text_lines(recording_text)
     if lines.length() > 0 {
       let fuzz_header = @model.parse_header(lines[0]) catch {
-        err => die_engine(err)
+        err => die_engine_recording(err, fuzz_exec_rec_path)
       }
       note_error_target(fuzz_header.target())
     }
     let plan = @model.build_fuzz_plan(lines, per_input~) catch {
-      err => die_engine(err)
+      err => die_engine_recording(err, fuzz_exec_rec_path)
     }
     @model.write_text_file(plan_path, plan) catch {
       err => die_io("无法写入 " + plan_path + ": " + err.message())
@@ -2983,7 +2988,7 @@ async fn main {
       Some((original_entry, port_entry)) => {
         // CS-29：执行计划（原程序 vs 端口）并把汇总写入 fuzz.json
         let header = @model.parse_header(lines[0]) catch {
-          err => die_engine(err)
+          err => die_engine_recording(err, fuzz_exec_rec_path)
         }
         let timeout_ms = 30000
         let original_lines = @harness.replay_plan_native(
@@ -3123,9 +3128,16 @@ async fn main {
     }
     let lines = @model.split_text_lines(recording_text)
     if lines.length() == 0 {
-      die_engine(@model.error_invalid_format("recording", "录制不能为空"))
+      die_engine(
+        @model.error_with_file(
+          @model.error_invalid_format("recording", "录制不能为空"),
+          bench_rec_path,
+        ),
+      )
     }
-    let header = @model.parse_header(lines[0]) catch { err => die_engine(err) }
+    let header = @model.parse_header(lines[0]) catch {
+      err => die_engine_recording(err, bench_rec_path)
+    }
     note_error_target(header.target())
     let cases = if lines.length() > 1 { lines.length() - 1 } else { 0 }
     let timeout_ms = 30000
