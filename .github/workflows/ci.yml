@@ -938,6 +938,23 @@ jobs:
           grep -q '"mode": "write"' .ci-all/contract.json
           moon run --target native cmd/moonbit-anything -- contract multi --dir .ci-all --json > .ci-all/contract-check.json
           grep -q '"mode": "check"' .ci-all/contract-check.json
+          # W92 / CS-97：drift/bench/fuzz/reduce 的 --target 回归（按目标读录制，产出 target 对应字段/文件）
+          moon run --target native cmd/moonbit-anything -- drift multi --dir .ci-all --target js --original examples/hello/port.js --json > .ci-all/drift-js.json
+          grep -q '"target": "js"' .ci-all/drift-js.json
+          grep -q '"drifted": 0' .ci-all/drift-js.json
+          moon run --target native cmd/moonbit-anything -- drift multi --dir .ci-all --target native --original examples/hello/port.js --json > .ci-all/drift-native.json
+          grep -q '"target": "native"' .ci-all/drift-native.json
+          grep -q '"drifted": 0' .ci-all/drift-native.json
+          moon run --target native cmd/moonbit-anything -- bench multi --dir .ci-all --target js --original examples/hello/port.js --port examples/hello/port.js --repeat 1 --json > .ci-all/bench-js.json
+          grep -q '"target": "js"' .ci-all/bench-js.json
+          grep -q '"matched": true' .ci-all/bench-js.json
+          moon run --target native cmd/moonbit-anything -- fuzz multi --dir .ci-all --target js --plan .ci-all/fuzz-js.json --per-input 1 --original examples/hello/port.js --port examples/hello/port.js
+          grep -q '"status":"passed"' .ci-all/fuzz.js.json
+          moon run --target native cmd/moonbit-anything -- fuzz multi --dir .ci-all --target native --plan .ci-all/fuzz-native.json --per-input 1 --original examples/hello/port.js --port examples/hello/port.js
+          grep -q '"status":"passed"' .ci-all/fuzz.native.json
+          moon run --target native cmd/moonbit-anything -- reduce multi --dir .ci-all --target js --original examples/hello/port.js --port examples/hello/port.js --out .ci-all/reduction-js.json --per-input 1
+          grep -q '"diverges": false' .ci-all/reduction-js.json
+          grep -q '"confirmed": false' .ci-all/reduction-js.json
           set +e
           moon run --target native cmd/moonbit-anything -- diff multi --dir .ci-all --json > .ci-all/default.json
           code=$?
