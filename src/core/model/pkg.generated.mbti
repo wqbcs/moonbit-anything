@@ -798,6 +798,7 @@ pub(all) enum Tactic {
   SwappedCases
   MissingCase
   ExtraCase
+  UnacceptedExemption
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?

@@ -153,7 +153,7 @@ moonbit-anything selftest [--only <tactic>] [--json]
 ```
 在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。W88 / CS-93：`--json` 输出 `moonbit-anything/selftest@1`：`{schema, all_green, results:[{tactic, status, detail}]}`（人读逐行 `tactic: status` 不变；退出码仍 0/1；空结果仍 4）。
 
-`<tactic>` 取值（封闭集，与 VR-21 十二类一一对应）：
+`<tactic>` 取值（封闭集，与 VR-21 十三类一一对应）：
 
 | tactic | 植入的造假手法 |
 | --- | --- |
@@ -169,10 +169,11 @@ moonbit-anything selftest [--only <tactic>] [--json]
 | `swapped-cases` | 两条用例的 observed 输出互换（必须按 case 配对，不得按顺序对齐） |
 | `missing-case` | observed 漏掉一条录制用例（不得静默当作全部匹配） |
 | `extra-case` | observed 多出一条录制未声明的用例（不得静默忽略） |
+| `unaccepted-exemption` | known-diffs 豁免掩盖真实差异但未显式接受（accepted_count 与豁免条目数不一致）→ 必须报错（VR-10） |
 
 `--only <tactic>`：只跑指定一类；`<tactic>` 不在上表 → `Usage`（2）（CS-30）。
 
-**当前实现状态**：12 类全部可执行且应被拒（`rejected`）。`extra-case`（W115 / CS-120）用 expected 一条用例（c0001）与 observed 两条（c0001/c0002）验证多出用例产生 Extra 差异、不会被静默忽略。`missing-case`（W114 / CS-119）用 expected 两条用例（c0001/c0002）与 observed 只保留 c0001 验证漏掉用例产生 Missing 差异、不会被静默当作全部匹配。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绝。`swapped-cases`（W101 / CS-106）把两条用例的 observed stdout 互换，验证比对按 case id 配对而不是按顺序对齐。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
+**当前实现状态**：13 类全部可执行且应被拒（`rejected`）。`unaccepted-exemption`（W129 / CS-134）用一条真实 stdout 差异 + 一条 `known-diffs` 豁免，以 `accepted_count=0` 调 `evaluate` 必须报 `InvalidFormat`（4，VR-10），显式接受（`accepted_count=1`）后放行，验证豁免不可静默扩大。`extra-case`（W115 / CS-120）用 expected 一条用例（c0001）与 observed 两条（c0001/c0002）验证多出用例产生 Extra 差异、不会被静默忽略。`missing-case`（W114 / CS-119）用 expected 两条用例（c0001/c0002）与 observed 只保留 c0001 验证漏掉用例产生 Missing 差异、不会被静默当作全部匹配。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绝。`swapped-cases`（W101 / CS-106）把两条用例的 observed stdout 互换，验证比对按 case id 配对而不是按顺序对齐。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
 
 ### `bridge`
 ```
@@ -440,6 +441,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-131 | W126：`reduce --json`——stdout 输出美化 `reduction@1`（与 `--out` 文件同结构：call/http/stateful 各自形状），不打印人读 `reduce: …` 行；`--out` 文件仍写出，退出码不变；Reduce 白名单与帮助同步 |
 | CS-132 | W127：HTTP 计划回放的 observed 行保留 `input`——`observed_http_line_json` 新增可选 `input?`（写于 `id` 与 `expect` 之间），`HttpReplayAction::input_json` 暴露请求；`replay_http_actions_native` 新增 `plan_inputs`：计划驱动（`replay --plan` / `fuzz` HTTP 计划 / HTTP 输入集）observed 带 `input`（DR-05/DR-31 形状），录制驱动（`replay`/`diff --replay`/`gate --replay`）不变；`merge_http_plan_inputs` 保留为幂等合并 |
 | CS-133 | W128：`bridge` 录制模式按 `--target` 选录制——`model/run.mbt` 新增 `bridge_source_recording_path(fs, dir, unit, target?)`：显式 `--target T` 且 manifest 存在并含 T 时走 `target_recording_paths`（`manifest.recordings[T]`，VR-25 校验 header target==T，多 target 单元不再报 4）；否则保持 CS-65 默认解析（legacy `recording.jsonl` 优先/单 target 回退/多 target 报 4）；`--target` 仍写入 `moon.mod` 的 `preferred_target`；`main` bridge 接线 |
+| CS-134 | W129 / VR-21：`selftest` 增第 13 类 `unaccepted-exemption`（known-diffs 豁免掩盖真实差异但未显式接受 → `evaluate` 必须以 `InvalidFormat` 4 报错（VR-10），显式接受后放行）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出/帮助同步为 13 类；CI selftest 步骤断言 13 行 + `unaccepted-exemption: rejected` + JSON tactic；`selftest_test` 全量断言更新 + 专项用例 +1 则 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

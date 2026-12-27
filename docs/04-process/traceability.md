@@ -72,7 +72,7 @@
 | `src/core/model/manifest.mbt` | MF-05…MF-10（schema、unit 一致性、targets↔recordings、watch_files、toolchain） | `manifest_test.mbt` 4 个 |
 | `src/core/model/known_diffs.mbt` | VR-09/VR-11（条目结构、reviewer 必填、未知 kind 拒绝）、VR-28 skip 分流 | `known_diffs_test.mbt` 4 个 |
 | `src/core/model/unit.mbt` | unit 级入口：manifest→target 校验（MF-11）→已知差异→`evaluate`；VR-10 入口强制（豁免必须显式接受） | `unit_test.mbt` 4 个 |
-| `src/core/model/selftest.mbt` | VR-21：12 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`/`missing-case`/`extra-case`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 11 个 |
+| `src/core/model/selftest.mbt` | VR-21：13 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`/`missing-case`/`extra-case`/`unaccepted-exemption`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 12 个 |
 | `src/core/model/hardcode.mbt` | VR-19：字面量提取（≥8 字符、去重、排除 MIME 噪音）、命中计数与明细、≥3 判疑似 | `hardcode_test.mbt` 6 个 |
 | `src/core/model/mooniface.mbt` | VR-30/BR-13：构建输出判定与首条错误、测试汇总解析、无法识别默认失败 | `mooniface_test.mbt` 7 个 |
 | `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
@@ -237,10 +237,11 @@
 | W126 `reduce --json` stdout 输出 `reduction@1`（IP-126 / CS-131） | CS-131 / RD-T03：Reduce 白名单/帮助加 `json`；`main` reduce `--json` 打印美化 `reduction@1`（与 `--out` 文件同结构）、不打印人读行 | `cli_args_test` 白名单正例扩展；CLI 实测 w126（带/不带 `--json`）；CI `.ci-all` reduce 步骤增 stdout 断言；`moon test` js 408/408、native 426/426；远端 CI 未运行 |
 | W127 HTTP 计划回放 observed 行保留 `input`（IP-127 / CS-132） | DR-05 / DR-31 / CS-132：`observed_http_line_json(input?)` + `HttpReplayAction::input_json`；`replay_http_actions_native(plan_inputs)` 计划驱动带 `input`、录制驱动不变；`merge_http_plan_inputs` 幂等保留 | `http_replay_test`/`harness/replay_test` 扩展断言；CLI 实测 w127（`replay --plan` observed 含 input、录制 replay 无 input）；CI HTTP 输入集步骤断言；`moon test` js 408/408、native 426/426；远端 CI 未运行 |
 | W128 `bridge` 录制模式按 `--target` 选录制（IP-128 / CS-133） | CS-133 / CS-65 / MF-11 / MF-15 / VR-25：`model/run.mbt` `bridge_source_recording_path(fs, dir, unit, target?)`（manifest 含 T → `recordings[T]`；否则 CS-65 默认）；`main` bridge 接线；`--target` 仍写 `preferred_target` | `run_test.mbt` +1 则（多 target 定向/默认 4/不含 T 回退 legacy/单 target/header 不一致 4/无 manifest legacy）；CLI 实测 w128；CI `.ci-all` bridge 断言；`moon test` js 409/409、native 427/427；远端 CI 未运行 |
+| W129 `selftest` 增第 13 类 `unaccepted-exemption`（IP-129 / CS-134） | VR-21 / VR-T09 / CT-07 / CS-134：`Tactic::UnacceptedExemption` + parse/run_all/run_only；`run_tactic` known-diffs 豁免未显式接受 → `evaluate` 报 4（VR-10），接受后放行；CI 13 行断言 | `selftest_test.mbt` 全量 13 类断言 + unaccepted-exemption 专项 + 枚举列表扩展；CLI 实测 selftest 13/13 rejected；CI selftest 步骤 13 行 + grep unaccepted-exemption；`moon test` js 410/410、native 428/428；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**409 个共享测试**（js 409/409、native 427/427；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 409/409、native 427/427；静态统计（`trace`）tests=412 files=68、rules=492、mentioned=290、untraced=202、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**410 个共享测试**（js 410/410、native 428/428；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 410/410、native 428/428；静态统计（`trace`）tests=413 files=68、rules=493、mentioned=291、untraced=202、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

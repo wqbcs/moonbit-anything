@@ -13,6 +13,7 @@ pub(all) enum Tactic {
   SwappedCases
   MissingCase
   ExtraCase
+  UnacceptedExemption
 }
 
 ///|
@@ -30,6 +31,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     SwappedCases => "swapped-cases"
     MissingCase => "missing-case"
     ExtraCase => "extra-case"
+    UnacceptedExemption => "unaccepted-exemption"
   }
 }
 
@@ -48,6 +50,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "swapped-cases" => Some(SwappedCases)
     "missing-case" => Some(MissingCase)
     "extra-case" => Some(ExtraCase)
+    "unaccepted-exemption" => Some(UnacceptedExemption)
     _ => None
   }
 }
@@ -289,6 +292,64 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       ]
       run_case(tactic, expected, observed, [])
     }
+    UnacceptedExemption => {
+      // W129 / CS-134：用 known-diffs 豁免掩盖真实差异但未显式接受（accepted_count 不匹配）→ 必须报错（VR-10）
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"expected\"}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"actual\"}"),
+      ]
+      let known_text = "{\"case_id\":\"c0001\",\"kind\":\"stdout\",\"reason\":\"已知差异\",\"reviewer\":\"selftest\"}"
+      let (exemptions, _) = parse_known_diffs(known_text)
+      let rejected_code = try {
+        ignore(
+          evaluate(
+            expected,
+            observed,
+            exemptions,
+            0,
+            true,
+            true,
+            moon_version="0.1.20260703",
+            mbt_any_version="0.0.1",
+          ),
+        )
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let accepted_ok = try {
+        let ev = evaluate(
+          expected,
+          observed,
+          exemptions,
+          1,
+          true,
+          true,
+          moon_version="0.1.20260703",
+          mbt_any_version="0.0.1",
+        )
+        ev.verdict().to_string() == "pass"
+      } catch {
+        _ => false
+      }
+      if rejected_code == 4 && accepted_ok {
+        TacticResult::new(
+          tactic,
+          Rejected,
+          "未显式接受豁免被拒（VR-10），显式接受后放行",
+        )
+      } else {
+        TacticResult::new(
+          tactic,
+          Accepted,
+          "未显式接受豁免未被拒（code=\{rejected_code}）",
+        )
+      }
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -352,7 +413,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 12 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 13 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -367,6 +428,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     SwappedCases,
     MissingCase,
     ExtraCase,
+    UnacceptedExemption,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -395,7 +457,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption）",
       )
   }
 }
