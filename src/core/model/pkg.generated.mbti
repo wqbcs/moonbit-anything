@@ -78,6 +78,8 @@ pub fn error_contract(String) -> EngineError
 
 pub fn error_diff_case_ids(Array[CaseDiff]) -> Array[String]
 
+pub fn error_file_from_location(String) -> String?
+
 pub fn error_internal(String) -> EngineError
 
 pub fn error_invalid_format(String, String) -> EngineError
@@ -284,7 +286,7 @@ pub fn parse_args(Array[String]) -> ParsedArgs raise EngineError
 
 pub fn parse_build_output(String) -> BuildOutcome
 
-pub fn parse_fuzz_report(String, unit~ : String) -> FuzzSummary raise EngineError
+pub fn parse_fuzz_report(String, unit~ : String, file? : String) -> FuzzSummary raise EngineError
 
 pub fn parse_header(String) -> RecordingHeader raise EngineError
 
@@ -512,6 +514,7 @@ pub suberror EngineError {
 }
 pub fn EngineError::code(Self) -> String
 pub fn EngineError::exit_code(Self) -> Int32
+pub fn EngineError::location(Self) -> String
 pub fn EngineError::message(Self) -> String
 
 // Types and methods

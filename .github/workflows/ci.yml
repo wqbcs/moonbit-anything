@@ -1167,6 +1167,37 @@ jobs:
           echo "$out" | grep -q '"line": "3"'
           echo "$out" | grep -q '"file": ".ci-bad-line/recording.jsonl"'
 
+      - name: file-format errors carry error.context.file (W142 / CS-147)
+        run: |
+          rm -rf .ci-bad-files && mkdir -p .ci-bad-files
+          cp examples/hello/recording.jsonl examples/hello/observed.jsonl examples/hello/contract.json .ci-bad-files/
+          printf '{"schema":"moonbit-anything/manifest@1","unit":"hello"' > .ci-bad-files/manifest.json
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-bad-files --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
+          echo "$out" | grep -q '"file": "manifest.json"'
+          cp examples/hello/manifest.json .ci-bad-files/manifest.json
+          printf '# c\n{"case_id":"c0001","kind":"stdout","reason":"r","reviewer":"alice"}\n{not json}\n' > .ci-bad-files/known-diffs.jsonl
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-bad-files --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"file": "known-diffs.jsonl"'
+          echo "$out" | grep -q '"line": "3"'
+          rm -f .ci-bad-files/known-diffs.jsonl
+          printf '{broken' > .ci-bad-files/fuzz.json
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- coverage hello --dir .ci-bad-files --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"file": "fuzz.json"'
+
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

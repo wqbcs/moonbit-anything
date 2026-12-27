@@ -133,17 +133,31 @@ fn[T] die_io(message : String) -> T {
 }
 
 ///|
-/// EngineError → 报告 error.code（ER-02/ER-04 的唯一映射）
+/// W142 / CS-147：ER-08 `context` 组装——`file` 必填，`line` 命中（`Some`）时追加。
+fn context_file_line(file : String, line : Int32?) -> Array[(String, String)] {
+  match line {
+    Some(n) => [("file", file), ("line", n.to_string())]
+    None => [("file", file)]
+  }
+}
+
+///|
+/// EngineError → 报告 error.code（ER-02/ER-04 的唯一映射）。
+/// W142 / CS-147：`InvalidFormat` 的 loc 唯一对应单元内文件名时自动写 `context.file`
+/// （消息含「第 N 行」时一并写 `context.line`）；其余错误不伪造上下文。
 fn[T] die_engine(err : @model.EngineError) -> T {
-  die_with(
-    if err.exit_code() == 0 {
-      3
-    } else {
-      err.exit_code()
-    },
-    err.code(),
-    err.message(),
-  )
+  let code = if err.exit_code() == 0 { 3 } else { err.exit_code() }
+  let message = err.message()
+  match @model.error_file_from_location(err.location()) {
+    Some(file) =>
+      die_with(
+        code,
+        err.code(),
+        message,
+        context=context_file_line(file, @model.error_line_from_message(message)),
+      )
+    None => die_with(code, err.code(), message)
+  }
 }
 
 ///|
@@ -171,7 +185,7 @@ fn[T] die_engine_recording(err : @model.EngineError, file : String) -> T {
         },
         err.code(),
         err.message(),
-        context=[("file", file), ("line", line.to_string())],
+        context=context_file_line(file, Some(line)),
       )
     None => die_engine(err)
   }

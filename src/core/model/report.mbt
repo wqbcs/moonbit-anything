@@ -530,3 +530,22 @@ pub fn error_line_from_message(message : String) -> Int32? {
   }
   None
 }
+
+///|
+/// W142 / CS-147：`InvalidFormat` 的 loc 唯一对应单元目录下文件名时返回该文件名，
+/// 作为 ER-08 `error.context.file`（由 `main.die_engine` 自动写入）。
+/// 无法唯一确定文件（如 `recording`/`observed`/`action`/`header`）返回 `None`（不伪造）。
+pub fn error_file_from_location(location : String) -> String? {
+  match location {
+    "manifest" => Some("manifest.json")
+    "contract" => Some("contract.json")
+    "known-diffs" => Some("known-diffs.jsonl")
+    "fuzz.json" => Some("fuzz.json")
+    _ =>
+      if location.has_prefix("fuzz.") && location.has_suffix(".json") {
+        Some(location)
+      } else {
+        None
+      }
+  }
+}

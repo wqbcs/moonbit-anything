@@ -88,3 +88,13 @@ pub fn error_internal(message : String) -> EngineError {
 pub fn error_contract(message : String) -> EngineError {
   Contract(message)
 }
+
+///|
+/// W142 / CS-147：`InvalidFormat(loc, why)` 的定位串（`report.mbt` 用其映射 `context.file`）；
+/// 其余错误返回空串。
+pub fn EngineError::location(self : EngineError) -> String {
+  match self {
+    InvalidFormat(loc, _) => loc
+    _ => ""
+  }
+}

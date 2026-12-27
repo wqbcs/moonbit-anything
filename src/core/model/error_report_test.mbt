@@ -134,3 +134,38 @@ test "W141 / CS-146 error_line_from_message 提取 `第 N 行`" {
   assert_eq(@model.error_line_from_message("第 行"), None)
   assert_eq(@model.error_line_from_message("第 abc 行"), None)
 }
+
+///|
+/// W142 / CS-147：loc 唯一对应文件时映射 `context.file`；无法确定（recording/action/header）返回 None。
+test "W142 / CS-147 error_file_from_location 映射/不伪造" {
+  assert_eq(@model.error_file_from_location("manifest"), Some("manifest.json"))
+  assert_eq(@model.error_file_from_location("contract"), Some("contract.json"))
+  assert_eq(
+    @model.error_file_from_location("known-diffs"),
+    Some("known-diffs.jsonl"),
+  )
+  assert_eq(@model.error_file_from_location("fuzz.json"), Some("fuzz.json"))
+  assert_eq(
+    @model.error_file_from_location("fuzz.js.json"),
+    Some("fuzz.js.json"),
+  )
+  assert_eq(@model.error_file_from_location("recording"), None)
+  assert_eq(@model.error_file_from_location("observed"), None)
+  assert_eq(@model.error_file_from_location("action"), None)
+  assert_eq(@model.error_file_from_location("header"), None)
+  assert_eq(@model.error_file_from_location(""), None)
+}
+
+///|
+/// W142 / CS-147：known-diffs 解析错误带物理行号（跳过的空行/注释也计入）。
+test "W142 / CS-147 known-diffs 错误带 第 N 行" {
+  let text = "{\"case_id\":\"c0001\",\"kind\":\"stdout\",\"reason\":\"r\",\"reviewer\":\"alice\"}\n\n{not json}\n"
+  let message = try {
+    let _ = @model.parse_known_diffs(text)
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(message =~ re"第 3 行")
+  assert_eq(@model.error_line_from_message(message), Some(3))
+}
