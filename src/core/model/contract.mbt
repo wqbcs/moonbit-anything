@@ -143,3 +143,30 @@ pub fn verify_contract(
   mismatches.sort()
   mismatches
 }
+
+///|
+/// W87 / CS-92：`contract --json` 报告（`moonbit-anything/contract-report@1`）：
+/// `{schema, unit, mode, ok, files:[name], mismatches:[...]}`；`ok = mismatches.length() == 0`。
+pub fn contract_report_json(
+  unit~ : String,
+  mode~ : String,
+  files~ : Array[String],
+  mismatches~ : Array[String],
+) -> Json {
+  let file_items : Array[Json] = []
+  for name in files {
+    file_items.push(Json::string(name))
+  }
+  let mis_items : Array[Json] = []
+  for item in mismatches {
+    mis_items.push(Json::string(item))
+  }
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/contract-report@1")
+  top["unit"] = Json::string(unit)
+  top["mode"] = Json::string(mode)
+  top["ok"] = Json::boolean(mismatches.length() == 0)
+  top["files"] = Json::array(file_items)
+  top["mismatches"] = Json::array(mis_items)
+  Json::object(top)
+}

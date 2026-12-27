@@ -190,7 +190,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
         "target",
       ]
-    Contract => ["dir", "root", "write"]
+    Contract => ["dir", "root", "write", "json"]
     Trace => ["root", "json", "check"]
     Next => ["dir", "root", "json", "port", "float-tolerance", "target"]
     Drift => ["dir", "root", "original", "json", "timeout", "target"]
@@ -255,7 +255,7 @@ pub fn help_text() -> String {
     "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>）",
     "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
-    "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
+    "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>）",

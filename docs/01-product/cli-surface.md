@@ -116,11 +116,11 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 
 ### `contract`
 ```
-moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write]
+moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write] [--json]
 ```
 录制完整性指纹（`contract.json`，规格见 `03-spec/contract.md` CT-01…CT-07；ADR-0013 / IP-11）。
 无 `--write` 为校验模式：读 `contract.json` 与实际录制（manifest 列出的全部录制 + 存在的 `known-diffs.jsonl`）比对；一致 → `contract: ok (N file(s))` exit 0；不匹配/缺文件 → `Contract`（exit 4，`contract-mismatch`）；缺 `contract.json` → `NotFound`（exit 2）。
-`--write` 重算并写 `contract.json`（有意修改后的显式重签）；`record` 会自动写 `contract.json`。
+`--write` 重算并写 `contract.json`（有意修改后的显式重签）；`record` 会自动写 `contract.json`。W87 / CS-92：`--json` 时成功路径输出 `moonbit-anything/contract-report@1`：`{schema, unit, mode:"write"|"check", ok, files:[name...], mismatches:[]}`（`mode=write` 输出写入后的保护文件列表）；失败路径（篡改/缺文件/未签名文件/缺 contract.json）仍走全局 ER-15 JSON 错误对象（如 `contract-mismatch` exit 4）。
 
 ### `reduce`
 ```
@@ -393,6 +393,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-89 | W84：文档准确性审计（实现已变、文档仍称未完成/受限的校正）——`architecture.md` `targets_supported` 改回 `["js","native"]`（PM-02）并标注 class→struct 已实现（BG-15，仅 `.mbti` 尚未实现）；`status-audit.md` §5.3 将工具链版本硬编码/编译警告/仓库卫生标为已修（W1/W2 / IP-01/IP-04 / ADR-0012）；`cli-surface.md` CS-58/CS-65/CS-66/CS-67 补后续波次注记（bridge.ir 存在性、证据命令 `--target`、HTTP/stateful watch_files） |
 | CS-90 | W85：`diff` 支持 `--report <path>`（与 `gate --report` 同语义）：单 target 写出与 `--json` 同源的 `report@1` 文件（含 experimental 标注与 `limit_report_diffs(max-report)` 截断）；`diff --target all --report <path>` 写出分组 report@1（`group_target_reports`）；退出码与 `--json`/人读一致；`cli_args` Diff 白名单加 `report` + 帮助更新（允许与 `--target all` 同用；投影选项互斥不变） |
 | CS-91 | W86 / RF-23：`scan --json` 输出 `moonbit-anything/scan@1`：`{schema, unit, total, ok, findings:[{path, rule, sample}]}`（`ok = total == 0`）；人读输出不变（命中每处一行 `path: rule -> sample` + 汇总行）；命中仍退出码 1、无命中 0；`cli_args` Scan 白名单加 `json` + 帮助更新 |
+| CS-92 | W87：`contract --json` 输出 `moonbit-anything/contract-report@1`（`{schema, unit, mode, ok, files:[name], mismatches}`）：`--write --json` 写约后输出 mode=write 与保护文件清单；校验成功 `--json` 输出 mode=check / ok=true / mismatches=[]（不再打印人读 `contract: ok …`）；校验失败仍为 ER-15 错误报告（`contract-mismatch` exit 4），缺 `contract.json` 仍 `NotFound`；`cli_args` Contract 白名单加 `json` + 帮助更新 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

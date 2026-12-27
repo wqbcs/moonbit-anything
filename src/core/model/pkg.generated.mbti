@@ -36,6 +36,8 @@ pub fn compare_json(@json.Json, @json.Json, strict? : Bool, tolerance? : Double,
 
 pub fn compare_json_at(String, @json.Json, @json.Json, strict? : Bool, tolerance? : Double, roots? : PathRoots, elapsed? : Bool, memory? : Bool) -> Array[FieldDiff]
 
+pub fn contract_report_json(unit~ : String, mode~ : String, files~ : Array[String], mismatches~ : Array[String]) -> @json.Json
+
 pub fn contract_text(String, Array[(String, String)]) -> String
 
 pub fn count_hits(String, Array[String]) -> Int32

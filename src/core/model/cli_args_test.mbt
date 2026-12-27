@@ -136,6 +136,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["scan", "u", "--dir", "d", "--json"],
     ["gate", "u", "--dir", "d", "--port", "port"],
     ["contract", "u", "--dir", "d", "--write"],
+    ["contract", "u", "--dir", "d", "--json"],
     [
       "reduce", "u", "--dir", "d", "--original", "o.js", "--port", "p.js", "--out",
       "r.json", "--budget", "20", "--per-input", "2",

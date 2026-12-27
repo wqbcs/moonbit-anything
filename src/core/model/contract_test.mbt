@@ -135,3 +135,29 @@ test "W53 / CT-05：manifest.json 纳入契约保护（未签名/篡改命中）
   assert_eq(miss.length(), 1)
   assert_true(miss[0].contains("未签名文件 manifest.json"))
 }
+
+///|
+test "CS-92 contract_report_json 形状与 ok 语义" {
+  let ok = @model.contract_report_json(
+    unit="u",
+    mode="check",
+    files=["manifest.json", "recording.jsonl"],
+    mismatches=[],
+  )
+  let text = ok.stringify()
+  assert_true(
+    text.contains("\"schema\":\"moonbit-anything/contract-report@1\""),
+  )
+  assert_true(text.contains("\"unit\":\"u\""))
+  assert_true(text.contains("\"mode\":\"check\""))
+  assert_true(text.contains("\"ok\":true"))
+  assert_true(text.contains("\"manifest.json\""))
+  let bad = @model.contract_report_json(
+    unit="u",
+    mode="check",
+    files=["recording.jsonl"],
+    mismatches=["指纹不匹配 recording.jsonl"],
+  )
+  assert_true(bad.stringify().contains("\"ok\":false"))
+  assert_true(bad.stringify().contains("指纹不匹配 recording.jsonl"))
+}

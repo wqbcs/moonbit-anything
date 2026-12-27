@@ -1661,17 +1661,33 @@ async fn main {
       files.push((name, content))
     }
     let contract_path = dir + "/contract.json"
+    let protected_names : Array[String] = []
+    for pair in files {
+      protected_names.push(pair.0)
+    }
     if parsed.has_flag("write") {
       @model.write_text_file(contract_path, @model.contract_text(unit, files)) catch {
         err => die_io("无法写入 " + contract_path + ": " + err.message())
       }
-      println(
-        "contract: wrote " +
-        contract_path +
-        " (" +
-        files.length().to_string() +
-        " file(s))",
-      )
+      if parsed.has_flag("json") {
+        let empty : Array[String] = []
+        println(
+          @model.contract_report_json(
+            unit~,
+            mode="write",
+            files=protected_names,
+            mismatches=empty,
+          ).stringify(indent=2),
+        )
+      } else {
+        println(
+          "contract: wrote " +
+          contract_path +
+          " (" +
+          files.length().to_string() +
+          " file(s))",
+        )
+      }
       exit_with(0)
     }
     if !fs.exists(contract_path) {
@@ -1700,7 +1716,18 @@ async fn main {
         ),
       )
     }
-    println("contract: ok (" + files.length().to_string() + " file(s))")
+    if parsed.has_flag("json") {
+      println(
+        @model.contract_report_json(
+          unit~,
+          mode="check",
+          files=protected_names,
+          mismatches~,
+        ).stringify(indent=2),
+      )
+    } else {
+      println("contract: ok (" + files.length().to_string() + " file(s))")
+    }
     exit_with(0)
   }
   if command == "reduce" {
