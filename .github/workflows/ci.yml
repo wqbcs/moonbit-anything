@@ -271,6 +271,13 @@ jobs:
           test -s .ci-port/moon.mod
           test -s .ci-port/src/port.mbt
           ( cd .ci-port && moon check --target js )
+          # W131 / CS-136：bridge --json 输出 bridge@1（files/untyped/manifest_updated）
+          rm -rf .ci-port-json && mkdir -p .ci-port-json/src
+          moon run --target native cmd/moonbit-anything -- bridge hello --dir examples/hello --out .ci-port-json --json > .ci-bridge.json
+          grep -q '"schema": "moonbit-anything/bridge@1"' .ci-bridge.json
+          grep -q '"source": "recording"' .ci-bridge.json
+          grep -q '"untyped": false' .ci-bridge.json
+          grep -q '"manifest_updated": false' .ci-bridge.json
           # W95 / CS-100：bridge --entry <pkg.generated.mbti>（W93 / BI-20）
           rm -rf .ci-mbti && mkdir -p .ci-mbti/port
           cat > .ci-mbti/sample.mbti <<'MBTI'
@@ -290,8 +297,11 @@ jobs:
           ( cd .ci-mbti/port && moon check --target js )
           # W108 / CS-113：--ir <file.mbti> 同样走接口提取器
           rm -rf .ci-mbti/port2 && mkdir -p .ci-mbti/port2/src
-          moon run --target native cmd/moonbit-anything -- bridge demo2 --ir .ci-mbti/sample.mbti --out .ci-mbti/port2
+          moon run --target native cmd/moonbit-anything -- bridge demo2 --ir .ci-mbti/sample.mbti --out .ci-mbti/port2 --json > .ci-mbti/port2.json
           grep -qF 'pub fn greet(name : String)' .ci-mbti/port2/src/port.mbt
+          grep -q '"source": "ir"' .ci-mbti/port2.json
+          grep -q '"untyped": true' .ci-mbti/port2.json
+          grep -q '"UNTYPED.md"' .ci-mbti/port2.json
           ( cd .ci-mbti/port2 && moon check --target js )
           # W113 / CS-118：.mbti 来源写 manifest bridge.lang="mbti"（W108 / CS-113）
           rm -rf .ci-mbti/unit .ci-mbti/port3 && mkdir -p .ci-mbti/unit .ci-mbti/port3/src

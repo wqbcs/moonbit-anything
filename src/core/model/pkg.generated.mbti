@@ -20,6 +20,8 @@ pub fn bench_stats(Array[Int64]) -> BenchStats
 
 pub fn bench_summary_line(unit~ : String, target~ : String, cases~ : Int32, repeat~ : Int32, original~ : BenchStats, port~ : BenchStats, matched~ : Bool) -> String
 
+pub fn bridge_report_json(unit~ : String, target~ : String, source~ : String, out~ : String, files~ : Array[String], untyped~ : Bool, manifest_updated~ : Bool) -> @json.Json
+
 pub fn bridge_source_recording_path(FileSystem, String, String, target? : String) -> String raise EngineError
 
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError

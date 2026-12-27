@@ -563,3 +563,32 @@ pub fn resolve_bridge_target(raw : String?) -> String raise EngineError {
       }
   }
 }
+
+///|
+/// W131 / CS-136：`bridge --json` 报告（`moonbit-anything/bridge@1`）：
+/// `{schema, unit, target, source, out, files, untyped, manifest_updated}`——
+/// `files` 为相对 `out` 的生成文件路径（含可选 `UNTYPED.md`）；`source` 为 `ir`/`recording`。
+pub fn bridge_report_json(
+  unit~ : String,
+  target~ : String,
+  source~ : String,
+  out~ : String,
+  files~ : Array[String],
+  untyped~ : Bool,
+  manifest_updated~ : Bool,
+) -> Json {
+  let file_items : Array[Json] = []
+  for name in files {
+    file_items.push(Json::string(name))
+  }
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/bridge@1")
+  top["unit"] = Json::string(unit)
+  top["target"] = Json::string(target)
+  top["source"] = Json::string(source)
+  top["out"] = Json::string(out)
+  top["files"] = Json::array(file_items)
+  top["untyped"] = Json::boolean(untyped)
+  top["manifest_updated"] = Json::boolean(manifest_updated)
+  Json::object(top)
+}

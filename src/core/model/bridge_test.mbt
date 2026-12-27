@@ -264,3 +264,28 @@ test "W122 / CS-127 bridge README 指向内建 replay（不再提及已删除 dr
   assert_true(ir_readme.contains("内建回放器"))
   assert_false(ir_readme.contains("driver"))
 }
+
+///|
+/// W131 / CS-136：bridge --json 报告形状（schema/unit/target/source/out/files/untyped/manifest_updated）。
+test "W131 / CS-136 bridge_report_json 形状" {
+  let report = @model.bridge_report_json(
+    unit="demo",
+    target="native",
+    source="ir",
+    out="port",
+    files=[
+      "moon.mod", "src/moon.pkg", "src/port.mbt", "README.md", "UNTYPED.md",
+    ],
+    untyped=true,
+    manifest_updated=true,
+  )
+  let text = report.stringify()
+  assert_true(text.contains("\"schema\":\"moonbit-anything/bridge@1\""))
+  assert_true(text.contains("\"unit\":\"demo\""))
+  assert_true(text.contains("\"target\":\"native\""))
+  assert_true(text.contains("\"source\":\"ir\""))
+  assert_true(text.contains("\"out\":\"port\""))
+  assert_true(text.contains("\"files\":[\"moon.mod\""))
+  assert_true(text.contains("\"untyped\":true"))
+  assert_true(text.contains("\"manifest_updated\":true"))
+}

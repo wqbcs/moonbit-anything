@@ -2746,6 +2746,8 @@ async fn main {
         err => die_io("无法写入 " + path + ": " + err.message())
       }
     }
+    let json_output = parsed.has_flag("json")
+    let mut untyped_written = false
     match ir_text_opt {
       Some(ir_text) => {
         let report = @model.untyped_report(ir_text) catch { _ => "" }
@@ -2754,7 +2756,10 @@ async fn main {
           @model.write_text_file(report_path, report) catch {
             err => die_io("无法写入 " + report_path + ": " + err.message())
           }
-          println("bridge: 存在未推断类型，见 " + report_path)
+          untyped_written = true
+          if !json_output {
+            println("bridge: 存在未推断类型，见 " + report_path)
+          }
         }
       }
       None => ()
@@ -2794,9 +2799,38 @@ async fn main {
         }
       None => ()
     }
-    println(
-      "bridge: wrote " + files.length().to_string() + " file(s) -> " + out,
-    )
+    if json_output {
+      let names : Array[String] = []
+      for file in files {
+        names.push(file.path())
+      }
+      if untyped_written {
+        names.push("UNTYPED.md")
+      }
+      let source = match ir_text_opt {
+        Some(_) => "ir"
+        None => "recording"
+      }
+      let manifest_updated = match bridge_manifest_text {
+        Some(_) => true
+        None => false
+      }
+      println(
+        @model.bridge_report_json(
+          unit~,
+          target=bridge_target,
+          source~,
+          out~,
+          files=names,
+          untyped=untyped_written,
+          manifest_updated~,
+        ).stringify(indent=2),
+      )
+    } else {
+      println(
+        "bridge: wrote " + files.length().to_string() + " file(s) -> " + out,
+      )
+    }
     exit_with(0)
   }
   if command == "fuzz" {
