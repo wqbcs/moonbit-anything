@@ -71,6 +71,7 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--strict` | 关闭归一化步骤 1–4、6–10（保留第 5 步路径占位符还原，VR-03 / CS-50） |
 | `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
 | `--max-report <n>` | 限制报告条目数（默认 50） |
+| `--report <path>` | 写出完整报告（JSON，与 `--json` 同源的 `report@1`）；`--target all` 时写分组 JSON；W85 / CS-90 |
 | `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33）；W61 / CS-66：若 unit 目录存在 manifest，则按其 `watch_files` 采集 observed `expect.files`；W76 / CS-81：HTTP 回放同样采集（基目录为 CLI cwd） |
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
 | `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate`/`next`/`confidence`/`fuzz`/`reduce` 同样接受并透传（W33） |
@@ -93,7 +94,7 @@ moonbit-anything gate [OPTIONS] <unit>
 | `--allow-fallback` | **未接线（W42 / CS-53）**：v0.1 无 fallback 数据源，不在白名单；传入 → `Usage` 2（不再静默无效果）。pipeline 层 fallback 判定保留（selftest/单测） |
 | 选项 | 语义 |
 | --- | --- |
-| `--report <path>` | 写出完整报告（JSON），**与 §5 `report@1` 同一 schema** |
+| `--report <path>` | 写出完整报告（JSON），**与 §5 `report@1` 同一 schema**；W85 / CS-90 起 `diff` 也支持（单 target 写单份，`--target all` 写分组 JSON） |
 | `--report-junit <path>` / `--report-tap <path>` / `--report-sarif <path>` / `--report-ctrf <path>` | 报告投影（规则见 `06-ecosystem/interop-and-formats.md` IO-02…IO-05，M2 起逐个交付） |
 
 ### `replay`
@@ -390,6 +391,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-87 | W82 / MF-11 / MF-15 / VR-25：`next`/`fuzz`/`reduce` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：三命令复用 `target_recording_paths` 读 `manifest.recordings[T]`（`next` 的 fuzz 证据与 `run_unit`、`fuzz` 的计划/执行、`reduce` 的计划/归约均按 T）；`next` 建议命令带 `--target <T>`（diff/gate/fuzz/reduce 与 `record --inputs`/`--http-proxy`；stateful `record --observed` 不带）；未提供保持 CS-65 默认解析；`cli_args` Next/Fuzz/Reduce 白名单加 `target` + 帮助更新 |
 | CS-88 | W83 / VR-21：`selftest` 增第 8 类 `loose-http`（HTTP 响应头差异）——同一 `t=http` 动作 `status`/`body` 相同而 `content-type` 不同时 `evaluate` 必须产出 `http-header` 差异并判 `rejected`；`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出同步为 8 类；`run_only("loose-http")` 可单独执行；未知 tactic 仍 `Usage` 2 |
 | CS-89 | W84：文档准确性审计（实现已变、文档仍称未完成/受限的校正）——`architecture.md` `targets_supported` 改回 `["js","native"]`（PM-02）并标注 class→struct 已实现（BG-15，仅 `.mbti` 尚未实现）；`status-audit.md` §5.3 将工具链版本硬编码/编译警告/仓库卫生标为已修（W1/W2 / IP-01/IP-04 / ADR-0012）；`cli-surface.md` CS-58/CS-65/CS-66/CS-67 补后续波次注记（bridge.ir 存在性、证据命令 `--target`、HTTP/stateful watch_files） |
+| CS-90 | W85：`diff` 支持 `--report <path>`（与 `gate --report` 同语义）：单 target 写出与 `--json` 同源的 `report@1` 文件（含 experimental 标注与 `limit_report_diffs(max-report)` 截断）；`diff --target all --report <path>` 写出分组 report@1（`group_target_reports`）；退出码与 `--json`/人读一致；`cli_args` Diff 白名单加 `report` + 帮助更新（允许与 `--target all` 同用；投影选项互斥不变） |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
