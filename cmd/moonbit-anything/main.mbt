@@ -2987,15 +2987,30 @@ async fn main {
       }
     }
     let mut total = 0
+    let scan_findings : Array[@model.ScanFinding] = []
+    let scan_json = parsed.has_flag("json")
     for path in targets {
       if fs.exists(path) {
         let text = fs.read(path) catch { err => die_engine(err) }
         let findings = @model.scan_secrets(text)
         for finding in findings {
-          println(path + ": " + finding.rule() + " -> " + finding.sample())
+          if !scan_json {
+            println(path + ": " + finding.rule() + " -> " + finding.sample())
+          }
+          scan_findings.push(
+            @model.ScanFinding::new(path, finding.rule(), finding.sample()),
+          )
           total = total + 1
         }
       }
+    }
+    if scan_json {
+      println(
+        @model.scan_report_json(unit~, findings=scan_findings).stringify(
+          indent=2,
+        ),
+      )
+      exit_with(if total == 0 { 0 } else { 1 })
     }
     if total == 0 {
       println("scan: 未发现疑似密钥")

@@ -378,6 +378,8 @@ pub fn run_unit(FileSystem, String, String, Bool, Bool, moon_version~ : String, 
 
 pub fn scan_hits(String, Array[String]) -> Array[HardcodeHit] raise EngineError
 
+pub fn scan_report_json(unit~ : String, findings~ : Array[ScanFinding]) -> @json.Json
+
 pub fn scan_secrets(String) -> Array[SecretFinding]
 
 pub fn scan_unit_paths(String, Manifest?) -> Array[String]
@@ -735,6 +737,12 @@ pub fn ReplayCall::env(Self) -> Map[String, String]
 pub fn ReplayCall::id(Self) -> String
 pub fn ReplayCall::input(Self) -> @json.Json
 pub fn ReplayCall::stdin_text(Self) -> String
+
+pub struct ScanFinding(String, String, String)
+pub fn ScanFinding::new(String, String, String) -> Self
+pub fn ScanFinding::path(Self) -> String
+pub fn ScanFinding::rule(Self) -> String
+pub fn ScanFinding::sample(Self) -> String
 
 pub struct SecretFinding(String, String)
 pub fn SecretFinding::rule(Self) -> String

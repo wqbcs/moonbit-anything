@@ -39,3 +39,52 @@ pub fn scan_unit_paths(dir : String, manifest : Manifest?) -> Array[String] {
   }
   paths
 }
+
+///|
+/// W86 / CS-91：`scan` 的一条命中（路径、规则、样本）。
+pub struct ScanFinding(String, String, String)
+
+///|
+pub fn ScanFinding::new(
+  path : String,
+  rule : String,
+  sample : String,
+) -> ScanFinding {
+  ScanFinding(path, rule, sample)
+}
+
+///|
+pub fn ScanFinding::path(self : ScanFinding) -> String {
+  self.0
+}
+
+///|
+pub fn ScanFinding::rule(self : ScanFinding) -> String {
+  self.1
+}
+
+///|
+pub fn ScanFinding::sample(self : ScanFinding) -> String {
+  self.2
+}
+
+///|
+/// W86 / CS-91：`scan --json` 报告（`moonbit-anything/scan@1`）：
+/// `{schema, unit, total, ok, findings:[{path,rule,sample}]}`；`ok = total == 0`。
+pub fn scan_report_json(unit~ : String, findings~ : Array[ScanFinding]) -> Json {
+  let items : Array[Json] = []
+  for finding in findings {
+    let item : Map[String, Json] = Map([])
+    item["path"] = Json::string(finding.path())
+    item["rule"] = Json::string(finding.rule())
+    item["sample"] = Json::string(finding.sample())
+    items.push(Json::object(item))
+  }
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/scan@1")
+  top["unit"] = Json::string(unit)
+  top["total"] = Json::number(findings.length().to_double())
+  top["ok"] = Json::boolean(findings.length() == 0)
+  top["findings"] = Json::array(items)
+  Json::object(top)
+}

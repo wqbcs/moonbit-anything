@@ -32,3 +32,23 @@ test "CS-80 scan_unit_paths 多 target 补录制、目标级证据并去重" {
   }
   assert_eq(recording_count, 1)
 }
+
+///|
+test "CS-91 scan_report_json 形状与 ok 语义" {
+  let findings = [
+    @model.ScanFinding::new("u/recording.jsonl", "github-token", "ghp_xxx"),
+    @model.ScanFinding::new("u/port/main.mbt", "openai-key", "sk-yyy"),
+  ]
+  let json = @model.scan_report_json(unit="u", findings~)
+  let text = json.stringify()
+  assert_true(text.contains("\"schema\":\"moonbit-anything/scan@1\""))
+  assert_true(text.contains("\"unit\":\"u\""))
+  assert_true(text.contains("\"total\":2"))
+  assert_true(text.contains("\"ok\":false"))
+  assert_true(text.contains("\"rule\":\"github-token\""))
+  assert_true(text.contains("\"path\":\"u/port/main.mbt\""))
+  let empty : Array[@model.ScanFinding] = []
+  let clean = @model.scan_report_json(unit="u", findings=empty)
+  assert_true(clean.stringify().contains("\"ok\":true"))
+  assert_true(clean.stringify().contains("\"total\":0"))
+}

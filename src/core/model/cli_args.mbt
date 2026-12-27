@@ -183,7 +183,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "dir", "root", "plan", "per-input", "original", "port", "float-tolerance",
         "target",
       ]
-    Scan => ["dir", "root"]
+    Scan => ["dir", "root", "json"]
     Replay => ["entry", "plan", "out", "timeout", "watch-files"]
     Reduce =>
       [
@@ -254,7 +254,8 @@ pub fn help_text() -> String {
     "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>）",
     "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>",
-    "  scan <unit>        扫描疑似密钥（命中即退出码 1）", "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
+    "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
+    "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>）",
