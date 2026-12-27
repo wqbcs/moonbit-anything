@@ -110,7 +110,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
 | `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
-| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay`/`reduce`/`contract`/`trace` 接线；`record --http-proxy` 显式代理捕获（仅 native；`cmd/.../http_proxy_runner.mbt`）；`t=http` 录制回放（仅 native；`harness/replay_http_native`，样例端口 `examples/http-crud/port/`）；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`supported_targets = "native"` |
+| `cmd/moonbit-anything` | 完成（native + js 可运行） | `diff`/`gate`/`selftest`/`info`/`replay`/`reduce`/`contract`/`trace` 接线；`record --http-proxy` 显式代理捕获（仅 native；`cmd/.../http_proxy_runner.mbt`）；`t=http` 录制回放（仅 native；`harness/replay_http_native`，样例端口 `examples/http-crud/port/`）；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`targets_supported = ["js","native"]`（PM-02；wasm-gc 为 N） |
 | `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2）；`target?` 选择 `manifest.recordings[T]` + `observed.<T>.jsonl`（MF-15/CS-22） |
 | `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
 | `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → RF-32 input-set；执行侧由内建 `replay --plan` 承担（CI 已端到端验证） |
@@ -120,7 +120,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/pipeline` | 完成（M1 范围） | 端到端纯函数；VR-31 一致性、VR-30 `kind=build`、VR-02 `loosened[crlf]`、VR-05 排序、VR-28 `skipped`（剔除对应 missing）、VR-17 `fallback`、VR-19 疑似硬编码 → fail + `warnings[]` |
 
 > 已实现：纯函数层全部模块（含 manifest / known-diffs / unit 编排 / JUnit 投影 / report）。
-> 尚未实现：`bridge` 的 **`.mbti` 驱动签名推导**与 **class→struct 生成**；当前 `--ir` 模式已能按真实导出面造桩（文本级提取，见 R59），录制模式仍按 action id 造桩。
+> 部分实现：`bridge` 的 **class→struct 生成**已落地（BG-15：`pub struct <Class>(Json)` + 构造器/方法桩，见 `bridge.mbt`/`bridge_test.mbt`）；**尚未实现**：`.mbti` 驱动签名推导（当前用源文件文本提取，ADR-0006 的宿主 IR 路径）。`--ir` 模式已能按真实导出面造桩（文本级提取，见 R59），录制模式仍按 action id 造桩。
 > **已端到端可用**：`moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello`。
 > 已达成：参数解析、报告投影、判定链、unit 编排、内存文件系统下的端到端。`mooniface` 的**命令执行**部分随 CLI 一起落地，纯解析已实现。
 
