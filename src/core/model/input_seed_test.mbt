@@ -207,3 +207,90 @@ test "W102 / CS-107 stateful 种子 → input-set@1（ctor/method/args 透传；
     assert_true(msg.contains(case.1))
   }
 }
+
+///|
+/// W118 / CS-123：HTTP 种子形状 → input-set@1（kind=http，method/url/headers/body），
+/// 可被 input_set_to_plan_text/parse_http_plan_actions 接受；混用/非法拒绝 4。
+test "W118 / CS-123 http 种子 → input-set@1（字段透传、往返规划、混用/非法拒绝）" {
+  let seed =
+    #|{"kind":"http","method":"GET","url":"http://127.0.0.1:$PORT/posts"}
+    #|{"kind":"http","method":"POST","url":"http://127.0.0.1:$PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"}
+  let (text, count) = @model.seed_to_input_set(seed, unit="h") catch {
+    _ => fail("http seed must convert")
+  }
+  assert_eq(count, 2)
+  guard @json.parse(text.clamped_view()) is { "items": Array(items), .. } else {
+    fail("input-set shape")
+  }
+  guard items[0]
+    is {
+      "id": String(id0),
+      "kind": String(k0),
+      "method": String(m0),
+      "url": String(u0),
+      ..
+    } else {
+    fail("item 0")
+  }
+  assert_eq(id0, "i0001")
+  assert_eq(k0, "http")
+  assert_eq(m0, "GET")
+  assert_eq(u0, "http://127.0.0.1:$PORT/posts")
+  guard items[1]
+    is {
+      "id": String(id1),
+      "method": String(m1),
+      "headers": Object(h1),
+      "body": String(b1),
+      ..
+    } else {
+    fail("item 1")
+  }
+  assert_eq(id1, "i0002")
+  assert_eq(m1, "POST")
+  assert_eq(h1.length(), 1)
+  assert_eq(b1, "{\"title\":\"a\"}")
+  let plan = @model.input_set_to_plan_text(text, unit="h") catch {
+    _ => fail("http input-set must be accepted")
+  }
+  let actions = @model.parse_http_plan_actions(plan) catch { _ => [] }
+  assert_eq(actions.length(), 2)
+  assert_eq(actions[1].request_method(), "POST")
+  let cases : Array[(String, String)] = [
+    (
+      "[\"a\"]\n{\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\"}", "不能混用",
+    ),
+    (
+      "{\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\"}\n[\"a\"]", "不能混用",
+    ),
+    ("{\"kind\":\"http\",\"url\":\"http://x\"}", "需要非空 method 与 url"),
+    ("{\"kind\":\"http\",\"method\":\"GET\"}", "需要非空 method 与 url"),
+    (
+      "{\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"headers\":[]}",
+      "headers 必须是对象",
+    ),
+    (
+      "{\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"headers\":{\"x\":1}}",
+      "headers 值必须是字符串",
+    ),
+    (
+      "{\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"body\":1}", "body 必须是字符串",
+    ),
+    (
+      "{\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"extra\":1}",
+      "未知字段 extra",
+    ),
+  ]
+  for case in cases {
+    let msg = try {
+      ignore(@model.seed_to_input_set(case.0, unit="u"))
+      "<no-error>"
+    } catch {
+      err => {
+        assert_eq(err.exit_code(), 4)
+        err.message()
+      }
+    }
+    assert_true(msg.contains(case.1))
+  }
+}

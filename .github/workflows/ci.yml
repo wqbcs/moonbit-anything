@@ -675,6 +675,13 @@ jobs:
           moon run --target native cmd/moonbit-anything -- diff http-crud --dir .ci-inputs-http \
             --replay examples/http-crud/server-port.js --json > .ci-inputs-http/diff.json
           grep -q '"verdict": "pass"' .ci-inputs-http/diff.json
+          # W118 / CS-123：inputs 支持 HTTP 种子形状（{"kind":"http",...}）
+          cat > .ci-inputs-http/seed.jsonl <<'JSONL'
+          {"kind":"http","method":"GET","url":"http://127.0.0.1:$PORT/posts"}
+          JSONL
+          moon run --target native cmd/moonbit-anything -- inputs --seed .ci-inputs-http/seed.jsonl --unit http-crud --out .ci-inputs-http/from-seed.json --json > .ci-inputs-http/inputs.json
+          grep -q '"kind":"http"' .ci-inputs-http/from-seed.json
+          grep -q '"items": 1' .ci-inputs-http/inputs.json
 
       - name: inputs stateful seeds to record --inputs (CS-107 / W102)
         run: |
