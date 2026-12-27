@@ -1139,6 +1139,8 @@ jobs:
           set -e
           test "$code" -eq 4
           echo "$out" | grep -q "contract-mismatch"
+          # W135 / CS-140：契约错误带 error.context.file=contract.json（ER-08）
+          echo "$out" | grep -q '"file": "contract.json"'
 
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |

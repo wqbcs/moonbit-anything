@@ -63,7 +63,7 @@ pub suberror EngineError {
 | 规则 | 内容 |
 | --- | --- |
 | ER-07 | 错误形态仍必须满足 `report@1` 的必填字段（含 `counts` 与 `not_proven`）：`schema`/`unit`/`target`/`verdict=error`/`error`/`counts`（全 0）/`loosened`/`not_proven`/`skipped_reasons`/`diffs`/`warnings`/`toolchain`（实现：`@model.error_report_json`） |
-| ER-08 | `error.context` 只允许：`file`、`line`、`case_id`、`command`（构建命令）四类键；实现必须过滤掉其它键（`error_report_json` 白名单）；无合法键时省略 `context` |
+| ER-08 | `error.context` 只允许：`file`、`line`、`case_id`、`command`（构建命令）四类键；实现必须过滤掉其它键（`error_report_json` 白名单）；无合法键时省略 `context`。W135 / CS-140：契约类错误（`contract`/`gate` 的 `contract-mismatch` 4、`contract` 缺 `contract.json` 的 `not-found` 2）写 `file="contract.json"`；`gate` 构建/测试工具链失败写 `command=<moon 命令>`（IP-19） |
 | ER-09 | 人读模式下一律 `moonbit-anything: <message>` 到 stderr；`--json` 时不得再往 stdout 混日志（错误只写 stdout 的 JSON，见 ER-15） |
 
 ## 4. 日志与诊断

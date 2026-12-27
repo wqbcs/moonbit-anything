@@ -147,6 +147,17 @@ fn[T] die_engine(err : @model.EngineError) -> T {
 }
 
 ///|
+/// W135 / CS-140：带 `file` 上下文的引擎错误（ER-08）：`contract-mismatch` 写入
+/// `context.file`；其余错误保持原 `die_engine` 行为（不伪造上下文）。
+fn[T] die_engine_file(err : @model.EngineError, file : String) -> T {
+  if err.code() == "contract-mismatch" {
+    die_with(4, "contract-mismatch", err.message(), context=[("file", file)])
+  } else {
+    die_engine(err)
+  }
+}
+
+///|
 /// 把一条 not_proven 说明同时写入人读数组与 report@1 JSON 的 `not_proven`。
 fn append_evaluation_note(ev : @model.Evaluation, line : String) -> Unit {
   ev.not_proven().push(line)
@@ -1030,7 +1041,7 @@ async fn main {
     match gate_manifest {
       Some(manifest) =>
         contract_signed = gate_verify_contract(fs, dir, unit, manifest) catch {
-          err => die_engine(err)
+          err => die_engine_file(err, "contract.json")
         }
       None => ()
     }
@@ -1769,29 +1780,31 @@ async fn main {
       exit_with(0)
     }
     if !fs.exists(contract_path) {
-      die_engine(
-        @model.error_not_found(
-          "未找到 contract.json；先运行 contract " +
-          unit +
-          " --dir " +
-          dir +
-          " --write",
-        ),
+      die_with(
+        2,
+        "not-found",
+        "未找到 contract.json；先运行 contract " +
+        unit +
+        " --dir " +
+        dir +
+        " --write",
+        context=[("file", "contract.json")],
       )
     }
     let contract_text = fs.read(contract_path) catch { err => die_engine(err) }
     let mismatches = @model.verify_contract(contract_text, unit, files) catch {
-      err => die_engine(err)
+      err => die_engine_file(err, "contract.json")
     }
     if mismatches.length() > 0 {
-      die_engine(
-        @model.error_contract(
-          "contract 校验失败（" +
-          mismatches.length().to_string() +
-          " 项）：" +
-          mismatches.join("；") +
-          "；若为有意修改请运行 contract --write 或重新 record",
-        ),
+      die_with(
+        4,
+        "contract-mismatch",
+        "contract 校验失败（" +
+        mismatches.length().to_string() +
+        " 项）：" +
+        mismatches.join("；") +
+        "；若为有意修改请运行 contract --write 或重新 record",
+        context=[("file", "contract.json")],
       )
     }
     if parsed.has_flag("json") {
