@@ -26,42 +26,94 @@ fn json_line(value : Json) -> String {
 }
 
 ///|
-/// W68 / CS-73：把动作 `input.cwd` 中的环境根替换为占位符（仅 cwd；argv/stdin/env 不动）。
-fn placeholder_action_input_cwd(value : Json, roots : PathRoots) -> Json {
+/// W68 / CS-73 + W94 / CS-99：把动作 `input.cwd`/`input.argv` 字符串元素/`input.env` 值中的
+/// 环境根替换为占位符（`input.stdin` 为自由文本不改；无替换时不重建对象）。
+fn placeholder_action_input(value : Json, roots : PathRoots) -> Json {
   match value {
     Object(map) =>
       match map.get("input") {
-        Some(Object(input)) =>
-          match input.get("cwd") {
-            Some(String(cwd)) =>
-              if !cwd.is_empty() {
-                let replaced = placeholder_path_with(cwd, roots)
-                if replaced != cwd {
-                  let new_input : Map[String, Json] = Map([])
-                  for entry in input {
-                    if entry.0 == "cwd" {
+        Some(Object(input)) => {
+          let new_input : Map[String, Json] = Map([])
+          let mut changed = false
+          for entry in input {
+            match entry.0 {
+              "cwd" =>
+                match entry.1 {
+                  String(cwd) =>
+                    if !cwd.is_empty() {
+                      let replaced = placeholder_path_with(cwd, roots)
+                      if replaced != cwd {
+                        changed = true
+                      }
                       new_input[entry.0] = Json::string(replaced)
                     } else {
                       new_input[entry.0] = entry.1
                     }
-                  }
-                  let out : Map[String, Json] = Map([])
-                  for entry in map {
-                    if entry.0 == "input" {
-                      out[entry.0] = Json::object(new_input)
-                    } else {
-                      out[entry.0] = entry.1
-                    }
-                  }
-                  Json::object(out)
-                } else {
-                  value
+                  _ => new_input[entry.0] = entry.1
                 }
-              } else {
-                value
-              }
-            _ => value
+              "argv" =>
+                match entry.1 {
+                  Array(items) => {
+                    let out : Array[Json] = []
+                    for item in items {
+                      match item {
+                        String(text) =>
+                          if !text.is_empty() {
+                            let replaced = placeholder_path_with(text, roots)
+                            if replaced != text {
+                              changed = true
+                            }
+                            out.push(Json::string(replaced))
+                          } else {
+                            out.push(item)
+                          }
+                        _ => out.push(item)
+                      }
+                    }
+                    new_input[entry.0] = Json::array(out)
+                  }
+                  _ => new_input[entry.0] = entry.1
+                }
+              "env" =>
+                match entry.1 {
+                  Object(env) => {
+                    let out : Map[String, Json] = Map([])
+                    for pair in env {
+                      match pair.1 {
+                        String(text) =>
+                          if !text.is_empty() {
+                            let replaced = placeholder_path_with(text, roots)
+                            if replaced != text {
+                              changed = true
+                            }
+                            out[pair.0] = Json::string(replaced)
+                          } else {
+                            out[pair.0] = pair.1
+                          }
+                        _ => out[pair.0] = pair.1
+                      }
+                    }
+                    new_input[entry.0] = Json::object(out)
+                  }
+                  _ => new_input[entry.0] = entry.1
+                }
+              _ => new_input[entry.0] = entry.1
+            }
           }
+          if !changed {
+            value
+          } else {
+            let out : Map[String, Json] = Map([])
+            for entry in map {
+              if entry.0 == "input" {
+                out[entry.0] = Json::object(new_input)
+              } else {
+                out[entry.0] = entry.1
+              }
+            }
+            Json::object(out)
+          }
+        }
         _ => value
       }
     _ => value
@@ -143,7 +195,7 @@ pub fn record_from_observed(
     let value = filter_action_files(value, watch_files)
     let value = match roots {
       Some(r) =>
-        placeholder_action_expect(placeholder_action_input_cwd(value, r), r)
+        placeholder_action_expect(placeholder_action_input(value, r), r)
       None => value
     }
     actions.push(json_line(value))

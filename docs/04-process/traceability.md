@@ -202,10 +202,11 @@
 | W92 CI 补 `drift`/`bench`/`fuzz`/`reduce` 的 `--target` 回归（IP-92 / CS-97） | CS-86 / CS-87 / CS-97：四命令 `--target` 从录制读取到输出字段/文件全链路在 CI 固化 | 无新增单测（CI-only）；scratch w92 多 target 夹具本地等价实测；`moon test` js 383/383、native 401/401；远端 CI 未运行 |
 | W93 `bridge --entry <pkg.generated.mbti>`（IP-93 / CS-98 / BI-20） | BI-20 / CS-98：`.mbti` 驱动签名提取（exports/classes/constructor/method、类型映射与 untyped 登记）；main 按扩展名分流 | `mbti_extract_test` 3 则（提取/映射、类与 untyped、IR→桩生成+untyped 报告）；CLI 实测 w93 `.mbti` 入口生成 4 文件 + UNTYPED.md；`moon test` js 386/386、native 404/404；远端 CI 未运行 |
 
+| W94 `input.argv`/`input.env` 路径占位符闭环（IP-94 / CS-99） | RF-21 / DR-09 / DR-16 / CS-99：record 替换 argv/env 占位符；内建回放 one-shot 与计划还原 argv/env（stdin 不动） | `record_test` 2 则（更新 W68 用例 + Windows 根变体）；CLI 实测 w94：record 写 `$ROOT` 占位符、replay one-shot/plan 还原为当前根；`moon test` js 387/387、native 405/405；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**386 个共享测试**（js 386/386、native 404/404；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 386/386、native 404/404；静态统计（`trace`）tests=389 files=68、rules=456、mentioned=251、untraced=205、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**387 个共享测试**（js 387/387、native 405/405；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 387/387、native 405/405；静态统计（`trace`）tests=390 files=68、rules=457、mentioned=252、untraced=205、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

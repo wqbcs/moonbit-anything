@@ -142,7 +142,7 @@
 | 规则 | 内容 |
 | --- | --- |
 | RF-20 | 录制文件不得包含真实用户数据；`--save-cases` 未与 `--synthetic` 同用时必须拒绝执行（退出码 2） |
-| RF-21 | 录制中出现的绝对路径必须替换为占位符（`$HOME`/`$ROOT`/`$TMP`；W39 / CS-50：`record` 把 `expect` 字符串与 `entry.path` 中命中环境根（home/root/tmp）的子串替换为占位符；W68 / CS-73：`input.cwd` 同样替换（Windows 根支持 `\`/`/` 与 ASCII 大小写变体），内建回放时把占位符还原为当前环境根（`restore_path_placeholders`；空根不还原）；其余 `input` 字段（argv/stdin/env）不替换；根外绝对路径不替换） |
+| RF-21 | 录制中出现的绝对路径必须替换为占位符（`$HOME`/`$ROOT`/`$TMP`；W39 / CS-50：`record` 把 `expect` 字符串与 `entry.path` 中命中环境根（home/root/tmp）的子串替换为占位符；W68 / CS-73：`input.cwd` 同样替换（Windows 根支持 `\`/`/` 与 ASCII 大小写变体），内建回放时把占位符还原为当前环境根（`restore_path_placeholders`；空根不还原）；W94 / CS-99：`input.argv` 字符串元素与 `input.env` 值同样替换（同 Windows 变体规则），内建回放（one-shot 与计划）把 argv/env 中占位符还原为当前环境根；`input.stdin` 为自由文本不替换/不还原；根外绝对路径不替换） |
 | RF-22 | 环境变量白名单：仅保存 `TZ`、`LANG`、`NODE_ENV` 等显式声明项，禁止全量 `env` 快照。**W49 实现口径**：子进程捕获/回放只传 DR-12 最小必要变量（PATH + Windows `SystemRoot`/`WINDIR`）与显式 `extra_env`（`proc_capture.minimal_env`），不继承全量进程环境；录制 `input.env` 只来自显式输入集/代理输入，不自动快照；`proc_capture_test` 校验仅白名单键与显式项 |
 | RF-23 | 录制文件入库前必须过 `moonbit-anything scan <unit>`：高精度匹配 PEM 私钥头、`sk-`、`AKIA…`、`ghp_`、**≥40 位**十六进制（sample 截断前 40 位）；**前缀必须位于词边界**（`task-…` 中的 `sk-` 不算）；命中即退出码 1；**W75 / CS-80**：`scan` 除录制/观测/已知差异外还覆盖 unit 证据文件（`manifest.json`、`fuzz.json`/`fuzz.<T>.json`、`bridge-ir.json`、`input-set.json`）与 `manifest.port` 端口源目录（native；非测试 `.mbt`/`.js`/`.mjs`/`.cjs`）；`contract.json` 除外（只有 sha256 指纹，纳入会触发 hex-40 误报） |
 

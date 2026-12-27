@@ -138,6 +138,34 @@ fn push_observed_plan(
 }
 
 ///|
+/// W94 / CS-99：把 argv 元素里的 `$HOME`/`$ROOT`/`$TMP` 占位符还原为当前环境根。
+#cfg(target="native")
+fn restore_argv_placeholders(
+  argv : Array[String],
+  roots : @model.PathRoots,
+) -> Array[String] {
+  let out : Array[String] = []
+  for item in argv {
+    out.push(@model.restore_path_placeholders(item, roots))
+  }
+  out
+}
+
+///|
+/// W94 / CS-99：把 env 值里的占位符还原为当前环境根。
+#cfg(target="native")
+fn restore_env_placeholders(
+  env : Map[String, String],
+  roots : @model.PathRoots,
+) -> Map[String, String] {
+  let out : Map[String, String] = Map([])
+  for entry in env {
+    out[entry.0] = @model.restore_path_placeholders(entry.1, roots)
+  }
+  out
+}
+
+///|
 #cfg(target="native")
 async fn run_one_shot(
   program : String,
@@ -145,12 +173,17 @@ async fn run_one_shot(
   call : @model.ReplayCall,
   timeout_ms : Int32,
   cwd? : String,
+  extra_env? : Map[String, String],
 ) -> ReplayOutcome {
   let dir = match cwd {
     Some(value) => value
     None => call.cwd()
   }
-  run_capture(program, args, call.stdin_text(), dir, call.env(), timeout_ms)
+  let env = match extra_env {
+    Some(value) => value
+    None => call.env()
+  }
+  run_capture(program, args, call.stdin_text(), dir, env, timeout_ms)
 }
 
 ///|
@@ -300,16 +333,38 @@ pub async fn replay_to_observed_native(
       Some(r) => @model.restore_path_placeholders(call.cwd(), r)
       None => call.cwd()
     }
+    let resolved_argv : Array[String] = match roots {
+      Some(r) => restore_argv_placeholders(call.argv(), r)
+      None => call.argv()
+    }
+    let resolved_env : Map[String, String] = match roots {
+      Some(r) => restore_env_placeholders(call.env(), r)
+      None => call.env()
+    }
     let is_js = @model.is_js_entry(entry)
     let outcome = try {
       if is_js {
         let args : Array[String] = [entry]
-        for extra in call.argv() {
+        for extra in resolved_argv {
           args.push(extra)
         }
-        run_one_shot("node", args, call, timeout_ms, cwd=resolved_cwd)
+        run_one_shot(
+          "node",
+          args,
+          call,
+          timeout_ms,
+          cwd=resolved_cwd,
+          extra_env=resolved_env,
+        )
       } else {
-        run_one_shot(entry, call.argv(), call, timeout_ms, cwd=resolved_cwd)
+        run_one_shot(
+          entry,
+          resolved_argv,
+          call,
+          timeout_ms,
+          cwd=resolved_cwd,
+          extra_env=resolved_env,
+        )
       }
     } catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
@@ -593,8 +648,16 @@ pub async fn replay_plan_native(
       Some(r) => @model.restore_path_placeholders(item.cwd(), r)
       None => item.cwd()
     }
+    let resolved_argv : Array[String] = match roots {
+      Some(r) => restore_argv_placeholders(item.argv(), r)
+      None => item.argv()
+    }
+    let resolved_env : Map[String, String] = match roots {
+      Some(r) => restore_env_placeholders(item.env(), r)
+      None => item.env()
+    }
     let args : Array[String] = if is_js { [entry] } else { [] }
-    for extra in item.argv() {
+    for extra in resolved_argv {
       args.push(extra)
     }
     let outcome = run_capture(
@@ -602,7 +665,7 @@ pub async fn replay_plan_native(
       args,
       item.stdin_text(),
       resolved_cwd,
-      item.env(),
+      resolved_env,
       timeout_ms,
     ) catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")

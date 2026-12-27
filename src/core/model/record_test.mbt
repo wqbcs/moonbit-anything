@@ -312,11 +312,11 @@ test "W55 / RF-16：parse_watch_files 解析与 record 写 watch_files" {
 }
 
 ///|
-test "W68 / CS-73 record 把 input.cwd 中的环境根替换为占位符（其余 input 不改）" {
+test "W68 / W94 / CS-73 / CS-99 record 把 input.cwd/argv/env 中的环境根替换为占位符（stdin 不改）" {
   let nl_text = @model.nl()
   let observed_out = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"w\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}" +
     nl_text +
-    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"/proj/x\"],\"stdin\":\"\",\"cwd\":\"/proj/work\"},\"expect\":{\"exit\":0,\"stdout\":\"ok\",\"stderr\":\"\"}}" +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"/proj/x\"],\"stdin\":\"/proj/in\",\"cwd\":\"/proj/work\",\"env\":{\"DATA\":\"/proj/data\",\"PLAIN\":\"v\"}},\"expect\":{\"exit\":0,\"stdout\":\"ok\",\"stderr\":\"\"}}" +
     nl_text
   let watches : Array[String] = []
   let files = @model.record_from_observed(
@@ -331,8 +331,36 @@ test "W68 / CS-73 record 把 input.cwd 中的环境根替换为占位符（其�
   }
   let recording = files.recording_text()
   assert_true(recording.contains("\"cwd\":\"$ROOT/work\""))
-  assert_true(recording.contains("\"/proj/x\""))
+  assert_true(recording.contains("\"$ROOT/x\""))
+  assert_true(recording.contains("\"$ROOT/data\""))
+  assert_true(recording.contains("\"PLAIN\":\"v\""))
+  assert_true(recording.contains("\"/proj/in\""))
+  assert_true(!recording.contains("$ROOT/in"))
   assert_true(!recording.contains("/proj/work"))
+  assert_true(!recording.contains("/proj/data"))
+}
+
+///|
+test "W94 / CS-99 record 支持 Windows 根在 argv/env 中的占位符变体" {
+  let nl_text = @model.nl()
+  let observed_out = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"w\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}" +
+    nl_text +
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[\"c:/users/ada/out.txt\"],\"stdin\":\"\",\"env\":{\"CFG\":\"C:\\\\Users\\\\Ada\\\\cfg\"}},\"expect\":{\"exit\":0,\"stdout\":\"ok\",\"stderr\":\"\"}}" +
+    nl_text
+  let watches : Array[String] = []
+  let files = @model.record_from_observed(
+    observed_out,
+    unit="w",
+    entry_path="port.js",
+    watch_files=watches,
+    moon_version="0.1.20261218",
+    roots=@model.PathRoots::new("", "C:\\Users\\Ada", ""),
+  ) catch {
+    _ => @model.RecordedFiles::new("", "")
+  }
+  let recording = files.recording_text()
+  assert_true(recording.contains("\"$ROOT/out.txt\""))
+  assert_true(recording.contains("\"$ROOT\\\\cfg\""))
 }
 
 ///|
