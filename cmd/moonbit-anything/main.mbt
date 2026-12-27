@@ -2268,6 +2268,7 @@ async fn main {
       kind=recording_kind,
       target?=target_opt,
       strict=parsed.has_flag("strict"),
+      float_tolerance?=parsed.flag("float-tolerance"),
     )
     if parsed.has_flag("json") {
       println(

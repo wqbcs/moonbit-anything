@@ -689,6 +689,11 @@ jobs:
           grep -q '"command": "moonbit-anything gate strictdemo --dir .ci-strict --port <port-dir> --strict"' .ci-strict/next-strict.json
           ! grep -q '"command": "moonbit-anything record .*--strict"' .ci-strict/next-strict.json
           ! grep -q '"command": ".*--strict"' .ci-strict/next.json
+          # W112 / CS-117：next --float-tolerance 时比较/探测建议透传该值（record 不带）
+          moon run --target native cmd/moonbit-anything -- next strictdemo --dir .ci-strict --json --strict --float-tolerance 0.5 > .ci-strict/next-strict-tol.json
+          grep -q '"command": "moonbit-anything diff strictdemo --dir .ci-strict --float-tolerance 0.5 --strict"' .ci-strict/next-strict-tol.json
+          ! grep -q '"command": "moonbit-anything record .*--float-tolerance' .ci-strict/next-strict-tol.json
+          ! grep -q '"command": ".*--float-tolerance' .ci-strict/next.json
 
       - name: path placeholders (VR-01 step 5 / VR-02 paths / VR-03 strict / RF-21 record)
         run: |

@@ -32,6 +32,7 @@ pub fn plan_next_steps(
   kind? : String,
   target? : String,
   strict? : Bool,
+  float_tolerance? : String,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
@@ -44,6 +45,17 @@ pub fn plan_next_steps(
   let strict_arg = match strict {
     Some(true) => " --strict"
     _ => ""
+  }
+  // W112 / CS-117：next 显式传 --float-tolerance 时，接受容差的建议命令（diff/gate/fuzz/reduce）同样带该值；
+  // record 补录命令不接受 --float-tolerance（不带）
+  let tolerance_arg = match float_tolerance {
+    Some(value) =>
+      if value.trim().is_empty() {
+        ""
+      } else {
+        " --float-tolerance " + value.trim().to_owned()
+      }
+    None => ""
   }
   let recording_kind = match kind {
     Some(value) => value
@@ -86,6 +98,7 @@ pub fn plan_next_steps(
         unit +
         dir_arg +
         target_arg +
+        tolerance_arg +
         strict_arg +
         " --json",
       ),
@@ -95,7 +108,12 @@ pub fn plan_next_steps(
       NextStep(
         "review-diff",
         "存在行为差异：先看差异明细（kind/path/expected/actual/loc）",
-        "moonbit-anything diff " + unit + dir_arg + target_arg + strict_arg,
+        "moonbit-anything diff " +
+        unit +
+        dir_arg +
+        target_arg +
+        tolerance_arg +
+        strict_arg,
       ),
     )
   }
@@ -111,6 +129,7 @@ pub fn plan_next_steps(
         dir +
         "/reduction.json --per-input 2" +
         target_arg +
+        tolerance_arg +
         strict_arg,
       ),
     )
@@ -126,6 +145,7 @@ pub fn plan_next_steps(
         dir +
         "/fuzz-plan.json --original <original-entry> --port <port-entry> --per-input 2" +
         target_arg +
+        tolerance_arg +
         strict_arg,
       ),
     )
@@ -191,6 +211,7 @@ pub fn plan_next_steps(
         dir_arg +
         " --port <port-dir>" +
         target_arg +
+        tolerance_arg +
         strict_arg,
       ),
     )
@@ -200,7 +221,12 @@ pub fn plan_next_steps(
       NextStep(
         "confirm-gate",
         "当前证据未列出缺口：用 gate 做最终裁决（构建/测试与契约在当次执行时复核）",
-        "moonbit-anything gate " + unit + dir_arg + target_arg + strict_arg,
+        "moonbit-anything gate " +
+        unit +
+        dir_arg +
+        target_arg +
+        tolerance_arg +
+        strict_arg,
       ),
     )
   }

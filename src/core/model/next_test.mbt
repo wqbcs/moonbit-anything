@@ -224,3 +224,78 @@ test "W111 / CS-116 plan_next_steps strict 透传（diff/gate/fuzz/reduce 带 --
   assert_true(reduce_steps[0].command().contains("--strict"))
   assert_true(reduce_steps[1].command().contains("--strict"))
 }
+
+///|
+/// W112 / CS-117：next 显式传 --float-tolerance 时，比较/探测类建议命令透传该值；record 补录命令不带。
+test "W112 / CS-117 plan_next_steps float-tolerance 透传（diff/gate/fuzz/reduce 带；record 不带）" {
+  let gaps : Array[String] = [
+    "错误分支：无法计算（录制未标注错误类型）", "未覆盖输入维度：argv、stdin、env",
+    "未校验观测面：files、stderr、exit、stdout", "新输入探测：未做",
+    "端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）",
+  ]
+  let steps = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=false,
+    dir="d",
+    float_tolerance="0.5",
+    strict=true,
+  )
+  assert_true(steps.length() > 0)
+  for step in steps {
+    if step.command().contains("moonbit-anything record ") {
+      assert_false(step.command().contains("--float-tolerance"))
+    } else {
+      assert_true(step.command().contains("--float-tolerance 0.5"))
+      assert_true(step.command().contains("--strict"))
+    }
+  }
+  // 未提供容差时全部不带；纯空白也不带
+  let loose = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=false,
+    dir="d",
+  )
+  for step in loose {
+    assert_false(step.command().contains("--float-tolerance"))
+  }
+  let blank = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    float_tolerance="   ",
+  )
+  assert_eq(blank.map(s => s.id()), ["confirm-gate"])
+  assert_false(blank[0].command().contains("--float-tolerance"))
+  // confirm-gate / reduce-divergence 带值（去首尾空白）
+  let gate_steps = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    float_tolerance=" 0.01 ",
+  )
+  assert_true(gate_steps[0].command().contains("--float-tolerance 0.01"))
+  let reduce_steps = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=["新输入探测：已运行 4 条，发现 2 处不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 2, target="native"),
+    port_declared=true,
+    dir="d",
+    float_tolerance="0.01",
+  )
+  assert_eq(reduce_steps.map(s => s.id()), ["review-diff", "reduce-divergence"])
+  assert_true(reduce_steps[0].command().contains("--float-tolerance 0.01"))
+  assert_true(reduce_steps[1].command().contains("--float-tolerance 0.01"))
+}
