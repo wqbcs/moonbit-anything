@@ -1318,6 +1318,20 @@ jobs:
           grep -q '"mismatches": 1' .ci-watch-iso2/fuzz-bad.json
           test ! -f .ci-watch-iso2/work/out/a.txt
 
+      - name: record --observed parse errors carry file/line (W149 / CS-154)
+        run: |
+          rm -rf .ci-rec-obs && mkdir -p .ci-rec-obs
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"ok","stderr":""}}\n\n{not json}\n' > .ci-rec-obs/observed.jsonl
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- record hello --dir .ci-rec-obs --observed .ci-rec-obs/observed.jsonl --entry examples/hello/port.js --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
+          echo "$out" | grep -q '"file": ".ci-rec-obs/observed.jsonl"'
+          echo "$out" | grep -q '"line": "4"'
+          echo "$out" | grep -q '第 4 行'
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

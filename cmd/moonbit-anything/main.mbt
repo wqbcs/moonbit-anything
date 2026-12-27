@@ -216,6 +216,32 @@ fn[T] die_engine_source(err : @model.EngineError, file : String) -> T {
 }
 
 ///|
+/// W149 / CS-154：`record --observed` 读观测文本的错误带文件/行号（ER-08）：
+/// `loc` 为 `observed` 或消息含「第 N 行」时写 `context.file`（有行号时一并写 `line`）；
+/// 否则回退 `die_engine`（不误标其它错误）。
+fn[T] die_engine_observed(err : @model.EngineError, file : String) -> T {
+  let line = @model.error_line_from_message(err.message())
+  let has_context = match line {
+    Some(_) => true
+    None => err.location() == "observed"
+  }
+  if has_context {
+    die_with(
+      if err.exit_code() == 0 {
+        3
+      } else {
+        err.exit_code()
+      },
+      err.code(),
+      err.message(),
+      context=context_file_line(file, line),
+    )
+  } else {
+    die_engine(err)
+  }
+}
+
+///|
 /// 把一条 not_proven 说明同时写入人读数组与 report@1 JSON 的 `not_proven`。
 fn append_evaluation_note(ev : @model.Evaluation, line : String) -> Unit {
   ev.not_proven().push(line)
@@ -1621,7 +1647,12 @@ async fn main {
     // W72 / CS-77：从 observed header 取本次录制 target，供多 target manifest 合并命名
     let observed_lines = @model.split_text_lines(observed_text)
     if observed_lines.length() == 0 {
-      die_engine(@model.error_invalid_format("observed", "观测文件为空"))
+      die_engine(
+        @model.error_with_file(
+          @model.error_invalid_format("observed", "观测文件为空"),
+          observed_path,
+        ),
+      )
     }
     let observed_header = @model.parse_header(observed_lines[0]) catch {
       err => die_engine_recording(err, observed_path)
@@ -1662,7 +1693,12 @@ async fn main {
       existing_recordings?,
       roots=path_roots,
     ) catch {
-      err => die_engine(err)
+      err =>
+        if inputs_mode || proxy_mode {
+          die_engine(err)
+        } else {
+          die_engine_observed(err, observed_path)
+        }
     }
     let record_manifest = @model.parse_manifest(files.manifest_text(), unit) catch {
       err => die_engine(err)

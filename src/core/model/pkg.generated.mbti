@@ -284,7 +284,7 @@ pub fn offline_from_env(String?) -> Bool
 
 pub fn one_line(String) -> String
 
-pub fn parse_actions(Array[String], validate_handles? : Bool, first_line? : Int32) -> Array[Action] raise EngineError
+pub fn parse_actions(Array[String], validate_handles? : Bool, first_line? : Int32, line_numbers? : Array[Int32]) -> Array[Action] raise EngineError
 
 pub fn parse_args(Array[String]) -> ParsedArgs raise EngineError
 

@@ -213,10 +213,12 @@ fn parse_action_line(
 /// `validate_handles=false` 用于 observed 侧（端口可能分配不同 handle，属行为差异而非格式错误）。
 /// W144 / CS-149：`first_line` 指定 `lines[0]` 对应的文件行号（默认 1；去掉 header 后传 2），
 /// 错误消息带「第 N 行: 」前缀（ER-08 `context.line` 来源）。
+/// W149 / CS-154：`line_numbers` 可为每行指定物理行号（含被跳过的空行时仍准确）。
 pub fn parse_actions(
   lines : Array[String],
   validate_handles? : Bool,
   first_line? : Int32,
+  line_numbers? : Array[Int32],
 ) -> Array[Action] raise EngineError {
   let check_handles = match validate_handles {
     Some(flag) => flag
@@ -231,7 +233,15 @@ pub fn parse_actions(
   let mut last_id = ""
   let mut index = 0
   for line in lines {
-    let line_no = start + index
+    let line_no = match line_numbers {
+      Some(numbers) =>
+        if index < numbers.length() {
+          numbers[index]
+        } else {
+          start + index
+        }
+      None => start + index
+    }
     index = index + 1
     let action = parse_action_line(line, check_handles, handles) catch {
       err => raise error_with_line(err, line_no)

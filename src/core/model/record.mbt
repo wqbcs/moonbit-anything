@@ -165,10 +165,15 @@ pub fn record_from_observed(
   roots? : PathRoots,
 ) -> RecordedFiles raise EngineError {
   let all : Array[String] = []
+  // W149 / CS-154：记录每行物理行号（含被跳过的空行也计入），错误消息/行号上下文才准确
+  let line_nos : Array[Int32] = []
+  let mut raw_no = 0
   for raw in observed_text.split(nl()) {
+    raw_no += 1
     let text = raw.to_owned()
     if !text.trim().is_empty() {
       all.push(text)
+      line_nos.push(raw_no)
     }
   }
   if all.length() == 0 {
@@ -183,13 +188,14 @@ pub fn record_from_observed(
   }
   let target = header.target()
   let actions : Array[String] = []
+  let action_lines : Array[Int32] = []
   let mut index = 1
   while index < all.length() {
     let value = @json.parse(all[index].clamped_view()) catch {
       _ =>
         raise error_invalid_format(
           "observed",
-          "第 \{index} 行不是合法 JSON",
+          "第 \{line_nos[index]} 行不是合法 JSON",
         )
     }
     let value = filter_action_files(value, watch_files)
@@ -199,9 +205,10 @@ pub fn record_from_observed(
       None => value
     }
     actions.push(json_line(value))
+    action_lines.push(line_nos[index])
     index = index + 1
   }
-  let parsed = parse_actions(actions, first_line=2)
+  let parsed = parse_actions(actions, first_line=2, line_numbers=action_lines)
   if parsed.length() != actions.length() {
     raise error_invalid_format("observed", "动作数量校验失败")
   }

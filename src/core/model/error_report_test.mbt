@@ -274,3 +274,41 @@ test "W148 / CS-153 watch_bases 收集 cwd 基目录" {
     "\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"cwd\":\"outdir\"},\"expect\":{\"exit\":0}}\n{\"t\":\"call\",\"id\":\"c0002\",\"input\":{\"cwd\":\"outdir\"},\"expect\":{\"exit\":0}}\n"
   assert_eq(@model.watch_bases(twice).length(), 2)
 }
+
+///|
+/// W149 / CS-154：record_from_observed 行号为物理行号（修正 off-by-one，空行也计入）。
+test "W149 / CS-154 record_from_observed 错误带物理行号" {
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let ok = "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let text = header + "\n" + ok + "\n\n{not json}\n"
+  let message = try {
+    let _ = @model.record_from_observed(
+      text,
+      unit="u",
+      entry_path="x.js",
+      watch_files=[],
+      moon_version="0.1.20261207",
+    )
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(message =~ re"第 4 行")
+  assert_eq(@model.error_line_from_message(message), Some(4))
+}
+
+///|
+/// W149 / CS-154：parse_actions(line_numbers=...) 按给定物理行号报错。
+test "W149 / CS-154 parse_actions 支持逐行物理行号" {
+  let lines : Array[String] = [
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}", "{\"t\":\"call\",\"id\":\"c0002\",\"input\":{}}",
+  ]
+  let message = try {
+    let _ = @model.parse_actions(lines, line_numbers=[2, 5])
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(message =~ re"第 5 行")
+  assert_eq(@model.error_line_from_message(message), Some(5))
+}
