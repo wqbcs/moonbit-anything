@@ -282,6 +282,11 @@ jobs:
           grep -qF 'pub fn Counter::inc(self : Counter, step : Double)' .ci-mbti/port/src/port.mbt
           grep -qF 'demo:read_map/m' .ci-mbti/port/UNTYPED.md
           ( cd .ci-mbti/port && moon check --target js )
+          # W108 / CS-113：--ir <file.mbti> 同样走接口提取器
+          rm -rf .ci-mbti/port2 && mkdir -p .ci-mbti/port2/src
+          moon run --target native cmd/moonbit-anything -- bridge demo2 --ir .ci-mbti/sample.mbti --out .ci-mbti/port2
+          grep -qF 'pub fn greet(name : String)' .ci-mbti/port2/src/port.mbt
+          ( cd .ci-mbti/port2 && moon check --target js )
 
       - name: argv/env path placeholders round-trip (CS-99 / W94)
         run: |

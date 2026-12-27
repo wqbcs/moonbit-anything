@@ -2579,9 +2579,29 @@ async fn main {
     let bridge_target = @model.resolve_bridge_target(parsed.flag("target")) catch {
       err => die_engine(err)
     }
+    let ir_is_mbti = match (parsed.flag("ir"), parsed.flag("entry")) {
+      (Some(ir_path), _) => @model.is_mbti_path(ir_path)
+      (None, Some(entry_path)) => @model.is_mbti_path(entry_path)
+      _ => false
+    }
     // IR 来源优先级：--ir <文件> > --entry <源文件>（MoonBit 内建提取，ADR-0010/IP-07）> 录制生成
+    // W108 / CS-113：--ir 路径以 .mbti 结尾时同样走 MoonBit 接口提取器（与 --entry 一致）
     let ir_text_opt : String? = match parsed.flag("ir") {
-      Some(ir_path) => Some(fs.read(ir_path) catch { err => die_engine(err) })
+      Some(ir_path) => {
+        let source = fs.read(ir_path) catch { err => die_engine(err) }
+        Some(
+          if @model.is_mbti_path(ir_path) {
+            @model.extract_ir_from_mbti(
+              unit~,
+              entry=ir_path,
+              source~,
+              moon_version=resolve_moon_version_now(),
+            )
+          } else {
+            source
+          },
+        )
+      }
       None =>
         match parsed.flag("entry") {
           Some(entry_path) => {
@@ -2681,8 +2701,9 @@ async fn main {
                   "无法写入 " + dir + "/bridge-ir.json: " + err.message(),
                 )
             }
+            let manifest_lang = if ir_is_mbti { "mbti" } else { lang }
             let updated = @model.manifest_with_bridge(
-              old_text, "bridge-ir.json", lang,
+              old_text, "bridge-ir.json", manifest_lang,
             ) catch {
               err => die_engine(err)
             }
