@@ -321,6 +321,30 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
   "targets": { "js": { "…": "单 target 报告对象" }, "native": { "…": "同上" } } }
 ```
 
+其他 `--json` schema 索引（W139 / CS-144；字段以对应命令小节与规格为准）：
+
+| schema | 产出 | 关键字段 / 备注 |
+| --- | --- | --- |
+| `moonbit-anything/coverage@1` | `coverage` / `confidence` | `{unit,target,observed,error_branches,dimensions,surfaces,evidence,fuzz}`；`confidence` 叠加 `verdict`/`not_proven`（CS-09） |
+| `moonbit-anything/next@1` | `next --json` | `{unit,target,verdict,fuzz,steps:[{id,reason,command}]}`（CS-39） |
+| `moonbit-anything/drift@1` | `drift --json` | `{unit,target,cases,drifted,drifted_cases}`（CS-40） |
+| `moonbit-anything/mutation@1` | `mutate --json` | `{unit,target,baseline_ok,cases,mutants,killed,survived,survived_mutants}`（CS-41） |
+| `moonbit-anything/bench@1` | `bench --json` | `{unit,target,cases,repeat,matched,original,port,ratio}`（CS-47） |
+| `moonbit-anything/fuzz@1` | `fuzz --json`（执行模式）/ `fuzz.json` 文件 | `{schema,unit,target,cases,mismatches,status}`（CS-29 / CS-129） |
+| `moonbit-anything/reduction@1` | `reduce --json` / `--out` 文件 | `{schema,unit,source,reduced,diverges,confirmed,evaluations,budget,budget_exhausted,steps}`；http/stateful 各自形状（RD-T03 / CS-131） |
+| `moonbit-anything/replay@1` | `replay --json` | `{schema,wrote,out}`（CS-135） |
+| `moonbit-anything/bridge@1` | `bridge --json` | `{schema,unit,target,source,out,files,untyped,manifest_updated}`（CS-136） |
+| `moonbit-anything/record@1` | `record --json` | `{schema,unit,target,mode,actions,recording,manifest,contract}`（CS-137） |
+| `moonbit-anything/contract-report@1` | `contract --json`（成功路径） | `{schema,unit,mode,ok,files,mismatches}`；失败走 ER-15 错误对象（CS-92 / CS-140） |
+| `moonbit-anything/scan@1` | `scan --json` | `{schema,unit,total,ok,findings}`（CS-91） |
+| `moonbit-anything/doctor@1` | `doctor --json` | `{schema,version,targets_supported,offline,checks}`（CS-48） |
+| `moonbit-anything/inputs@1` | `inputs --json` | `{schema,unit,items,out}`（CS-43） |
+| `moonbit-anything/selftest@1` | `selftest --json` | `{schema,all_green,results}`（CS-93） |
+| `moonbit-anything/trace@1` | `trace --json` | `{schema,root,tests,rules,traceability,docs}`（CS-27） |
+| `report@1`（错误形态） | 任意声明 `--json` 的命令失败 | `verdict=error` + `error:{code,message,context?}`（ER-15；`info --json` 按 CS-10 字段集，**无** `schema` 字段） |
+
+文件格式 schema（非 CLI stdout）：`recording@1`、`manifest@1`、`contract@1`、`input-set@1`、`bridge-ir@1`，见 `03-spec/` 对应规格。
+
 | 规则 | 内容 |
 | --- | --- |
 | CS-01 | `loosened` 由归一化管线产出（VR-02），空数组表示未放宽任何步骤 |
@@ -452,6 +476,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-141 | W136：`next` 的签名判定由「存在 `contract.json`」收紧为契约校验——`main` next 调 `gate_verify_contract(fs, dir, unit, manifest)`（异常/不匹配视为未签名，不中断 `next`），`contract.json` 缺失、篡改或损坏同样给 `sign-contract`；`sign-contract` reason 更新为「未签名或校验失败（contract.json 缺失/不匹配）」；CI `gate rejects tampered recording` 步骤增 `next --json` 断言（篡改单元含 `sign-contract`） |
 | CS-142 | W137 / VR-21：`selftest` 增第 14 类 `tamper-fuzz`——`parse_fuzz_report` 对伪造 fuzz 证据（status↔mismatches 不一致、负数字段）必须报 `InvalidFormat` 4（CS-29），合法证据可解析；`Tactic` 枚举/`parse`/`run_all`/`run_only`/帮助/CI 行数同步为 14 类；`selftest_test` 全量断言更新 + 专项 +1 则 |
 | CS-143 | W138：`next` 的 known-diffs 透传——`plan_next_steps` 新增可选 `accepted_known_diffs? : Int32`（N>0 时给 `fix-error`/`review-diff` 的 diff 命令与 `declare-port`/`confirm-gate` 的 gate 命令追加 ` --accept-known-diffs N`；N=0/None 不带；`record`/`fuzz`/`reduce`/`contract` 不带）；`main` next 传 `next_accepted`；保证按建议运行与 `next` 评估同语义（否则 gate 以 VR-10 失败） |
+| CS-144 | W139：`cli-surface` §5 增「其他 `--json` schema 索引」表（coverage/next/drift/mutation/bench/fuzz/reduction/replay/bridge/record/contract-report/scan/doctor/inputs/selftest/trace 共 16 类 `@1` schema + `report@1` 错误形态 + 文件格式清单；标注 `info --json` 按 CS-10 无 `schema` 字段）；无代码变更 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
