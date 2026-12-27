@@ -244,3 +244,38 @@ test "W98 / CS-103 call fuzz 配方扩展为 6 变体且 HTTP 配方保持 varia
   assert_eq(http_items[4].request_url(), "http://127.0.0.1:$PORT/posts")
   assert_eq(http_items[4].request_body_bytes().length(), 14)
 }
+
+///|
+test "W99 / CS-104 stateful 配方扩展为 6 变体：args 置空与追加空对象、variant 6 回绕" {
+  let stateful_recording : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"s\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"ctor\",\"id\":\"c0001\",\"input\":{\"class\":\"T\",\"args\":[\"a\"]},\"expect\":{\"ok\":true,\"handle\":\"h1\"}}",
+    "{\"t\":\"method\",\"id\":\"c0002\",\"input\":{\"handle\":\"h1\",\"method\":\"add\",\"args\":[\"x\"]},\"expect\":{\"ok\":1}}",
+  ]
+  let plan = @model.build_fuzz_plan(stateful_recording, per_input=6) catch {
+    _ => ""
+  }
+  guard @json.parse(plan.clamped_view()) is { "items": Array(items), .. } else {
+    fail("items")
+  }
+  assert_eq(items.length(), 12)
+  guard items[4] is { "args": Array(a4), .. } else { fail("item 4") }
+  assert_eq(a4.length(), 0)
+  guard items[5] is { "args": Array(a5), .. } else { fail("item 5") }
+  assert_eq(a5.length(), 2)
+  guard a5[1] is Object(_) else { fail("item 5 object arg") }
+  guard items[10] is { "args": Array(m4), .. } else { fail("item 10") }
+  assert_eq(m4.length(), 0)
+  guard items[11] is { "args": Array(m5), .. } else { fail("item 11") }
+  assert_eq(m5.length(), 2)
+  guard m5[1] is Object(_) else { fail("item 11 object arg") }
+  // variant 6 回绕到 mode 0（ctor class 追加 __fuzz__）
+  let plan7 = @model.build_fuzz_plan(stateful_recording, per_input=7) catch {
+    _ => ""
+  }
+  guard @json.parse(plan7.clamped_view()) is { "items": Array(items7), .. } else {
+    fail("items7")
+  }
+  guard items7[6] is { "class": String(c6), .. } else { fail("item 12") }
+  assert_eq(c6, "T__fuzz__")
+}

@@ -209,11 +209,23 @@ fn mutate_stateful_args_append_empty(args : Array[Json]) -> Array[Json] {
 }
 
 ///|
+/// W99 / CS-104：末尾追加一个空对象参数 `{}`。
+fn mutate_stateful_args_append_object(args : Array[Json]) -> Array[Json] {
+  let out : Array[Json] = []
+  for item in args {
+    out.push(item)
+  }
+  out.push(Json::object(Map([])))
+  out
+}
+
+///|
 /// 为一个 `ctor`/`method` action 生成变异计划项（RF-48 / RF-49）。
-/// 配方（`variant % 4`）：
+/// 配方（`variant % 6`，W99 / CS-104）：
 ///  0 `identity-broken`：ctor → `class + "__fuzz__"`；method → `method + "__fuzz__"`（未知类/方法）
 ///  1 `last-arg-x`：最后参数加 `x`（空 args → `["x"]`）；2 `drop-last-arg`（空 args → `[""]`）
 ///  3 method → `handle + "__fuzz__"`（未知 handle）；ctor → `args` 追加 `""`
+///  4 `clear-args`：`args` 置空 `[]`；5 `append-object`：`args` 末尾追加 `{}`
 fn stateful_plan_item(
   case_id : String,
   index : Int32,
@@ -221,7 +233,7 @@ fn stateful_plan_item(
   op : String,
   input : Json,
 ) -> Json {
-  let mode = variant % 4
+  let mode = variant % 6
   let args = stateful_plan_args(input)
   let item : Map[String, Json] = Map([])
   item["id"] = Json::string(plan_item_id(index, variant))
@@ -242,6 +254,10 @@ fn stateful_plan_item(
       mutate_stateful_args_drop_last(args)
     } else if mode == 3 {
       mutate_stateful_args_append_empty(args)
+    } else if mode == 4 {
+      []
+    } else if mode == 5 {
+      mutate_stateful_args_append_object(args)
     } else {
       args
     }
@@ -261,6 +277,10 @@ fn stateful_plan_item(
       mutate_stateful_args_append_x(args)
     } else if mode == 2 {
       mutate_stateful_args_drop_last(args)
+    } else if mode == 4 {
+      []
+    } else if mode == 5 {
+      mutate_stateful_args_append_object(args)
     } else {
       args
     }
