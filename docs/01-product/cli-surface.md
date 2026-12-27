@@ -265,11 +265,11 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 ```
 打印工具链版本、MoonBit 版本、支持的 target、离线标志；给出 `<unit>` 时附该 unit 的 manifest 摘要
 （读 `<unit目录>/manifest.json` 并经 `parse_manifest` 校验；文件缺失 → `Io` 3；unit/格式不符 → `InvalidFormat` 4）。
-> 实现状态（2026-12-25，ADR-0012 / CS-31）：`moon`/`mbt_any`/`node` 为运行时探测值；`offline` 读 `MBT_ANY_OFFLINE`（默认 true）；`--json` 按 CS-10 输出；`manifest` 无 `<unit>` 时为 `null`，有 `<unit>` 时为 `{unit, targets}`；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）；**W47 / CS-59**：无 `<unit>` 时传 `--dir`/`--root` → `Usage` 2（不静默忽略）。**W107 / CS-112**：摘要扩展为 `{unit, targets, recordings, watch_files, nondeterministic}` 并按需附加 `port`/`port_target`/`updated_at`/`created_at`/`bridge`/`input_source`。
+> 实现状态（2026-12-25，ADR-0012 / CS-31）：`moon`/`mbt_any`/`node` 为运行时探测值；`offline` 读 `MBT_ANY_OFFLINE`（默认 true）；`--json` 按 CS-10 输出（W140 / CS-145：顶层增加 `schema: "moonbit-anything/info@1"`，ADR-0017）；`manifest` 无 `<unit>` 时为 `null`，有 `<unit>` 时为 `{unit, targets}`；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）；**W47 / CS-59**：无 `<unit>` 时传 `--dir`/`--root` → `Usage` 2（不静默忽略）。**W107 / CS-112**：摘要扩展为 `{unit, targets, recordings, watch_files, nondeterministic}` 并按需附加 `port`/`port_target`/`updated_at`/`created_at`/`bridge`/`input_source`。
 
 | 规则 | 内容 |
 | --- | --- |
-| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "node": "...", "targets_supported": ["js","native"], "manifest": { "unit": "...", "targets": [...] } \| null, "offline": true\|false }`；`targets_supported` 以 `platform-matrix.md` 为准（PM-02/PM-05：wasm-gc 当前为 **N**，不得声明；`node`/`offline` 字段按 BR-17/CS-31 新增，向后兼容只增不改） |
+| CS-10 | `info --json` 最小字段集：`{ "moon": "...", "mbt_any": "...", "node": "...", "targets_supported": ["js","native"], "manifest": { "unit": "...", "targets": [...] } \| null, "offline": true\|false }`；`targets_supported` 以 `platform-matrix.md` 为准（PM-02/PM-05：wasm-gc 当前为 **N**，不得声明；`node`/`offline` 字段按 BR-17/CS-31 新增，向后兼容只增不改）；**W140 / CS-145**（ADR-0017）：顶层新增 `schema: "moonbit-anything/info@1"`（只增不改，字段顺序在首位） |
 | CS-31 | `info [<unit>] [--dir <dir>] [--root <dir>] [--json]`：给出 `<unit>` 时读该 unit 目录的 `manifest.json` 并以 `{unit, targets}` 作为 `manifest` 摘要（缺失 → `Io` 3，校验失败 → `InvalidFormat` 4）；未给出 → `manifest=null`；`offline` 读 `MBT_ANY_OFFLINE`（缺省 true；`0`/`false`/`no`/`off`（忽略大小写与空白）→ false）；人读输出行包含 `offline=` 并在给出 unit 时追加 `manifest: <json>`；**W47 / CS-59**：无 `<unit>` 时传 `--dir`/`--root` → `Usage`（2，消息含「--dir/--root 仅与 info <unit> 同用」），不再静默无效；**W107 / CS-112**：摘要扩展为 `{unit, targets, recordings, watch_files, nondeterministic}` 并按需附加 `port`/`port_target`/`updated_at`/`created_at`/`bridge`/`input_source` |
 
 ## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
@@ -341,7 +341,8 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | `moonbit-anything/inputs@1` | `inputs --json` | `{schema,unit,items,out}`（CS-43） |
 | `moonbit-anything/selftest@1` | `selftest --json` | `{schema,all_green,results}`（CS-93） |
 | `moonbit-anything/trace@1` | `trace --json` | `{schema,root,tests,rules,traceability,docs}`（CS-27） |
-| `report@1`（错误形态） | 任意声明 `--json` 的命令失败 | `verdict=error` + `error:{code,message,context?}`（ER-15；`info --json` 按 CS-10 字段集，**无** `schema` 字段） |
+| `moonbit-anything/info@1` | `info --json` | `{schema,moon,mbt_any,node,targets_supported,manifest,offline}`（CS-10 / CS-145；ADR-0017） |
+| `report@1`（错误形态） | 任意声明 `--json` 的命令失败 | `verdict=error` + `error:{code,message,context?}`（ER-15） |
 
 文件格式 schema（非 CLI stdout）：`recording@1`、`manifest@1`、`contract@1`、`input-set@1`、`bridge-ir@1`，见 `03-spec/` 对应规格。
 
@@ -477,6 +478,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-142 | W137 / VR-21：`selftest` 增第 14 类 `tamper-fuzz`——`parse_fuzz_report` 对伪造 fuzz 证据（status↔mismatches 不一致、负数字段）必须报 `InvalidFormat` 4（CS-29），合法证据可解析；`Tactic` 枚举/`parse`/`run_all`/`run_only`/帮助/CI 行数同步为 14 类；`selftest_test` 全量断言更新 + 专项 +1 则 |
 | CS-143 | W138：`next` 的 known-diffs 透传——`plan_next_steps` 新增可选 `accepted_known_diffs? : Int32`（N>0 时给 `fix-error`/`review-diff` 的 diff 命令与 `declare-port`/`confirm-gate` 的 gate 命令追加 ` --accept-known-diffs N`；N=0/None 不带；`record`/`fuzz`/`reduce`/`contract` 不带）；`main` next 传 `next_accepted`；保证按建议运行与 `next` 评估同语义（否则 gate 以 VR-10 失败） |
 | CS-144 | W139：`cli-surface` §5 增「其他 `--json` schema 索引」表（coverage/next/drift/mutation/bench/fuzz/reduction/replay/bridge/record/contract-report/scan/doctor/inputs/selftest/trace 共 16 类 `@1` schema + `report@1` 错误形态 + 文件格式清单；标注 `info --json` 按 CS-10 无 `schema` 字段）；无代码变更 |
+| CS-145 | W140 / ADR-0017：`info --json` 顶层新增 `schema: "moonbit-anything/info@1"`（`info_json` 写入；只增不改，CS-10 其余字段不变）——所有 `--json` 输出统一带 `schema`；§5 schema 索引表补 `info@1` 行并删除「无 schema」例外注记；`info_test.mbt` 既有用例补 `schema` 断言 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

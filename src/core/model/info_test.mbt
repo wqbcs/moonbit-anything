@@ -9,6 +9,7 @@ test "CS-31 info_json 字段齐全：manifest 可空/对象、offline 布尔" {
     offline=true,
   )
   let text = empty.stringify()
+  assert_true(text.contains("\"schema\":\"moonbit-anything/info@1\""))
   assert_true(text.contains("\"moon\":\"0.1.20261207\""))
   assert_true(text.contains("\"targets_supported\":[\"js\",\"native\"]"))
   assert_true(text.contains("\"manifest\":null"))
@@ -28,6 +29,7 @@ test "CS-31 info_json 字段齐全：manifest 可空/对象、offline 布尔" {
     offline=false,
   )
   let with_text = with_unit.stringify()
+  assert_true(with_text.contains("\"schema\":\"moonbit-anything/info@1\""))
   assert_true(with_text.contains("\"unit\":\"hello\""))
   assert_true(with_text.contains("\"targets\":[\"js\"]"))
   assert_true(with_text.contains("\"recordings\":{\"js\":\"recording.jsonl\"}"))

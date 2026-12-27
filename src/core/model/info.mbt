@@ -81,7 +81,8 @@ pub fn manifest_summary_of(manifest : Manifest) -> Json {
 
 ///|
 /// CS-10 / CS-31：`info --json` 的 payload。
-/// 字段顺序：moon, mbt_any, node, targets_supported, manifest, offline。
+/// 字段顺序：schema, moon, mbt_any, node, targets_supported, manifest, offline。
+/// W140 / CS-145 / ADR-0017：顶层增加 `schema: "moonbit-anything/info@1"`（只增不改）。
 pub fn info_json(
   moon~ : String,
   mbt_any~ : String,
@@ -91,6 +92,7 @@ pub fn info_json(
   offline~ : Bool,
 ) -> Json {
   let info : Map[String, Json] = Map([])
+  info["schema"] = Json::string("moonbit-anything/info@1")
   info["moon"] = Json::string(moon)
   info["mbt_any"] = Json::string(mbt_any)
   info["node"] = Json::string(node)

@@ -83,6 +83,7 @@
 | [0014](adr/0014-retire-record-from-tests.md) | 撤回 `record --from-tests`：输入集统一为 `input-set@1` + `--inputs` | Accepted |
 | [0015](adr/0015-report-experimental-flag.md) | 报告标注 `experimental: true`（PM-03 落地） | Accepted |
 | [0016](adr/0016-contract-protects-manifest.md) | 录制完整性契约纳入 `manifest.json`（扩展 CT-05 保护范围） | Accepted |
+| [0017](adr/0017-info-json-schema-field.md) | `info --json` 增加 `schema` 字段 | Accepted |
 
 ## 06 生态（贡献）
 
