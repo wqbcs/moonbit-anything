@@ -33,6 +33,7 @@ pub fn plan_next_steps(
   target? : String,
   strict? : Bool,
   float_tolerance? : String,
+  port? : String,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
@@ -56,6 +57,21 @@ pub fn plan_next_steps(
         " --float-tolerance " + value.trim().to_owned()
       }
     None => ""
+  }
+  // W125 / CS-130：next 显式传 --port 时，gate 建议命令透传实际值；否则 declare-port 仍用占位符
+  let port_arg = match port {
+    Some(value) =>
+      if value.trim().is_empty() {
+        ""
+      } else {
+        " --port " + value.trim().to_owned()
+      }
+    None => ""
+  }
+  let declare_port_arg = if port_arg == "" {
+    " --port <port-dir>"
+  } else {
+    port_arg
   }
   let recording_kind = match kind {
     Some(value) => value
@@ -209,7 +225,7 @@ pub fn plan_next_steps(
         "moonbit-anything gate " +
         unit +
         dir_arg +
-        " --port <port-dir>" +
+        declare_port_arg +
         target_arg +
         tolerance_arg +
         strict_arg,
@@ -224,6 +240,7 @@ pub fn plan_next_steps(
         "moonbit-anything gate " +
         unit +
         dir_arg +
+        port_arg +
         target_arg +
         tolerance_arg +
         strict_arg,

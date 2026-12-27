@@ -299,3 +299,84 @@ test "W112 / CS-117 plan_next_steps float-tolerance 透传（diff/gate/fuzz/redu
   assert_true(reduce_steps[0].command().contains("--float-tolerance 0.01"))
   assert_true(reduce_steps[1].command().contains("--float-tolerance 0.01"))
 }
+
+///|
+/// W125 / CS-130：next 显式传 --port 时，gate 建议命令（declare-port/confirm-gate）带实际值；
+/// 未提供或空白时保持旧行为（confirm-gate 不带 --port，declare-port 用占位符）。
+test "W125 / CS-130 plan_next_steps port 透传（--port 写入 gate 建议）" {
+  let gate_steps = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    port=" examples/hello/port ",
+  )
+  assert_eq(gate_steps.map(s => s.id()), ["confirm-gate"])
+  assert_true(gate_steps[0].command().contains("--port examples/hello/port"))
+  assert_false(gate_steps[0].command().contains("<port-dir>"))
+  // 未提供 --port：confirm-gate 不带 --port；declare-port 保留占位符
+  let no_port = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+  )
+  assert_eq(no_port.map(s => s.id()), ["confirm-gate"])
+  assert_false(no_port[0].command().contains("--port"))
+  let declare_steps = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=[],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=false,
+    dir="d",
+  )
+  assert_eq(declare_steps.map(s => s.id()), ["declare-port"])
+  assert_true(declare_steps[0].command().contains("--port <port-dir>"))
+  // 与 target/strict/float-tolerance 同时生效
+  let combined = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="native"),
+    port_declared=true,
+    dir="d",
+    target="native",
+    strict=true,
+    float_tolerance="0.5",
+    port="d/port",
+  )
+  let cmd = combined[0].command()
+  assert_true(cmd.contains("--port d/port"))
+  assert_true(cmd.contains("--target native"))
+  assert_true(cmd.contains("--strict"))
+  assert_true(cmd.contains("--float-tolerance 0.5"))
+  // declare-port 在显式 --port 时给出实际路径而非占位符
+  let declare_with_port = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=[],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=false,
+    dir="d",
+    port="d/port",
+  )
+  assert_eq(declare_with_port.map(s => s.id()), ["declare-port"])
+  assert_true(declare_with_port[0].command().contains("--port d/port"))
+  assert_false(declare_with_port[0].command().contains("<port-dir>"))
+  // 纯空白 --port 视为未提供
+  let blank = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    port="   ",
+  )
+  assert_false(blank[0].command().contains("--port"))
+}

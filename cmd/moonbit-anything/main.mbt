@@ -2289,6 +2289,7 @@ async fn main {
       target?=target_opt,
       strict=parsed.has_flag("strict"),
       float_tolerance?=parsed.flag("float-tolerance"),
+      port?=parsed.flag("port"),
     )
     if parsed.has_flag("json") {
       println(

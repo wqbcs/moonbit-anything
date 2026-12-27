@@ -769,6 +769,11 @@ jobs:
           grep -q '"command": "moonbit-anything diff strictdemo --dir .ci-strict --float-tolerance 0.5 --strict"' .ci-strict/next-strict-tol.json
           ! grep -q '"command": "moonbit-anything record .*--float-tolerance' .ci-strict/next-strict-tol.json
           ! grep -q '"command": ".*--float-tolerance' .ci-strict/next.json
+          # W125 / CS-130：next --port 把端口包声明带入建议（不再出现 declare-port/占位符）
+          grep -q '"id": "declare-port"' .ci-strict/next.json
+          moon run --target native cmd/moonbit-anything -- next strictdemo --dir .ci-strict --json --port .ci-strict/port > .ci-strict/next-port.json
+          ! grep -q '"id": "declare-port"' .ci-strict/next-port.json
+          ! grep -q '<port-dir>' .ci-strict/next-port.json
 
       - name: path placeholders (VR-01 step 5 / VR-02 paths / VR-03 strict / RF-21 record)
         run: |
