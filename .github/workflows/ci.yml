@@ -701,6 +701,8 @@ jobs:
             --out .ci-inputs-http/from-seed.observed.jsonl
           grep -q '"t":"http"' .ci-inputs-http/from-seed.observed.jsonl
           grep -q '"id":"c0001"' .ci-inputs-http/from-seed.observed.jsonl
+          # W127 / CS-132：计划驱动 HTTP observed 行保留 input（DR-31 与 DR-05 形状对齐）
+          grep -q '"input":{"method":"GET","url":"http://127.0.0.1:$PORT/posts"}' .ci-inputs-http/from-seed.observed.jsonl
           mkdir -p .ci-inputs-http/seedunit
           moon run --target native cmd/moonbit-anything -- record http-crud --dir .ci-inputs-http/seedunit \
             --inputs .ci-inputs-http/from-seed.json --entry examples/http-crud/server-port.js \

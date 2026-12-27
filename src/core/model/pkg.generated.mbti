@@ -258,7 +258,7 @@ pub fn observed_call_line_json(ReplayCall, Int32, @json.Json, @json.Json, error_
 
 pub fn observed_file() -> String
 
-pub fn observed_http_line_json(String, @json.Json, files? : @json.Json) -> String
+pub fn observed_http_line_json(String, @json.Json, input? : @json.Json, files? : @json.Json) -> String
 
 pub fn observed_mutants(String) -> Array[(String, String)]
 
@@ -671,6 +671,7 @@ pub struct HttpReplayAction(String, @json.Json, @json.Json, String)
 pub fn HttpReplayAction::expected_body(Self) -> @json.Json
 pub fn HttpReplayAction::from_id(Self) -> String
 pub fn HttpReplayAction::id(Self) -> String
+pub fn HttpReplayAction::input_json(Self) -> @json.Json
 pub fn HttpReplayAction::observed_expect(Self, Int32, Array[(String, String)], Bytes) -> @json.Json
 pub fn HttpReplayAction::request_body_bytes(Self) -> Bytes raise EngineError
 pub fn HttpReplayAction::request_headers(Self) -> Array[(String, String)]

@@ -113,6 +113,8 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   )
   assert_true(lines[2].contains("\"status\":200"))
   assert_true(!lines[1].contains("\"error\""))
+  // W127 / CS-132：录制驱动 observed 不写 input（形状不变）
+  assert_true(!lines[1].contains("\"input\""))
   if hashed_lines.length() == 0 {
     fail("replay 未返回任何行")
   }
@@ -130,6 +132,12 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
   assert_eq(plan_lines.length(), 2)
   assert_true(plan_lines[1].contains("\"id\":\"c9001\""))
   assert_true(plan_lines[1].contains("\"status\":200"))
+  // W127 / CS-132：计划驱动 observed 保留请求 input（DR-31）
+  assert_true(plan_lines[1].contains("\"input\":"))
+  assert_true(plan_lines[1].contains("\"method\":\"GET\""))
+  assert_true(
+    plan_lines[1].contains("\"url\":\"http://127.0.0.1:$PORT/posts/1\""),
+  )
 }
 
 ///|

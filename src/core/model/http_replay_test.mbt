@@ -99,6 +99,18 @@ test "CS-33 / DR-29：observed body 形态镜像 + 响应头归一 + observed �
   let line = @model.observed_http_line_json("c0001", expect)
   assert_true(line.contains("\"t\":\"http\""))
   assert_true(line.contains("\"id\":\"c0001\""))
+  assert_true(!line.contains("\"input\""))
+  // W127 / CS-132：input 注入 observed 行（计划驱动保留请求，与 DR-05 形状一致）
+  let input : Json = { "method": "GET", "url": "http://127.0.0.1:$PORT/x" }
+  let line_input = @model.observed_http_line_json("c9001", expect, input~)
+  assert_true(line_input.contains("\"t\":\"http\""))
+  assert_true(line_input.contains("\"id\":\"c9001\""))
+  assert_true(
+    line_input.contains(
+      "\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"}",
+    ),
+  )
+  assert_true(line_input.contains("\"expect\":"))
   // W76 / CS-81：files 注入 expect.files，保留原有字段
   let files : Json = { "out/a.txt": "hi" }
   let line_files = @model.observed_http_line_json("c0001", expect, files~)

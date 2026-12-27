@@ -31,6 +31,12 @@ pub fn HttpReplayAction::from_id(self : HttpReplayAction) -> String {
 }
 
 ///|
+/// W127 / CS-132：动作的请求 `input`（method/url/headers/body）——计划回放 observed 行保留 input。
+pub fn HttpReplayAction::input_json(self : HttpReplayAction) -> Json {
+  self.1
+}
+
+///|
 pub fn HttpReplayAction::request_method(self : HttpReplayAction) -> String {
   http_replay_input_string(self.1, "method")
 }
@@ -156,14 +162,20 @@ pub fn HttpReplayAction::observed_expect(
 ///|
 /// DR-05：observed 行（`t=http`）——`id` 取录制，`expect` 为回放观测。
 /// W76 / CS-81：`files` 存在且 `expect` 为对象时写入 `expect.files`（watch_files 副作用快照）。
+/// W127 / CS-132：`input` 存在时写入 `input`（计划驱动的 HTTP observed 保留请求，与 DR-05 形状一致）。
 pub fn observed_http_line_json(
   id : String,
   expect : Json,
+  input? : Json,
   files? : Json,
 ) -> String {
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string("http")
   obj["id"] = Json::string(id)
+  match input {
+    Some(value) => obj["input"] = value
+    None => ()
+  }
   obj["expect"] = match files {
     Some(value) =>
       match expect {
@@ -424,7 +436,7 @@ pub fn parse_http_plan_actions(
 
 ///|
 /// W117 / CS-122：`record --inputs` 的 HTTP 计划观测补齐 `input`（method/url/headers/body）——
-/// 计划回放的 HTTP observed 行只带 `expect`，而录制格式要求 `t=http` 动作带 `input`。
+/// W127 / CS-132 起计划驱动回放已自带 `input`（`observed_http_line_json(input?)`），本函数保留为幂等合并。
 pub fn merge_http_plan_inputs(
   plan_text : String,
   observed_lines : Array[String],

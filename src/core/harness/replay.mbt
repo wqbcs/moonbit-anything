@@ -820,19 +820,23 @@ async fn http_wait_ready(
 ///|
 /// W76 / CS-81：HTTP 回放每个动作结束后快照 `watch_files` 受监视文件并写入 observed `expect.files`；
 /// 空快照不写键（基目录为 CLI 当前工作目录，HTTP 端口进程继承同一 cwd）。
+/// W127 / CS-132：`input_opt` 存在时写入 observed `input`（计划驱动回放保留请求）。
 #cfg(target="native")
 async fn push_http_observed(
   observed : Array[String],
   id : String,
   expect : Json,
   watch_files : Array[String],
+  input_opt : Json?,
 ) -> Unit noraise {
   let files = if watch_files.length() > 0 {
     snapshot_files_json(snapshot_watch_files(".", watch_files))
   } else {
     None
   }
-  observed.push(@model.observed_http_line_json(id, expect, files?))
+  observed.push(
+    @model.observed_http_line_json(id, expect, input?=input_opt, files?),
+  )
 }
 
 ///|
@@ -848,8 +852,17 @@ async fn replay_http_actions_native(
   entry : String,
   timeout_ms : Int32,
   watch_files : Array[String],
+  plan_inputs : Bool,
 ) -> Array[String] noraise {
   let observed : Array[String] = [header_line]
+  // W127 / CS-132：计划驱动（replay_http_plan_native）保留请求 input；录制驱动不加（DR-05 形状不变）
+  let action_input = fn(action : @model.HttpReplayAction) -> Json? {
+    if plan_inputs {
+      Some(action.input_json())
+    } else {
+      None
+    }
+  }
   let is_js = @model.is_js_entry(entry)
   let program = if is_js { "node" } else { entry }
   let args : Array[String] = if is_js { [entry] } else { [] }
@@ -865,6 +878,7 @@ async fn replay_http_actions_native(
             detail="无法分配本地端口",
           ),
           watch_files,
+          action_input(action),
         )
       }
       return observed
@@ -902,6 +916,7 @@ async fn replay_http_actions_native(
             action.id(),
             @model.http_replay_error_expect(code),
             watch_files,
+            action_input(action),
           )
         }
       } else {
@@ -913,6 +928,7 @@ async fn replay_http_actions_native(
               action.id(),
               @model.http_replay_error_expect("port-exited"),
               watch_files,
+              action_input(action),
             )
             continue
           }
@@ -927,6 +943,7 @@ async fn replay_http_actions_native(
               action.id(),
               @model.http_replay_error_expect("port-exited"),
               watch_files,
+              action_input(action),
             )
             continue
           }
@@ -941,6 +958,7 @@ async fn replay_http_actions_native(
                   detail=action.request_url(),
                 ),
                 watch_files,
+                action_input(action),
               )
               continue
             }
@@ -955,6 +973,7 @@ async fn replay_http_actions_native(
                   detail=err.message(),
                 ),
                 watch_files,
+                action_input(action),
               )
               continue
             }
@@ -992,6 +1011,7 @@ async fn replay_http_actions_native(
                 action.id(),
                 @model.http_replay_error_expect("timeout"),
                 watch_files,
+                action_input(action),
               )
             Some(HttpAttemptDone(status, resp_headers, resp_body)) =>
               push_http_observed(
@@ -999,6 +1019,7 @@ async fn replay_http_actions_native(
                 action.id(),
                 action.observed_expect(status, resp_headers, resp_body),
                 watch_files,
+                action_input(action),
               )
             Some(HttpAttemptFailed(detail)) =>
               push_http_observed(
@@ -1006,6 +1027,7 @@ async fn replay_http_actions_native(
                 action.id(),
                 @model.http_replay_error_expect("request-failed", detail~),
                 watch_files,
+                action_input(action),
               )
           }
         }
@@ -1030,6 +1052,7 @@ async fn replay_http_actions_native(
         action.id(),
         @model.http_replay_error_expect("spawn-failed", detail~),
         watch_files,
+        action_input(action),
       )
     }
   }
@@ -1052,6 +1075,7 @@ async fn replay_http_native(
     entry,
     timeout_ms,
     watch_files,
+    false,
   )
 }
 
@@ -1073,5 +1097,6 @@ async fn replay_http_plan_native(
     entry,
     timeout_ms,
     watch_files,
+    true,
   )
 }
