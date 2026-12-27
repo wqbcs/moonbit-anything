@@ -1960,6 +1960,7 @@ async fn main {
     }
     let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
     let timeout_ms = 30000
+    let watch_before = @harness.watch_snapshot(".", watch_files)
     let original_lines = @harness.replay_plan_native(
       recording_text,
       plan_text,
@@ -1970,6 +1971,7 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
+    @harness.watch_restore(".", watch_files, watch_before)
     let port_lines = @harness.replay_plan_native(
       recording_text,
       plan_text,
@@ -1980,6 +1982,7 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
+    @harness.watch_restore(".", watch_files, watch_before)
     let result = if plan_is_http {
       let actions = @model.parse_http_plan_actions(plan_text) catch {
         err => die_engine(err)
@@ -3015,6 +3018,7 @@ async fn main {
           err => die_engine_recording(err, fuzz_exec_rec_path)
         }
         let timeout_ms = 30000
+        let watch_before = @harness.watch_snapshot(".", watch_files)
         let original_lines = @harness.replay_plan_native(
           recording_text,
           plan,
@@ -3025,6 +3029,7 @@ async fn main {
         ) catch {
           err => die_engine(err)
         }
+        @harness.watch_restore(".", watch_files, watch_before)
         let port_lines = @harness.replay_plan_native(
           recording_text,
           plan,
@@ -3035,6 +3040,7 @@ async fn main {
         ) catch {
           err => die_engine(err)
         }
+        @harness.watch_restore(".", watch_files, watch_before)
         let diffs = @model.diff_recordings(
           original_lines,
           port_lines,
@@ -3171,6 +3177,7 @@ async fn main {
     let mut port_lines : Array[String] = []
     let mut iteration = 0
     while iteration < repeat {
+      let watch_before = @harness.watch_snapshot(".", watch_files)
       let t0 = @async.now()
       original_lines = @harness.replay_to_observed_native(
         recording_text,
@@ -3182,6 +3189,7 @@ async fn main {
         err => die_engine(err)
       }
       original_runs.push(@async.now() - t0)
+      @harness.watch_restore(".", watch_files, watch_before)
       let t1 = @async.now()
       port_lines = @harness.replay_to_observed_native(
         recording_text,
@@ -3193,6 +3201,7 @@ async fn main {
         err => die_engine(err)
       }
       port_runs.push(@async.now() - t1)
+      @harness.watch_restore(".", watch_files, watch_before)
       iteration = iteration + 1
     }
     let diffs = @model.diff_recordings(

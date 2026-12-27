@@ -45,3 +45,24 @@ pub async fn write_replay_output(
     "内建回放器仅支持 native 后端（ADR-0004）",
   )
 }
+
+///|
+/// W147 / CS-152：js 后端无内建回放器，快照/恢复为 no-op（与 native 签名一致）。
+#cfg(target="js")
+pub async fn watch_snapshot(
+  _base : String,
+  _patterns : Array[String],
+) -> Map[String, String] noraise {
+  @async.sleep(0)
+  Map([])
+}
+
+///|
+#cfg(target="js")
+pub async fn watch_restore(
+  _base : String,
+  _patterns : Array[String],
+  _before : Map[String, String],
+) -> Unit noraise {
+  @async.sleep(0)
+}

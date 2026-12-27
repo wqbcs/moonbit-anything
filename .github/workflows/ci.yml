@@ -1270,6 +1270,32 @@ jobs:
           test "$code" -eq 4
           echo "$out" | grep -q '"file": ".ci-plan-err/bad-plan.json"'
 
+      - name: paired side watch_files isolation (W147 / CS-152)
+        run: |
+          rm -rf .ci-watch-iso .ci-watch-iso-out && mkdir -p .ci-watch-iso
+          cat > .ci-watch-iso/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"files","entry":{"kind":"exec","path":"original.js"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[".ci-watch-iso-out/**"],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-watch-iso/recording.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"files","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"ok","stderr":"","files":{".ci-watch-iso-out/a.txt":"x"}}}
+          JSONL
+          cp .ci-watch-iso/recording.jsonl .ci-watch-iso/observed.jsonl
+          cat > .ci-watch-iso/original.js <<'JS'
+          import { mkdirSync, writeFileSync } from "node:fs";
+          mkdirSync(".ci-watch-iso-out", { recursive: true });
+          writeFileSync(".ci-watch-iso-out/a.txt", "x");
+          process.stdout.write("ok");
+          JS
+          cp .ci-watch-iso/original.js .ci-watch-iso/port-good.js
+          printf 'process.stdout.write("ok");\n' > .ci-watch-iso/port-bad.js
+          # W147 / CS-152：两侧隔离后，不写文件的坏端口必须判 mismatches=1（不再被原程序残留文件掩盖）
+          moon run --target native cmd/moonbit-anything -- fuzz files --dir .ci-watch-iso --plan .ci-watch-iso/plan.json --original .ci-watch-iso/original.js --port .ci-watch-iso/port-bad.js --per-input 1 --json > .ci-watch-iso/fuzz-bad.json
+          grep -q '"mismatches": 1' .ci-watch-iso/fuzz-bad.json
+          moon run --target native cmd/moonbit-anything -- fuzz files --dir .ci-watch-iso --plan .ci-watch-iso/plan.json --original .ci-watch-iso/original.js --port .ci-watch-iso/port-good.js --per-input 1 --json > .ci-watch-iso/fuzz-good.json
+          grep -q '"mismatches": 0' .ci-watch-iso/fuzz-good.json
+          test ! -f .ci-watch-iso-out/a.txt
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

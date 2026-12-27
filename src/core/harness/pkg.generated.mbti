@@ -10,6 +10,10 @@ pub async fn replay_plan_native(String, String, String, Int32, watch_files? : Ar
 
 pub async fn replay_to_observed_native(String, String, Int32, watch_files? : Array[String], roots? : @model.PathRoots) -> Array[String] raise @model.EngineError
 
+pub async fn watch_restore(String, Array[String], Map[String, String]) -> Unit noraise
+
+pub async fn watch_snapshot(String, Array[String]) -> Map[String, String] noraise
+
 pub async fn write_replay_output(String, String) -> Unit raise @model.EngineError
 
 // Errors

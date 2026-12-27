@@ -276,3 +276,41 @@ async test "W61 / CS-66 replay 按 watch_files 采集文件副作用" {
     ),
   )
 }
+
+///|
+/// W147 / CS-152：成对回放前后快照/恢复受监视文件——删除新出现文件、还原被改写内容。
+#cfg(target="native")
+async test "W147 / CS-152 watch_snapshot/watch_restore 隔离残留文件" {
+  let dir = @fs.tmpdir(prefix="harness-watch-restore-") catch {
+    _ => fail("tmpdir failed")
+  }
+  @fs.mkdir(dir + "/out", recursive=true) catch {
+    _ => fail("mkdir failed")
+  }
+  @fs.write_text(dir + "/out/a.txt", "old") catch {
+    _ => fail("write failed")
+  }
+  let patterns : Array[String] = ["out/**"]
+  let before = @harness.watch_snapshot(dir, patterns)
+  assert_eq(before.get("out/a.txt"), Some("old"))
+  // 模拟一侧回放：改写 a.txt、新建 b.txt
+  @fs.write_text(dir + "/out/a.txt", "new") catch {
+    _ => fail("write failed")
+  }
+  @fs.write_text(dir + "/out/b.txt", "x") catch {
+    _ => fail("write failed")
+  }
+  @harness.watch_restore(dir, patterns, before)
+  let restored = @fs.read_text(dir + "/out/a.txt") catch { _ => "" }
+  assert_eq(restored, "old")
+  let b_exists = try {
+    ignore(@fs.kind(dir + "/out/b.txt"))
+    true
+  } catch {
+    _ => false
+  }
+  assert_true(!b_exists)
+  @fs.remove(dir, recursive=true, allow_missing=true) catch {
+    _ => ()
+  }
+}

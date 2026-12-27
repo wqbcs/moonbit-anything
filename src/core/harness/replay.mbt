@@ -1100,3 +1100,49 @@ async fn replay_http_plan_native(
     true,
   )
 }
+
+///|
+/// W147 / CS-152：成对回放（原程序 vs 端口）前快照 `watch_files` 受监视文件（相对 base → 文本）。
+/// 与 `watch_restore` 配合，使后跑一侧不看到前一侧残留文件（共用 cwd 假阴性）。
+#cfg(target="native")
+pub async fn watch_snapshot(
+  base : String,
+  patterns : Array[String],
+) -> Map[String, String] noraise {
+  snapshot_watch_files(base, patterns)
+}
+
+///|
+/// W147 / CS-152：把受监视文件恢复到快照状态：删除快照后新出现的文件（不删目录），
+/// 恢复被改写/删除的已存在文件内容。快照不包含的非文本文件不处理（已知限制）。
+#cfg(target="native")
+pub async fn watch_restore(
+  base : String,
+  patterns : Array[String],
+  before : Map[String, String],
+) -> Unit noraise {
+  if patterns.length() == 0 {
+    return
+  }
+  let now = snapshot_watch_files(base, patterns)
+  for entry in now {
+    if before.get(entry.0) is None {
+      let path = if base.is_empty() { entry.0 } else { base + "/" + entry.0 }
+      @fs.remove(path, recursive=false, allow_missing=true) catch {
+        _ => ()
+      }
+    }
+  }
+  for entry in before {
+    let needs = match now.get(entry.0) {
+      Some(text) => text != entry.1
+      None => true
+    }
+    if needs {
+      let path = if base.is_empty() { entry.0 } else { base + "/" + entry.0 }
+      @fs.write_text(path, entry.1) catch {
+        _ => ()
+      }
+    }
+  }
+}
