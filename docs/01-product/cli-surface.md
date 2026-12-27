@@ -261,7 +261,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 ```
 打印工具链版本、MoonBit 版本、支持的 target、离线标志；给出 `<unit>` 时附该 unit 的 manifest 摘要
 （读 `<unit目录>/manifest.json` 并经 `parse_manifest` 校验；文件缺失 → `Io` 3；unit/格式不符 → `InvalidFormat` 4）。
-> 实现状态（2026-12-25，ADR-0012 / CS-31）：`moon`/`mbt_any`/`node` 为运行时探测值；`offline` 读 `MBT_ANY_OFFLINE`（默认 true）；`--json` 按 CS-10 输出；`manifest` 无 `<unit>` 时为 `null`，有 `<unit>` 时为 `{unit, targets}`；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）；**W47 / CS-59**：无 `<unit>` 时传 `--dir`/`--root` → `Usage` 2（不静默忽略）。
+> 实现状态（2026-12-25，ADR-0012 / CS-31）：`moon`/`mbt_any`/`node` 为运行时探测值；`offline` 读 `MBT_ANY_OFFLINE`（默认 true）；`--json` 按 CS-10 输出；`manifest` 无 `<unit>` 时为 `null`，有 `<unit>` 时为 `{unit, targets}`；`targets_supported` 为 `["js","native"]`（wasm-gc 按 PM-02 为 N）；**W47 / CS-59**：无 `<unit>` 时传 `--dir`/`--root` → `Usage` 2（不静默忽略）。**W107 / CS-112**：摘要扩展为 `{unit, targets, recordings, watch_files, nondeterministic}` 并按需附加 `port`/`port_target`/`updated_at`/`created_at`/`bridge`/`input_source`。
 
 | 规则 | 内容 |
 | --- | --- |
@@ -418,6 +418,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-111 | W106：`reduce` 接受 `--strict`——`expects_differ` / `stateful_plan_diverges` 新增 `strict?` 透传到 `compare_json`；`reduce_runner` 三状态（call/http/stateful）携带 `strict` 并透传各 `expects_differ`/`stateful_plan_diverges` 调用；`main` reduce 三条分流传入 `strict=parsed.has_flag("strict")`；`cli_args` Reduce 白名单 + 帮助；至此全部比较/探测命令均支持 `--strict` |
 | CS-112 | W107：`info <unit> --json` 的 `manifest` 摘要扩展（仅增不改）——固定字段 `unit`/`targets`/`recordings`（每 target 录制文件名）/`watch_files`/`nondeterministic`；可选字段 `port`/`port_target`/`updated_at`/`created_at`/`bridge`/`input_source`（存在时输出）；`info_test` +1 则 |
 | CS-113 | W108：`bridge --ir <file.mbti>` 支持 MoonBit 接口提取（与 `--entry <file.mbti>` 一致：`source.lang="mbti"`、四个骨架文件 + 可选 `UNTYPED.md`）；`.mbti` 来源（`--ir` 或 `--entry`）写 manifest 时 `bridge.lang="mbti"`（否则沿用 `--lang` 的 `js`）；CI bridge 步骤新增 `--ir .ci-mbti/sample.mbti` 断言 |
+| CS-114 | W109：文档准确性审计（无代码变更）——`bridge-output.md` BG-03 与文件表的生成清单由 `moon.pkg` 校正为 `src/moon.pkg`（与 `bridge.mbt` 的 `gen_file("src/moon.pkg", …)` 一致），README 行改为三步说明；`recording-format.md` RF-53/RF-T26 删除「HTTP 请求体仍 `variant % 4`」过期表述（W100 / CS-105 起 RF-47 亦 `variant % 6`）；`status-audit.md` info 行与本节 info 实现状态补 W107 / CS-112 注记（`info_test.mbt` 4 则） |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

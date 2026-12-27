@@ -137,7 +137,7 @@
 | RF-37 | 生成的 `manifest.json` 的 `targets`/`recordings` 必须自洽（MF-07），且能通过 `parse_manifest` 校验 |
 | RF-38 | 生成过程必须复用 `parse_actions` 的校验（RF-03/10/11/12）；校验失败不得写出半成品 |
 
-| RF-53 | call 变异配方确定性（`variant % 6`，W98 / CS-103）：0 末尾加 `x`、1 删末字符（空 → `x`）、2 复制末字符（空 → `xx`）、3 复制首字符前置（空 → `X`）、4 整串替换为 `__fuzz__`、5 首字符替换为 `x`（空 → `x`）；`fuzz` 对每条 `call` 动作的 argv 元素与 stdin 各生成 `variant=0…per_input-1` 个变体（`per_input > 6` 时按 `variant % 6` 循环）；HTTP 请求体变异仍按 RF-47 的 `variant % 4` 取 `mutate(body, variant % 4)`，不随 call 配方扩展改变 |
+| RF-53 | call 变异配方确定性（`variant % 6`，W98 / CS-103）：0 末尾加 `x`、1 删末字符（空 → `x`）、2 复制末字符（空 → `xx`）、3 复制首字符前置（空 → `X`）、4 整串替换为 `__fuzz__`、5 首字符替换为 `x`（空 → `x`）；`fuzz` 对每条 `call` 动作的 argv 元素与 stdin 各生成 `variant=0…per_input-1` 个变体（`per_input > 6` 时按 `variant % 6` 循环）；（W109 / CS-114 校正）HTTP 变异自 W100 / CS-105 起同样按 RF-47 的 `variant % 6`（variant 6 回绕 mode 0），与 call 配方一致 |
 
 ## 4. 安全与合规
 
@@ -193,4 +193,4 @@
 | RF-T23 | stateful 输入集：`kind=stateful` 项重编号/字段透传、混用/非法项 → 4（RF-51）；`record --inputs` 驱动原程序捕获状态录制并回放 `diff` pass（CI `stateful example`） | `input_set_test.mbt` +1 则；CI `stateful example`（record --inputs 状态录制 + replay/diff）与 `CLI failure paths`（混用 kind → 4） |
 | RF-T24 | `record --nondeterministic` 解析与写入 header/manifest（RF-52 / CS-52） | `recording_header_test.mbt` +1 则、`record_test.mbt` +1 则；CI `metrics normalization`（record `--nondeterministic` + MF-13 警告）与 `CLI failure paths`（非法维度 → 2） |
 | RF-T25 | BOM 容忍读取（RF-33）与 watch_files 裁剪 expect.files（RF-16） | `manifest_test.mbt` +1 则、`recording_header_test.mbt` +1 则、`record_test.mbt` +1 则 |
-| RF-T26 | call 变异配方 6 变体（`__fuzz__` / 首字符替换）与 HTTP 配方隔离（`variant % 4` 不变）（RF-53 / CS-103） | `mutation_test.mbt` 扩展断言 + `fuzz_test.mbt` +1 则 |
+| RF-T26 | call 变异配方 6 变体（`__fuzz__` / 首字符替换）与 HTTP 配方 6 变体（W100 / CS-105 起；W109 / CS-114 校正原「`variant % 4` 不变」表述）（RF-53 / RF-47 / CS-103 / CS-105） | `mutation_test.mbt` 扩展断言 + `fuzz_test.mbt` +1 则（含 HTTP 变体与回绕断言） |

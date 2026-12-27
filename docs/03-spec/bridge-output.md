@@ -13,7 +13,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | --- | --- |
 | BG-01 | 输入只需 `recording.jsonl`（不需要 `observed.jsonl`）；unit 目录由 `--dir` 指定，缺省 `.mbt-anything/units/<unit>` |
 | BG-02 | 输出目录缺省 `moonbit-anything/port`，**必须已存在**（bridge 不创建目录）；目标文件已存在时**拒绝**（除非 `--force`）；是逐文件判断，不是目录级判空 |
-| BG-03 | 生成文件固定为四个：`moon.mod`、`moon.pkg`、`src/port.mbt`、`README.md` |
+| BG-03 | 生成文件固定为四个：`moon.mod`、`src/moon.pkg`、`src/port.mbt`、`README.md`（W109 / CS-114 校正：包清单与 `src/port.mbt` 同在 `src/` 下） |
 | BG-04 | 生成物不得包含录制里的任何字面量值（防 VR-19 的硬编码） |
 | BG-18 | 录制模式（`generate_port`）仅支持 `call` 录制；录制含 `t=http` / `ctor` / `method` → `InvalidFormat`（退出码 4），不写任何骨架文件（HTTP/stateful 端口请按对应回放契约手写入口，或用 `--entry`/`--ir` 由源码生成）（CS-36） |
 
@@ -22,9 +22,9 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | 文件 | 要求 |
 | --- | --- |
 | `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target` 缺省 `"js"`（`bridge --target <js\|native>` 可覆盖，BG-17）；`license = "Apache-2.0"` |
-| `moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（本机不支持，见 S-30，故默认不写） |
+| `src/moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（本机不支持，见 S-30，故默认不写） |
 | `src/port.mbt` | 每个 action 一个桩函数 `pub fn <case_id>(input : Json) -> Json raise EngineError`，函数体 `raise error_io("TODO: 实现 <case_id>")` |
-| `README.md` | 打印如何填桩、如何跑 driver 与 diff 的三条命令 |
+| `README.md` | 打印三步说明：填桩（`src/port.mbt`）、补可执行入口（如 `cmd/main.mbt`）、用 driver 产出 observed 后跑 `diff` |
 
 | 规则 | 内容 |
 | --- | --- |
