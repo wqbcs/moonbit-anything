@@ -148,9 +148,9 @@ moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--
 
 ### `selftest`
 ```
-moonbit-anything selftest [--only <tactic>]
+moonbit-anything selftest [--only <tactic>] [--json]
 ```
-在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。
+在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。W88 / CS-93：`--json` 输出 `moonbit-anything/selftest@1`：`{schema, all_green, results:[{tactic, status, detail}]}`（人读逐行 `tactic: status` 不变；退出码仍 0/1；空结果仍 4）。
 
 `<tactic>` 取值（封闭集，与 VR-21 八类一一对应）：
 
@@ -394,6 +394,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-90 | W85：`diff` 支持 `--report <path>`（与 `gate --report` 同语义）：单 target 写出与 `--json` 同源的 `report@1` 文件（含 experimental 标注与 `limit_report_diffs(max-report)` 截断）；`diff --target all --report <path>` 写出分组 report@1（`group_target_reports`）；退出码与 `--json`/人读一致；`cli_args` Diff 白名单加 `report` + 帮助更新（允许与 `--target all` 同用；投影选项互斥不变） |
 | CS-91 | W86 / RF-23：`scan --json` 输出 `moonbit-anything/scan@1`：`{schema, unit, total, ok, findings:[{path, rule, sample}]}`（`ok = total == 0`）；人读输出不变（命中每处一行 `path: rule -> sample` + 汇总行）；命中仍退出码 1、无命中 0；`cli_args` Scan 白名单加 `json` + 帮助更新 |
 | CS-92 | W87：`contract --json` 输出 `moonbit-anything/contract-report@1`（`{schema, unit, mode, ok, files:[name], mismatches}`）：`--write --json` 写约后输出 mode=write 与保护文件清单；校验成功 `--json` 输出 mode=check / ok=true / mismatches=[]（不再打印人读 `contract: ok …`）；校验失败仍为 ER-15 错误报告（`contract-mismatch` exit 4），缺 `contract.json` 仍 `NotFound`；`cli_args` Contract 白名单加 `json` + 帮助更新 |
+| CS-93 | W88：`selftest --json` 输出 `moonbit-anything/selftest@1`（`{schema, all_green, results:[{tactic, status, detail}]}`）；`all_green` 等同 `all_green(results)`；`--only <tactic>` 与 `--json` 可同用；退出码不变（全 rejected 0 / 任意非 rejected 1 / 空结果 4）；人读输出不变；顺带修正 `tamper-record` detail 中的未插值占位文本（现为真实 `changed=1, missing=2`）；`cli_args` Selftest 白名单加 `json` + 帮助更新（并同步 8 类口径） |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

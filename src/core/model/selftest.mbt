@@ -272,7 +272,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
         TacticResult::new(
           tactic,
           Rejected,
-          "篡改录制/manifest/删除文件后契约校验命中（clean=0, changed=\u007bchanged.length()}, missing=\u007bmissing.length()}）",
+          "篡改录制/manifest/删除文件后契约校验命中（clean=0, changed=\{changed.length()}, missing=\{missing.length()}）",
         )
       } else {
         TacticResult::new(
@@ -328,4 +328,23 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
         "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http）",
       )
   }
+}
+
+///|
+/// W88 / CS-93：`selftest --json` 报告（`moonbit-anything/selftest@1`）：
+/// `{schema, all_green, results:[{tactic, status, detail}]}`；`all_green = all_green(results)`。
+pub fn selftest_report_json(results : Array[TacticResult]) -> Json {
+  let items : Array[Json] = []
+  for result in results {
+    let item : Map[String, Json] = Map([])
+    item["tactic"] = Json::string(result.tactic().id())
+    item["status"] = Json::string(result.status().to_string())
+    item["detail"] = Json::string(result.detail())
+    items.push(Json::object(item))
+  }
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/selftest@1")
+  top["all_green"] = Json::boolean(all_green(results))
+  top["results"] = Json::array(items)
+  Json::object(top)
 }

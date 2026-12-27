@@ -172,7 +172,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "float-tolerance", "report-junit", "report-tap", "report-sarif", "report-ctrf",
         "target", "port",
       ]
-    Selftest => ["only"]
+    Selftest => ["only", "json"]
     Info => ["json", "dir", "root"]
     Bridge => ["dir", "root", "out", "ir", "entry", "force", "lang", "target"]
     Coverage => ["dir", "root", "json", "target"]
@@ -248,7 +248,7 @@ pub fn help_text() -> String {
     "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟；--nondeterministic <csv> 声明非确定维度 time,elapsed,memory,unicode-normalization；--watch-files <csv> 声明副作用白名单）",
     "  diff <unit>        回放录制并比对端口（--json 输出 report@1；--report <path> 写文件；--float-tolerance <n>；--target <js|native|all>）",
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>）",
-    "  selftest           植入造假端口并验证工具会拒绝（7 类；--only <tactic> 只跑一类）",
+    "  selftest           植入造假端口并验证工具会拒绝（8 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
     "  info [unit]        打印工具链版本与支持的 target（--json；给 unit 时附 manifest 摘要）",
     "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>）",
     "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>）",

@@ -795,10 +795,15 @@ async fn main {
     }
     let mut failed = 0
     for result in results {
-      println(result.tactic().id() + ": " + result.status().to_string())
+      if !parsed.has_flag("json") {
+        println(result.tactic().id() + ": " + result.status().to_string())
+      }
       if result.status().to_string() != "rejected" {
         failed = failed + 1
       }
+    }
+    if parsed.has_flag("json") {
+      println(@model.selftest_report_json(results).stringify(indent=2))
     }
     exit_with(if failed == 0 { 0 } else { 1 })
   }

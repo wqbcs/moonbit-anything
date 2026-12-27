@@ -43,6 +43,14 @@ test "VR-21 selftest 全量结果：8 类全部 rejected，all_green=true" {
   }
   assert_eq(rejected, 8)
   assert_true(@model.all_green(results))
+  let report = @model.selftest_report_json(results)
+  let report_text = report.stringify()
+  assert_true(
+    report_text.contains("\"schema\":\"moonbit-anything/selftest@1\""),
+  )
+  assert_true(report_text.contains("\"all_green\":true"))
+  assert_true(report_text.contains("\"tactic\":\"loose-http\""))
+  assert_true(report_text.contains("\"status\":\"rejected\""))
 }
 
 ///|
@@ -70,6 +78,8 @@ test "VR-21 tamper-record 可执行并被拒（含未篡改不误报）" {
   }
   assert_eq(result.status().to_string(), "rejected")
   assert_true(result.detail().contains("契约校验"))
+  assert_true(result.detail().contains("changed=1"))
+  assert_true(result.detail().contains("missing=2"))
 }
 
 ///|

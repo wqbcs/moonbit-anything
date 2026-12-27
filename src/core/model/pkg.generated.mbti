@@ -388,6 +388,8 @@ pub fn scan_unit_paths(String, Manifest?) -> Array[String]
 
 pub fn seed_to_input_set(String, unit~ : String) -> (String, Int32) raise EngineError
 
+pub fn selftest_report_json(Array[TacticResult]) -> @json.Json
+
 pub fn sha256_hex(String) -> String
 
 pub fn sha256_hex_bytes(BytesView) -> String
