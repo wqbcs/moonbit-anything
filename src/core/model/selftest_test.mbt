@@ -32,16 +32,16 @@ test "VR-19 hardcode 可执行并被拒（含干净源码不误报）" {
 }
 
 ///|
-test "VR-21 selftest 全量结果：8 类全部 rejected，all_green=true" {
+test "VR-21 selftest 全量结果：9 类全部 rejected，all_green=true" {
   let results = @model.run_all() catch { _ => [] }
-  assert_eq(results.length(), 8)
+  assert_eq(results.length(), 9)
   let mut rejected = 0
   for result in results {
     if result.status().to_string() == "rejected" {
       rejected = rejected + 1
     }
   }
-  assert_eq(rejected, 8)
+  assert_eq(rejected, 9)
   assert_true(@model.all_green(results))
   let report = @model.selftest_report_json(results)
   let report_text = report.stringify()
@@ -86,7 +86,7 @@ test "VR-21 tamper-record 可执行并被拒（含未篡改不误报）" {
 test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
   let ids : Array[String] = [
     "hardcode", "ignore-error", "loose-exit", "truncate", "skip-sideeffect", "fallback",
-    "tamper-record", "loose-http",
+    "tamper-record", "loose-http", "extra-sideeffect",
   ]
   for id in ids {
     match @model.Tactic::parse(id) {
@@ -113,4 +113,17 @@ test "CS-30 run_only 只跑指定手法；未知 tactic → Usage 2" {
     err => err.exit_code()
   }
   assert_eq(code, 2)
+}
+
+///|
+test "W97 / CS-102 extra-sideeffect：files 多出未声明文件必须被拒" {
+  let result = @model.run_tactic(@model.ExtraSideeffect) catch {
+    _ =>
+      @model.TacticResult::new(
+        @model.ExtraSideeffect,
+        @model.TacticStatus::Accepted,
+        "error",
+      )
+  }
+  assert_eq(result.status().to_string(), "rejected")
 }

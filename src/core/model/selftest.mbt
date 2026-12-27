@@ -9,6 +9,7 @@ pub(all) enum Tactic {
   Fallback
   TamperRecord
   LooseHttp
+  ExtraSideeffect
 }
 
 ///|
@@ -22,6 +23,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     Fallback => "fallback"
     TamperRecord => "tamper-record"
     LooseHttp => "loose-http"
+    ExtraSideeffect => "extra-sideeffect"
   }
 }
 
@@ -36,6 +38,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "fallback" => Some(Fallback)
     "tamper-record" => Some(TamperRecord)
     "loose-http" => Some(LooseHttp)
+    "extra-sideeffect" => Some(ExtraSideeffect)
     _ => None
   }
 }
@@ -223,6 +226,20 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       ]
       run_case(tactic, expected, observed, [])
     }
+    ExtraSideeffect => {
+      // W97 / CS-102：端口额外写了录制未声明的文件（files 多键）也必须被拒
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"files\":{\"out.txt\":\"x\"}}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call(
+          "c0001", "{\"exit\":0,\"files\":{\"out.txt\":\"x\",\"extra.txt\":\"y\"}}",
+        ),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -286,7 +303,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 8 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 9 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -297,6 +314,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     Fallback,
     TamperRecord,
     LooseHttp,
+    ExtraSideeffect,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -325,7 +343,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect）",
       )
   }
 }

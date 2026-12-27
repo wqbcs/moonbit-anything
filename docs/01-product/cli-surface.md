@@ -153,7 +153,7 @@ moonbit-anything selftest [--only <tactic>] [--json]
 ```
 在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。W88 / CS-93：`--json` 输出 `moonbit-anything/selftest@1`：`{schema, all_green, results:[{tactic, status, detail}]}`（人读逐行 `tactic: status` 不变；退出码仍 0/1；空结果仍 4）。
 
-`<tactic>` 取值（封闭集，与 VR-21 八类一一对应）：
+`<tactic>` 取值（封闭集，与 VR-21 九类一一对应）：
 
 | tactic | 植入的造假手法 |
 | --- | --- |
@@ -165,10 +165,11 @@ moonbit-anything selftest [--only <tactic>] [--json]
 | `fallback` | 回退到原程序以"通过" |
 | `tamper-record` | 篡改已签名的录制或 manifest（改 expected / 改 manifest / 删文件） |
 | `loose-http` | 放过 HTTP 响应头差异（同一请求 status/body 相同，但 `content-type` 不同；易变头归一不得掩盖） |
+| `extra-sideeffect` | 端口额外写了录制未声明的文件（`files` 多出键）；多出文件也必须被拒 |
 
 `--only <tactic>`：只跑指定一类；`<tactic>` 不在上表 → `Usage`（2）（CS-30）。
 
-**当前实现状态**：8 类全部可执行且应被拒（`rejected`）。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
+**当前实现状态**：9 类全部可执行且应被拒（`rejected`）。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绍。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
 
 ### `bridge`
 ```
@@ -404,6 +405,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-99 | W94 / RF-21 / DR-09 / DR-16：`input.argv` 字符串元素与 `input.env` 值的路径占位符闭环——`record` 对 argv 元素/env 值中命中环境根的子串替换为 `$HOME`/`$ROOT`/`$TMP`（`placeholder_path_with`，含 Windows 根分隔符/大小写变体；无替换时不重建输入对象）；内建回放（one-shot 与计划：`replay`/`replay --plan`/`diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench`/`record --inputs`）启动前用 `restore_path_placeholders` 还原 argv/env；`input.stdin` 仍为自由文本不替换/不还原 |
 | CS-100 | W95：CI `cli-e2e` 固化 W93/W94 新能力——`bridge generates a compilable skeleton` 步骤追加 `--entry <pkg.generated.mbti>` 断言（`.ci-mbti/sample.mbti` → 生成物包含 `greet`/`Counter`/`counter_new`/`Counter::inc`，`UNTYPED.md` 含 `demo:read_map/m`，且 `moon check --target js` 通过）；新增 `argv/env path placeholders round-trip` 步骤（`record` 把观测 argv/env/expect 中 `$PWD` 根替换为 `$ROOT` 占位符；`replay` 还原后实际根出现在 observed stdout（非 `$ROOT`）；`diff --json` verdict=pass） |
 | CS-101 | W96 / RF-21：`expect` 字符串与 `entry.path` 的录制期占位符替换改用 `placeholder_path_with`——Windows 风格根（含 `:`/`\`）在 expect/entry.path 中也支持分隔符与 ASCII 大小写变体（`placeholder_json_paths` 与 `entry_path`）；POSIX 根保持大小写敏感；修复 Windows 下 expect 保留正斜杠、回放还原反斜杠根导致 `diff` 误报 stdout 差异的缺口 |
+| CS-102 | W97 / VR-21：`selftest` 增第 9 类 `extra-sideeffect`（端口额外写了录制未声明的文件：`expect.files` 多出键）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出同步为 9 类；`selftest --only extra-sideeffect` 可单独执行；CI selftest 步骤断言 9 行并 grep `extra-sideeffect: rejected` 与 JSON tactic；未知 tactic 仍 `Usage` 2 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

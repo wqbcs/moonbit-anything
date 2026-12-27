@@ -72,7 +72,7 @@
 | `src/core/model/manifest.mbt` | MF-05…MF-10（schema、unit 一致性、targets↔recordings、watch_files、toolchain） | `manifest_test.mbt` 4 个 |
 | `src/core/model/known_diffs.mbt` | VR-09/VR-11（条目结构、reviewer 必填、未知 kind 拒绝）、VR-28 skip 分流 | `known_diffs_test.mbt` 4 个 |
 | `src/core/model/unit.mbt` | unit 级入口：manifest→target 校验（MF-11）→已知差异→`evaluate`；VR-10 入口强制（豁免必须显式接受） | `unit_test.mbt` 4 个 |
-| `src/core/model/selftest.mbt` | VR-21：6 类造假全部可执行并被拒；`all_green` 要求全 `rejected` | `selftest_test.mbt` 4 个 |
+| `src/core/model/selftest.mbt` | VR-21：9 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 5 个 |
 | `src/core/model/hardcode.mbt` | VR-19：字面量提取（≥8 字符、去重、排除 MIME 噪音）、命中计数与明细、≥3 判疑似 | `hardcode_test.mbt` 6 个 |
 | `src/core/model/mooniface.mbt` | VR-30/BR-13：构建输出判定与首条错误、测试汇总解析、无法识别默认失败 | `mooniface_test.mbt` 7 个 |
 | `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
@@ -205,10 +205,11 @@
 | W94 `input.argv`/`input.env` 路径占位符闭环（IP-94 / CS-99） | RF-21 / DR-09 / DR-16 / CS-99：record 替换 argv/env 占位符；内建回放 one-shot 与计划还原 argv/env（stdin 不动） | `record_test` 2 则（更新 W68 用例 + Windows 根变体）；CLI 实测 w94：record 写 `$ROOT` 占位符、replay one-shot/plan 还原为当前根；`moon test` js 387/387、native 405/405；远端 CI 未运行 |
 | W95 CI 固化 `.mbti` 入口与 argv/env 占位符（IP-95 / CS-100） | CS-100 / BI-20 / CS-99：`cli-e2e` 在 bridge 步骤断言 `.mbti` 入口产物+skeleton 编译；新增 argv/env 占位符 record→replay→diff round-trip 步骤 | CI-only 编辑（无 MoonBit 代码/测试变更）；等价命令 scratch 实测（w93/w94）；`moon test` js 387/387、native 405/405；远端 CI 未运行 |
 | W96 `expect`/`entry.path` 占位符 Windows 变体对齐（IP-96 / CS-101） | RF-21 / CS-101：`placeholder_json_paths`/`entry_path` 改用 `placeholder_path_with`（Windows 根分隔符/大小写变体；POSIX 大小写敏感不变） | `normalize_test` +1 则；CLI 实测 w95：record 写 `$ROOT` 占位符 → replay 还原 → diff pass（修前 fail）；`moon test` js 388/388、native 406/406；远端 CI 未运行 |
+| W97 `selftest` 增第 9 类 `extra-sideeffect`（IP-97 / CS-102） | VR-21 / CT-07 / CS-102：`Tactic::ExtraSideeffect` + parse/run_all/run_only；`run_tactic` files 多出未声明文件被拒；CI 9 行断言 | `selftest_test.mbt` 全量 9 类断言 + extra-sideeffect 专项 + 枚举列表扩展；CLI 实测 selftest 9/9 rejected；`moon test` js 389/389、native 407/407；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**388 个共享测试**（js 388/388、native 406/406；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 388/388、native 406/406；静态统计（`trace`）tests=391 files=68、rules=459、mentioned=254、untraced=205、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**389 个共享测试**（js 389/389、native 407/407；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 389/389、native 407/407；静态统计（`trace`）tests=392 files=68、rules=460、mentioned=255、untraced=205、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

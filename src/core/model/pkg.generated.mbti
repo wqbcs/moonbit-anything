@@ -783,6 +783,7 @@ pub(all) enum Tactic {
   Fallback
   TamperRecord
   LooseHttp
+  ExtraSideeffect
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?
