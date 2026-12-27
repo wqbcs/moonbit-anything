@@ -362,6 +362,8 @@ pub fn replace_argv_arg(ReduceInput, Int32, String) -> ReduceInput
 
 pub fn replay_header_line(String) -> String raise EngineError
 
+pub fn replay_report_json(wrote~ : Int32, out~ : String) -> @json.Json
+
 pub fn report_string_field(@json.Json, String) -> String
 
 pub fn resolve_accepted_count(String?) -> Int32 raise EngineError

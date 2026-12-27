@@ -679,3 +679,14 @@ pub fn is_js_entry(path : String) -> Bool {
   lower.has_suffix(".mjs") ||
   lower.has_suffix(".cjs")
 }
+
+///|
+/// W130 / CS-135：`replay --json` 报告（`moonbit-anything/replay@1`）：
+/// `{schema, wrote, out}`——`wrote` 为写出的 observed 动作数（不含 header），`out` 为输出路径。
+pub fn replay_report_json(wrote~ : Int32, out~ : String) -> Json {
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/replay@1")
+  top["wrote"] = Json::number(wrote.to_double())
+  top["out"] = Json::string(out)
+  Json::object(top)
+}

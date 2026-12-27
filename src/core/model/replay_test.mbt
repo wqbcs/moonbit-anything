@@ -318,3 +318,13 @@ test "W65 / CS-70 observed_plan_line 保留非默认 cwd 与非空 env（可被�
   assert_true(!default_line.contains("\"cwd\""))
   assert_true(!default_line.contains("\"env\""))
 }
+
+///|
+/// W130 / CS-135：replay --json 报告形状（schema/wrote/out）。
+test "W130 / CS-135 replay_report_json 形状：schema/wrote/out" {
+  let report = @model.replay_report_json(wrote=2, out="observed.jsonl")
+  let text = report.stringify()
+  assert_true(text.contains("\"schema\":\"moonbit-anything/replay@1\""))
+  assert_true(text.contains("\"wrote\":2"))
+  assert_true(text.contains("\"out\":\"observed.jsonl\""))
+}

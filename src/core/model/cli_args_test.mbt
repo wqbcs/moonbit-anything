@@ -146,6 +146,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["scan", "u", "--no-color"],
     ["gate", "u", "--dir", "d", "--replay", "port.js", "--timeout", "5000"],
     ["selftest"],
+    ["replay", "r.jsonl", "--entry", "p.js", "--out", "o.jsonl", "--json"],
     ["info"],
     ["info", "--json"],
     ["info", "hello", "--dir", "examples/hello", "--json"],

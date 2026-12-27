@@ -671,7 +671,11 @@ jobs:
           grep -q '"id":"c0001"' .ci-inputs/recording.jsonl
           grep -q '"id":"c0002"' .ci-inputs/recording.jsonl
           moon run --target native cmd/moonbit-anything -- replay .ci-inputs/recording.jsonl \
-            --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl
+            --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl --json > .ci-inputs/replay.json
+          # W130 / CS-135：--json 把 replay@1 打到 stdout（不再打印人读行）
+          grep -q '"schema": "moonbit-anything/replay@1"' .ci-inputs/replay.json
+          grep -q '"wrote": 2' .ci-inputs/replay.json
+          ! grep -q '^replay: wrote' .ci-inputs/replay.json
           # W119 / CS-124：replay --plan 直接接受 input-set@1（自动重编号为 c0001…）
           moon run --target native cmd/moonbit-anything -- replay examples/hello/recording.jsonl \
             --plan .ci-inputs/inputs.json --entry examples/hello/port.js --out .ci-inputs/observed-from-set.jsonl

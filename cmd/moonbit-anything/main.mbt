@@ -3294,12 +3294,16 @@ async fn main {
     @harness.write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
       err => die_engine(err)
     }
-    println(
-      "replay: wrote " +
-      (observed_lines.length() - 1).to_string() +
-      " action(s) -> " +
-      out_path,
-    )
+    let wrote = observed_lines.length() - 1
+    if parsed.has_flag("json") {
+      println(
+        @model.replay_report_json(wrote~, out=out_path).stringify(indent=2),
+      )
+    } else {
+      println(
+        "replay: wrote " + wrote.to_string() + " action(s) -> " + out_path,
+      )
+    }
     exit_with(0)
   }
   println("moonbit-anything: 未实现的子命令: " + command)

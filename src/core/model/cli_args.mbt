@@ -187,7 +187,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "target", "strict", "json",
       ]
     Scan => ["dir", "root", "json"]
-    Replay => ["entry", "plan", "out", "timeout", "watch-files"]
+    Replay => ["entry", "plan", "out", "timeout", "watch-files", "json"]
     Reduce =>
       [
         "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
@@ -269,8 +269,8 @@ pub fn help_text() -> String {
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
     "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict）",
     "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
-    "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>]",
-    "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用",
+    "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>] [--json]",
+    "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用；--json 输出 replay@1",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
     "  --json             机器可读输出（report@1）", "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",

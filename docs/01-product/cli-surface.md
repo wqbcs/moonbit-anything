@@ -100,7 +100,7 @@ moonbit-anything gate [OPTIONS] <unit>
 
 ### `replay`
 ```
-moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <entry> --out <observed.jsonl> [--timeout <ms>] [--watch-files <csv>]
+moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <entry> --out <observed.jsonl> [--timeout <ms>] [--watch-files <csv>] [--json]
 ```
 把录制（或 fuzz 计划）打到端口上，产出 `observed.jsonl`（DR-01…DR-30；取代旧 `driver/driver.mjs`，ADR-0010 / IP-06）。
 **仅 native 后端可用**（js 后端报 `Toolchain`，退出码 3）。
@@ -113,7 +113,7 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 | `--timeout <ms>` | 单条子进程超时（默认 30000；正整数，否则 `Usage` 2） |
 | `--watch-files <csv>` | 文件副作用采集白名单（W61 / CS-66 / RF-16）：逗号分隔非空 glob（同 `record --watch-files` 语义；非法/空 → `Usage` 2）；每个 one-shot call / 计划项结束后快照命中的受监视文件（相对 `call.cwd`），写入 observed `expect.files`；未提供时不采集；W76 / CS-81：HTTP 回放同样在每个动作后快照（基目录 CLI cwd，写入 `expect.files`）；W77 / CS-82：stateful 回放（录制与 `kind=stateful` 计划）同样采集（基目录 CLI cwd）。W64 / CS-69：未提供时若录制同目录存在 `manifest.json` 则自动读取其 `watch_files`（显式 `--watch-files` 覆盖；manifest 损坏 → 4） |
 
-自动分流：录制含 `t=http` 动作时走 HTTP 回放（DR-26…DR-30 / CS-33：以 `PORT` 启动 `--entry` 作为 HTTP 端口服务，`$PORT` 改写为新端口并逐条重放请求）；首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24）；否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。
+自动分流：录制含 `t=http` 动作时走 HTTP 回放（DR-26…DR-30 / CS-33：以 `PORT` 启动 `--entry` 作为 HTTP 端口服务，`$PORT` 改写为新端口并逐条重放请求）；首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24）；否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。W130 / CS-135：`--json` 时 stdout 输出美化 `replay@1`（`{schema:"moonbit-anything/replay@1", wrote, out}`），不再打印人读行；输出文件与退出码不变。
 
 ### `contract`
 ```
@@ -442,6 +442,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-132 | W127：HTTP 计划回放的 observed 行保留 `input`——`observed_http_line_json` 新增可选 `input?`（写于 `id` 与 `expect` 之间），`HttpReplayAction::input_json` 暴露请求；`replay_http_actions_native` 新增 `plan_inputs`：计划驱动（`replay --plan` / `fuzz` HTTP 计划 / HTTP 输入集）observed 带 `input`（DR-05/DR-31 形状），录制驱动（`replay`/`diff --replay`/`gate --replay`）不变；`merge_http_plan_inputs` 保留为幂等合并 |
 | CS-133 | W128：`bridge` 录制模式按 `--target` 选录制——`model/run.mbt` 新增 `bridge_source_recording_path(fs, dir, unit, target?)`：显式 `--target T` 且 manifest 存在并含 T 时走 `target_recording_paths`（`manifest.recordings[T]`，VR-25 校验 header target==T，多 target 单元不再报 4）；否则保持 CS-65 默认解析（legacy `recording.jsonl` 优先/单 target 回退/多 target 报 4）；`--target` 仍写入 `moon.mod` 的 `preferred_target`；`main` bridge 接线 |
 | CS-134 | W129 / VR-21：`selftest` 增第 13 类 `unaccepted-exemption`（known-diffs 豁免掩盖真实差异但未显式接受 → `evaluate` 必须以 `InvalidFormat` 4 报错（VR-10），显式接受后放行）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出/帮助同步为 13 类；CI selftest 步骤断言 13 行 + `unaccepted-exemption: rejected` + JSON tactic；`selftest_test` 全量断言更新 + 专项用例 +1 则 |
+| CS-135 | W130：`replay --json`——stdout 输出美化 `replay@1`（`{schema:"moonbit-anything/replay@1", wrote, out}`，`wrote` 为 observed 动作数不含 header），不打印人读 `replay: wrote N action(s) -> <out>` 行；`--out` 文件与退出码不变；ER-15 支持 `--json` 的命令清单同步补 fuzz/reduce/replay |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
