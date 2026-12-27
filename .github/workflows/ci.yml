@@ -104,6 +104,10 @@ jobs:
           test "$(wc -l < .ci-selftest.txt)" -eq 8
           grep -q '^loose-http: rejected' .ci-selftest.txt
           grep -q '^tamper-record: rejected' .ci-selftest.txt
+          moon run --target native cmd/moonbit-anything -- selftest --json > .ci-selftest.json
+          grep -q '"all_green": true' .ci-selftest.json
+          grep -q '"tactic": "loose-http"' .ci-selftest.json
+          rm -f .ci-selftest.json
 
       - name: stateful example (built-in replay + diff)
         run: |
@@ -915,6 +919,25 @@ jobs:
           grep -q '"target": "native"' .ci-all/all.json
           moon run --target native cmd/moonbit-anything -- gate multi --dir .ci-all --target js --json > .ci-all/js.json
           grep -q '"verdict": "pass"' .ci-all/js.json
+          # W78-W88：多 target / 证据命令 / scan-json / contract-json / diff-report 回归
+          moon run --target native cmd/moonbit-anything -- diff multi --dir .ci-all --target all --report .ci-all/diff-all.json > /dev/null
+          grep -q '"verdict": "pass"' .ci-all/diff-all.json
+          grep -q '"targets": {' .ci-all/diff-all.json
+          moon run --target native cmd/moonbit-anything -- coverage multi --dir .ci-all --target native --json > .ci-all/cov.json
+          grep -q '"target": "native"' .ci-all/cov.json
+          grep -q '"observed": true' .ci-all/cov.json
+          moon run --target native cmd/moonbit-anything -- confidence multi --dir .ci-all --target js --json > .ci-all/conf.json
+          grep -q '"verdict": "pass"' .ci-all/conf.json
+          moon run --target native cmd/moonbit-anything -- mutate multi --dir .ci-all --target js --json > .ci-all/mutate.json
+          grep -q '"baseline_ok": true' .ci-all/mutate.json
+          moon run --target native cmd/moonbit-anything -- next multi --dir .ci-all --target native --json > .ci-all/next.json
+          grep -q '"target": "native"' .ci-all/next.json
+          moon run --target native cmd/moonbit-anything -- scan multi --dir .ci-all --json > .ci-all/scan.json
+          grep -q '"ok": true' .ci-all/scan.json
+          moon run --target native cmd/moonbit-anything -- contract multi --dir .ci-all --write --json > .ci-all/contract.json
+          grep -q '"mode": "write"' .ci-all/contract.json
+          moon run --target native cmd/moonbit-anything -- contract multi --dir .ci-all --json > .ci-all/contract-check.json
+          grep -q '"mode": "check"' .ci-all/contract-check.json
           set +e
           moon run --target native cmd/moonbit-anything -- diff multi --dir .ci-all --json > .ci-all/default.json
           code=$?
@@ -982,7 +1005,11 @@ jobs:
           done
 
       - name: scan clean fixtures (expect exit 0)
-        run: moon run --target native cmd/moonbit-anything -- scan hello --dir examples/hello
+        run: |
+          moon run --target native cmd/moonbit-anything -- scan hello --dir examples/hello
+          moon run --target native cmd/moonbit-anything -- scan hello --dir examples/hello --json > .ci-scan.json
+          grep -q '"ok": true' .ci-scan.json
+          rm -f .ci-scan.json
 
       - name: replay fails fast when port exits early
         run: |
