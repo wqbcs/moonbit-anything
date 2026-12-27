@@ -114,3 +114,23 @@ test "W110 / CS-115 error_target_merged：显式 target 优先，空串回退 de
   assert_eq(@model.error_target_merged("", ""), "")
   assert_eq(@model.error_target_merged("js", ""), "js")
 }
+
+///|
+/// W141 / CS-146：`error_line_from_message` 只认「第 N 行」且 N > 0；否则 None。
+test "W141 / CS-146 error_line_from_message 提取 `第 N 行`" {
+  assert_eq(
+    @model.error_line_from_message(
+      "recording: 录制第 3 行不是合法 JSON",
+    ),
+    Some(3),
+  )
+  assert_eq(
+    @model.error_line_from_message("recording: 录制第 12 行缺少 t"),
+    Some(12),
+  )
+  assert_eq(@model.error_line_from_message("recording: 录制为空"), None)
+  assert_eq(@model.error_line_from_message("action: 空行非法"), None)
+  assert_eq(@model.error_line_from_message("第 0 行"), None)
+  assert_eq(@model.error_line_from_message("第 行"), None)
+  assert_eq(@model.error_line_from_message("第 abc 行"), None)
+}

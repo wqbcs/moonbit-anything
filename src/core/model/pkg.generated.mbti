@@ -84,6 +84,8 @@ pub fn error_invalid_format(String, String) -> EngineError
 
 pub fn error_io(String) -> EngineError
 
+pub fn error_line_from_message(String) -> Int32?
+
 pub fn error_not_found(String) -> EngineError
 
 pub fn error_report_json(unit~ : String, target~ : String, code~ : String, message~ : String, context? : Array[(String, String)], not_proven~ : Array[String], toolchain~ : @json.Json) -> @json.Json

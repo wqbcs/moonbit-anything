@@ -501,3 +501,32 @@ pub fn error_target_merged(explicit : String, detected : String) -> String {
     detected.trim().to_owned()
   }
 }
+
+///|
+/// W141 / CS-146：从引擎错误消息里提取 `第 N 行` 的行号（ER-08 `context.line` 来源）。
+/// 只认「第 <十进制数字> 行」形式且 N > 0；找不到返回 `None`（不伪造行号）。
+pub fn error_line_from_message(message : String) -> Int32? {
+  let len = message.length()
+  let mut i = 0
+  while i + 3 < len {
+    if message[i] == '第' && message[i + 1] == ' ' {
+      let mut j = i + 2
+      let mut value = 0
+      let mut digits = 0
+      while j < len && message[j] >= '0' && message[j] <= '9' {
+        value = value * 10 + (message[j] - '0').to_int()
+        digits += 1
+        j += 1
+      }
+      if digits > 0 &&
+        value > 0 &&
+        j + 1 < len &&
+        message[j] == ' ' &&
+        message[j + 1] == '行' {
+        return Some(value)
+      }
+    }
+    i += 1
+  }
+  None
+}

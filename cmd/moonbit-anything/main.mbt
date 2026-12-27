@@ -158,6 +158,26 @@ fn[T] die_engine_file(err : @model.EngineError, file : String) -> T {
 }
 
 ///|
+/// W141 / CS-146：带 `file`/`line` 上下文的引擎错误（ER-08）。消息里含 `第 N 行`
+/// 时写入 `context.file` 与 `context.line`；否则保持原 `die_engine` 行为（不伪造上下文）。
+fn[T] die_engine_recording(err : @model.EngineError, file : String) -> T {
+  match @model.error_line_from_message(err.message()) {
+    Some(line) =>
+      die_with(
+        if err.exit_code() == 0 {
+          3
+        } else {
+          err.exit_code()
+        },
+        err.code(),
+        err.message(),
+        context=[("file", file), ("line", line.to_string())],
+      )
+    None => die_engine(err)
+  }
+}
+
+///|
 /// 把一条 not_proven 说明同时写入人读数组与 report@1 JSON 的 `not_proven`。
 fn append_evaluation_note(ev : @model.Evaluation, line : String) -> Unit {
   ev.not_proven().push(line)
@@ -970,7 +990,7 @@ async fn main {
             watch_files=replay_watch_files,
             roots=path_roots,
           ) catch {
-            err => die_engine(err)
+            err => die_engine_recording(err, recording_path)
           },
         )
       }
@@ -2320,7 +2340,7 @@ async fn main {
     }
     let recording_text = fs.read(next_rec_path) catch { err => die_engine(err) }
     let recording_kind = @model.recording_kind_of(recording_text) catch {
-      err => die_engine(err)
+      err => die_engine_recording(err, next_rec_path)
     }
     let steps = @model.plan_next_steps(
       unit~,
@@ -3366,7 +3386,7 @@ async fn main {
           watch_files?,
           roots=path_roots,
         ) catch {
-          err => die_engine(err)
+          err => die_engine_recording(err, recording_path)
         }
     }
     @harness.write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
