@@ -787,6 +787,7 @@ pub(all) enum Tactic {
   LooseHttp
   ExtraSideeffect
   SwappedCases
+  MissingCase
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?

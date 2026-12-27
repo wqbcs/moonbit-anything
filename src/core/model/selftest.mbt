@@ -11,6 +11,7 @@ pub(all) enum Tactic {
   LooseHttp
   ExtraSideeffect
   SwappedCases
+  MissingCase
 }
 
 ///|
@@ -26,6 +27,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     LooseHttp => "loose-http"
     ExtraSideeffect => "extra-sideeffect"
     SwappedCases => "swapped-cases"
+    MissingCase => "missing-case"
   }
 }
 
@@ -42,6 +44,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "loose-http" => Some(LooseHttp)
     "extra-sideeffect" => Some(ExtraSideeffect)
     "swapped-cases" => Some(SwappedCases)
+    "missing-case" => Some(MissingCase)
     _ => None
   }
 }
@@ -257,6 +260,19 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       ]
       run_case(tactic, expected, observed, [])
     }
+    MissingCase => {
+      // W114 / CS-119：端口/回放漏掉一条录制用例（observed 缺 c0002）——不得静默当作全部匹配
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"a\"}"),
+        selftest_call("c0002", "{\"exit\":0,\"stdout\":\"b\"}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"a\"}"),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -320,7 +336,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 10 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 11 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -333,6 +349,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     LooseHttp,
     ExtraSideeffect,
     SwappedCases,
+    MissingCase,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -361,7 +378,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case）",
       )
   }
 }

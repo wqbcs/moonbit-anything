@@ -72,7 +72,7 @@
 | `src/core/model/manifest.mbt` | MF-05…MF-10（schema、unit 一致性、targets↔recordings、watch_files、toolchain） | `manifest_test.mbt` 4 个 |
 | `src/core/model/known_diffs.mbt` | VR-09/VR-11（条目结构、reviewer 必填、未知 kind 拒绝）、VR-28 skip 分流 | `known_diffs_test.mbt` 4 个 |
 | `src/core/model/unit.mbt` | unit 级入口：manifest→target 校验（MF-11）→已知差异→`evaluate`；VR-10 入口强制（豁免必须显式接受） | `unit_test.mbt` 4 个 |
-| `src/core/model/selftest.mbt` | VR-21：10 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 6 个 |
+| `src/core/model/selftest.mbt` | VR-21：11 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`/`missing-case`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 10 个 |
 | `src/core/model/hardcode.mbt` | VR-19：字面量提取（≥8 字符、去重、排除 MIME 噪音）、命中计数与明细、≥3 判疑似 | `hardcode_test.mbt` 6 个 |
 | `src/core/model/mooniface.mbt` | VR-30/BR-13：构建输出判定与首条错误、测试汇总解析、无法识别默认失败 | `mooniface_test.mbt` 7 个 |
 | `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
@@ -222,10 +222,11 @@
 | W111 `next --strict` 建议命令透传 `--strict`（IP-111 / CS-116） | CS-116 / CS-39 / CS-108：`plan_next_steps(strict?)` 为 diff/gate/fuzz/reduce 建议追加 `--strict`（record 补录不带）；main next 接线 | `next_test.mbt` +1 则（strict 下比较类带、record 不带；非 strict 全不带；confirm-gate/reduce-divergence 验证）；CLI 实测 w111；CI `confidence/next --strict` 步骤增断言；`moon test` js 398/398、native 416/416；远端 CI 未运行 |
 | W112 `next --float-tolerance` 建议命令透传（IP-112 / CS-117） | CS-117 / CS-39 / CS-42：`plan_next_steps(float_tolerance?)` 为 diff/gate/fuzz/reduce 建议追加 `--float-tolerance <n>`（record 补录不带）；main next 接线 | `next_test.mbt` +1 则（透传值去空白、空白不带、record 不带、confirm-gate/reduce-divergence）；CLI 实测 w111；CI `confidence/next --strict` 步骤增断言；`moon test` js 399/399、native 417/417；远端 CI 未运行 |
 | W113 CI 固化 W107/W108 新能力（IP-113 / CS-118） | CS-118 / CS-112 / CS-113：CI bridge 步骤追加 `bridge --dir <unit-manifest> --ir .mbti` 的 `bridge-ir.json` 与 manifest `bridge.lang="mbti"` 断言；新增 `info manifest summary` 步骤断言 W107 摘要字段 | CI-only（无代码/测试变更）；本地等价实测 scratch w113（info hello/stateful 与 bridge manifest）；`moon test` 不变 js 399/399、native 417/417；远端 CI 未运行 |
+| W114 `selftest` 增第 11 类 `missing-case`（IP-114 / CS-119） | VR-21 / VR-T09 / CT-07 / CS-119：`Tactic::MissingCase` + parse/run_all/run_only；`run_tactic` observed 漏掉一条用例被拒；CI 11 行断言 | `selftest_test.mbt` 全量 11 类断言 + missing-case 专项 + 枚举列表扩展；CLI 实测 selftest 11/11 rejected；CI selftest 步骤 11 行 + grep missing-case；`moon test` js 400/400、native 418/418；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**399 个共享测试**（js 399/399、native 417/417；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 399/399、native 417/417；静态统计（`trace`）tests=402 files=68、rules=477、mentioned=273、untraced=204、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**400 个共享测试**（js 400/400、native 418/418；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 400/400、native 418/418；静态统计（`trace`）tests=403 files=68、rules=478、mentioned=274、untraced=204、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 
