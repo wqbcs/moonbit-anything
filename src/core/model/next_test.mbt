@@ -380,3 +380,46 @@ test "W125 / CS-130 plan_next_steps port 透传（--port 写入 gate 建议）" 
   )
   assert_false(blank[0].command().contains("--port"))
 }
+
+///|
+/// W134 / CS-139：缺少 contract.json 时 next 给出 sign-contract 建议（命令不带 target/strict/tolerance）。
+test "W134 / CS-139 plan_next_steps sign-contract：未签名时给出 contract --write 建议" {
+  let signed = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+  )
+  assert_eq(signed.map(s => s.id()), ["confirm-gate"])
+  let unsigned = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    contract_signed=false,
+  )
+  assert_eq(unsigned.map(s => s.id()), ["sign-contract"])
+  assert_eq(
+    unsigned[0].command(),
+    "moonbit-anything contract u --dir d --write",
+  )
+  let both = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="native"),
+    port_declared=true,
+    dir="d",
+    target="native",
+    strict=true,
+    float_tolerance="0.5",
+    port="d/port",
+    contract_signed=false,
+  )
+  assert_eq(both.map(s => s.id()), ["sign-contract"])
+  assert_eq(both[0].command(), "moonbit-anything contract u --dir d --write")
+}

@@ -34,6 +34,7 @@ pub fn plan_next_steps(
   strict? : Bool,
   float_tolerance? : String,
   port? : String,
+  contract_signed? : Bool,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
@@ -231,6 +232,17 @@ pub fn plan_next_steps(
         strict_arg,
       ),
     )
+  }
+  match contract_signed {
+    Some(false) =>
+      steps.push(
+        NextStep(
+          "sign-contract",
+          "录制完整性未签名（缺少 contract.json）：gate 会在 not_proven 披露；用 contract --write 生成签名",
+          "moonbit-anything contract " + unit + dir_arg + " --write",
+        ),
+      )
+    _ => ()
   }
   if steps.length() == 0 {
     steps.push(

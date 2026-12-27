@@ -780,6 +780,8 @@ jobs:
           test -s .ci-strict/next.json
           grep -q '"verdict": "pass"' .ci-strict/next.json
           ! grep -q '"id": "review-diff"' .ci-strict/next.json
+          # W134 / CS-139：缺 contract.json 时 next 建议 sign-contract
+          grep -q '"id": "sign-contract"' .ci-strict/next.json
           moon run --target native cmd/moonbit-anything -- next strictdemo --dir .ci-strict --json --strict > .ci-strict/next-strict.json
           grep -q '"verdict": "fail"' .ci-strict/next-strict.json
           grep -q '"id": "review-diff"' .ci-strict/next-strict.json

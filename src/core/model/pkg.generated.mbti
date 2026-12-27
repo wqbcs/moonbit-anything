@@ -326,7 +326,7 @@ pub fn plan_is_http(String) -> Bool raise EngineError
 
 pub fn plan_is_stateful(String) -> Bool raise EngineError
 
-pub fn plan_next_steps(unit~ : String, verdict~ : String, not_proven~ : Array[String], fuzz~ : FuzzSummary, port_declared~ : Bool, dir~ : String, kind? : String, target? : String, strict? : Bool, float_tolerance? : String, port? : String) -> Array[NextStep]
+pub fn plan_next_steps(unit~ : String, verdict~ : String, not_proven~ : Array[String], fuzz~ : FuzzSummary, port_declared~ : Bool, dir~ : String, kind? : String, target? : String, strict? : Bool, float_tolerance? : String, port? : String, contract_signed? : Bool) -> Array[NextStep]
 
 pub fn plan_text_maybe_input_set(String) -> String raise EngineError
 
