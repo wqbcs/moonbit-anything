@@ -1642,27 +1642,54 @@ async fn main {
     @model.write_text_file(contract_path, @model.contract_text(unit, signed)) catch {
       err => die_io("无法写入 " + contract_path + ": " + err.message())
     }
-    println(
-      if proxy_mode || inputs_mode {
-        "record: captured " +
-        captured.to_string() +
-        " action(s); wrote " +
-        observed_path +
-        ", " +
-        recording_path +
-        ", " +
-        manifest_path +
-        " and " +
-        contract_path
+    if parsed.has_flag("json") {
+      let record_mode = if proxy_mode {
+        "http-proxy"
+      } else if inputs_mode {
+        "inputs"
       } else {
-        "record: wrote " +
-        recording_path +
-        ", " +
-        manifest_path +
-        " and " +
-        contract_path
-      },
-    )
+        "observed"
+      }
+      let record_lines = @model.split_text_lines(files.recording_text())
+      let record_actions = if record_lines.length() > 0 {
+        record_lines.length() - 1
+      } else {
+        0
+      }
+      println(
+        @model.record_report_json(
+          unit~,
+          target=target_for_record,
+          mode=record_mode,
+          actions=record_actions,
+          recording=recording_path,
+          manifest=manifest_path,
+          contract=contract_path,
+        ).stringify(indent=2),
+      )
+    } else {
+      println(
+        if proxy_mode || inputs_mode {
+          "record: captured " +
+          captured.to_string() +
+          " action(s); wrote " +
+          observed_path +
+          ", " +
+          recording_path +
+          ", " +
+          manifest_path +
+          " and " +
+          contract_path
+        } else {
+          "record: wrote " +
+          recording_path +
+          ", " +
+          manifest_path +
+          " and " +
+          contract_path
+        },
+      )
+    }
     exit_with(0)
   }
   if command == "contract" {

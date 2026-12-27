@@ -505,3 +505,26 @@ test "W72 / CS-77 record_from_observed 多 target 合并与录制文件命名" {
   assert_eq(m3.recording_for("js"), Some("rec-js.jsonl"))
   assert_eq(m3.recording_for("native"), Some("rec-native.jsonl"))
 }
+
+///|
+/// W132 / CS-137：record --json 报告形状（schema/unit/target/mode/actions/recording/manifest/contract）。
+test "W132 / CS-137 record_report_json 形状" {
+  let report = @model.record_report_json(
+    unit="demo",
+    target="native",
+    mode="inputs",
+    actions=2,
+    recording="d/recording.jsonl",
+    manifest="d/manifest.json",
+    contract="d/contract.json",
+  )
+  let text = report.stringify()
+  assert_true(text.contains("\"schema\":\"moonbit-anything/record@1\""))
+  assert_true(text.contains("\"unit\":\"demo\""))
+  assert_true(text.contains("\"target\":\"native\""))
+  assert_true(text.contains("\"mode\":\"inputs\""))
+  assert_true(text.contains("\"actions\":2"))
+  assert_true(text.contains("\"recording\":\"d/recording.jsonl\""))
+  assert_true(text.contains("\"manifest\":\"d/manifest.json\""))
+  assert_true(text.contains("\"contract\":\"d/contract.json\""))
+}

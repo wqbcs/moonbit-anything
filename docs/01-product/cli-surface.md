@@ -26,9 +26,9 @@
 
 ### `record`
 ```
-moonbit-anything record <unit> --observed <observed.jsonl> --entry <path> [--nondeterministic <csv>] [--dir <dir>] [--root <dir>]
-moonbit-anything record <unit> --http-proxy --entry <program> --observed <observed.jsonl> [--target <js|native>] [--save-cases --synthetic] [--nondeterministic <csv>] [--dir <dir>] [--root <dir>]
-moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observed <observed.jsonl> [--target <js|native>] [--pin-clock <iso8601>] [--nondeterministic <csv>] [--dir <dir>] [--root <dir>]
+moonbit-anything record <unit> --observed <observed.jsonl> --entry <path> [--nondeterministic <csv>] [--dir <dir>] [--root <dir>] [--json]
+moonbit-anything record <unit> --http-proxy --entry <program> --observed <observed.jsonl> [--target <js|native>] [--save-cases --synthetic] [--nondeterministic <csv>] [--dir <dir>] [--root <dir>] [--json]
+moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observed <observed.jsonl> [--target <js|native>] [--pin-clock <iso8601>] [--nondeterministic <csv>] [--dir <dir>] [--root <dir>] [--json]
 ```
 | 选项 | 语义 |
 | --- | --- |
@@ -43,7 +43,7 @@ moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observ
 | `--save-cases` | 保存明文请求/响应（body）；**仅允许合成数据**，缺 `--synthetic` 时 `Usage` 2 |
 | `--synthetic` | 声明数据为合成数据（与 `--save-cases` 联动的安全闸）；缺 `--save-cases` 时 `Usage` 2 |
 
-产出：`.mbt-anything/units/<unit>/recording.jsonl`、`manifest.json`、`contract.json`（`--dir` 可改目录）；`--http-proxy` 模式另外写出 `--observed` 指定的 `observed.jsonl`。
+产出：`.mbt-anything/units/<unit>/recording.jsonl`、`manifest.json`、`contract.json`（`--dir` 可改目录）；`--http-proxy` 模式另外写出 `--observed` 指定的 `observed.jsonl`。W132 / CS-137：`--json` 时 stdout 输出美化 `record@1`：`{schema, unit, target, mode:"observed"|"http-proxy"|"inputs", actions, recording, manifest, contract}`（不再打印人读 `record: wrote…`/`captured…` 行）；写盘与退出码不变。
 
 `--http-proxy` 捕获流程（CS-28 / RF-39…RF-44，合成数据样例见 `examples/http-crud/`）：
 1. 在 `127.0.0.1:0` 启动缓冲式 HTTP 代理（只接 `http://`；不做 `CONNECT`/MITM，R-05）；
@@ -444,6 +444,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-134 | W129 / VR-21：`selftest` 增第 13 类 `unaccepted-exemption`（known-diffs 豁免掩盖真实差异但未显式接受 → `evaluate` 必须以 `InvalidFormat` 4 报错（VR-10），显式接受后放行）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出/帮助同步为 13 类；CI selftest 步骤断言 13 行 + `unaccepted-exemption: rejected` + JSON tactic；`selftest_test` 全量断言更新 + 专项用例 +1 则 |
 | CS-135 | W130：`replay --json`——stdout 输出美化 `replay@1`（`{schema:"moonbit-anything/replay@1", wrote, out}`，`wrote` 为 observed 动作数不含 header），不打印人读 `replay: wrote N action(s) -> <out>` 行；`--out` 文件与退出码不变；ER-15 支持 `--json` 的命令清单同步补 fuzz/reduce/replay |
 | CS-136 | W131：`bridge --json`——stdout 输出美化 `moonbit-anything/bridge@1`：`{schema, unit, target, source:"ir"|"recording", out, files:[相对 out 的生成文件路径，含可选 UNTYPED.md], untyped, manifest_updated}`（不再打印人读 `bridge: wrote …`/`存在未推断类型` 行）；写盘与退出码不变；ER-15 支持 `--json` 清单补 `bridge` |
+| CS-137 | W132：`record --json`——stdout 输出美化 `moonbit-anything/record@1`：`{schema, unit, target, mode:"observed"|"http-proxy"|"inputs", actions, recording, manifest, contract}`（`actions` 为录制动作数不含 header），不再打印人读 `record: wrote…`/`captured…` 行；写盘与退出码不变；ER-15 支持 `--json` 清单补 `record` |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

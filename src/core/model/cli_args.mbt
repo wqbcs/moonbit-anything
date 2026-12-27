@@ -158,7 +158,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Record =>
       [
         "observed", "entry", "dir", "root", "http-proxy", "save-cases", "synthetic",
-        "target", "pin-clock", "inputs", "nondeterministic", "watch-files",
+        "target", "pin-clock", "inputs", "nondeterministic", "watch-files", "json",
       ]
     Diff =>
       [
@@ -251,7 +251,7 @@ pub fn help_text() -> String {
   let lines : Array[String] = [
     "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
-    "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟；--nondeterministic <csv> 声明非确定维度 time,elapsed,memory,unicode-normalization；--watch-files <csv> 声明副作用白名单）",
+    "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟；--nondeterministic <csv> 声明非确定维度 time,elapsed,memory,unicode-normalization；--watch-files <csv> 声明副作用白名单；--json 输出 record@1）",
     "  diff <unit>        回放录制并比对端口（--json 输出 report@1；--report <path> 写文件；--strict；--float-tolerance <n>；--target <js|native|all>）",
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>；--strict）",
     "  selftest           植入造假端口并验证工具会拒绝（13 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",

@@ -676,7 +676,13 @@ jobs:
           JSON
           moon run --target native cmd/moonbit-anything -- record hello --dir .ci-inputs \
             --inputs .ci-inputs/inputs.json --entry examples/hello/port.js \
-            --observed .ci-inputs/observed.jsonl --pin-clock 2026-01-01T00:00:00Z
+            --observed .ci-inputs/observed.jsonl --pin-clock 2026-01-01T00:00:00Z \
+            --json > .ci-inputs/record.json
+          # W132 / CS-137：--json 输出 record@1（mode/actions/路径；不再打印人读行）
+          grep -q '"schema": "moonbit-anything/record@1"' .ci-inputs/record.json
+          grep -q '"mode": "inputs"' .ci-inputs/record.json
+          grep -q '"actions": 2' .ci-inputs/record.json
+          ! grep -q '^record: ' .ci-inputs/record.json
           test -s .ci-inputs/recording.jsonl
           grep -q '"id":"c0001"' .ci-inputs/recording.jsonl
           grep -q '"id":"c0002"' .ci-inputs/recording.jsonl

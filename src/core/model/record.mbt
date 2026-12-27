@@ -536,3 +536,28 @@ pub fn parse_watch_files(raw : String) -> Array[String] raise EngineError {
   }
   out
 }
+
+///|
+/// W132 / CS-137：`record --json` 报告（`moonbit-anything/record@1`）：
+/// `{schema, unit, target, mode, actions, recording, manifest, contract}`——
+/// `mode` 为 `observed`/`http-proxy`/`inputs`；`actions` 为录制动作数（不含 header）。
+pub fn record_report_json(
+  unit~ : String,
+  target~ : String,
+  mode~ : String,
+  actions~ : Int32,
+  recording~ : String,
+  manifest~ : String,
+  contract~ : String,
+) -> Json {
+  let top : Map[String, Json] = Map([])
+  top["schema"] = Json::string("moonbit-anything/record@1")
+  top["unit"] = Json::string(unit)
+  top["target"] = Json::string(target)
+  top["mode"] = Json::string(mode)
+  top["actions"] = Json::number(actions.to_double())
+  top["recording"] = Json::string(recording)
+  top["manifest"] = Json::string(manifest)
+  top["contract"] = Json::string(contract)
+  Json::object(top)
+}

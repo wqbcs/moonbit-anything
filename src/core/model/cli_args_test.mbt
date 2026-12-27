@@ -94,6 +94,9 @@ test "CS-17 已实现选项白名单通过校验" {
   let cases : Array[Array[String]] = [
     ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d"],
     [
+      "record", "u", "--observed", "o.jsonl", "--entry", "p.js", "--dir", "d", "--json",
+    ],
+    [
       "record", "hello", "--inputs", "in.json", "--entry", "port.js", "--observed",
       "o.jsonl", "--dir", "d", "--target", "js",
     ],
