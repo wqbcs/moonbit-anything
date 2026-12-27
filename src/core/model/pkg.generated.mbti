@@ -805,6 +805,7 @@ pub(all) enum Tactic {
   MissingCase
   ExtraCase
   UnacceptedExemption
+  TamperFuzz
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?

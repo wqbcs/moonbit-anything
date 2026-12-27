@@ -94,7 +94,7 @@ moonbit-anything gate my-node-cli
 
 | 指标 | 目标 |
 | --- | --- |
-| selftest 覆盖的造假手法 | 13 类齐全（硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序、篡改已签名录制、HTTP 响应头差异、额外文件副作用、用例输出互换、用例漏报（missing-case）、用例多报（extra-case）、未显式接受的豁免（unaccepted-exemption）） |
+| selftest 覆盖的造假手法 | 14 类齐全（硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序、篡改已签名录制、HTTP 响应头差异、额外文件副作用、用例输出互换、用例漏报（missing-case）、用例多报（extra-case）、未显式接受的豁免（unaccepted-exemption）、伪造 fuzz 证据（tamper-fuzz）） |
 | 对 `json-server` 类样例的回放 | ≥ 100 条录制动作用例，零假阳性 |
 | 单次 gate 耗时 | < 60s（1,000 条动作） |
 | 差异报告可定位性 | 每条差异可指到 line/column 或字段路径 |

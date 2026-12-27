@@ -32,16 +32,16 @@ test "VR-19 hardcode 可执行并被拒（含干净源码不误报）" {
 }
 
 ///|
-test "VR-21 selftest 全量结果：13 类全部 rejected，all_green=true" {
+test "VR-21 selftest 全量结果：14 类全部 rejected，all_green=true" {
   let results = @model.run_all() catch { _ => [] }
-  assert_eq(results.length(), 13)
+  assert_eq(results.length(), 14)
   let mut rejected = 0
   for result in results {
     if result.status().to_string() == "rejected" {
       rejected = rejected + 1
     }
   }
-  assert_eq(rejected, 13)
+  assert_eq(rejected, 14)
   assert_true(@model.all_green(results))
   let report = @model.selftest_report_json(results)
   let report_text = report.stringify()
@@ -87,7 +87,7 @@ test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
   let ids : Array[String] = [
     "hardcode", "ignore-error", "loose-exit", "truncate", "skip-sideeffect", "fallback",
     "tamper-record", "loose-http", "extra-sideeffect", "swapped-cases", "missing-case",
-    "extra-case", "unaccepted-exemption",
+    "extra-case", "unaccepted-exemption", "tamper-fuzz",
   ]
   for id in ids {
     match @model.Tactic::parse(id) {
@@ -183,4 +183,19 @@ test "W129 / CS-134 unaccepted-exemption：未显式接受的豁免必须被拒"
   }
   assert_eq(result.status().to_string(), "rejected")
   assert_true(result.detail().contains("VR-10"))
+}
+
+///|
+/// W137 / CS-142 tamper-fuzz：伪造 fuzz 证据（status↔mismatches 不一致/负数）必须被拒（CS-29）。
+test "W137 / CS-142 tamper-fuzz：伪造 fuzz 证据必须被拒" {
+  let result = @model.run_tactic(@model.TamperFuzz) catch {
+    _ =>
+      @model.TacticResult::new(
+        @model.TamperFuzz,
+        @model.TacticStatus::Accepted,
+        "error",
+      )
+  }
+  assert_eq(result.status().to_string(), "rejected")
+  assert_true(result.detail().contains("status"))
 }

@@ -14,6 +14,7 @@ pub(all) enum Tactic {
   MissingCase
   ExtraCase
   UnacceptedExemption
+  TamperFuzz
 }
 
 ///|
@@ -32,6 +33,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     MissingCase => "missing-case"
     ExtraCase => "extra-case"
     UnacceptedExemption => "unaccepted-exemption"
+    TamperFuzz => "tamper-fuzz"
   }
 }
 
@@ -51,6 +53,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "missing-case" => Some(MissingCase)
     "extra-case" => Some(ExtraCase)
     "unaccepted-exemption" => Some(UnacceptedExemption)
+    "tamper-fuzz" => Some(TamperFuzz)
     _ => None
   }
 }
@@ -350,6 +353,48 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
         )
       }
     }
+    TamperFuzz => {
+      // W137 / CS-142：伪造 fuzz 证据（status=passed 但 mismatches>0 / 负数字段）必须被 parse_fuzz_report 拒（CS-29）
+      let forged = "{\"schema\":\"moonbit-anything/fuzz@1\",\"unit\":\"selftest\",\"target\":\"js\",\"cases\":4,\"mismatches\":2,\"status\":\"passed\"}"
+      let forged_code = try {
+        ignore(parse_fuzz_report(forged, unit="selftest"))
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let negative = "{\"schema\":\"moonbit-anything/fuzz@1\",\"unit\":\"selftest\",\"target\":\"js\",\"cases\":1,\"mismatches\":-1,\"status\":\"mismatches\"}"
+      let negative_code = try {
+        ignore(parse_fuzz_report(negative, unit="selftest"))
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let clean = fuzz_report_json(
+        unit="selftest",
+        target="js",
+        cases=4,
+        mismatches=0,
+      )
+      let clean_ok = try {
+        let summary = parse_fuzz_report(clean, unit="selftest")
+        summary.ran() && summary.mismatches() == 0
+      } catch {
+        _ => false
+      }
+      if forged_code == 4 && negative_code == 4 && clean_ok {
+        TacticResult::new(
+          tactic,
+          Rejected,
+          "伪造 fuzz 证据被拒（status↔mismatches 不一致/负数 → 4），合法证据放行",
+        )
+      } else {
+        TacticResult::new(
+          tactic,
+          Accepted,
+          "伪造 fuzz 证据未被拒（forged=\{forged_code}, negative=\{negative_code}）",
+        )
+      }
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -413,7 +458,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 13 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 14 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -429,6 +474,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     MissingCase,
     ExtraCase,
     UnacceptedExemption,
+    TamperFuzz,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -457,7 +503,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz）",
       )
   }
 }

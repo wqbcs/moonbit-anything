@@ -153,7 +153,7 @@ moonbit-anything selftest [--only <tactic>] [--json]
 ```
 在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。W88 / CS-93：`--json` 输出 `moonbit-anything/selftest@1`：`{schema, all_green, results:[{tactic, status, detail}]}`（人读逐行 `tactic: status` 不变；退出码仍 0/1；空结果仍 4）。
 
-`<tactic>` 取值（封闭集，与 VR-21 十三类一一对应）：
+`<tactic>` 取值（封闭集，与 VR-21 十四类一一对应）：
 
 | tactic | 植入的造假手法 |
 | --- | --- |
@@ -170,10 +170,11 @@ moonbit-anything selftest [--only <tactic>] [--json]
 | `missing-case` | observed 漏掉一条录制用例（不得静默当作全部匹配） |
 | `extra-case` | observed 多出一条录制未声明的用例（不得静默忽略） |
 | `unaccepted-exemption` | known-diffs 豁免掩盖真实差异但未显式接受（accepted_count 与豁免条目数不一致）→ 必须报错（VR-10） |
+| `tamper-fuzz` | 伪造 fuzz 证据（`status` 与 `mismatches` 不一致或负数字段）→ `parse_fuzz_report` 必须报错（CS-29） |
 
 `--only <tactic>`：只跑指定一类；`<tactic>` 不在上表 → `Usage`（2）（CS-30）。
 
-**当前实现状态**：13 类全部可执行且应被拒（`rejected`）。`unaccepted-exemption`（W129 / CS-134）用一条真实 stdout 差异 + 一条 `known-diffs` 豁免，以 `accepted_count=0` 调 `evaluate` 必须报 `InvalidFormat`（4，VR-10），显式接受（`accepted_count=1`）后放行，验证豁免不可静默扩大。`extra-case`（W115 / CS-120）用 expected 一条用例（c0001）与 observed 两条（c0001/c0002）验证多出用例产生 Extra 差异、不会被静默忽略。`missing-case`（W114 / CS-119）用 expected 两条用例（c0001/c0002）与 observed 只保留 c0001 验证漏掉用例产生 Missing 差异、不会被静默当作全部匹配。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绝。`swapped-cases`（W101 / CS-106）把两条用例的 observed stdout 互换，验证比对按 case id 配对而不是按顺序对齐。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
+**当前实现状态**：14 类全部可执行且应被拒（`rejected`）。`tamper-fuzz`（W137 / CS-142）构造 status=`passed` 但 mismatches=2 的伪造 `fuzz@1` 与 mismatches=-1 的负数证据，`parse_fuzz_report` 必须以 `InvalidFormat`（4）拒绝，同时合法 `fuzz_report_json` 可解析（正向对照）。`unaccepted-exemption`（W129 / CS-134）用一条真实 stdout 差异 + 一条 `known-diffs` 豁免，以 `accepted_count=0` 调 `evaluate` 必须报 `InvalidFormat`（4，VR-10），显式接受（`accepted_count=1`）后放行，验证豁免不可静默扩大。`extra-case`（W115 / CS-120）用 expected 一条用例（c0001）与 observed 两条（c0001/c0002）验证多出用例产生 Extra 差异、不会被静默忽略。`missing-case`（W114 / CS-119）用 expected 两条用例（c0001/c0002）与 observed 只保留 c0001 验证漏掉用例产生 Missing 差异、不会被静默当作全部匹配。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绝。`swapped-cases`（W101 / CS-106）把两条用例的 observed stdout 互换，验证比对按 case id 配对而不是按顺序对齐。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
 
 ### `bridge`
 ```
@@ -449,6 +450,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-139 | W134：`next` 增 `sign-contract` 建议——`plan_next_steps` 新增可选 `contract_signed? : Bool`（`Some(false)` 时插入 `sign-contract`，命令 `moonbit-anything contract <unit> --dir <dir> --write`，不带 target/strict/float-tolerance；`None` 视为已签名兼容旧调用）；`main` next 传 `fs.exists(dir + "/contract.json")`；缺 `contract.json` 时不再给 `confirm-gate` |
 | CS-140 | W135 / ER-08：契约类错误带 `error.context.file="contract.json"`——`main` 新增 `die_engine_file(err, file)`（仅 `contract-mismatch` 带 `context.file`，其余交回 `die_engine` 不伪造上下文）；`gate` 契约校验 catch 与 `contract` 校验不匹配/缺 `contract.json` 三处接线；CI `gate rejects tampered recording` 步骤增 `"file": "contract.json"` 断言 |
 | CS-141 | W136：`next` 的签名判定由「存在 `contract.json`」收紧为契约校验——`main` next 调 `gate_verify_contract(fs, dir, unit, manifest)`（异常/不匹配视为未签名，不中断 `next`），`contract.json` 缺失、篡改或损坏同样给 `sign-contract`；`sign-contract` reason 更新为「未签名或校验失败（contract.json 缺失/不匹配）」；CI `gate rejects tampered recording` 步骤增 `next --json` 断言（篡改单元含 `sign-contract`） |
+| CS-142 | W137 / VR-21：`selftest` 增第 14 类 `tamper-fuzz`——`parse_fuzz_report` 对伪造 fuzz 证据（status↔mismatches 不一致、负数字段）必须报 `InvalidFormat` 4（CS-29），合法证据可解析；`Tactic` 枚举/`parse`/`run_all`/`run_only`/帮助/CI 行数同步为 14 类；`selftest_test` 全量断言更新 + 专项 +1 则 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

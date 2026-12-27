@@ -72,7 +72,7 @@
 | `src/core/model/manifest.mbt` | MF-05…MF-10（schema、unit 一致性、targets↔recordings、watch_files、toolchain） | `manifest_test.mbt` 4 个 |
 | `src/core/model/known_diffs.mbt` | VR-09/VR-11（条目结构、reviewer 必填、未知 kind 拒绝）、VR-28 skip 分流 | `known_diffs_test.mbt` 4 个 |
 | `src/core/model/unit.mbt` | unit 级入口：manifest→target 校验（MF-11）→已知差异→`evaluate`；VR-10 入口强制（豁免必须显式接受） | `unit_test.mbt` 4 个 |
-| `src/core/model/selftest.mbt` | VR-21：13 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`/`missing-case`/`extra-case`/`unaccepted-exemption`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 12 个 |
+| `src/core/model/selftest.mbt` | VR-21：14 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`/`missing-case`/`extra-case`/`unaccepted-exemption`/`tamper-fuzz`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 13 个 |
 | `src/core/model/hardcode.mbt` | VR-19：字面量提取（≥8 字符、去重、排除 MIME 噪音）、命中计数与明细、≥3 判疑似 | `hardcode_test.mbt` 6 个 |
 | `src/core/model/mooniface.mbt` | VR-30/BR-13：构建输出判定与首条错误、测试汇总解析、无法识别默认失败 | `mooniface_test.mbt` 7 个 |
 | `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
@@ -245,10 +245,11 @@
 | W134 `next` 增 `sign-contract` 建议（IP-134 / CS-139） | CS-139 / CS-39 / CT-03 / CS-24：`plan_next_steps(contract_signed?)` 未签名时插入 `sign-contract`（`contract --write`，不带 target/strict/tolerance）；`main` next 传 `fs.exists(dir + "/contract.json")` | `next_test` +1 则（默认已签名/未签名/与 port+target+strict+tolerance 共存）；CLI 实测 w134；CI `confidence/next --strict` 步骤断言；`moon test` js 414/414、native 432/432；远端 CI 未运行 |
 | W135 契约类错误带 `error.context.file=contract.json`（IP-135 / CS-140） | ER-08 / ER-15 / CS-140：`main` `die_engine_file`；`gate` 契约校验与 `contract` 校验/缺文件三处写 `context.file`；其余错误不伪造上下文 | CLI 实测 w135（篡改 gate / 缺 contract / 正常 contract）；CI `gate rejects tampered recording` 步骤断言；`moon test` 不变 js 414/414、native 432/432；远端 CI 未运行 |
 | W136 `next` 签名判定改为契约校验（IP-136 / CS-141） | CS-141 / CS-139 / CT-03：`main` next 用 `gate_verify_contract`（异常/不匹配视为未签名）替代存在检查；reason 更新；CI 篡改单元断言 `sign-contract` | CLI 实测 w136（篡改/合法签名）；CI `gate rejects tampered recording` 步骤断言；`moon test` 不变 js 414/414、native 432/432；远端 CI 未运行 |
+| W137 `selftest` 增第 14 类 `tamper-fuzz`（IP-137 / CS-142） | VR-21 / VR-T09 / CT-07 / CS-142 / CS-29：`Tactic::TamperFuzz` + parse/run_all/run_only；`run_tactic` 伪造 fuzz 证据（status↔mismatches 不一致/负数）必须被 `parse_fuzz_report` 拒（4），合法证据放行；CI 14 行断言 | `selftest_test.mbt` 全量 14 类断言 + tamper-fuzz 专项 + 枚举列表扩展；CLI 实测 selftest 14/14 rejected；CI selftest 步骤 14 行 + grep tamper-fuzz；`moon test` js 415/415、native 433/433；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**414 个共享测试**（js 414/414、native 432/432；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 414/414、native 432/432；静态统计（`trace`）tests=417 files=68、rules=500、mentioned=299、untraced=201、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**415 个共享测试**（js 415/415、native 433/433；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 415/415、native 433/433；静态统计（`trace`）tests=418 files=68、rules=501、mentioned=300、untraced=201、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 
