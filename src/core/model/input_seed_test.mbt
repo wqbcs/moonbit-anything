@@ -127,3 +127,83 @@ test "CS-43 / IX-04：inputs@1 摘要字段" {
   assert_eq(items.to_int(), 3)
   assert_eq(out, "in.json")
 }
+
+///|
+test "W102 / CS-107 stateful 种子 → input-set@1（ctor/method/args 透传；混用与非法拒绝）" {
+  let seed =
+    #|{"op":"ctor","class":"TextStats","args":["\t"]}
+    #|{"op":"method","handle":"h1","method":"add","args":[]}
+    #|{"op":"method","handle":"h1","method":"stats"}
+  let (text, count) = @model.seed_to_input_set(seed, unit="st") catch {
+    _ => fail("stateful seed must convert")
+  }
+  assert_eq(count, 3)
+  guard @json.parse(text.clamped_view())
+    is { "items": Array(items), "unit": String(unit), .. } else {
+    fail("input-set shape")
+  }
+  assert_eq(unit, "st")
+  guard items[0]
+    is {
+      "id": String(id0),
+      "kind": String(k0),
+      "op": String(op0),
+      "class": String(c0),
+      "args": Array(a0),
+      ..
+    } else {
+    fail("item 0")
+  }
+  assert_eq(id0, "i0001")
+  assert_eq(k0, "stateful")
+  assert_eq(op0, "ctor")
+  assert_eq(c0, "TextStats")
+  assert_eq(a0.length(), 1)
+  guard items[1]
+    is {
+      "id": String(id1),
+      "kind": String(k1),
+      "op": String(op1),
+      "handle": String(h1),
+      "method": String(m1),
+      "args": Array(a1),
+      ..
+    } else {
+    fail("item 1")
+  }
+  assert_eq(id1, "i0002")
+  assert_eq(k1, "stateful")
+  assert_eq(op1, "method")
+  assert_eq(h1, "h1")
+  assert_eq(m1, "add")
+  assert_eq(a1.length(), 0)
+  guard items[2] is { "args": Array(a2), .. } else { fail("item 2") }
+  assert_eq(a2.length(), 0)
+  let plan = @model.input_set_to_plan_text(text, unit="st") catch {
+    _ => fail("stateful input-set must be accepted")
+  }
+  assert_true(plan.contains("\"kind\":\"stateful\""))
+  let cases : Array[(String, String)] = [
+    ("[\"a\"]\n{\"op\":\"ctor\",\"class\":\"T\"}", "不能混用"),
+    ("{\"op\":\"ctor\",\"class\":\"T\"}\n[\"a\"]", "不能混用"),
+    ("{\"op\":\"nope\"}", "op 必须是 ctor 或 method"),
+    ("{\"op\":\"ctor\"}", "需要非空 class"),
+    ("{\"op\":\"method\",\"handle\":\"h1\"}", "需要非空 handle 与 method"),
+    ("{\"op\":\"ctor\",\"class\":\"T\",\"args\":\"x\"}", "args 必须是数组"),
+    (
+      "{\"op\":\"ctor\",\"class\":\"T\",\"method\":\"x\"}", "未知字段 method",
+    ),
+  ]
+  for case in cases {
+    let msg = try {
+      ignore(@model.seed_to_input_set(case.0, unit="u"))
+      "<no-error>"
+    } catch {
+      err => {
+        assert_eq(err.exit_code(), 4)
+        err.message()
+      }
+    }
+    assert_true(msg.contains(case.1))
+  }
+}

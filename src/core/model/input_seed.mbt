@@ -101,6 +101,7 @@ pub fn seed_to_input_set(
   }
   let allowed_keys : Array[String] = ["argv", "stdin", "cwd", "env"]
   let items : Array[Json] = []
+  let mut kind_seen = ""
   let mut line_index = 0
   while line_index < count {
     let line_no = line_index + 1
@@ -120,60 +121,149 @@ pub fn seed_to_input_set(
     }
     let item : Map[String, Json] = Map([])
     item["id"] = Json::string(seed_item_id(items.length() + 1))
-    item["kind"] = Json::string("argv")
     match parsed {
       Array(_) => {
+        if kind_seen == "stateful" {
+          raise error_invalid_format(
+            "input-seed",
+            "第 \{line_no} 行: 种子不能混用 argv 与 stateful 项",
+          )
+        }
+        kind_seen = "argv"
+        item["kind"] = Json::string("argv")
         item["argv"] = Json::array(
           seed_json_string_array(parsed, "argv", line_no),
         )
         item["stdin"] = Json::string("")
       }
-      Object(map) => {
-        for key in map.keys() {
-          if !allowed_keys.contains(key) {
+      Object(map) =>
+        if map.contains("op") {
+          if kind_seen == "argv" {
             raise error_invalid_format(
               "input-seed",
-              "第 \{line_no} 行: 未知字段 \{key}（种子只含输入：argv/stdin/cwd/env）",
+              "第 \{line_no} 行: 种子不能混用 argv 与 stateful 项",
             )
           }
-        }
-        let argv = match map.get("argv") {
-          Some(value) => seed_json_string_array(value, "argv", line_no)
-          None => []
-        }
-        item["argv"] = Json::array(argv)
-        let stdin_text = match map.get("stdin") {
-          Some(String(text)) => text
-          Some(_) =>
+          kind_seen = "stateful"
+          let op = match map.get("op") {
+            Some(String(text)) => text
+            _ => ""
+          }
+          if op != "ctor" && op != "method" {
             raise error_invalid_format(
               "input-seed",
-              "第 \{line_no} 行: stdin 必须是字符串",
+              "第 \{line_no} 行: stateful 项 op 必须是 ctor 或 method",
             )
-          None => ""
-        }
-        item["stdin"] = Json::string(stdin_text)
-        match map.get("cwd") {
-          Some(String(text)) =>
-            if !text.is_empty() {
-              item["cwd"] = Json::string(text)
-            }
-          Some(_) =>
-            raise error_invalid_format(
-              "input-seed",
-              "第 \{line_no} 行: cwd 必须是字符串",
-            )
-          None => ()
-        }
-        match map.get("env") {
-          Some(value) => {
-            let env = seed_json_env_object(value, line_no)
-            if env.length() > 0 {
-              item["env"] = Json::object(env)
+          }
+          let allowed_stateful : Array[String] = if op == "ctor" {
+            ["op", "class", "args"]
+          } else {
+            ["op", "handle", "method", "args"]
+          }
+          for key in map.keys() {
+            if !allowed_stateful.contains(key) {
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: 未知字段 \{key}（stateful 项只允许 op/class/handle/method/args）",
+              )
             }
           }
-          None => ()
+          item["kind"] = Json::string("stateful")
+          item["op"] = Json::string(op)
+          if op == "ctor" {
+            let class_name = match map.get("class") {
+              Some(String(text)) => text
+              _ => ""
+            }
+            if class_name.trim().is_empty() {
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: stateful ctor 需要非空 class",
+              )
+            }
+            item["class"] = Json::string(class_name)
+          } else {
+            let handle = match map.get("handle") {
+              Some(String(text)) => text
+              _ => ""
+            }
+            let method_name = match map.get("method") {
+              Some(String(text)) => text
+              _ => ""
+            }
+            if handle.trim().is_empty() || method_name.trim().is_empty() {
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: stateful method 需要非空 handle 与 method",
+              )
+            }
+            item["handle"] = Json::string(handle)
+            item["method"] = Json::string(method_name)
+          }
+          let args = match map.get("args") {
+            Some(Array(values)) => values
+            Some(_) =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: args 必须是数组",
+              )
+            None => []
+          }
+          item["args"] = Json::array(args)
+        } else {
+          if kind_seen == "stateful" {
+            raise error_invalid_format(
+              "input-seed",
+              "第 \{line_no} 行: 种子不能混用 argv 与 stateful 项",
+            )
+          }
+          kind_seen = "argv"
+          item["kind"] = Json::string("argv")
+          for key in map.keys() {
+            if !allowed_keys.contains(key) {
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: 未知字段 \{key}（种子只含输入：argv/stdin/cwd/env）",
+              )
+            }
+          }
+          let argv = match map.get("argv") {
+            Some(value) => seed_json_string_array(value, "argv", line_no)
+            None => []
+          }
+          item["argv"] = Json::array(argv)
+          let stdin_text = match map.get("stdin") {
+            Some(String(text)) => text
+            Some(_) =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: stdin 必须是字符串",
+              )
+            None => ""
+          }
+          item["stdin"] = Json::string(stdin_text)
+          match map.get("cwd") {
+            Some(String(text)) =>
+              if !text.is_empty() {
+                item["cwd"] = Json::string(text)
+              }
+            Some(_) =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: cwd 必须是字符串",
+              )
+            None => ()
+          }
+          match map.get("env") {
+            Some(value) => {
+              let env = seed_json_env_object(value, line_no)
+              if env.length() > 0 {
+                item["env"] = Json::object(env)
+              }
+            }
+            None => ()
+          }
         }
-      }
       _ =>
         raise error_invalid_format(
           "input-seed",
