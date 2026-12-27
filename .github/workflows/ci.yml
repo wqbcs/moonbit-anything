@@ -1197,6 +1197,23 @@ jobs:
         run: |
           moon run --target native cmd/moonbit-anything -- coverage hello --dir examples/hello
           moon run --target native cmd/moonbit-anything -- confidence hello --dir examples/hello
+          # W116 / CS-121：coverage --strict 透传到 diff_recordings（错误消息差异仅在 strict 下计为 error_diff）
+          rm -rf .ci-cov-strict && mkdir -p .ci-cov-strict
+          cat > .ci-cov-strict/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"covdemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-cov-strict/recording.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"covdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"error":{"type":"TypeError","message":"assert A"}}}
+          JSONL
+          cat > .ci-cov-strict/observed.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"covdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"error":{"type":"TypeError","message":"assert B"}}}
+          JSONL
+          moon run --target native cmd/moonbit-anything -- coverage covdemo --dir .ci-cov-strict --json > .ci-cov-strict/loose.json
+          grep -A 2 '"error_branches"' .ci-cov-strict/loose.json | grep -q '"covered": 1'
+          moon run --target native cmd/moonbit-anything -- coverage covdemo --dir .ci-cov-strict --json --strict > .ci-cov-strict/strict.json
+          grep -A 2 '"error_branches"' .ci-cov-strict/strict.json | grep -q '"covered": 0'
 
       - name: built-in replay produces observed.jsonl
         run: |

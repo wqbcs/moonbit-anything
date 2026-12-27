@@ -175,7 +175,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Selftest => ["only", "json"]
     Info => ["json", "dir", "root"]
     Bridge => ["dir", "root", "out", "ir", "entry", "force", "lang", "target"]
-    Coverage => ["dir", "root", "json", "target"]
+    Coverage => ["dir", "root", "json", "target", "strict"]
     Confidence =>
       [
         "dir", "root", "json", "accept-known-diffs", "float-tolerance", "target",
@@ -255,7 +255,7 @@ pub fn help_text() -> String {
     "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>；--strict）",
     "  selftest           植入造假端口并验证工具会拒绝（12 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
     "  info [unit]        打印工具链版本与支持的 target（--json；给 unit 时附 manifest 摘要）",
-    "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>）",
+    "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>；--strict）",
     "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>）",
     "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>；--strict",

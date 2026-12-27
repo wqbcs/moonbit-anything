@@ -560,7 +560,12 @@ fn analyze_unit_coverage(
   unit : String,
   roots : @model.PathRoots,
   target? : String,
+  strict? : Bool,
 ) -> (@model.CoverageAnalysis, String, String, Bool) raise @model.EngineError {
+  let is_strict = match strict {
+    Some(flag) => flag
+    None => false
+  }
   let (recording_path, observed_path) = match target {
     Some(t) => @model.target_recording_paths(fs, dir, unit, t)
     None => default_recording_paths(fs, dir)
@@ -576,7 +581,12 @@ fn analyze_unit_coverage(
   if fs.exists(observed_path) {
     observed_present = true
     let observed_lines = @model.split_text_lines(fs.read(observed_path))
-    let diffs = @model.diff_recordings(lines, observed_lines, roots~)
+    let diffs = @model.diff_recordings(
+      lines,
+      observed_lines,
+      roots~,
+      strict=is_strict,
+    )
     error_diffs = @model.error_diff_case_ids(diffs)
   }
   let analysis = @model.analyze_coverage(
@@ -2003,6 +2013,7 @@ async fn main {
       unit,
       path_roots,
       target?=target_opt,
+      strict=parsed.has_flag("strict"),
     ) catch {
       err => die_engine(err)
     }

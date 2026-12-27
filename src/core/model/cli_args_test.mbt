@@ -151,7 +151,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ["info", "--json"],
     ["info", "hello", "--dir", "examples/hello", "--json"],
     ["info", "hello", "--root", ".ci-root"],
-    ["coverage", "u", "--dir", "d", "--json"],
+    ["coverage", "u", "--dir", "d", "--json", "--strict"],
     ["confidence", "u", "--dir", "d", "--json", "--accept-known-diffs", "1"],
     ["bridge", "u", "--dir", "d", "--out", "o", "--ir", "i.json", "--force"],
     ["bridge", "u", "--entry", "text.ts", "--out", "o"],

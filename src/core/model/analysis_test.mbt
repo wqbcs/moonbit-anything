@@ -225,3 +225,25 @@ test "IP-14 error_diff_case_ids 去重并保留 error/error-missing" {
   assert_eq(ids.length(), 1)
   assert_eq(ids[0], "c0002")
 }
+
+///|
+/// W116 / CS-121：coverage --strict 透传到 diff_recordings——错误消息首断言片段不同在
+/// 非 strict 下不算差异，strict 下产生 error 差异（error_diff_case_ids 含该 case）。
+test "W116 / CS-121 coverage strict：错误消息差异仅在 strict 下计为 error_diff" {
+  let header =
+    #|{"t":"header","schema":"moonbit-anything/recording@1","unit":"cov","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+  let expected : Array[String] = [
+    header, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":{\"type\":\"TypeError\",\"message\":\"assert A\"}}}",
+  ]
+  let observed : Array[String] = [
+    header, "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0,\"error\":{\"type\":\"TypeError\",\"message\":\"assert B\"}}}",
+  ]
+  let loose_diffs = @model.diff_recordings(expected, observed) catch { _ => [] }
+  assert_eq(@model.error_diff_case_ids(loose_diffs).length(), 0)
+  let strict_diffs = @model.diff_recordings(expected, observed, strict=true) catch {
+    _ => []
+  }
+  let ids = @model.error_diff_case_ids(strict_diffs)
+  assert_eq(ids.length(), 1)
+  assert_eq(ids[0], "c0001")
+}

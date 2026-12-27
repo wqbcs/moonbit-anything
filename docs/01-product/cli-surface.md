@@ -229,10 +229,10 @@ moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --
 
 ### `coverage` / `confidence`
 ```
-moonbit-anything coverage <unit> [--json] [--target <js|native>]
+moonbit-anything coverage <unit> [--json] [--target <js|native>] [--strict]
 moonbit-anything confidence <unit> [--json] [--target <js|native>] [--strict]
 ```
-报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）与 `--strict`（W103 / CS-108，与 `diff`/`gate` 同语义，关闭归一化步骤 1–4、6–10 仅保留第 5 步）；`coverage` 不做值比较，不接受该选项；两者均接受 `--target <js|native>`（W80 / CS-85：按 `manifest.recordings[T]` 与 `observed.<T>.jsonl` 评估；`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）：
+报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）与 `--strict`（W103 / CS-108，与 `diff`/`gate` 同语义，关闭归一化步骤 1–4、6–10 仅保留第 5 步）；`coverage` 同样接受 `--strict`（W116 / CS-121：透传内部 `diff_recordings` 推导 error 分支差异；strict 下错误签名按首个断言片段比较，消息片段不同会产生 `error` 差异并降低 `error_branches.covered`），但不做数值比较、不接受 `--float-tolerance`；两者均接受 `--target <js|native>`（W80 / CS-85：按 `manifest.recordings[T]` 与 `observed.<T>.jsonl` 评估；`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）：
 
 ```json
 { "schema": "moonbit-anything/coverage@1", "unit": "my-cli", "target": "js", "observed": true,
@@ -427,6 +427,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-118 | W113：CI `cli-e2e` 固化 W107/W108——bridge 步骤新增 `.ci-mbti/unit` manifest 场景（`bridge mbtidemo --dir … --ir .mbti` 写 `bridge-ir.json` 且 manifest 增 `"bridge":{"ir":"bridge-ir.json","lang":"mbti"}`）；新增 `info manifest summary` 步骤断言 `info hello --json` 的 `recordings`/`watch_files`/`nondeterministic` 与 `info stateful --json` 的 `port`/`port_target`；CI-only（无代码/测试变更） |
 | CS-119 | W114 / VR-21：`selftest` 增第 11 类 `missing-case`（observed 漏掉一条录制用例，expected 两条而 observed 只一条 → 必须被拒，不得静默当作全部匹配）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出/帮助同步为 11 类；CI selftest 步骤断言 11 行 + `missing-case: rejected` + JSON tactic；`selftest_test` 全量断言更新 + 专项用例 +1 则；`cli_args` 帮助 11 类 |
 | CS-120 | W115 / VR-21：`selftest` 增第 12 类 `extra-case`（observed 多出一条录制未声明的用例，expected 一条而 observed 两条 → 必须被拒，不得静默忽略）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出/帮助同步为 12 类；CI selftest 步骤断言 12 行 + `extra-case: rejected` + JSON tactic；`selftest_test` 全量断言更新 + 专项用例 +1 则；`cli_args` 帮助 12 类 |
+| CS-121 | W116：`coverage` 接受 `--strict`——`analyze_unit_coverage` 增 `strict? : Bool` 并透传到内部 `diff_recordings`（error 分支差异推导）；strict 下错误消息首断言片段不同会产生 `error` 差异，因此 `error_branches.covered` 可能低于非 strict；`cli_args` Coverage 白名单加 `strict` + 帮助；`cli_args_test` 白名单正例扩展；`analysis_test` +1 则；CI `coverage / confidence smoke` 步骤增 loose/strict 对比断言 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
