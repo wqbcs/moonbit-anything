@@ -27,13 +27,13 @@ description: 为一个待迁移的程序生成 mba 可用的合成录制（recor
 
    ```json
    {"schema":"moonbit-anything/input-set@1","unit":"my-cli","target":"js",
-    "items":[{"id":"c9001","argv":["--help"],"stdin":""}]}
+    "items":[{"id":"c9001","kind":"argv","argv":["--help"],"stdin":""}]}
    ```
 
 2. **用内建 `replay --plan` 跑原程序并产出观测**
 
    ```bash
-   moon run --target native cmd/moonbit-anything -- replay <录制路径> --plan input-set.json \
+   mba replay <录制路径> --plan input-set.json \
      --entry <原程序入口> --out observed-original.jsonl
    ```
 
@@ -78,5 +78,5 @@ description: 为一个待迁移的程序生成 mba 可用的合成录制（recor
 ## 完成标准
 
 - `mba scan <unit>` 退出码 0
-- 再跑一次原程序 + driver，`diff` 与原录制一致（证明可重放）
+- 用内建 `replay`（或 `replay --plan`）再跑一次原程序，`diff` 与原录制一致（证明可重放）
 - `manifest.json` 的 `targets`/`recordings` 自洽（`parse_manifest` 能通过）

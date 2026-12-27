@@ -49,7 +49,7 @@ ls .mbt-anything/units/<unit>/   # 期望：manifest.json + recording.jsonl
 4. **产出观测**（内建 `replay` 子命令负责执行；有状态录制自动走 JSON 行协议）
 
    ```bash
-   moon run --target native cmd/moonbit-anything -- replay \
+   mba replay \
      .mbt-anything/units/<unit>/recording.jsonl \
      --entry moonbit-anything/port/<entry> \
      --out .mbt-anything/units/<unit>/observed.jsonl
@@ -81,7 +81,7 @@ ls .mbt-anything/units/<unit>/   # 期望：manifest.json + recording.jsonl
 | 把录制值硬编码进端口 | VR-19 会判 `suspected-hardcode` 并让 gate 失败 |
 | 忽略错误分支（永远返回成功） | 录制里的 `error` 用例会以 `error-missing` 报出 |
 | 用 `known-diffs` 掩盖真实差异 | 每条豁免必须有人署名 + 理由；比例 >20% 会告警 |
-| 让端口回退到原程序 | 默认计入 `fail`（`--allow-fallback` 才能放行，且会在 `not_proven` 标注） |
+| 让端口回退到原程序 | 默认计入 `fail`；`--allow-fallback` 未接线（W42 / CS-53，传入即 `Usage` 2） |
 
 ## 完成标准
 
