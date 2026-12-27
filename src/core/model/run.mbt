@@ -201,3 +201,47 @@ pub fn default_recording_for(
     (recording_file(), observed_file())
   }
 }
+
+///|
+/// W80 / CS-85：按 `--target T` 解析 unit 的录制/观测路径（MF-11 / MF-15 / VR-25）：
+/// manifest 必须含 T；录制取 `recordings[T]`；观测优先 `observed.<T>.jsonl`，回退 `observed.jsonl`；
+/// 录制 header 的 target 必须等于 T，否则 InvalidFormat 4。
+pub fn target_recording_paths(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+  target : String,
+) -> (String, String) raise EngineError {
+  let manifest_text = fs.read(dir + "/" + manifest_file())
+  let manifest = parse_manifest(manifest_text, unit)
+  validate_bridge_ir(fs, dir, manifest)
+  if !manifest.targets().contains(target) {
+    raise error_invalid_format(
+      "manifest",
+      "manifest 中没有 target=\{target} 的录制；先 record --target \{target}（MF-11）",
+    )
+  }
+  let name = match manifest.recording_for(target) {
+    Some(file) => file
+    None => recording_file()
+  }
+  let rec_path = dir + "/" + name
+  let lines = split_text_lines(fs.read(rec_path))
+  if lines.length() == 0 {
+    raise error_invalid_format("recording", "录制不能为空")
+  }
+  let header = parse_header(lines[0])
+  if header.target() != target {
+    raise error_invalid_format(
+      "recording",
+      "manifest.recordings[\{target}] 指向的录制 target=\{header.target()}，与请求不一致（VR-25）",
+    )
+  }
+  let specific = dir + "/observed." + target + ".jsonl"
+  let observed_path = if fs.exists(specific) {
+    specific
+  } else {
+    dir + "/" + observed_file()
+  }
+  (rec_path, observed_path)
+}

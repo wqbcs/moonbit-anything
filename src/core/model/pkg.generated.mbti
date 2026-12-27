@@ -420,6 +420,8 @@ pub fn summarize_coverage(Array[String], Bool) -> Coverage raise EngineError
 
 pub fn tail(Array[String]) -> Array[String]
 
+pub fn target_recording_paths(FileSystem, String, String, String) -> (String, String) raise EngineError
+
 pub fn to_ctrf(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String]) -> @json.Json
 
 pub fn to_junit(unit~ : String, target~ : String, verdict~ : Verdict, diffs~ : Array[CaseDiff], not_proven~ : Array[String], warnings? : Array[String]) -> String

@@ -514,13 +514,46 @@ fn resolve_port_source(
 }
 
 ///|
+/// W80 / CS-85：证据类命令的 `--target` 取值（仅 js/native；all/wasm-gc/未知 → Usage 2）。
+fn optional_single_target(
+  parsed : @model.ParsedArgs,
+  command : String,
+) -> String? {
+  match parsed.flag("target") {
+    None => None
+    Some(value) =>
+      if value == "js" || value == "native" {
+        Some(value)
+      } else if value == "all" {
+        die(
+          2,
+          command +
+          " 不支持 --target all（请按单个 target 各跑一次）",
+        )
+      } else if value == "wasm-gc" {
+        die(
+          2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native",
+        )
+      } else {
+        die(2, "未知的 --target: " + value + "（可用: js/native）")
+      }
+  }
+}
+
+///|
 /// IP-14：读录制（+ 可选 observed）得到真实覆盖分析；返回 (analysis, unit, target, observed_present)。
+/// W80 / CS-85：`target` 存在时按 `target_recording_paths` 读取 `recordings[T]` 与 `observed.<T>.jsonl`。
 fn analyze_unit_coverage(
   fs : @model.FileSystem,
   dir : String,
+  unit : String,
   roots : @model.PathRoots,
+  target? : String,
 ) -> (@model.CoverageAnalysis, String, String, Bool) raise @model.EngineError {
-  let (recording_path, observed_path) = default_recording_paths(fs, dir)
+  let (recording_path, observed_path) = match target {
+    Some(t) => @model.target_recording_paths(fs, dir, unit, t)
+    None => default_recording_paths(fs, dir)
+  }
   let recording_text = fs.read(recording_path)
   let lines = @model.split_text_lines(recording_text)
   if lines.length() == 0 {
@@ -1855,8 +1888,17 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
+    let target_opt = optional_single_target(parsed, "coverage")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
     let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
-      fs, dir, path_roots,
+      fs,
+      dir,
+      unit,
+      path_roots,
+      target?=target_opt,
     ) catch {
       err => die_engine(err)
     }
@@ -1898,8 +1940,14 @@ async fn main {
       err => die_engine(err)
     }
     let fs = @model.default_filesystem()
-    let fuzz_target = recording_header_target(fs, dir) catch {
-      err => die_engine(err)
+    let target_opt = optional_single_target(parsed, "confidence")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
+    let fuzz_target = match target_opt {
+      Some(t) => t
+      None => recording_header_target(fs, dir) catch { err => die_engine(err) }
     }
     let fuzz_scoped = @model.load_fuzz_summary(
       fs,
@@ -1933,6 +1981,7 @@ async fn main {
       mbt_any_version="0.0.1",
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
+      target?=target_opt,
       tolerance=float_tolerance,
       roots=path_roots,
       port_source?,
@@ -1945,8 +1994,12 @@ async fn main {
       evaluation, "端口构建/测试：未执行（confidence 不做构建/测试；需要构建证据请用 gate）",
     )
     // IP-14：confidence = 真实覆盖/证据 + evaluation 的 verdict/not_proven（CS-07…CS-09）
-    let (conf_rec_path, _) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let (conf_rec_path, _) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let rec_lines = @model.split_text_lines(
       fs.read(conf_rec_path) catch {

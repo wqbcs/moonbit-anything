@@ -222,10 +222,10 @@ moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --
 
 ### `coverage` / `confidence`
 ```
-moonbit-anything coverage <unit> [--json]
-moonbit-anything confidence <unit> [--json]
+moonbit-anything coverage <unit> [--json] [--target <js|native>]
+moonbit-anything confidence <unit> [--json] [--target <js|native>]
 ```
-报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）；`coverage` 不做值比较，不接受该选项：
+报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）；`coverage` 不做值比较，不接受该选项；两者均接受 `--target <js|native>`（W80 / CS-85：按 `manifest.recordings[T]` 与 `observed.<T>.jsonl` 评估；`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）：
 
 ```json
 { "schema": "moonbit-anything/coverage@1", "unit": "my-cli", "target": "js", "observed": true,
@@ -384,6 +384,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-82 | W77 / RF-16 / CS-66：stateful 回放采集文件副作用——`observed_stateful_line(action, expect, files?)` 将 `files` 合入 `expect` 对象（保留 handle/ok/err 或 error/detail）；`replay_stateful_actions_native` 新增 `watch_files`，每动作结束后按 RF-16 glob 语义快照受监视文件（基目录 CLI cwd，端口进程继承同一 cwd）写入 observed `expect.files`（空快照不写键）；`replay_stateful_native`/`replay_stateful_plan_native` 增参并由 `replay_to_observed_native`/`replay_plan_native` 透传（`replay`/`replay --plan`/`diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench` 自动生效）；`kind=stateful` 计划同步采集 |
 | CS-83 | W78 / VR-29：`diff --target all`——遍历 `manifest.targets`，逐 target 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）执行评估（跳过 gate 专属的构建/测试、fuzz 证据与端口/契约 note）；`--json` 输出分组 report@1 `{schema, unit, verdict, targets: {T: <单 target 报告>}}`，顶层 verdict 取最差（error>fail>pass），退出码按最差；人读按 target 分组；与 `--replay`、投影选项（`--report-junit` 等）互斥 → `Usage` 2；`wasm-gc` 仍 `Usage` 2；空 targets → `Usage` 2；W73 / CS-78 的「diff --target all → 2」撤回；`diff/gate --target all` 均按 W45 / CS-57 追加「观测来源：磁盘 observed.jsonl」not_proven 行 |
 | CS-84 | W79 / RF-23：`scan` 端口源目录在 js 后端同样递归——`collect_port_scan_files` js 分支经 `js_scan_port_files_raw`（Node `getBuiltinModule("fs"/"path")`、`readdirSync`、`statSync`）递归枚举并返回 JSON 路径数组；与 native 同一规则：跳过 `_build`/`target`/`node_modules`/`.git`，只收非测试 `.mbt`（排除 `_test`/`_wbtest`）/`.js`/`.mjs`/`.cjs`，路径分隔符归一为 `/`；读取/stat 失败静默跳过该目录/项 |
+| CS-85 | W80 / MF-11 / MF-15 / VR-25：`coverage` 与 `confidence` 支持 `--target <js|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：模型新增 `target_recording_paths(fs, dir, unit, target)`（读 manifest；T 必须在 targets；录制取 `recordings[T]`；观测优先 `observed.<T>.jsonl` 回退 `observed.jsonl`；录制 header target 必须等于 T，否则 `InvalidFormat` 4）；`coverage` 经 `analyze_unit_coverage(target?)` 读取目标录制/观测，`confidence` 以 `run_unit(target=T)` 评估且 fuzz 证据按 T 过滤；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Coverage/Confidence 白名单加 `target` + 帮助更新 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
