@@ -544,6 +544,9 @@ pub fn error_file_from_location(location : String) -> String? {
     _ =>
       if location.has_prefix("fuzz.") && location.has_suffix(".json") {
         Some(location)
+      } else if location.contains("/") || location.contains("\\") {
+        // W144 / CS-149：loc 本身是文件路径（如 `<dir>/recording.jsonl`）
+        Some(location)
       } else {
         None
       }

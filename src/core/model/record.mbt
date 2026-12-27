@@ -201,7 +201,7 @@ pub fn record_from_observed(
     actions.push(json_line(value))
     index = index + 1
   }
-  let parsed = parse_actions(actions)
+  let parsed = parse_actions(actions, first_line=2)
   if parsed.length() != actions.length() {
     raise error_invalid_format("observed", "动作数量校验失败")
   }

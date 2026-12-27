@@ -298,9 +298,12 @@ fn recording_header_target(
   let text = fs.read(recording_path)
   let lines = @model.split_text_lines(text)
   if lines.length() == 0 {
-    raise @model.error_invalid_format("recording", "录制不能为空")
+    raise @model.error_invalid_format(recording_path, "录制不能为空")
   }
-  @model.parse_header(lines[0]).target()
+  let header = @model.parse_header(lines[0]) catch {
+    err => raise @model.error_with_file(err, recording_path)
+  }
+  header.target()
 }
 
 ///|
@@ -1592,7 +1595,7 @@ async fn main {
       die_engine(@model.error_invalid_format("observed", "观测文件为空"))
     }
     let observed_header = @model.parse_header(observed_lines[0]) catch {
-      err => die_engine(err)
+      err => die_engine_recording(err, observed_path)
     }
     let target_for_record = observed_header.target()
     note_error_target(target_for_record)
@@ -2215,7 +2218,7 @@ async fn main {
       die_engine(@model.error_invalid_format("recording", "录制不能为空"))
     } else {
       @model.parse_header(rec_lines[0]) catch {
-        err => die_engine(err)
+        err => die_engine_recording(err, conf_rec_path)
       }
     }
     let analysis = @model.analyze_coverage(
@@ -2445,7 +2448,7 @@ async fn main {
       die_engine(@model.error_invalid_format("recording", "录制不能为空"))
     }
     let header = @model.parse_header(recording_lines[0]) catch {
-      err => die_engine(err)
+      err => die_engine_recording(err, drift_rec_path)
     }
     note_error_target(header.target())
     let observed_lines = @harness.replay_to_observed_native(
@@ -2533,7 +2536,7 @@ async fn main {
       )
     }
     let header = @model.parse_header(recording_lines[0]) catch {
-      err => die_engine(err)
+      err => die_engine_recording(err, mutate_rec_path)
     }
     note_error_target(header.target())
     let baseline_diffs = @model.diff_recordings(

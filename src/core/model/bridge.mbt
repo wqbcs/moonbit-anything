@@ -29,7 +29,7 @@ pub fn generate_port(
     raise error_invalid_format("recording", "录制不能为空")
   }
   let header = parse_header(expected[0])
-  let actions = parse_actions(tail(expected))
+  let actions = parse_actions(tail(expected), first_line=2)
   for action in actions {
     if action.kind() != "call" {
       raise error_invalid_format(

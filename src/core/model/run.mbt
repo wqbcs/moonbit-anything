@@ -97,10 +97,13 @@ pub fn run_unit(
       (name, dir + "/" + observed_name)
     }
   }
-  let expected = split_text_lines(fs.read(dir + "/" + recording_name))
+  let recording_path = dir + "/" + recording_name
+  let expected = split_text_lines(fs.read(recording_path))
   if expected.length() == 0 {
     raise error_invalid_format("recording", "录制不能为空")
   }
+  // W144 / CS-149：行解析错误带文件路径与行号（ER-08 context.file/line）
+  validate_recording_lines(expected, recording_path)
   match target {
     Some(requested) => {
       let header = parse_header(expected[0])
@@ -118,6 +121,9 @@ pub fn run_unit(
   } else {
     let empty : Array[String] = []
     empty
+  }
+  if observed.length() > 0 {
+    validate_recording_lines(observed, observed_path, validate_handles=false)
   }
   let roots_unwrapped = match roots {
     Some(value) => value
@@ -281,4 +287,27 @@ pub fn bridge_source_recording_path(
     return dir + "/" + rec_name
   }
   default_rec
+}
+
+///|
+/// W144 / CS-149：以文件路径标注录制/观测行解析错误（`loc` 换成 file，消息带「第 N 行」）。
+/// header 校验第 1 行；动作从第 2 行起；`validate_handles=false` 用于观测侧。
+pub fn validate_recording_lines(
+  lines : Array[String],
+  file : String,
+  validate_handles? : Bool,
+) -> Unit raise EngineError {
+  if lines.length() == 0 {
+    return
+  }
+  let _ = parse_header(lines[0]) catch {
+    err => raise error_with_file(err, file)
+  }
+  let check = match validate_handles {
+    Some(flag) => flag
+    None => true
+  }
+  let _ = parse_actions(tail(lines), validate_handles=check, first_line=2) catch {
+    err => raise error_with_file(err, file)
+  }
 }

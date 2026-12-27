@@ -484,9 +484,13 @@ pub fn diff_recordings(
     )
   }
   // 结构校验：未知 t / id 倒序 / 缺 expect 必须在这里就失败（RF-10/11/12）
-  let _ = parse_actions(tail(expected), validate_handles=check_handles)
+  let _ = parse_actions(
+    tail(expected),
+    validate_handles=check_handles,
+    first_line=2,
+  )
   // observed 侧不校验 handle 关系（A6：端口分配不同 handle 属行为差异）
-  let _ = parse_actions(tail(observed), validate_handles=false)
+  let _ = parse_actions(tail(observed), validate_handles=false, first_line=2)
   let expected_ids : Array[String] = []
   let expected_expects : Array[Json] = []
   let observed_ids : Array[String] = []

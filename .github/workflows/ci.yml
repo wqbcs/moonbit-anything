@@ -1199,6 +1199,30 @@ jobs:
           test "$code" -eq 4
           echo "$out" | grep -q '"file": "fuzz.json"'
 
+      - name: recording parse errors carry error.context file/line (W144 / CS-149)
+        run: |
+          rm -rf .ci-bad-args && mkdir -p .ci-bad-args
+          cp examples/hello/manifest.json examples/hello/observed.jsonl .ci-bad-args/
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{not json}\n' > .ci-bad-args/recording.jsonl
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-bad-args --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"code": "invalid-format"'
+          echo "$out" | grep -q '"file": ".ci-bad-args/recording.jsonl"'
+          echo "$out" | grep -q '"line": "2"'
+          echo "$out" | grep -q '第 2 行'
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"ok"}}\n' > .ci-bad-args/recording.jsonl
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{not json}\n' > .ci-bad-args/observed.jsonl
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-bad-args --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"file": ".ci-bad-args/observed.jsonl"'
+          echo "$out" | grep -q '"line": "2"'
+
 
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |

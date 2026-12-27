@@ -169,3 +169,59 @@ test "W142 / CS-147 known-diffs 错误带 第 N 行" {
   assert_true(message =~ re"第 3 行")
   assert_eq(@model.error_line_from_message(message), Some(3))
 }
+
+///|
+/// W144 / CS-149：parse_actions/parse_header 错误消息带物理行号（第 N 行）。
+test "W144 / CS-149 parse_actions/parse_header 错误带 第 N 行" {
+  let lines : Array[String] = [
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}", "{not json}",
+  ]
+  let message = try {
+    let _ = @model.parse_actions(lines, first_line=2)
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(message =~ re"第 3 行")
+  assert_eq(@model.error_line_from_message(message), Some(3))
+  let default_message = try {
+    let _ = @model.parse_actions(["{not json}"])
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(default_message =~ re"第 1 行")
+  let header_message = try {
+    let _ = @model.parse_header("{not json}")
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(header_message =~ re"第 1 行")
+}
+
+///|
+/// W144 / CS-149：validate_recording_lines 把 loc 换成文件路径且消息带行号。
+test "W144 / CS-149 validate_recording_lines：错误带文件路径与行号" {
+  let lines : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}", "{not json}",
+  ]
+  let message = try {
+    @model.validate_recording_lines(lines, "u/recording.jsonl")
+    ""
+  } catch {
+    err => err.message()
+  }
+  assert_true(message =~ re"^u/recording.jsonl: 第 3 行")
+  assert_eq(
+    @model.error_file_from_location("u/recording.jsonl"),
+    Some("u/recording.jsonl"),
+  )
+  assert_eq(
+    @model.error_file_from_location("u/observed.jsonl"),
+    Some("u/observed.jsonl"),
+  )
+  assert_eq(@model.error_file_from_location("recording"), None)
+  assert_eq(@model.error_file_from_location("action"), None)
+}

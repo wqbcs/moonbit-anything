@@ -116,6 +116,13 @@ pub fn nondeterminism_matches(
 /// 校验录制首行，返回解析后的头信息。
 /// RF-06 必填字段、RF-07 target 取值、RF-08 clock 缺失必须声明 time。
 pub fn parse_header(line : String) -> RecordingHeader raise EngineError {
+  parse_header_inner(line) catch {
+    err => raise error_with_line(err, 1)
+  }
+}
+
+///|
+fn parse_header_inner(line : String) -> RecordingHeader raise EngineError {
   // RF-33：读取时容忍 UTF-8 BOM
   let json = @json.parse(strip_bom(line).clamped_view()) catch {
     _ => raise error_invalid_format("header", "不是合法 JSON")

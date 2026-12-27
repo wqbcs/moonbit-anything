@@ -98,3 +98,21 @@ pub fn EngineError::location(self : EngineError) -> String {
     _ => ""
   }
 }
+
+///|
+/// W144 / CS-149：给 `InvalidFormat` 的 `why` 加「第 N 行: 」前缀（其余错误原样返回）。
+pub fn error_with_line(err : EngineError, line : Int32) -> EngineError {
+  match err {
+    InvalidFormat(loc, why) => InvalidFormat(loc, "第 \{line} 行: " + why)
+    other => other
+  }
+}
+
+///|
+/// W144 / CS-149：把 `InvalidFormat` 的 `loc` 换成文件路径（其余错误原样返回）。
+pub fn error_with_file(err : EngineError, file : String) -> EngineError {
+  match err {
+    InvalidFormat(_, why) => InvalidFormat(file, why)
+    other => other
+  }
+}
