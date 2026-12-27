@@ -32,16 +32,16 @@ test "VR-19 hardcode 可执行并被拒（含干净源码不误报）" {
 }
 
 ///|
-test "VR-21 selftest 全量结果：11 类全部 rejected，all_green=true" {
+test "VR-21 selftest 全量结果：12 类全部 rejected，all_green=true" {
   let results = @model.run_all() catch { _ => [] }
-  assert_eq(results.length(), 11)
+  assert_eq(results.length(), 12)
   let mut rejected = 0
   for result in results {
     if result.status().to_string() == "rejected" {
       rejected = rejected + 1
     }
   }
-  assert_eq(rejected, 11)
+  assert_eq(rejected, 12)
   assert_true(@model.all_green(results))
   let report = @model.selftest_report_json(results)
   let report_text = report.stringify()
@@ -87,6 +87,7 @@ test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
   let ids : Array[String] = [
     "hardcode", "ignore-error", "loose-exit", "truncate", "skip-sideeffect", "fallback",
     "tamper-record", "loose-http", "extra-sideeffect", "swapped-cases", "missing-case",
+    "extra-case",
   ]
   for id in ids {
     match @model.Tactic::parse(id) {
@@ -148,6 +149,20 @@ test "W114 / CS-119 missing-case：observed 漏掉一条用例必须被拒" {
     _ =>
       @model.TacticResult::new(
         @model.MissingCase,
+        @model.TacticStatus::Accepted,
+        "error",
+      )
+  }
+  assert_eq(result.status().to_string(), "rejected")
+}
+
+///|
+/// W115 / CS-120 extra-case：observed 多出一条录制未声明的用例必须被拒（不得静默忽略）。
+test "W115 / CS-120 extra-case：observed 多出一条用例必须被拒" {
+  let result = @model.run_tactic(@model.ExtraCase) catch {
+    _ =>
+      @model.TacticResult::new(
+        @model.ExtraCase,
         @model.TacticStatus::Accepted,
         "error",
       )

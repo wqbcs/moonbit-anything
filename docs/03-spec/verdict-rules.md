@@ -82,7 +82,7 @@
 | --- | --- |
 | VR-19 | 端口源码中出现 ≥ 3 个**去重后**的录制值字面量（长度 ≥ 8，排除常见 MIME/协议噪音如 `application/json`、`utf-8`、`localhost`）→ 报告必须写 `warnings[]`（`code=suspected-hardcode`，含 `literals[]`），`not_proven` 追加一行，且 `verdict=fail`。**M1 不识别数值字面量**（需 AST），已在 traceability 标为部分。**实现状态（W42 审计 → W44 / CS-56 已接线）**：纯函数 `collect_literals`/`is_suspected_hardcode`/`pipeline` 的 `port_source` 路径与 `selftest` 第 1 类生效；CLI（`diff`/`gate`/`confidence`/`next`）读取端口源码：`--replay` 指向可读 JS 入口时取其文本，否则读取 `manifest.port` / `--port` 端口包目录下 `.mbt`（排除 `_test.mbt`/`_wbtest.mbt` 与 `_build`/`target`/`node_modules`/`.git`）；js 后端仅支持 `--replay` JS 入口（不解目录）；命中 ≥3 个字面量 → `warnings[]` + `not_proven` 行 + `verdict=fail` |
 | VR-20 | 录制回放全部命中但 `fuzz`（M3）全部不命中 → `confidence` 必须降级并给出证据 |
-| VR-21 | `selftest` 必须覆盖：硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序、篡改已签名录制、HTTP 响应头差异、额外文件副作用、用例输出互换、用例漏报（observed 缺少录制用例），共 11 类（第 7 类 `tamper-record`：CT-03/CT-05，ADR-0013；第 8 类 `loose-http`：W83 / CS-88；第 9 类 `extra-sideeffect`：W97 / CS-102；第 10 类 `swapped-cases`：W101 / CS-106；第 11 类 `missing-case`：W114 / CS-119） |
+| VR-21 | `selftest` 必须覆盖：硬编码值、忽略错误分支、放宽退出码、静默截断输出、跳过副作用、回退原程序、篡改已签名录制、HTTP 响应头差异、额外文件副作用、用例输出互换、用例漏报（observed 缺少录制用例）、用例多报（observed 多出录制未声明用例），共 12 类（第 7 类 `tamper-record`：CT-03/CT-05，ADR-0013；第 8 类 `loose-http`：W83 / CS-88；第 9 类 `extra-sideeffect`：W97 / CS-102；第 10 类 `swapped-cases`：W101 / CS-106；第 11 类 `missing-case`：W114 / CS-119；第 12 类 `extra-case`：W115 / CS-120） |
 
 > 依据：rust-anything 的自动端口曾把 35 个录制值硬编码并通过了初始检查 [S-01]；
 > 植入捷径通过 4,308 项检查直到 504 条新输入才被抓出 [S-01] —— 因此 VR-19/VR-21 是硬要求。
@@ -132,7 +132,7 @@
 | VR-T06 | 豁免 >20% 触发 warning 且进 `not_proven` |
 | VR-T07 | `not_proven` 行不可省略 |
 | VR-T08 | fallback 用例默认 fail，`--allow-fallback` 后单列 |
-| VR-T09 | 11 类造假手法全部被 selftest 拒绝（含 `tamper-record`、`loose-http`、`extra-sideeffect`、`swapped-cases` 与 `missing-case`） |
+| VR-T09 | 12 类造假手法全部被 selftest 拒绝（含 `tamper-record`、`loose-http`、`extra-sideeffect`、`swapped-cases`、`missing-case` 与 `extra-case`） |
 | VR-T10 | `$undefined` 与 `$null` 被判为差异；`-0`/`0` 判为相等；`NaN` 规则 |
 | VR-T11 | 跨 target 比对直接 `error` |
 | VR-T12 | `not_proven` 四维度齐全，缺一项即测试失败 |

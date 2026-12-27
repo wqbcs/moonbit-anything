@@ -99,7 +99,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/proc_capture`（组件 C4 / IP-16） | 完成 | RF-14/RF-15/DR-07/DR-12：`captured_stream_info`（文本/b64/截断/多字节边界）、`minimal_env`、native `run`（超时、临时 stdin、启动失败）；js 报 spawn-failed；独立包不依赖 CLI 与 model |
 | `core/harness`（组件 C1 / IP-16） | 完成 | DR-04…DR-30：回放共享层（one-shot / `--plan` / stateful / HTTP（`replay_http_native`，IP-20）/ `write_replay_output`），复用 `proc_capture`；CLI 仅做参数接线；js 报 Toolchain |
 | `core/model/http_replay`（IP-20） | 完成 | DR-26…DR-30 / CS-33：`recording_is_http`、`parse_http_actions`（仅 `t=http`）、`http_replay_url`（仅 loopback `$PORT`）、`http_replay_body_json`（哈希/明文/b64 镜像 RF-18）、`observed_http_line_json`、`http_replay_error_expect` |
-| `core/model/selftest` | 完成（M2 范围） | VR-21 的 11 类全部可执行并被拒：6 类基于行为差异 + `hardcode` 启发式 + 第 7 类 `tamper-record`（契约校验）+ 第 8 类 `loose-http`（W83 / CS-88，HTTP 响应头差异）+ 第 9 类 `extra-sideeffect`（W97 / CS-102，`files` 多出未声明文件）+ 第 10 类 `swapped-cases`（W101 / CS-106，用例输出互换）+ 第 11 类 `missing-case`（W114 / CS-119，observed 漏掉一条录制用例） |
+| `core/model/selftest` | 完成（M2 范围） | VR-21 的 12 类全部可执行并被拒：6 类基于行为差异 + `hardcode` 启发式 + 第 7 类 `tamper-record`（契约校验）+ 第 8 类 `loose-http`（W83 / CS-88，HTTP 响应头差异）+ 第 9 类 `extra-sideeffect`（W97 / CS-102，`files` 多出未声明文件）+ 第 10 类 `swapped-cases`（W101 / CS-106，用例输出互换）+ 第 11 类 `missing-case`（W114 / CS-119，observed 漏掉一条录制用例）+ 第 12 类 `extra-case`（W115 / CS-120，observed 多出一条用例） |
 | `core/model/fixtures` | 完成 | 真实 `moon build/test` 输出夹具（TS-13 的 oracle） |
 | `core/model/mooniface` | 完成（纯解析） | BR-13/VR-30：解析 `moon build`/`moon test` 输出，失败取首条错误；无法识别一律判失败 |
 | `core/model/platform` | 完成（抽象 + 内存实现） | `FileSystem` 接口与 fake：测试与 CI 无需真实磁盘（R-20 缓解） |
