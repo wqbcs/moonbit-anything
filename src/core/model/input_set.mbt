@@ -367,3 +367,27 @@ pub fn input_set_to_plan_text(
   out["items"] = Json::array(plan_items)
   Json::object(out).stringify()
 }
+
+///|
+/// W119 / CS-124：`replay --plan` 若收到 `input-set@1`（schema 匹配），先按与 `record --inputs`
+/// 同一规则转为计划文本（id 重编号 `c0001…`，支持 argv/stateful/http）；否则原样返回给计划解析。
+pub fn plan_text_maybe_input_set(
+  plan_text : String,
+) -> String raise EngineError {
+  let parsed = @json.parse(plan_text.clamped_view()) catch {
+    _ => return plan_text
+  }
+  match parsed {
+    Object(map) =>
+      match map.get("schema") {
+        Some(String(schema)) =>
+          if schema == "moonbit-anything/input-set@1" {
+            input_set_to_plan_text(plan_text, unit="")
+          } else {
+            plan_text
+          }
+        _ => plan_text
+      }
+    _ => plan_text
+  }
+}

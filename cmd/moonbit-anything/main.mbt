@@ -3238,7 +3238,10 @@ async fn main {
     }
     let observed_lines = match parsed.flag("plan") {
       Some(plan_path) => {
-        let plan_text = fs.read(plan_path) catch { err => die_engine(err) }
+        let raw_plan = fs.read(plan_path) catch { err => die_engine(err) }
+        let plan_text = @model.plan_text_maybe_input_set(raw_plan) catch {
+          err => die_engine(err)
+        }
         @harness.replay_plan_native(
           recording_text,
           plan_text,

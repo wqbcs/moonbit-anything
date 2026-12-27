@@ -322,6 +322,8 @@ pub fn plan_is_stateful(String) -> Bool raise EngineError
 
 pub fn plan_next_steps(unit~ : String, verdict~ : String, not_proven~ : Array[String], fuzz~ : FuzzSummary, port_declared~ : Bool, dir~ : String, kind? : String, target? : String, strict? : Bool, float_tolerance? : String) -> Array[NextStep]
 
+pub fn plan_text_maybe_input_set(String) -> String raise EngineError
+
 pub fn port_target_note(String, String) -> String?
 
 pub fn proxy_body_json(Bytes, save_cases? : Bool) -> @json.Json

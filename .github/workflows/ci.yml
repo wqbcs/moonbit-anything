@@ -662,6 +662,11 @@ jobs:
           grep -q '"id":"c0002"' .ci-inputs/recording.jsonl
           moon run --target native cmd/moonbit-anything -- replay .ci-inputs/recording.jsonl \
             --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl
+          # W119 / CS-124：replay --plan 直接接受 input-set@1（自动重编号为 c0001…）
+          moon run --target native cmd/moonbit-anything -- replay examples/hello/recording.jsonl \
+            --plan .ci-inputs/inputs.json --entry examples/hello/port.js --out .ci-inputs/observed-from-set.jsonl
+          grep -q '"id":"c0001"' .ci-inputs/observed-from-set.jsonl
+          grep -q '"id":"c0002"' .ci-inputs/observed-from-set.jsonl
           # W117 / CS-122：record --inputs 支持 kind=http 输入集（HTTP 计划回放 + 补齐 input）
           rm -rf .ci-inputs-http && mkdir -p .ci-inputs-http
           cat > .ci-inputs-http/inputs.json <<'JSON'

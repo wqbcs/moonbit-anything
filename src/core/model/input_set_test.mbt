@@ -189,3 +189,34 @@ test "W117 / CS-122 merge_http_plan_inputs：HTTP observed 行补齐 method/url/
   }
   assert_eq(code, 4)
 }
+
+///|
+/// W119 / CS-124：plan_text_maybe_input_set——input-set@1 自动转为 plan（argv/http），
+/// 其它计划文本与非法 JSON 原样返回（交给后续计划解析决定错误）。
+test "W119 / CS-124 plan_text_maybe_input_set：input-set@1 转 plan，其它文本原样" {
+  let argv_set = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"hello\",\"items\":[{\"id\":\"i0001\",\"kind\":\"argv\",\"argv\":[\"--help\"],\"stdin\":\"\"}]}"
+  let converted = @model.plan_text_maybe_input_set(argv_set) catch { _ => "" }
+  let items = @model.parse_plan_items(converted) catch { _ => [] }
+  assert_eq(items.length(), 1)
+  assert_eq(items[0].id(), "c0001")
+  assert_eq(items[0].argv(), ["--help"])
+  let http_set = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"h\",\"items\":[{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"}]}"
+  let http_plan = @model.plan_text_maybe_input_set(http_set) catch { _ => "" }
+  let actions = @model.parse_http_plan_actions(http_plan) catch { _ => [] }
+  assert_eq(actions.length(), 1)
+  assert_eq(actions[0].id(), "c0001")
+  assert_eq(actions[0].request_method(), "GET")
+  let raw_plan = "{\"schema\":\"moonbit-anything/fuzz@1\",\"items\":[{\"id\":\"c9001\",\"kind\":\"argv\",\"argv\":[]}]}"
+  assert_eq(
+    @model.plan_text_maybe_input_set(raw_plan) catch {
+      _ => "?"
+    },
+    raw_plan,
+  )
+  assert_eq(
+    @model.plan_text_maybe_input_set("not json") catch {
+      _ => "?"
+    },
+    "not json",
+  )
+}
