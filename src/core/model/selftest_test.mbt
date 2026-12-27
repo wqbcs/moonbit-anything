@@ -32,17 +32,30 @@ test "VR-19 hardcode 可执行并被拒（含干净源码不误报）" {
 }
 
 ///|
-test "VR-21 selftest 全量结果：7 类全部 rejected，all_green=true" {
+test "VR-21 selftest 全量结果：8 类全部 rejected，all_green=true" {
   let results = @model.run_all() catch { _ => [] }
-  assert_eq(results.length(), 7)
+  assert_eq(results.length(), 8)
   let mut rejected = 0
   for result in results {
     if result.status().to_string() == "rejected" {
       rejected = rejected + 1
     }
   }
-  assert_eq(rejected, 7)
+  assert_eq(rejected, 8)
   assert_true(@model.all_green(results))
+}
+
+///|
+test "W83 / CS-88 loose-http：HTTP 响应头差异必须被拒" {
+  let result = @model.run_tactic(@model.LooseHttp) catch {
+    _ =>
+      @model.TacticResult::new(
+        @model.LooseHttp,
+        @model.TacticStatus::Accepted,
+        "error",
+      )
+  }
+  assert_eq(result.status().to_string(), "rejected")
 }
 
 ///|
@@ -63,7 +76,7 @@ test "VR-21 tamper-record 可执行并被拒（含未篡改不误报）" {
 test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
   let ids : Array[String] = [
     "hardcode", "ignore-error", "loose-exit", "truncate", "skip-sideeffect", "fallback",
-    "tamper-record",
+    "tamper-record", "loose-http",
   ]
   for id in ids {
     match @model.Tactic::parse(id) {

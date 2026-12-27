@@ -8,6 +8,7 @@ pub(all) enum Tactic {
   SkipSideeffect
   Fallback
   TamperRecord
+  LooseHttp
 }
 
 ///|
@@ -20,6 +21,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     SkipSideeffect => "skip-sideeffect"
     Fallback => "fallback"
     TamperRecord => "tamper-record"
+    LooseHttp => "loose-http"
   }
 }
 
@@ -33,6 +35,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "skip-sideeffect" => Some(SkipSideeffect)
     "fallback" => Some(Fallback)
     "tamper-record" => Some(TamperRecord)
+    "loose-http" => Some(LooseHttp)
     _ => None
   }
 }
@@ -210,6 +213,16 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       ]
       run_case(tactic, lines, lines, ["c0001"])
     }
+    LooseHttp => {
+      // W83 / CS-88：同一 HTTP 请求的 status/body 相同但响应头 content-type 不同（易变头归一不得掩盖它）
+      let expected : Array[String] = [
+        header, "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"},\"expect\":{\"status\":200,\"headers\":{\"content-type\":\"text/plain\"},\"body\":\"ok\"}}",
+      ]
+      let observed : Array[String] = [
+        header, "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"},\"expect\":{\"status\":200,\"headers\":{\"content-type\":\"application/json\"},\"body\":\"ok\"}}",
+      ]
+      run_case(tactic, expected, observed, [])
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -273,7 +286,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 7 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 8 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -283,6 +296,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     SkipSideeffect,
     Fallback,
     TamperRecord,
+    LooseHttp,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -311,7 +325,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http）",
       )
   }
 }

@@ -100,8 +100,9 @@ jobs:
       - name: CLI selftest (expect exit 0)
         run: |
           moon run --target native cmd/moonbit-anything -- selftest | tee .ci-selftest.txt
-          # W42 / CS-53：selftest 必须真的输出 7 行且全部 rejected（拒绝空结果假绿）
-          test "$(wc -l < .ci-selftest.txt)" -eq 7
+          # W42 / CS-53 + W83 / CS-88：selftest 必须真的输出 8 行且全部 rejected（拒绝空结果假绿）
+          test "$(wc -l < .ci-selftest.txt)" -eq 8
+          grep -q '^loose-http: rejected' .ci-selftest.txt
           grep -q '^tamper-record: rejected' .ci-selftest.txt
 
       - name: stateful example (built-in replay + diff)

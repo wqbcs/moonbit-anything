@@ -151,7 +151,7 @@ moonbit-anything selftest [--only <tactic>]
 ```
 在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。
 
-`<tactic>` 取值（封闭集，与 VR-21 七类一一对应）：
+`<tactic>` 取值（封闭集，与 VR-21 八类一一对应）：
 
 | tactic | 植入的造假手法 |
 | --- | --- |
@@ -162,10 +162,11 @@ moonbit-anything selftest [--only <tactic>]
 | `skip-sideeffect` | 跳过文件副作用检查 |
 | `fallback` | 回退到原程序以"通过" |
 | `tamper-record` | 篡改已签名的录制或 manifest（改 expected / 改 manifest / 删文件） |
+| `loose-http` | 放过 HTTP 响应头差异（同一请求 status/body 相同，但 `content-type` 不同；易变头归一不得掩盖） |
 
 `--only <tactic>`：只跑指定一类；`<tactic>` 不在上表 → `Usage`（2）（CS-30）。
 
-**当前实现状态**：7 类全部可执行且应被拒（`rejected`）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
+**当前实现状态**：8 类全部可执行且应被拒（`rejected`）。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
 
 ### `bridge`
 ```
@@ -356,7 +357,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-50 | 路径占位符闭环（W39 / VR-01 第 5 步 / VR-02 / VR-03 / RF-21）：CLI 从环境推导路径根（home：`HOME` 优先、回退 `USERPROFILE`；tmp：`TMPDIR`/`TMP`/`TEMP`；root：当前工作目录）并注入全部比较与 `record`；`record`（含 `--inputs`/`--http-proxy`）把 `expect` 字符串与 `entry.path` 中命中根的子串替换为 `$HOME`/`$ROOT`/`$TMP`（长根优先），W68 / CS-73 起 `input.cwd` 也替换并可由内建回放还原（其余 input 字段不替换）；比较期（`diff`/`gate`/`next`/`confidence`/`coverage`/`drift`/`mutate`/`fuzz`/`bench`）把真实根与占位符归一到 `<home>`/`<root>`/`<tmp>`，对 stdout/stderr 与 JSON 字符串叶子（files/body 等）生效；`--strict` 仅保留第 5 步；发生路径引用时报告 `loosened` 增 `paths`；仅 `input.cwd` 支持占位符还原（其余 input 字段未实现） |
 | CS-51 | 内存/耗时数字归一（W40 / VR-01 第 7 步 / VR-02 / RF-09）：声明 `nondeterministic` 维度 `elapsed` 时非 strict 比较把 `<数字>[空格]ms`（单位大小写不敏感、前后有词边界）归一为 `<ms>`；声明 `memory` 时把 `<数字>[空格]mb` 归一为 `<mb>`；作用于 stdout/stderr 与 JSON 字符串叶子；`--strict` 关闭第 7 步不归一；命中时 `loosened` 记 `elapsed`/`memory`（未声明或未命中不登记）；单位仅 `ms`/`mb`（`s`/`kb`/`gb` 等未实现）；可通过编辑录制 header 的 `nondeterministic`（并 `contract --write` 重签）启用，或用 `record --nondeterministic` 声明（CS-52） |
 | CS-52 | 非确定维度声明闭环（W41 / RF-52 / MF-13）：`record --nondeterministic <csv>` 解析封闭集维度（去重、规范顺序 `time,elapsed,memory,unicode-normalization`；空条目/未知 → `Usage` 2），写入录制 header 与 manifest 的 `nondeterministic`；manifest 解析该字段（缺失 → 空数组，非法类型 → 4）；`diff`/`gate`/`next`/`confidence` 评估时比对 manifest 与录制 header 的维度集合，不一致以录制为准并在 `warnings[]` 增 `nondeterministic-mismatch` + `not_proven` 行（不阻断 verdict）；其余子命令不接受该选项。**W42 / CS-53 修订**：CLI 封闭集改为 `time,elapsed,memory`（未实现的 `unicode-normalization` → `Usage` 2） |
-| CS-53 | 反假绿 CLI 加固（W42 审计）：`selftest` 全量模式错误不再吞成空结果（错误 → 引擎退出码；结果为空 → 4），CI 断言 7 行输出且含 `tamper-record: rejected`；`--accept-known-diffs` 只接受非负十进制整数（`0x1`/`abc`/空 → `Usage` 2，不静默按 0）；`--allow-fallback` 因无数据源从未接线 → 白名单移除（传入 → `Usage` 2，CS-14/VR-17）；`--nondeterministic` 拒未实现维度 `unicode-normalization`（`Usage` 2，CS-52）；CI 修复 `set +e` 泄漏与 doctor `ok` 空断言 |
+| CS-53 | 反假绿 CLI 加固（W42 审计）：`selftest` 全量模式错误不再吞成空结果（错误 → 引擎退出码；结果为空 → 4），CI 断言 8 行输出且含 `tamper-record: rejected`（W83 / CS-88 起；原 7 行）；`--accept-known-diffs` 只接受非负十进制整数（`0x1`/`abc`/空 → `Usage` 2，不静默按 0）；`--allow-fallback` 因无数据源从未接线 → 白名单移除（传入 → `Usage` 2，CS-14/VR-17）；`--nondeterministic` 拒未实现维度 `unicode-normalization`（`Usage` 2，CS-52）；CI 修复 `set +e` 泄漏与 doctor `ok` 空断言 |
 | CS-54 | 诚实披露与契约加固（W42 审计）：`--strict` 下未放行的归一化步骤不登记 `loosened`（仅第 5 步 `paths` 可登记，VR-02/VR-03）；`contract.json` 的 `files` 为空或实际存在未列入契约的受保护文件（如事后新增 `known-diffs.jsonl`/fuzz 证据）→ `Contract`（4，消息说明），不再视为已签名（CT-03/CT-05）；`confidence` 的 `not_proven` 恒追加「端口构建/测试：未执行（confidence 不做构建/测试；需要构建证据请用 gate）」；`next` 读取 `known-diffs.jsonl` 按可见豁免数评估（不再因 `accepted_count=0` 退 4；只读咨询不要求 `--accept-known-diffs`） |
 | CS-55 | W43 审计收尾小修：MF-11 实现——`manifest.toolchain.moon` 与当前工具链不一致时报告 `warnings[].code="toolchain-mismatch"` 并在 `not_proven` 追加说明（只告警，不阻断 verdict）；RF-33 读取容忍 UTF-8 BOM（录制 header/动作行、manifest、known-diffs、fuzz 报告）；RF-16 在 `record_from_observed` 按 `watch_files` 裁剪 `expect.files`（`dir/**`/`*`/精确匹配；未声明或未命中则移除 `files` 键；W55 起 CLI `record --watch-files <csv>` 可声明 watch_files（未提供且无既有 manifest 时为 []））；`.js/.mjs/.cjs` 入口判定大小写不敏感（`is_js_entry`）；`proc_capture` 写 stdin 临时文件失败时清理临时目录 |
 | CS-56 | W44 审计收尾：① VR-19/CS-16 端口源码扫描接线（见 VR-19 注；CLI `diff`/`gate`/`confidence`/`next`）——命中 ≥3 个录制字面量时 `warnings[].code="suspected-hardcode"`（含 `literals[]`/`count`）且 `verdict=fail`；② `skip` 用例在 `judge` 前剔除（不再出现 `verdict=fail` 但 `diffs=[]`/`counts.diff=0` 的报告矛盾）；③ `write_text_file` 原子写（native `<path>.tmp`+rename，Windows 目标存在时先删再改名；js `writeFileSync`+`renameSync`；失败清理 `.tmp`，RV-10）；④ CI 新增 hardcode 检测步骤与 dead-port 超时放宽 |
@@ -387,6 +388,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-85 | W80 / MF-11 / MF-15 / VR-25：`coverage` 与 `confidence` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：模型新增 `target_recording_paths(fs, dir, unit, target)`（读 manifest；T 必须在 targets；录制取 `recordings[T]`；观测优先 `observed.<T>.jsonl` 回退 `observed.jsonl`；录制 header target 必须等于 T，否则 `InvalidFormat` 4）；`coverage` 经 `analyze_unit_coverage(target?)` 读取目标录制/观测，`confidence` 以 `run_unit(target=T)` 评估且 fuzz 证据按 T 过滤；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Coverage/Confidence 白名单加 `target` + 帮助更新 |
 | CS-86 | W81 / MF-11 / MF-15 / VR-25：`drift`/`mutate`/`bench` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：复用 `target_recording_paths` 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（回退 `observed.jsonl`；header target 校验 VR-25）；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Drift/Mutate/Bench 白名单加 `target` + 帮助更新 |
 | CS-87 | W82 / MF-11 / MF-15 / VR-25：`next`/`fuzz`/`reduce` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：三命令复用 `target_recording_paths` 读 `manifest.recordings[T]`（`next` 的 fuzz 证据与 `run_unit`、`fuzz` 的计划/执行、`reduce` 的计划/归约均按 T）；`next` 建议命令带 `--target <T>`（diff/gate/fuzz/reduce 与 `record --inputs`/`--http-proxy`；stateful `record --observed` 不带）；未提供保持 CS-65 默认解析；`cli_args` Next/Fuzz/Reduce 白名单加 `target` + 帮助更新 |
+| CS-88 | W83 / VR-21：`selftest` 增第 8 类 `loose-http`（HTTP 响应头差异）——同一 `t=http` 动作 `status`/`body` 相同而 `content-type` 不同时 `evaluate` 必须产出 `http-header` 差异并判 `rejected`；`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出同步为 8 类；`run_only("loose-http")` 可单独执行；未知 tactic 仍 `Usage` 2 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
