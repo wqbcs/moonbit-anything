@@ -23,7 +23,7 @@
 > # unit=hello verdict=fail cases=1 matched=0 diff=1 skipped=0   → exit 1
 >
 > moon run --target native cmd/moonbit-anything -- contract hello --dir examples/hello
-> # contract: ok (1 file(s))   → exit 0；改一行录制后 gate 拒绝（contract-mismatch → exit 4）
+> # contract: ok (2 file(s))   → exit 0；改一行录制后 gate 拒绝（contract-mismatch → exit 4）
 > ```
 >
 > `examples/hello/` 里的 `manifest.json` / `recording.jsonl` / `observed.jsonl` 都是合成数据。

@@ -76,20 +76,20 @@ virtual(implement: "moonbit-anything/platform")
 
 | 模块 | 状态 | 覆盖规格 |
 | --- | --- | --- |
-| `core/model/normalize` | 已完成（10 步中的 2 步） | VR-01（部分）、RF-33 |
+| `core/model/normalize` | 已完成（10 步全部实现） | VR-01/VR-02/VR-03（W39/W40/W57/W58/W68/W94/W96：步骤 5 路径占位符/跨 OS 分隔符/Windows 根大小写、步骤 7 ms/mb 数字、占位符还原）、RF-21/RF-33、CS-50/51/73/99/101 |
 | `core/model/counts` | 已完成 | VR-31 |
 | `core/model/error` | 已完成 | ER-01/02/04/09 |
 | `core/model/diff_kind` | 已完成 | VR-04/VR-14 |
-| `core/model/recording_header` | 已完成 | RF-06/07/08、RF-24/VC-03 |
-| `core/model/action` + `action_id` | 已完成 | RF-03/05/10/11/12 |
+| `core/model/recording_header` | 已完成 | RF-06/07/08、RF-24/VC-03；`parse_header` 错误带「第 1 行」（W144 / CS-149） |
+| `core/model/action` + `action_id` | 已完成 | RF-03/05/10/11/12、RF-13/27/28；`parse_actions(first_line?/line_numbers?)` 错误带「第 N 行」（W144/W149 / CS-149/CS-154） |
 | `core/model/compare_json` | 已完成 | `body-field`、VR-23/33/34 |
 | `core/model/sentinel` | 已完成 | RF-30、VR-22 |
 | `core/model/compare` | 已完成（纯函数） | `missing`/`extra`/`stdout`/`stderr`/`exit`/`files`/`http-*`/`error`/`error-missing`（VR-37：error 归类优先）路由、VR-25 |
 | `core/model/exemption` | 已完成 | VR-09…VR-12/VR-14 |
 | `core/model/judge` | 部分完成 | VR-13/14/18（VR-29 的 `worst` 在 `verdict`，未在 judge 内；VR-18 的 error 路径仅在 `format_ok=false` 时可触发） |
-| `core/model/report` | **部分完成** | `report@1` 与 VR-15；`diffs[].loc`（CS-12：可解码字符串值的首差异行列）、`truncated`（CS-19）、人读差异明细 + unified 上下文（CS-25，`core/diff` Myers）；`error_report_json`（ER-07/08）与 `group_target_reports`（VR-29）；`fallback` 恒 false、`skipped_reasons` 已结构化（M2 补 JUnit/TAP 投影） |
+| `core/model/report` | 完成（M2 范围） | `report@1` 与 VR-15；`diffs[].loc`（CS-12：可解码字符串值的首差异行列）、`truncated`（CS-19）、人读差异明细 + unified 上下文（CS-25，`core/diff` Myers）；`error_report_json`（ER-07/08）与 `group_target_reports`（VR-29）；`fallback` 恒 false、`skipped_reasons` 已结构化；JUnit/TAP/SARIF/CTRF 投影在 `junit`/`projections`（IO-02…IO-05）；`error_line_from_message`（W141）、`error_file_from_location`（W142/W144）、`error_target_merged`（W110） |
 | `core/model/analysis` | 完成（IP-14） | VR-26/VR-38/CS-07…CS-09：真实 `dimensions`（argv/stdin/env）、`surfaces`（files/http/exit/stdout/stderr）、`analyze_coverage`（error_covered + evidence）、`valid_evidence`、`coverage_json`（`coverage@1`） |
-| `core/model/manifest` | 完成 | MF-05…MF-10、MF-16（可选 `port` 字段）、MF-17（`contract.json`） |
+| `core/model/manifest` | 完成 | MF-05…MF-10、MF-16（可选 `port` 字段）、MF-17（`contract.json`）、MF-18（可选 `port_target`） |
 | `core/model/known_diffs` | 完成 | VR-09/VR-11/VR-28 |
 | `core/model/unit` | 完成 | 读入文本后的单入口编排 |
 | `core/model/contract`（IP-11 / ADR-0013） | 完成 | CT-01…CT-07：`sha256_hex` / `sha256_hex_bytes` / `contract_text` / `verify_contract`（依赖 `gmlewis/sha256@0.18.4`）；`record` 自动签名；`contract` 命令校验/重签；`gate` 校验契约 |
@@ -97,7 +97,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/trace`（IP-15） | 完成 | CS-27：规则 ID 定义/引用扫描（已知前缀白名单 + 可选后缀字母）、静态测试数、traceability 悬空检查；`trace_report_json`/`trace_summary_lines`；`cmd/.../trace_runner.mbt` native 遍历 |
 | `core/model/http_proxy`（IP-13） | 完成 | RF-17/18/20/31/39…RF-44：显式代理捕获的纯函数层（`$PORT` 占位、目标解析、头归一、body 哈希/明文、http 动作渲染、`--save-cases`/`--target` 校验）；`cmd/.../http_proxy_runner.mbt` native 代理监听与缓冲转发 |
 | `core/proc_capture`（组件 C4 / IP-16） | 完成 | RF-14/RF-15/DR-07/DR-12：`captured_stream_info`（文本/b64/截断/多字节边界）、`minimal_env`、native `run`（超时、临时 stdin、启动失败）；js 报 spawn-failed；独立包不依赖 CLI 与 model |
-| `core/harness`（组件 C1 / IP-16） | 完成 | DR-04…DR-32：回放共享层（one-shot / `--plan` / stateful（含 `kind=stateful` 计划 DR-32）/ HTTP（`replay_http_native` + 计划驱动 `replay_http_plan_native`，IP-20/IP-21，W127 起计划驱动 observed 保留 `input`）/ `write_replay_output`），复用 `proc_capture`；CLI 仅做参数接线；js 报 Toolchain |
+| `core/harness`（组件 C1 / IP-16） | 完成 | DR-04…DR-32：回放共享层（one-shot / `--plan` / stateful（含 `kind=stateful` 计划 DR-32）/ HTTP（`replay_http_native` + 计划驱动 `replay_http_plan_native`，IP-20/IP-21，W127 起计划驱动 observed 保留 `input`）/ `write_replay_output`），复用 `proc_capture`；CLI 仅做参数接线；W147 / CS-152 增 `watch_snapshot`/`watch_restore`（成对回放受监视文件隔离，js no-op）；js 回放报 Toolchain |
 | `core/model/http_replay`（IP-20） | 完成 | DR-26…DR-31 / CS-33 / CS-122：`recording_is_http`、`parse_http_actions`（仅 `t=http`）、`parse_http_plan_actions`（`kind=http` 计划）、`http_replay_url`（仅 loopback `$PORT`）、`http_replay_body_json`（哈希/明文/b64 镜像 RF-18）、`observed_http_line_json`（W127 / CS-132 增 `input?`）、`http_replay_error_expect`、`HttpReplayAction::input_json`（W127：计划驱动 observed 保留 `input`）、`merge_http_plan_inputs`（W117：HTTP 计划 observed 行补齐 `input`，W127 起幂等保留）；`input_set_http_plan_text`（`input_set.mbt`）负责 `kind=http` 输入集校验/转换 |
 | `core/model/selftest` | 完成（M2 范围） | VR-21 的 15 类全部可执行并被拒：6 类基于行为差异 + `hardcode` 启发式 + 第 7 类 `tamper-record`（契约校验）+ 第 8 类 `loose-http`（W83 / CS-88，HTTP 响应头差异）+ 第 9 类 `extra-sideeffect`（W97 / CS-102，`files` 多出未声明文件）+ 第 10 类 `swapped-cases`（W101 / CS-106，用例输出互换）+ 第 11 类 `missing-case`（W114 / CS-119，observed 漏掉一条录制用例）+ 第 12 类 `extra-case`（W115 / CS-120，observed 多出一条用例）+ 第 13 类 `unaccepted-exemption`（W129 / CS-134，known-diffs 豁免掩盖真实差异但未显式接受 → 必须报错 VR-10）+ 第 14 类 `tamper-fuzz`（W137 / CS-142，伪造 fuzz 证据 status↔mismatches 不一致/负数 → 必须报错 CS-29）+ 第 15 类 `tamper-known-diffs`（W143 / CS-148，伪造 known-diffs 豁免条目缺 reviewer/未知 kind/非法 JSON → 必须报错 VR-09/VR-11） |
 | `core/model/fixtures` | 完成 | 真实 `moon build/test` 输出夹具（TS-13 的 oracle） |
@@ -105,13 +105,13 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/platform` | 完成（抽象 + 内存实现） | `FileSystem` 接口与 fake：测试与 CI 无需真实磁盘（R-20 缓解） |
 | `core/model/platform_js` | 完成（js only） | Node `fs`：`getBuiltinModule("fs")` + try/catch；读写均实现 |
 | `core/model/platform_native` | 完成（native only） | C FFI `fopen/fread/fwrite/fclose`；UTF-8 解码；FS-03/04 已实测 |
-| `src/core/harness` + `src/core/model/replay.mbt`（原 `driver/driver.mjs`，已删） | 完成（2026-12-25 迁入 MoonBit，ADR-0010 / IP-06） | DR-01…DR-30：one-shot 逐条 spawn / `--plan` / 有状态 JSON 行协议 / HTTP 回放（IP-20）/ 1 MiB 截断 / `.tmp`+rename 原子写；CLI `replay` 子命令与 `diff/gate --replay` 共用 |
+| `src/core/harness` + `src/core/model/replay.mbt`（原 `driver/driver.mjs`，已删） | 完成（2026-12-25 迁入 MoonBit，ADR-0010 / IP-06） | DR-01…DR-32：one-shot 逐条 spawn / `--plan` / 有状态 JSON 行协议 / HTTP 回放（IP-20）/ 1 MiB 截断 / `.tmp`+rename 原子写 / `watch_snapshot`/`watch_restore`（W147）与 `watch_bases`（W148）；CLI `replay` 子命令与 `diff/gate --replay` 共用 |
 | `core/model/bridge` | 完成（两模式） | BG-01…BG-12：录制模式（按 action id）与 IR 模式（按真实导出面）；桩一律 `raise`；生成物可编译 |
 | `core/model/ir_extract.mbt`（原 `bridge/extract-ir.mjs`） | 完成（文本级，2026-12-25 迁入 MoonBit） | 从 TS/JS 提取 ESM 导出、箭头函数、class 方法；不做类型推断（BI-06）；`bridge --entry` 调用；旧 Node 脚本已删（ADR-0010 / IP-07） |
-| `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数） |
+| `core/model/record` | 完成 | RF-35…RF-38：observed → `recording.jsonl` + `manifest.json`（纯函数）；`record_from_observed` 物理行号（含空行，W149 / CS-154） |
 | `core/model/analysis`（coverage_json） | 完成 | CS-07…CS-09 的机器可读形态 |
 | `cmd/moonbit-anything` | 完成（native + js 可运行） | 20 个子命令接线（`record`/`diff`/`gate`/`selftest`/`info`/`bridge`/`coverage`/`confidence`/`fuzz`/`scan`/`replay`/`reduce`/`contract`/`trace`/`next`/`drift`/`mutate`/`inputs`/`bench`/`doctor`，全部接受 `--json`，W124–W132）；`record --http-proxy` 显式代理捕获（仅 native；`cmd/.../http_proxy_runner.mbt`）；`t=http` 录制回放（仅 native；`harness/replay_http_native`，样例端口 `examples/http-crud/port/`）；`--dir`/`--json`/`gate --target <js|native|all>`；`gate --port` 真实执行 `moon build --target T --release` + `moon test --target T`（native `core/async/process` / js Node `spawnSync`；`cmd/.../gate_runner.mbt`）；gate 校验 `contract.json`（CT-03）；`--json` 错误对象（ER-15）；退出码 0/1/2/3/4；`targets_supported = ["js","native"]`（PM-02；wasm-gc 为 N） |
-| `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2）；`target?` 选择 `manifest.recordings[T]` + `observed.<T>.jsonl`（MF-15/CS-22） |
+| `core/model/run` | 完成（无 IO 依赖） | `run_unit`：读 manifest/recording/observed/known-diffs → `evaluate`；缺 observed → `NotFound`（退出码 2）；`target?` 选择 `manifest.recordings[T]` + `observed.<T>.jsonl`（MF-15/CS-22）；`validate_recording_lines` 以文件路径标注行解析错误（W144 / CS-149） |
 | `core/model/cli_args` | 完成（纯解析） | 子命令与 `--flag value` 解析；空 argv/未知子命令 → `Usage`（退出码 2） |
 | `core/model/fuzz` | 完成 | `build_fuzz_plan`：录制 → 计划（`kind=argv` RF-32、`kind=http` RF-46/47、`kind=stateful` RF-48/49；W18/W29/W98–W100 6 变体）；执行侧由内建 `replay --plan` / `fuzz --original/--port` 承担（CI 已端到端验证） |
 | `core/model/mutation` | 完成 | 确定性变异（6 变体：`variant % 6`，W98 / W99 / W100；供 fuzz 使用）与观测变异（`observed_mutants`，供 mutate 命令，IP-25 / CS-41） |
