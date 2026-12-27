@@ -1141,6 +1141,9 @@ jobs:
           echo "$out" | grep -q "contract-mismatch"
           # W135 / CS-140：契约错误带 error.context.file=contract.json（ER-08）
           echo "$out" | grep -q '"file": "contract.json"'
+          # W136 / CS-141：next 用契约校验判定签名；篡改单元给出 sign-contract 建议
+          moon run --target native cmd/moonbit-anything -- next hello --dir .ci-tamper --json > .ci-tamper/next.json
+          grep -q '"id": "sign-contract"' .ci-tamper/next.json
 
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |

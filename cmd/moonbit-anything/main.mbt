@@ -2334,7 +2334,9 @@ async fn main {
       strict=parsed.has_flag("strict"),
       float_tolerance?=parsed.flag("float-tolerance"),
       port?=parsed.flag("port"),
-      contract_signed=fs.exists(dir + "/contract.json"),
+      contract_signed=gate_verify_contract(fs, dir, unit, manifest) catch {
+        _ => false
+      },
     )
     if parsed.has_flag("json") {
       println(

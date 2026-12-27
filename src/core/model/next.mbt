@@ -238,7 +238,7 @@ pub fn plan_next_steps(
       steps.push(
         NextStep(
           "sign-contract",
-          "录制完整性未签名（缺少 contract.json）：gate 会在 not_proven 披露；用 contract --write 生成签名",
+          "录制完整性未签名或校验失败（contract.json 缺失/不匹配）：用 contract --write 重新签名",
           "moonbit-anything contract " + unit + dir_arg + " --write",
         ),
       )
