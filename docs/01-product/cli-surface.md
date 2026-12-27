@@ -123,10 +123,10 @@ moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write]
 
 ### `reduce`
 ```
-moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N]
+moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N] [--target <js|native>]
 ```
 fuzz 归约（IP-12 / IP-22，规格见 `03-spec/reduction.md` RD-01…RD-11）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认；HTTP 计划：body ddmin → 丢弃 headers → 去掉 `/__fuzz__` → 方法还原 → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）；支持 `call`、`http` 与 `stateful` 录制（stateful 归约按 RD-12…RD-15：删除状态项 → 缩 args → 独立确认，输出顶层带 `kind:"stateful"`，CS-44/CS-45）；HTTP 归约输出带 `kind:"http"`（CS-38）。
-`--budget` 默认 50（正整数，否则 Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，透传到分歧判定）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。
+`--budget` 默认 50（正整数，否则 Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，透传到分歧判定）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。W82 / CS-87：`--target <js|native>` 按 `manifest.recordings[T]` 读取目标录制生成计划/执行（`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）。
 
 ### `trace`
 ```
@@ -139,10 +139,10 @@ moonbit-anything trace [--root <dir>] [--json] [--check]
 
 ### `fuzz`
 ```
-moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--per-input N] [--original <entry> --port <entry>]
+moonbit-anything fuzz <unit> [--dir <dir>] [--root <dir>] --plan <plan.json> [--per-input N] [--original <entry> --port <entry>] [--target <js|native>]
 ```
 生成确定性变异计划（`--plan`，格式见 `03-spec/recording-format.md` RF-32/RF-46/RF-47/RF-48/RF-49）；支持 `call`（argv/stdin 变异）、`t=http`（请求 method/url/headers/body 变异，`kind=http` 计划项）与 stateful（`ctor`/`method`，`kind=stateful` 计划项，配方 RF-49：identity 加 `__fuzz__` / 最后参数加 x / 删最后参数 / method 换 handle 或 ctor 追加空参数）录制；同一录制混用类别（call/http/stateful）或未知 `t` → `InvalidFormat` 4（CS-35/CS-37/CS-44）；`--per-input N` 为正整数（非法 → Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，非法 → Usage 2；透传到两侧观测比较）。W66 / CS-71：`call` 计划项继承源动作的 `cwd`/`env`。
-提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json` 与 `<dir>/fuzz.<target>.json`（同内容；`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）；HTTP 计划执行时两侧入口均为 `PORT` 契约的 HTTP 端口服务（DR-26/DR-31，样例 `examples/http-crud/server-port.js` 与 `examples/http-crud/port/`）；stateful 计划执行时两侧入口均为同一 JSON 行协议的状态端口（DR-32，样例 `examples/stateful/port.js`；两侧观测用 `validate_handles=false` 比对）。
+提供 `--original` 与 `--port`（必须成对，否则 Usage 2）时执行计划：两侧分别用内建回放器跑同一计划并比对，把汇总写入 `<dir>/fuzz.json` 与 `<dir>/fuzz.<target>.json`（同内容；`moonbit-anything/fuzz@1`：`{schema, unit, target, cases, mismatches, status}`，`status` = `passed`（mismatches=0）/ `mismatches`（>0）），stdout 打印 `fuzz: cases=N mismatches=M status=... -> <path>`，退出码 0（是否分歧看 status/JSON）；仅 native 后端（js 报 `Toolchain` 3）；单条超时 30s（DR-11/DR-12）；HTTP 计划执行时两侧入口均为 `PORT` 契约的 HTTP 端口服务（DR-26/DR-31，样例 `examples/http-crud/server-port.js` 与 `examples/http-crud/port/`）；stateful 计划执行时两侧入口均为同一 JSON 行协议的状态端口（DR-32，样例 `examples/stateful/port.js`；两侧观测用 `validate_handles=false` 比对）。W82 / CS-87：`--target <js|native>` 按 `manifest.recordings[T]` 读取目标录制（`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析），`fuzz.<target>.json` 的 target 随录制变化。
 `coverage` / `confidence` / `gate` 读 fuzz 证据（CS-09 / CS-29 / CS-46）：优先 `<dir>/fuzz.<target>.json`（内容 `target` 必须等于评估 target，否则 `InvalidFormat` 4），缺失才回退 legacy `<dir>/fuzz.json` 且其 `target` 必须等于评估 target（不同 target → 视为未跑，不跨 target 冒充）；缺失 → 未跑；非法 → `InvalidFormat` 4。`fuzz` 字段与 `not_proven` 的「新输入探测」行使用真实数据；`gate` 在 mismatches>0 时判 `verdict=fail`。
 
 ### `selftest`
@@ -178,11 +178,11 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 
 ### `next`
 ```
-moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json]
+moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json] [--target <js|native>]
 ```
 根据当前证据给出确定性的下一步建议（**只给命令，不执行**；CS-39）：读取 manifest/录制/observed/known-diffs/fuzz.json，跑与 diff 同源的评估（不构建/不回放）。建议 id（按序）：`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port`；无其他缺口时给 `confirm-gate`。命令中的占位符用 `<original-entry>` / `<port-entry>` / `<input-set.json>` / `<port-dir>`。
 `--json` 输出 `next@1`：`{schema, unit, target, verdict, fuzz:{ran,cases,mismatches}, steps:[{id,reason,command}]}`；人读输出 `next: unit=… target=… verdict=…` + 逐条编号建议与 `run: <command>`。退出码 0（建议不表示失败）；`fuzz.json` 非法 → `InvalidFormat` 4；缺 manifest/录制/observed 按 ER-04；js/native 均可用。
-命令模板按录制类型自适应（IP-31 / CS-39）：`call` 的补录建议用 `record --inputs <input-set.json>`；`stateful` 用 `record --observed <observed.jsonl> --entry <entry>`（stateful 不支持 `--inputs`）；`http` 用 `record --http-proxy --save-cases --synthetic --entry <original-entry> --observed <observed.jsonl>`。`next` 接受 `--float-tolerance <n>`（同 CS-42，透传到 `run_unit` 评估）。
+命令模板按录制类型自适应（IP-31 / CS-39）：`call` 的补录建议用 `record --inputs <input-set.json>`；`stateful` 用 `record --observed <observed.jsonl> --entry <entry>`（stateful 不支持 `--inputs`）；`http` 用 `record --http-proxy --save-cases --synthetic --entry <original-entry> --observed <observed.jsonl>`。`next` 接受 `--float-tolerance <n>`（同 CS-42，透传到 `run_unit` 评估）。W82 / CS-87：`next` 还接受 `--target <js|native>`（按目标读取录制与 fuzz 证据并透传 `run_unit`；建议命令中的 diff/gate/fuzz/reduce 以及 `record --inputs`/`--http-proxy` 会带 `--target <T>`；stateful `record --observed` 不带，因该模式不接受 `--target`；`all`/`wasm-gc`/未知 → `Usage` 2）。
 
 ### `drift`
 ```
@@ -384,8 +384,9 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-82 | W77 / RF-16 / CS-66：stateful 回放采集文件副作用——`observed_stateful_line(action, expect, files?)` 将 `files` 合入 `expect` 对象（保留 handle/ok/err 或 error/detail）；`replay_stateful_actions_native` 新增 `watch_files`，每动作结束后按 RF-16 glob 语义快照受监视文件（基目录 CLI cwd，端口进程继承同一 cwd）写入 observed `expect.files`（空快照不写键）；`replay_stateful_native`/`replay_stateful_plan_native` 增参并由 `replay_to_observed_native`/`replay_plan_native` 透传（`replay`/`replay --plan`/`diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench` 自动生效）；`kind=stateful` 计划同步采集 |
 | CS-83 | W78 / VR-29：`diff --target all`——遍历 `manifest.targets`，逐 target 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）执行评估（跳过 gate 专属的构建/测试、fuzz 证据与端口/契约 note）；`--json` 输出分组 report@1 `{schema, unit, verdict, targets: {T: <单 target 报告>}}`，顶层 verdict 取最差（error>fail>pass），退出码按最差；人读按 target 分组；与 `--replay`、投影选项（`--report-junit` 等）互斥 → `Usage` 2；`wasm-gc` 仍 `Usage` 2；空 targets → `Usage` 2；W73 / CS-78 的「diff --target all → 2」撤回；`diff/gate --target all` 均按 W45 / CS-57 追加「观测来源：磁盘 observed.jsonl」not_proven 行 |
 | CS-84 | W79 / RF-23：`scan` 端口源目录在 js 后端同样递归——`collect_port_scan_files` js 分支经 `js_scan_port_files_raw`（Node `getBuiltinModule("fs"/"path")`、`readdirSync`、`statSync`）递归枚举并返回 JSON 路径数组；与 native 同一规则：跳过 `_build`/`target`/`node_modules`/`.git`，只收非测试 `.mbt`（排除 `_test`/`_wbtest`）/`.js`/`.mjs`/`.cjs`，路径分隔符归一为 `/`；读取/stat 失败静默跳过该目录/项 |
-| CS-85 | W80 / MF-11 / MF-15 / VR-25：`coverage` 与 `confidence` 支持 `--target <js|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：模型新增 `target_recording_paths(fs, dir, unit, target)`（读 manifest；T 必须在 targets；录制取 `recordings[T]`；观测优先 `observed.<T>.jsonl` 回退 `observed.jsonl`；录制 header target 必须等于 T，否则 `InvalidFormat` 4）；`coverage` 经 `analyze_unit_coverage(target?)` 读取目标录制/观测，`confidence` 以 `run_unit(target=T)` 评估且 fuzz 证据按 T 过滤；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Coverage/Confidence 白名单加 `target` + 帮助更新 |
+| CS-85 | W80 / MF-11 / MF-15 / VR-25：`coverage` 与 `confidence` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：模型新增 `target_recording_paths(fs, dir, unit, target)`（读 manifest；T 必须在 targets；录制取 `recordings[T]`；观测优先 `observed.<T>.jsonl` 回退 `observed.jsonl`；录制 header target 必须等于 T，否则 `InvalidFormat` 4）；`coverage` 经 `analyze_unit_coverage(target?)` 读取目标录制/观测，`confidence` 以 `run_unit(target=T)` 评估且 fuzz 证据按 T 过滤；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Coverage/Confidence 白名单加 `target` + 帮助更新 |
 | CS-86 | W81 / MF-11 / MF-15 / VR-25：`drift`/`mutate`/`bench` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：复用 `target_recording_paths` 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（回退 `observed.jsonl`；header target 校验 VR-25）；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Drift/Mutate/Bench 白名单加 `target` + 帮助更新 |
+| CS-87 | W82 / MF-11 / MF-15 / VR-25：`next`/`fuzz`/`reduce` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：三命令复用 `target_recording_paths` 读 `manifest.recordings[T]`（`next` 的 fuzz 证据与 `run_unit`、`fuzz` 的计划/执行、`reduce` 的计划/归约均按 T）；`next` 建议命令带 `--target <T>`（diff/gate/fuzz/reduce 与 `record --inputs`/`--http-proxy`；stateful `record --observed` 不带）；未提供保持 CS-65 默认解析；`cli_args` Next/Fuzz/Reduce 白名单加 `target` + 帮助更新 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

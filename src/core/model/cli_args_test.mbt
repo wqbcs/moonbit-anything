@@ -126,6 +126,12 @@ test "CS-17 已实现选项白名单通过校验" {
       "bench", "u", "--dir", "d", "--original", "a.js", "--port", "b.js", "--target",
       "native",
     ],
+    ["fuzz", "u", "--plan", "p.json", "--target", "native"],
+    [
+      "reduce", "u", "--original", "a.js", "--port", "b.js", "--out", "r.json", "--target",
+      "js",
+    ],
+    ["next", "u", "--dir", "d", "--target", "native"],
     ["gate", "u", "--dir", "d", "--port", "port"],
     ["contract", "u", "--dir", "d", "--write"],
     [

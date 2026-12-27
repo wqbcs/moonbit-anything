@@ -47,6 +47,19 @@ test "CS-39 plan_next_steps：按证据给出确定性建议与顺序" {
     dir="d",
   )
   assert_eq(steps3.map(s => s.id()), ["confirm-gate"])
+  // W82 / CS-87：指定 target 时 diff/gate/fuzz/reduce 建议带 --target
+  let steps_t = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=false,
+    dir="d",
+    target="native",
+  )
+  assert_true(steps_t[0].command().contains("--target native"))
+  assert_true(steps_t[1].command().contains("--target native"))
+  assert_true(steps_t[2].command().contains("--target native"))
 }
 
 ///|

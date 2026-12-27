@@ -1744,11 +1744,20 @@ async fn main {
       err => die_engine(err)
     }
     let fs = @model.default_filesystem()
+    let target_opt = optional_single_target(parsed, "reduce")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (fuzz_rec_path, _) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let (fuzz_rec_path, _) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let recording_text = fs.read(fuzz_rec_path) catch { err => die_engine(err) }
     let lines = @model.split_text_lines(recording_text)
@@ -2078,6 +2087,11 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
+    let target_opt = optional_single_target(parsed, "next")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
     let manifest = load_manifest_checked(fs, dir, unit) catch {
       err => die_engine(err)
     }
@@ -2086,8 +2100,9 @@ async fn main {
         manifest.port(),
       )
       is Some(_)
-    let target = recording_header_target(fs, dir) catch {
-      err => die_engine(err)
+    let target = match target_opt {
+      Some(t) => t
+      None => recording_header_target(fs, dir) catch { err => die_engine(err) }
     }
     let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target~) catch {
       err => die_engine(err)
@@ -2123,6 +2138,7 @@ async fn main {
       mbt_any_version="0.0.1",
       accepted_count=next_accepted,
       allow_fallback=false,
+      target?=target_opt,
       tolerance=float_tolerance,
       roots=path_roots,
       port_source?,
@@ -2131,8 +2147,12 @@ async fn main {
       err => die_engine(err)
     }
     let verdict_text = evaluation.verdict().to_string()
-    let (next_rec_path, _) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let (next_rec_path, _) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let recording_text = fs.read(next_rec_path) catch { err => die_engine(err) }
     let recording_kind = @model.recording_kind_of(recording_text) catch {
@@ -2146,6 +2166,7 @@ async fn main {
       port_declared~,
       dir~,
       kind=recording_kind,
+      target?=target_opt,
     )
     if parsed.has_flag("json") {
       println(
@@ -2636,11 +2657,20 @@ async fn main {
       _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
     }
     let fs = @model.default_filesystem()
+    let target_opt = optional_single_target(parsed, "fuzz")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (fuzz_exec_rec_path, _) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let (fuzz_exec_rec_path, _) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let recording_text = fs.read(fuzz_exec_rec_path) catch {
       err => die_engine(err)

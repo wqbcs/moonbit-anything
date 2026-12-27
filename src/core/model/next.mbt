@@ -30,9 +30,14 @@ pub fn plan_next_steps(
   port_declared~ : Bool,
   dir~ : String,
   kind? : String,
+  target? : String,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
+  let target_arg = match target {
+    Some(value) => " --target " + value
+    None => ""
+  }
   let recording_kind = match kind {
     Some(value) => value
     None => "call"
@@ -42,7 +47,8 @@ pub fn plan_next_steps(
     dir_arg +
     " --inputs <input-set.json> --entry <entry> --observed " +
     dir +
-    "/observed.jsonl"
+    "/observed.jsonl" +
+    target_arg
   let observed_command = "moonbit-anything record " +
     unit +
     dir_arg +
@@ -54,7 +60,8 @@ pub fn plan_next_steps(
     dir_arg +
     " --http-proxy --save-cases --synthetic --entry <original-entry> --observed " +
     dir +
-    "/observed.jsonl"
+    "/observed.jsonl" +
+    target_arg
   let has_np = fn(keyword : String) -> Bool {
     for line in not_proven {
       if line.contains(keyword) {
@@ -68,7 +75,7 @@ pub fn plan_next_steps(
       NextStep(
         "fix-error",
         "当前评估为 error（diff/gate 报错），先查看 --json 错误对象并修复输入/录制",
-        "moonbit-anything diff " + unit + dir_arg + " --json",
+        "moonbit-anything diff " + unit + dir_arg + target_arg + " --json",
       ),
     )
   } else if verdict == "fail" {
@@ -76,7 +83,7 @@ pub fn plan_next_steps(
       NextStep(
         "review-diff",
         "存在行为差异：先看差异明细（kind/path/expected/actual/loc）",
-        "moonbit-anything diff " + unit + dir_arg,
+        "moonbit-anything diff " + unit + dir_arg + target_arg,
       ),
     )
   }
@@ -90,7 +97,8 @@ pub fn plan_next_steps(
         dir_arg +
         " --original <original-entry> --port <port-entry> --out " +
         dir +
-        "/reduction.json --per-input 2",
+        "/reduction.json --per-input 2" +
+        target_arg,
       ),
     )
   } else if !fuzz.ran() {
@@ -103,7 +111,8 @@ pub fn plan_next_steps(
         dir_arg +
         " --plan " +
         dir +
-        "/fuzz-plan.json --original <original-entry> --port <port-entry> --per-input 2",
+        "/fuzz-plan.json --original <original-entry> --port <port-entry> --per-input 2" +
+        target_arg,
       ),
     )
   }
@@ -163,7 +172,11 @@ pub fn plan_next_steps(
       NextStep(
         "declare-port",
         "gate 未执行构建/测试证据：声明 manifest.port 或传 --port <port-dir>（HTTP 端口可用 --replay <port-entry>）",
-        "moonbit-anything gate " + unit + dir_arg + " --port <port-dir>",
+        "moonbit-anything gate " +
+        unit +
+        dir_arg +
+        " --port <port-dir>" +
+        target_arg,
       ),
     )
   }
@@ -172,7 +185,7 @@ pub fn plan_next_steps(
       NextStep(
         "confirm-gate",
         "当前证据未列出缺口：用 gate 做最终裁决（构建/测试与契约在当次执行时复核）",
-        "moonbit-anything gate " + unit + dir_arg,
+        "moonbit-anything gate " + unit + dir_arg + target_arg,
       ),
     )
   }
