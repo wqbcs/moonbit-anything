@@ -745,6 +745,7 @@ async fn main {
     let manifest_json = match unit_opt {
       None => Json::null()
       Some(unit) => {
+        g_error_mode.unit = unit
         let dir = match parsed.flag("dir") {
           Some(custom) => custom
           None => resolve_root_dir(parsed, unit)
@@ -1321,6 +1322,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let proxy_mode = parsed.has_flag("http-proxy")
     let inputs_path_opt = parsed.flag("inputs")
     let inputs_mode = inputs_path_opt is Some(_)
@@ -1626,6 +1628,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
@@ -1741,6 +1744,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
@@ -2524,6 +2528,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
@@ -2667,6 +2672,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
@@ -2981,6 +2987,7 @@ async fn main {
       die(2, "缺少 unit 名")
     }
     let unit = positionals[0]
+    g_error_mode.unit = unit
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
