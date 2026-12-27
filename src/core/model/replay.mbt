@@ -690,3 +690,55 @@ pub fn replay_report_json(wrote~ : Int32, out~ : String) -> Json {
   top["out"] = Json::string(out)
   Json::object(top)
 }
+
+///|
+/// W148 / CS-153：成对回放受监视文件的快照基目录（去重，恒含 "."）。
+/// one-shot 录制的 `call.cwd` 与 `argv` 计划项的 `cwd` 经 `roots` 还原后加入；
+/// stateful/http 固定基目录 "."；解析失败不报错（真正的格式错误由回放本身抛出）。
+pub fn watch_bases(
+  recording_text : String,
+  plan_text? : String,
+  roots? : PathRoots,
+) -> Array[String] {
+  let bases : Array[String] = ["."]
+  let r = match roots {
+    Some(value) => value
+    None => PathRoots::none()
+  }
+  let add = fn(raw : String) {
+    if !raw.trim().is_empty() {
+      let resolved = restore_path_placeholders(raw, r)
+      if !resolved.trim().is_empty() && !bases.contains(resolved) {
+        bases.push(resolved)
+      }
+    }
+  }
+  let calls = parse_replay_calls(recording_text) catch {
+    _ => {
+      let empty : Array[ReplayCall] = []
+      empty
+    }
+  }
+  for call in calls {
+    add(call.cwd())
+  }
+  match plan_text {
+    Some(text) => {
+      let http = plan_is_http(text) catch { _ => false }
+      let stateful = plan_is_stateful(text) catch { _ => false }
+      if !http && !stateful {
+        let items = parse_plan_items(text) catch {
+          _ => {
+            let empty : Array[PlanItem] = []
+            empty
+          }
+        }
+        for item in items {
+          add(item.cwd())
+        }
+      }
+    }
+    None => ()
+  }
+  bases
+}

@@ -1296,6 +1296,28 @@ jobs:
           grep -q '"mismatches": 0' .ci-watch-iso/fuzz-good.json
           test ! -f .ci-watch-iso-out/a.txt
 
+      - name: custom input.cwd watch_files isolation (W148 / CS-153)
+        run: |
+          rm -rf .ci-watch-iso2 && mkdir -p .ci-watch-iso2/work
+          cat > .ci-watch-iso2/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"cfiles","entry":{"kind":"exec","path":"original.js"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":["out/**"],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-watch-iso2/recording.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"cfiles","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{"argv":[],"cwd":".ci-watch-iso2/work"},"expect":{"exit":0,"stdout":"ok","stderr":"","files":{"out/a.txt":"x"}}}
+          JSONL
+          cp .ci-watch-iso2/recording.jsonl .ci-watch-iso2/observed.jsonl
+          cat > .ci-watch-iso2/original.js <<'JS'
+          import { mkdirSync, writeFileSync } from "node:fs";
+          mkdirSync("out", { recursive: true });
+          writeFileSync("out/a.txt", "x");
+          process.stdout.write("ok");
+          JS
+          printf 'process.stdout.write("ok");\n' > .ci-watch-iso2/port-bad.js
+          moon run --target native cmd/moonbit-anything -- fuzz cfiles --dir .ci-watch-iso2 --plan .ci-watch-iso2/plan.json --original .ci-watch-iso2/original.js --port .ci-watch-iso2/port-bad.js --per-input 1 --json > .ci-watch-iso2/fuzz-bad.json
+          grep -q '"mismatches": 1' .ci-watch-iso2/fuzz-bad.json
+          test ! -f .ci-watch-iso2/work/out/a.txt
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

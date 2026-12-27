@@ -500,6 +500,8 @@ pub fn verdict_of_report(@json.Json) -> Verdict
 
 pub fn verify_contract(String, String, Array[(String, String)]) -> Array[String] raise EngineError
 
+pub fn watch_bases(String, plan_text? : String, roots? : PathRoots) -> Array[String]
+
 pub fn watch_path_matches(String, String) -> Bool
 
 pub fn with_stdin(ReduceInput, String) -> ReduceInput

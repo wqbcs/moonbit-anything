@@ -1960,7 +1960,12 @@ async fn main {
     }
     let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
     let timeout_ms = 30000
-    let watch_before = @harness.watch_snapshot(".", watch_files)
+    let watch_base_list = @model.watch_bases(
+      recording_text,
+      plan_text~,
+      roots=path_roots,
+    )
+    let watch_before = watch_snapshot_bases(watch_base_list, watch_files)
     let original_lines = @harness.replay_plan_native(
       recording_text,
       plan_text,
@@ -1971,7 +1976,7 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
-    @harness.watch_restore(".", watch_files, watch_before)
+    watch_restore_bases(watch_files, watch_before)
     let port_lines = @harness.replay_plan_native(
       recording_text,
       plan_text,
@@ -1982,7 +1987,7 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
-    @harness.watch_restore(".", watch_files, watch_before)
+    watch_restore_bases(watch_files, watch_before)
     let result = if plan_is_http {
       let actions = @model.parse_http_plan_actions(plan_text) catch {
         err => die_engine(err)
@@ -3018,7 +3023,12 @@ async fn main {
           err => die_engine_recording(err, fuzz_exec_rec_path)
         }
         let timeout_ms = 30000
-        let watch_before = @harness.watch_snapshot(".", watch_files)
+        let watch_base_list = @model.watch_bases(
+          recording_text,
+          plan_text=plan,
+          roots=path_roots,
+        )
+        let watch_before = watch_snapshot_bases(watch_base_list, watch_files)
         let original_lines = @harness.replay_plan_native(
           recording_text,
           plan,
@@ -3029,7 +3039,7 @@ async fn main {
         ) catch {
           err => die_engine(err)
         }
-        @harness.watch_restore(".", watch_files, watch_before)
+        watch_restore_bases(watch_files, watch_before)
         let port_lines = @harness.replay_plan_native(
           recording_text,
           plan,
@@ -3040,7 +3050,7 @@ async fn main {
         ) catch {
           err => die_engine(err)
         }
-        @harness.watch_restore(".", watch_files, watch_before)
+        watch_restore_bases(watch_files, watch_before)
         let diffs = @model.diff_recordings(
           original_lines,
           port_lines,
@@ -3171,13 +3181,14 @@ async fn main {
     note_error_target(header.target())
     let cases = if lines.length() > 1 { lines.length() - 1 } else { 0 }
     let timeout_ms = 30000
+    let bench_watch_bases = @model.watch_bases(recording_text, roots=path_roots)
     let original_runs : Array[Int64] = []
     let port_runs : Array[Int64] = []
     let mut original_lines : Array[String] = []
     let mut port_lines : Array[String] = []
     let mut iteration = 0
     while iteration < repeat {
-      let watch_before = @harness.watch_snapshot(".", watch_files)
+      let watch_before = watch_snapshot_bases(bench_watch_bases, watch_files)
       let t0 = @async.now()
       original_lines = @harness.replay_to_observed_native(
         recording_text,
@@ -3189,7 +3200,7 @@ async fn main {
         err => die_engine(err)
       }
       original_runs.push(@async.now() - t0)
-      @harness.watch_restore(".", watch_files, watch_before)
+      watch_restore_bases(watch_files, watch_before)
       let t1 = @async.now()
       port_lines = @harness.replay_to_observed_native(
         recording_text,
@@ -3201,7 +3212,7 @@ async fn main {
         err => die_engine(err)
       }
       port_runs.push(@async.now() - t1)
-      @harness.watch_restore(".", watch_files, watch_before)
+      watch_restore_bases(watch_files, watch_before)
       iteration = iteration + 1
     }
     let diffs = @model.diff_recordings(
@@ -3580,5 +3591,29 @@ fn default_recording_paths(
     (dir + "/" + recording_name, dir + "/" + observed_name)
   } else {
     (default_rec, dir + "/" + @model.observed_file())
+  }
+}
+
+///|
+/// W148 / CS-153：对每个 watch 基目录做受监视文件快照（成对回放前）。
+async fn watch_snapshot_bases(
+  bases : Array[String],
+  watch_files : Array[String],
+) -> Array[(String, Map[String, String])] {
+  let snaps : Array[(String, Map[String, String])] = []
+  for base in bases {
+    snaps.push((base, @harness.watch_snapshot(base, watch_files)))
+  }
+  snaps
+}
+
+///|
+/// W148 / CS-153：把每个 watch 基目录恢复到快照状态（成对回放一侧结束后）。
+async fn watch_restore_bases(
+  watch_files : Array[String],
+  snaps : Array[(String, Map[String, String])],
+) -> Unit {
+  for entry in snaps {
+    @harness.watch_restore(entry.0, watch_files, entry.1)
   }
 }

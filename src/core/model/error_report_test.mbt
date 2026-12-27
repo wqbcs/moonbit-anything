@@ -252,3 +252,25 @@ test "W145 / CS-150 build_fuzz_plan 错误带 第 N 行" {
   assert_true(kind_message =~ re"第 3 行")
   assert_eq(@model.error_line_from_message(kind_message), Some(3))
 }
+
+///|
+/// W148 / CS-153：watch_bases 收集 one-shot 录制/计划项的 cwd 基目录（去重），恒含 "."。
+test "W148 / CS-153 watch_bases 收集 cwd 基目录" {
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"u\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let recording = header +
+    "\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"cwd\":\"outdir\"},\"expect\":{\"exit\":0}}\n"
+  let bases = @model.watch_bases(recording)
+  assert_eq(bases.length(), 2)
+  assert_eq(bases[0], ".")
+  assert_true(bases.contains("outdir"))
+  let recording_default = header +
+    "\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  assert_eq(@model.watch_bases(recording_default).length(), 1)
+  let plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"u\",\"target\":\"js\",\"items\":[{\"id\":\"c9001\",\"argv\":[],\"cwd\":\"planout\"}]}"
+  let bases3 = @model.watch_bases(recording_default, plan_text=plan)
+  assert_true(bases3.contains("planout"))
+  // 同一 cwd 在两个 call 上出现：去重
+  let twice = header +
+    "\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"cwd\":\"outdir\"},\"expect\":{\"exit\":0}}\n{\"t\":\"call\",\"id\":\"c0002\",\"input\":{\"cwd\":\"outdir\"},\"expect\":{\"exit\":0}}\n"
+  assert_eq(@model.watch_bases(twice).length(), 2)
+}
