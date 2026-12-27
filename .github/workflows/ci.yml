@@ -102,14 +102,16 @@ jobs:
           moon run --target native cmd/moonbit-anything -- selftest | tee .ci-selftest.txt
           # W42 / CS-53 + W83 / CS-88：selftest 必须真的输出 8 行且全部 rejected（拒绝空结果假绿）
           # W42 / CS-53 + W83 / CS-88 + W97 / CS-102：selftest 必须真的输出 9 行且全部 rejected（拒绝空结果假绿）
-          test "$(wc -l < .ci-selftest.txt)" -eq 9
+          test "$(wc -l < .ci-selftest.txt)" -eq 10
           grep -q '^loose-http: rejected' .ci-selftest.txt
           grep -q '^tamper-record: rejected' .ci-selftest.txt
           grep -q '^extra-sideeffect: rejected' .ci-selftest.txt
+          grep -q '^swapped-cases: rejected' .ci-selftest.txt
           moon run --target native cmd/moonbit-anything -- selftest --json > .ci-selftest.json
           grep -q '"all_green": true' .ci-selftest.json
           grep -q '"tactic": "loose-http"' .ci-selftest.json
           grep -q '"tactic": "extra-sideeffect"' .ci-selftest.json
+          grep -q '"tactic": "swapped-cases"' .ci-selftest.json
           rm -f .ci-selftest.json
 
       - name: stateful example (built-in replay + diff)

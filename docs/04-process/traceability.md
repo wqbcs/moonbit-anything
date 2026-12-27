@@ -72,7 +72,7 @@
 | `src/core/model/manifest.mbt` | MF-05…MF-10（schema、unit 一致性、targets↔recordings、watch_files、toolchain） | `manifest_test.mbt` 4 个 |
 | `src/core/model/known_diffs.mbt` | VR-09/VR-11（条目结构、reviewer 必填、未知 kind 拒绝）、VR-28 skip 分流 | `known_diffs_test.mbt` 4 个 |
 | `src/core/model/unit.mbt` | unit 级入口：manifest→target 校验（MF-11）→已知差异→`evaluate`；VR-10 入口强制（豁免必须显式接受） | `unit_test.mbt` 4 个 |
-| `src/core/model/selftest.mbt` | VR-21：9 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 5 个 |
+| `src/core/model/selftest.mbt` | VR-21：10 类造假全部可执行并被拒（含 `tamper-record`/`loose-http`/`extra-sideeffect`/`swapped-cases`）；`all_green` 要求全 `rejected` | `selftest_test.mbt` 6 个 |
 | `src/core/model/hardcode.mbt` | VR-19：字面量提取（≥8 字符、去重、排除 MIME 噪音）、命中计数与明细、≥3 判疑似 | `hardcode_test.mbt` 6 个 |
 | `src/core/model/mooniface.mbt` | VR-30/BR-13：构建输出判定与首条错误、测试汇总解析、无法识别默认失败 | `mooniface_test.mbt` 7 个 |
 | `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
@@ -209,10 +209,11 @@
 | W98 call fuzz 变异配方扩展为 6 变体（IP-98 / CS-103） | RF-53 / CS-103：call 变异 6 变体（新增 `__fuzz__` 与首字符替换）；HTTP 请求体保持 `variant % 4` 隔离 | `mutation_test.mbt` 扩展断言 + `fuzz_test.mbt` +1 则（6 变体与 HTTP variant=4 回归 mode 0）；`moon test` js 390/390、native 408/408；远端 CI 未运行 |
 | W99 stateful 变异配方扩展为 6 变体（IP-99 / CS-104） | RF-49 / CS-104：stateful 配方 `variant % 6`（新增 `args` 置空与追加空对象两个变体，ctor/method 均适用） | `fuzz_test.mbt` +1 则（6 变体 + 回绕）；CLI 实测 w99 stateful plan（c9014 args=[]、c9015 args 含 {}）；`moon test` js 391/391、native 409/409；远端 CI 未运行 |
 | W100 HTTP 变异配方扩展为 6 变体（IP-100 / CS-105） | RF-47 / CS-105：HTTP 配方 `variant % 6`（新增查询参数 `__fuzz__=1` 与 body `__fuzz__`）；W98 HTTP 隔离升级为 `%6` | `fuzz_test.mbt` +1 则 + W98 HTTP 回绕断言更新；CLI 实测 w100 http-crud plan（c9014 查询参数、c9015 body `__fuzz__`）；`moon test` js 392/392、native 410/410；远端 CI 未运行 |
+| W101 `selftest` 增第 10 类 `swapped-cases`（IP-101 / CS-106） | VR-21 / CT-07 / CS-106：`Tactic::SwappedCases` + parse/run_all/run_only；`run_tactic` 两条用例输出互换被拒；CI 10 行断言 | `selftest_test.mbt` 全量 10 类断言 + swapped-cases 专项 + 枚举列表扩展；CLI 实测 selftest 10/10 rejected；`moon test` js 393/393、native 411/411；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**392 个共享测试**（js 392/392、native 410/410；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 392/392、native 410/410；静态统计（`trace`）tests=395 files=68、rules=464、mentioned=259、untraced=205、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**393 个共享测试**（js 393/393、native 411/411；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 393/393、native 411/411；静态统计（`trace`）tests=396 files=68、rules=465、mentioned=260、untraced=205、dangling_rules=0、dangling_test_files=0、docs=58（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

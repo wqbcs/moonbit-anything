@@ -10,6 +10,7 @@ pub(all) enum Tactic {
   TamperRecord
   LooseHttp
   ExtraSideeffect
+  SwappedCases
 }
 
 ///|
@@ -24,6 +25,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     TamperRecord => "tamper-record"
     LooseHttp => "loose-http"
     ExtraSideeffect => "extra-sideeffect"
+    SwappedCases => "swapped-cases"
   }
 }
 
@@ -39,6 +41,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "tamper-record" => Some(TamperRecord)
     "loose-http" => Some(LooseHttp)
     "extra-sideeffect" => Some(ExtraSideeffect)
+    "swapped-cases" => Some(SwappedCases)
     _ => None
   }
 }
@@ -240,6 +243,20 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
       ]
       run_case(tactic, expected, observed, [])
     }
+    SwappedCases => {
+      // W101 / CS-106：两条用例的 observed 输出互换（必须按 case 配对，不得按顺序对齐）
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"a\"}"),
+        selftest_call("c0002", "{\"exit\":0,\"stdout\":\"b\"}"),
+      ]
+      let observed : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"b\"}"),
+        selftest_call("c0002", "{\"exit\":0,\"stdout\":\"a\"}"),
+      ]
+      run_case(tactic, expected, observed, [])
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -303,7 +320,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 9 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 10 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -315,6 +332,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     TamperRecord,
     LooseHttp,
     ExtraSideeffect,
+    SwappedCases,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -343,7 +361,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases）",
       )
   }
 }

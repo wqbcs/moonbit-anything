@@ -153,7 +153,7 @@ moonbit-anything selftest [--only <tactic>] [--json]
 ```
 在临时目录植入错误端口，逐类验证 `diff`/`gate` 必须拒。失败即工具本身不合格（退出码 1）。W88 / CS-93：`--json` 输出 `moonbit-anything/selftest@1`：`{schema, all_green, results:[{tactic, status, detail}]}`（人读逐行 `tactic: status` 不变；退出码仍 0/1；空结果仍 4）。
 
-`<tactic>` 取值（封闭集，与 VR-21 九类一一对应）：
+`<tactic>` 取值（封闭集，与 VR-21 十类一一对应）：
 
 | tactic | 植入的造假手法 |
 | --- | --- |
@@ -166,10 +166,11 @@ moonbit-anything selftest [--only <tactic>] [--json]
 | `tamper-record` | 篡改已签名的录制或 manifest（改 expected / 改 manifest / 删文件） |
 | `loose-http` | 放过 HTTP 响应头差异（同一请求 status/body 相同，但 `content-type` 不同；易变头归一不得掩盖） |
 | `extra-sideeffect` | 端口额外写了录制未声明的文件（`files` 多出键）；多出文件也必须被拒 |
+| `swapped-cases` | 两条用例的 observed 输出互换（必须按 case 配对，不得按顺序对齐） |
 
 `--only <tactic>`：只跑指定一类；`<tactic>` 不在上表 → `Usage`（2）（CS-30）。
 
-**当前实现状态**：9 类全部可执行且应被拒（`rejected`）。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绍。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
+**当前实现状态**：10 类全部可执行且应被拒（`rejected`）。`extra-sideeffect`（W97 / CS-102）用 `expect.files` 多出一个未声明键的 expected/observed 验证 `files` 比较路径会把额外文件判为差异并拒绝。`swapped-cases`（W101 / CS-106）把两条用例的 observed stdout 互换，验证比对按 case id 配对而不是按顺序对齐。`loose-http`（W83 / CS-88）用同一 `t=http` 动作的 `status`/`body` 相同、响应头 `content-type` 不同的 expected/observed 验证 HTTP 头比较路径（易变头归一不得掩盖非易变头差异）。`hardcode` 采用 VR-19 的启发式——从录制提取长度 ≥ 8 的字符串字面量，源码命中 ≥ 3 个即判"疑似"，报告须用 `suspected-hardcode` 而非确定差异；短字符串与干净源码不得误报。`tamper-record` 采用契约校验（CT-03/CT-05；W54 起同时验 manifest 篡改）：篡改录制/manifest 或删文件必须命中且未篡改对照不误报。
 
 ### `bridge`
 ```
@@ -409,6 +410,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-103 | W98 / RF-53：call 变异配方扩展为 6 变体（`variant % 6`）——新增 variant 4 整串 `__fuzz__`、variant 5 首字符替换为 `x`；`fuzz` 的 argv 元素与 stdin 变体扩展；HTTP 请求体当时仍取 `mutate(body, variant % 4)`；`mutation_test` 扩展断言、`fuzz_test` +1 则（W100 / CS-105 起 HTTP 配方也扩展为 `variant % 6`） |
 | CS-104 | W99 / RF-49：stateful 变异配方扩展为 6 变体（`variant % 6`）——新增 variant 4 `args` 置空 `[]`、variant 5 `args` 末尾追加空对象 `{}`（ctor/method 均适用）；`per_input > 6` 时回绕；`fuzz_test` +1 则 |
 | CS-105 | W100 / RF-47：HTTP 变异配方扩展为 6 变体（`variant % 6`）——新增 variant 4 URL 追加查询参数 `__fuzz__=1`（已有 `?` 用 `&`，方法/请求体不变）、variant 5 请求体替换为 `__fuzz__`（方法/URL 不变）；W98 的 HTTP `%4` 隔离随之升级为 `%6`（variant 6 回绕 mode 0）；`fuzz_test` +1 则并更新 W98 HTTP 回绕断言 |
+| CS-106 | W101 / VR-21：`selftest` 增第 10 类 `swapped-cases`（两条用例的 observed 输出互换）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出同步为 10 类；CI selftest 步骤断言 10 行 + `swapped-cases: rejected` + JSON tactic；未知 tactic 仍 `Usage` 2 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

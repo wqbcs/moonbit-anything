@@ -784,6 +784,7 @@ pub(all) enum Tactic {
   TamperRecord
   LooseHttp
   ExtraSideeffect
+  SwappedCases
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?
