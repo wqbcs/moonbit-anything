@@ -55,7 +55,6 @@ test "空 argv 返回 Usage（退出码 2）" {
 ///|
 test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项名" {
   let cases : Array[(Array[String], String)] = [
-    (["gate", "u", "--strict"], "--strict"),
     (["gate", "u", "--max-report", "5"], "--max-report"),
     (
       [
@@ -115,6 +114,7 @@ test "CS-17 已实现选项白名单通过校验" {
     ],
     ["gate", "u", "--dir", "d", "--json", "--report", "r.json", "--root", "w"],
     ["gate", "u", "--dir", "d", "--target", "all"],
+    ["gate", "u", "--dir", "d", "--strict"],
     ["gate", "u", "--target", "js"],
     ["diff", "u", "--dir", "d", "--target", "native"],
     ["diff", "u", "--dir", "d", "--target", "all"],

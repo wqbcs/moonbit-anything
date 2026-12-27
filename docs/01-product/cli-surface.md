@@ -68,7 +68,7 @@ moonbit-anything diff [OPTIONS] <unit>
 
 | 选项 | 语义 |
 | --- | --- |
-| `--strict` | 关闭归一化步骤 1–4、6–10（保留第 5 步路径占位符还原，VR-03 / CS-50） |
+| `--strict` | 关闭归一化步骤 1–4、6–10（保留第 5 步路径占位符还原，VR-03 / CS-50）；W91 / CS-96 起 `gate` 也接受同一选项并透传到内部 `run_unit`（含 `--target all` 逐 target） |
 | `--accept-known-diffs <n>` | 接受已复核的已知差异条数（`n` 必须等于当前计数，防静默扩大） |
 | `--max-report <n>` | 限制报告条目数（默认 50） |
 | `--report <path>` | 写出完整报告（JSON，与 `--json` 同源的 `report@1`）；`--target all` 时写分组 JSON；W85 / CS-90 |
@@ -87,6 +87,7 @@ moonbit-anything gate [OPTIONS] <unit>
 
 | 选项 | 语义 |
 | --- | --- |
+| `--strict` | 关闭归一化步骤 1–4、6–10（保留第 5 步；与 diff 同语义，透传到内部 `run_unit`/`--target all` 每个分组）；W91 / CS-96 |
 | `--target <js\|native>` | 指定裁决后端（只读 `manifest.recordings[T]`；未提供时按 CS-65 默认解析：`recording.jsonl` 优先，否则 manifest 单 target 的 `recordings[T]`）；`wasm-gc` 为 v0.2 实验，传该值返回退出码 2 |
 | `--target all` | 对 `manifest.targets` 中**每个已有录制**的后端各跑一次，任一失败即失败；输出按 target 分组（VR-29 / CS-22）；与 `--replay`、投影选项互斥（Usage 2） |
 | `--port <dir>` | 端口 MoonBit 包目录：在该目录执行 `moon build --target T --release` → `moon test --target T`（CS-23；优先于 manifest.port；构建 target 见 CS-49） |
@@ -397,6 +398,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-93 | W88：`selftest --json` 输出 `moonbit-anything/selftest@1`（`{schema, all_green, results:[{tactic, status, detail}]}`）；`all_green` 等同 `all_green(results)`；`--only <tactic>` 与 `--json` 可同用；退出码不变（全 rejected 0 / 任意非 rejected 1 / 空结果 4）；人读输出不变；顺带修正 `tamper-record` detail 中的未插值占位文本（现为真实 `changed=1, missing=2`）；`cli_args` Selftest 白名单加 `json` + 帮助更新（并同步 8 类口径） |
 | CS-94 | W89：`--json` 错误报告补齐 `unit` 上下文——`main` 在 info（带 unit）、record、contract、reduce、bridge、fuzz、scan 等分支解析 unit 后立即写 `g_error_mode.unit`（diff/gate/coverage/confidence/next/drift/mutate/bench 已有），因此 ER-15 错误对象的 `unit` 不再是空串；`errors-and-diagnostics.md` ER-15 同步支持 `--json` 的命令清单（补 next/drift/mutate/bench/inputs/doctor/trace/scan/contract/selftest）与 unit 口径 |
 | CS-95 | W90：CI `cli-e2e` 覆盖近年新命令面——`CLI selftest` 步骤追加 `selftest --json` 断言（all_green 与 loose-http）；`gate --target all` 步骤追加 `diff --target all --report`、`coverage/confidence --target`、`mutate --target`、`next --target`、`scan --json`、`contract --write/--json` 回归断言；`scan clean fixtures` 步骤追加 `scan --json` ok 断言 |
+| CS-96 | W91：`gate` 接受 `--strict`（与 `diff --strict` 同语义，关闭归一化步骤 1–4、6–10 仅保留第 5 步路径占位符；透传到内部 `run_unit`，`--target all` 逐 target 同样生效）；`cli_args` Gate 白名单加 `strict`、帮助更新；原本按 CS-17 拒绝的 `gate --strict` 用例从反例表移入白名单正例 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
