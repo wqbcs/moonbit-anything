@@ -423,3 +423,66 @@ test "W134 / CS-139 plan_next_steps sign-contract：未签名时给出 contract 
   assert_eq(both.map(s => s.id()), ["sign-contract"])
   assert_eq(both[0].command(), "moonbit-anything contract u --dir d --write")
 }
+
+///|
+/// W138 / CS-143：next 接受 known-diffs 豁免时，diff/gate 建议带 --accept-known-diffs N（其余建议不带）。
+test "W138 / CS-143 plan_next_steps accepted-known-diffs 透传" {
+  let gaps : Array[String] = [
+    "错误分支：无法计算（录制未标注错误类型）", "新输入探测：未做",
+    "端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）",
+  ]
+  let steps = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=false,
+    dir="d",
+    accepted_known_diffs=2,
+  )
+  let diff_step = steps.filter(s => s.id() == "review-diff")[0]
+  assert_true(diff_step.command().contains(" --accept-known-diffs 2"))
+  let gate_step = steps.filter(s => s.id() == "declare-port")[0]
+  assert_true(gate_step.command().contains(" --accept-known-diffs 2"))
+  for step in steps {
+    if step.id() == "run-fuzz" ||
+      step.id() == "record-error-branches" ||
+      step.id() == "cover-dimensions" ||
+      step.id() == "cover-surfaces" {
+      assert_false(step.command().contains("--accept-known-diffs"))
+    }
+  }
+  // confirm-gate 同样带；0 / None 不带
+  let passed = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    accepted_known_diffs=1,
+  )
+  assert_eq(passed.map(s => s.id()), ["confirm-gate"])
+  assert_true(passed[0].command().contains(" --accept-known-diffs 1"))
+  let zero = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    accepted_known_diffs=0,
+  )
+  assert_false(zero[0].command().contains("--accept-known-diffs"))
+  // fix-error 的 diff --json 命令同样带（顺序在 --json 之前）
+  let errored = @model.plan_next_steps(
+    unit="u",
+    verdict="error",
+    not_proven=[],
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=true,
+    dir="d",
+    accepted_known_diffs=3,
+  )
+  assert_true(errored[0].command().contains("--accept-known-diffs 3 --json"))
+}

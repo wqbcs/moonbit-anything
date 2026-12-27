@@ -2337,6 +2337,7 @@ async fn main {
       contract_signed=gate_verify_contract(fs, dir, unit, manifest) catch {
         _ => false
       },
+      accepted_known_diffs=next_accepted,
     )
     if parsed.has_flag("json") {
       println(

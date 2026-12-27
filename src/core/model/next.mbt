@@ -35,6 +35,7 @@ pub fn plan_next_steps(
   float_tolerance? : String,
   port? : String,
   contract_signed? : Bool,
+  accepted_known_diffs? : Int32,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
@@ -73,6 +74,11 @@ pub fn plan_next_steps(
     " --port <port-dir>"
   } else {
     port_arg
+  }
+  // W138 / CS-143：next 评估时按 known-diffs 豁免条数接受豁免，diff/gate 建议命令同样带 --accept-known-diffs N
+  let accepted_arg = match accepted_known_diffs {
+    Some(n) => if n > 0 { " --accept-known-diffs " + n.to_string() } else { "" }
+    None => ""
   }
   let recording_kind = match kind {
     Some(value) => value
@@ -117,6 +123,7 @@ pub fn plan_next_steps(
         target_arg +
         tolerance_arg +
         strict_arg +
+        accepted_arg +
         " --json",
       ),
     )
@@ -130,7 +137,8 @@ pub fn plan_next_steps(
         dir_arg +
         target_arg +
         tolerance_arg +
-        strict_arg,
+        strict_arg +
+        accepted_arg,
       ),
     )
   }
@@ -229,7 +237,8 @@ pub fn plan_next_steps(
         declare_port_arg +
         target_arg +
         tolerance_arg +
-        strict_arg,
+        strict_arg +
+        accepted_arg,
       ),
     )
   }
@@ -255,7 +264,8 @@ pub fn plan_next_steps(
         port_arg +
         target_arg +
         tolerance_arg +
-        strict_arg,
+        strict_arg +
+        accepted_arg,
       ),
     )
   }
