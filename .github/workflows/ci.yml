@@ -684,6 +684,11 @@ jobs:
           moon run --target native cmd/moonbit-anything -- next strictdemo --dir .ci-strict --json --strict > .ci-strict/next-strict.json
           grep -q '"verdict": "fail"' .ci-strict/next-strict.json
           grep -q '"id": "review-diff"' .ci-strict/next-strict.json
+          # W111 / CS-116：next --strict 的建议命令透传 --strict（record 补录命令不带；non-strict 均不带）
+          grep -q '"command": "moonbit-anything diff strictdemo --dir .ci-strict --strict"' .ci-strict/next-strict.json
+          grep -q '"command": "moonbit-anything gate strictdemo --dir .ci-strict --port <port-dir> --strict"' .ci-strict/next-strict.json
+          ! grep -q '"command": "moonbit-anything record .*--strict"' .ci-strict/next-strict.json
+          ! grep -q '"command": ".*--strict"' .ci-strict/next.json
 
       - name: path placeholders (VR-01 step 5 / VR-02 paths / VR-03 strict / RF-21 record)
         run: |

@@ -2267,6 +2267,7 @@ async fn main {
       dir~,
       kind=recording_kind,
       target?=target_opt,
+      strict=parsed.has_flag("strict"),
     )
     if parsed.has_flag("json") {
       println(

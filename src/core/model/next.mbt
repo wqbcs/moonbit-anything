@@ -31,12 +31,19 @@ pub fn plan_next_steps(
   dir~ : String,
   kind? : String,
   target? : String,
+  strict? : Bool,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
   let target_arg = match target {
     Some(value) => " --target " + value
     None => ""
+  }
+  // W111 / CS-116：next --strict 时，接受 --strict 的建议命令（diff/gate/fuzz/reduce）同样带 --strict，
+  // 保证“按建议运行”与 next 当时的严格评估同语义；record 补录命令不接受 --strict（不带）
+  let strict_arg = match strict {
+    Some(true) => " --strict"
+    _ => ""
   }
   let recording_kind = match kind {
     Some(value) => value
@@ -75,7 +82,12 @@ pub fn plan_next_steps(
       NextStep(
         "fix-error",
         "当前评估为 error（diff/gate 报错），先查看 --json 错误对象并修复输入/录制",
-        "moonbit-anything diff " + unit + dir_arg + target_arg + " --json",
+        "moonbit-anything diff " +
+        unit +
+        dir_arg +
+        target_arg +
+        strict_arg +
+        " --json",
       ),
     )
   } else if verdict == "fail" {
@@ -83,7 +95,7 @@ pub fn plan_next_steps(
       NextStep(
         "review-diff",
         "存在行为差异：先看差异明细（kind/path/expected/actual/loc）",
-        "moonbit-anything diff " + unit + dir_arg + target_arg,
+        "moonbit-anything diff " + unit + dir_arg + target_arg + strict_arg,
       ),
     )
   }
@@ -98,7 +110,8 @@ pub fn plan_next_steps(
         " --original <original-entry> --port <port-entry> --out " +
         dir +
         "/reduction.json --per-input 2" +
-        target_arg,
+        target_arg +
+        strict_arg,
       ),
     )
   } else if !fuzz.ran() {
@@ -112,7 +125,8 @@ pub fn plan_next_steps(
         " --plan " +
         dir +
         "/fuzz-plan.json --original <original-entry> --port <port-entry> --per-input 2" +
-        target_arg,
+        target_arg +
+        strict_arg,
       ),
     )
   }
@@ -176,7 +190,8 @@ pub fn plan_next_steps(
         unit +
         dir_arg +
         " --port <port-dir>" +
-        target_arg,
+        target_arg +
+        strict_arg,
       ),
     )
   }
@@ -185,7 +200,7 @@ pub fn plan_next_steps(
       NextStep(
         "confirm-gate",
         "当前证据未列出缺口：用 gate 做最终裁决（构建/测试与契约在当次执行时复核）",
-        "moonbit-anything gate " + unit + dir_arg + target_arg,
+        "moonbit-anything gate " + unit + dir_arg + target_arg + strict_arg,
       ),
     )
   }

@@ -161,3 +161,66 @@ test "IP-31 / CS-39 next 按录制类型给出可执行命令模板（stateful/h
   assert_eq(@model.recording_kind_of(http_rec) catch { _ => "?" }, "http")
   assert_eq(@model.recording_kind_of(call_rec) catch { _ => "?" }, "call")
 }
+
+///|
+/// W111 / CS-116：next --strict 时，比较/探测类建议命令带 --strict，record 补录命令不带。
+test "W111 / CS-116 plan_next_steps strict 透传（diff/gate/fuzz/reduce 带 --strict；record 不带）" {
+  let gaps : Array[String] = [
+    "错误分支：无法计算（录制未标注错误类型）", "未覆盖输入维度：argv、stdin、env",
+    "未校验观测面：files、stderr、exit、stdout", "新输入探测：未做",
+    "端口构建/测试：未执行（未声明端口包；--port <dir> 或 manifest.port 可声明）",
+  ]
+  let steps = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=false,
+    dir="d",
+    strict=true,
+  )
+  assert_true(steps.length() > 0)
+  for step in steps {
+    if step.command().contains("moonbit-anything record ") {
+      assert_false(step.command().contains("--strict"))
+    } else {
+      assert_true(step.command().contains("--strict"))
+    }
+  }
+  // 非 strict 时全部不带 --strict
+  let loose = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=gaps,
+    fuzz=@model.FuzzSummary::none(),
+    port_declared=false,
+    dir="d",
+  )
+  for step in loose {
+    assert_false(step.command().contains("--strict"))
+  }
+  // confirm-gate / reduce-divergence 同样遵循
+  let gate_steps = @model.plan_next_steps(
+    unit="u",
+    verdict="pass",
+    not_proven=["新输入探测：已运行 4 条，无不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 0, target="js"),
+    port_declared=true,
+    dir="d",
+    strict=true,
+  )
+  assert_eq(gate_steps.map(s => s.id()), ["confirm-gate"])
+  assert_true(gate_steps[0].command().contains("--strict"))
+  let reduce_steps = @model.plan_next_steps(
+    unit="u",
+    verdict="fail",
+    not_proven=["新输入探测：已运行 4 条，发现 2 处不一致"],
+    fuzz=@model.FuzzSummary::new(true, 4, 2, target="native"),
+    port_declared=true,
+    dir="d",
+    strict=true,
+  )
+  assert_eq(reduce_steps.map(s => s.id()), ["review-diff", "reduce-divergence"])
+  assert_true(reduce_steps[0].command().contains("--strict"))
+  assert_true(reduce_steps[1].command().contains("--strict"))
+}
