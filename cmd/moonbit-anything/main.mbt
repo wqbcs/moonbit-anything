@@ -66,6 +66,17 @@ struct ErrorMode {
 let g_error_mode : ErrorMode = { json: false, unit: "", target: "", moon: "", }
 
 ///|
+/// W110 / CS-115：ER-15 错误报告的 target 回填——显式 `--target` 优先，
+/// 否则采用命令从录制 header / manifest 解析出的 target（空串不覆盖，
+/// 规则由 `@model.error_target_merged` 承载）。
+fn note_error_target(detected : String) -> Unit {
+  g_error_mode.target = @model.error_target_merged(
+    g_error_mode.target,
+    detected,
+  )
+}
+
+///|
 /// 退出码兵底 → 报告 error.code（没有 EngineError 可用时）
 fn error_code_from_exit(code : Int32) -> String {
   match code {
@@ -860,6 +871,19 @@ async fn main {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
+    // W110 / CS-115：ER-15 错误报告 target 回填（显式 --target 优先；未指定时取录制 header）
+    if all_targets {
+      ()
+    } else {
+      match single_target {
+        Some(t) => g_error_mode.target = t
+        None => {
+          let base_fs = @model.default_filesystem()
+          let guessed = recording_header_target(base_fs, dir) catch { _ => "" }
+          note_error_target(guessed)
+        }
+      }
+    }
     let accepted = @model.resolve_accepted_count(
       parsed.flag("accept-known-diffs"),
     ) catch {
@@ -1133,10 +1157,7 @@ async fn main {
       }
       exit_with(exit_code_for(overall))
     }
-    g_error_mode.target = match single_target {
-      Some(t) => t
-      None => ""
-    }
+    // W110 / CS-115：target 已在分支开头由 --target 或录制 header 回填
     // IP-19 / CS-23 / CS-49：gate 声明端口包时先做 moon build/test（每 target 一次）；
     // 构建 target 取 manifest.port_target，缺省沿用评估 target
     let gate_port_target = if command == "gate" {
@@ -1430,6 +1451,7 @@ async fn main {
       let target = @model.resolve_proxy_target(parsed.flag("target")) catch {
         err => die_engine(err)
       }
+      note_error_target(target)
       let captures = match http_proxy_capture_native(entry_path, 30000) {
         ProxyCaptureOk(list) => list
         ProxyCaptureError(message) => die_with(3, "toolchain", message)
@@ -1454,6 +1476,7 @@ async fn main {
       let target = @model.resolve_proxy_target(parsed.flag("target")) catch {
         err => die_engine(err)
       }
+      note_error_target(target)
       let inputs_path = match inputs_path_opt {
         Some(path) => path
         None => die(2, "record --inputs 需要输入集文件")
@@ -1508,6 +1531,7 @@ async fn main {
       err => die_engine(err)
     }
     let target_for_record = observed_header.target()
+    note_error_target(target_for_record)
     let existing_targets : Array[String]? = match existing_manifest {
       Some(m) => Some(m.targets())
       None => None
@@ -1797,6 +1821,12 @@ async fn main {
     }
     let recording_text = fs.read(fuzz_rec_path) catch { err => die_engine(err) }
     let lines = @model.split_text_lines(recording_text)
+    if lines.length() > 0 {
+      let reduce_header = @model.parse_header(lines[0]) catch {
+        err => die_engine(err)
+      }
+      note_error_target(reduce_header.target())
+    }
     let plan_text = @model.build_fuzz_plan(lines, per_input~) catch {
       err => die_engine(err)
     }
@@ -1976,6 +2006,7 @@ async fn main {
     ) catch {
       err => die_engine(err)
     }
+    note_error_target(rec_target)
     let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target=rec_target) catch {
       err => die_engine(err)
     }
@@ -2023,6 +2054,7 @@ async fn main {
       Some(t) => t
       None => recording_header_target(fs, dir) catch { err => die_engine(err) }
     }
+    note_error_target(fuzz_target)
     let fuzz_scoped = @model.load_fuzz_summary(
       fs,
       dir,
@@ -2170,6 +2202,7 @@ async fn main {
       Some(t) => t
       None => recording_header_target(fs, dir) catch { err => die_engine(err) }
     }
+    note_error_target(target)
     let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target~) catch {
       err => die_engine(err)
     }
@@ -2309,6 +2342,7 @@ async fn main {
     let header = @model.parse_header(recording_lines[0]) catch {
       err => die_engine(err)
     }
+    note_error_target(header.target())
     let observed_lines = @harness.replay_to_observed_native(
       recording_text,
       original_entry,
@@ -2396,6 +2430,7 @@ async fn main {
     let header = @model.parse_header(recording_lines[0]) catch {
       err => die_engine(err)
     }
+    note_error_target(header.target())
     let baseline_diffs = @model.diff_recordings(
       recording_lines,
       observed_lines,
@@ -2779,6 +2814,12 @@ async fn main {
       err => die_engine(err)
     }
     let lines = @model.split_text_lines(recording_text)
+    if lines.length() > 0 {
+      let fuzz_header = @model.parse_header(lines[0]) catch {
+        err => die_engine(err)
+      }
+      note_error_target(fuzz_header.target())
+    }
     let plan = @model.build_fuzz_plan(lines, per_input~) catch {
       err => die_engine(err)
     }
@@ -2921,6 +2962,7 @@ async fn main {
       die_engine(@model.error_invalid_format("recording", "录制不能为空"))
     }
     let header = @model.parse_header(lines[0]) catch { err => die_engine(err) }
+    note_error_target(header.target())
     let cases = if lines.length() > 1 { lines.length() - 1 } else { 0 }
     let timeout_ms = 30000
     let original_runs : Array[Int64] = []

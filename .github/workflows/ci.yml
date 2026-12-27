@@ -867,6 +867,20 @@ jobs:
           test "$code" -eq 2
           rec info --root .
           test "$code" -eq 2
+          # W110 / CS-115：ER-15 错误报告 target 由录制 header 回填（无 --target）；显式 --target 优先
+          rm -rf .ci-err-target && mkdir -p .ci-err-target
+          cp examples/hello/manifest.json examples/hello/recording.jsonl examples/hello/observed.jsonl .ci-err-target/
+          printf '{ not json\n' > .ci-err-target/fuzz.json
+          rec coverage hello --dir .ci-err-target --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"target": "js"'
+          rm -f .ci-err-target/observed.jsonl
+          rec diff hello --dir .ci-err-target --json
+          test "$code" -eq 2
+          echo "$out" | grep -q '"target": "js"'
+          rec diff hello --dir .ci-err-target --target native --json
+          test "$code" -eq 4
+          echo "$out" | grep -q '"target": "native"'
           # record --inputs 不支持 http kind → 4 invalid-format
           printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"http"}]}\n' > .ci-bad-rec/http-input.json
           rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json

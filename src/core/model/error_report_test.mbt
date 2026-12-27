@@ -104,3 +104,13 @@ test "VR-29 分组报告：targets 分组 + 顶层取最差 verdict（CS-04 不�
   // CS-04：有 targets 时不得混用顶层 target
   assert_eq(@model.report_string_field(grouped, "target"), "")
 }
+
+///|
+/// W110 / CS-115：ER-15 错误报告 target 合并规则（显式优先；空/空白回退 header target）。
+test "W110 / CS-115 error_target_merged：显式 target 优先，空串回退 detected" {
+  assert_eq(@model.error_target_merged("native", "js"), "native")
+  assert_eq(@model.error_target_merged("", "js"), "js")
+  assert_eq(@model.error_target_merged("  ", " native "), "native")
+  assert_eq(@model.error_target_merged("", ""), "")
+  assert_eq(@model.error_target_merged("js", ""), "js")
+}

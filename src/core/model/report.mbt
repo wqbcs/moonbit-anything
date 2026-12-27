@@ -490,3 +490,14 @@ pub fn mark_experimental(report : Json, experimental : Bool) -> Json {
     _ => report
   }
 }
+
+///|
+/// W110 / CS-115：ER-15 错误报告的 target 合并规则——显式 `--target`（非空白）优先，
+/// 否则采用命令从录制 header / manifest 解析出的 target；两侧空白均视为未知（返回空串）。
+pub fn error_target_merged(explicit : String, detected : String) -> String {
+  if !explicit.trim().is_empty() {
+    explicit
+  } else {
+    detected.trim().to_owned()
+  }
+}
