@@ -287,6 +287,27 @@ jobs:
           moon run --target native cmd/moonbit-anything -- bridge demo2 --ir .ci-mbti/sample.mbti --out .ci-mbti/port2
           grep -qF 'pub fn greet(name : String)' .ci-mbti/port2/src/port.mbt
           ( cd .ci-mbti/port2 && moon check --target js )
+          # W113 / CS-118：.mbti 来源写 manifest bridge.lang="mbti"（W108 / CS-113）
+          rm -rf .ci-mbti/unit .ci-mbti/port3 && mkdir -p .ci-mbti/unit .ci-mbti/port3/src
+          cat > .ci-mbti/unit/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"mbtidemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          moon run --target native cmd/moonbit-anything -- bridge mbtidemo --dir .ci-mbti/unit --ir .ci-mbti/sample.mbti --out .ci-mbti/port3
+          test -s .ci-mbti/unit/bridge-ir.json
+          grep -qF '"bridge":{"ir":"bridge-ir.json","lang":"mbti"}' .ci-mbti/unit/manifest.json
+          test -s .ci-mbti/port3/src/port.mbt
+
+      - name: info manifest summary (CS-112 / W107)
+        run: |
+          moon run --target native cmd/moonbit-anything -- info hello --dir examples/hello --json > .ci-info.json
+          grep -q '"unit": "hello"' .ci-info.json
+          grep -q '"recordings": {' .ci-info.json
+          grep -q '"js": "recording.jsonl"' .ci-info.json
+          grep -q '"watch_files": \[\]' .ci-info.json
+          grep -q '"nondeterministic": \[\]' .ci-info.json
+          moon run --target native cmd/moonbit-anything -- info stateful --dir examples/stateful --json > .ci-info-stateful.json
+          grep -q '"port": "examples/stateful/port-moonbit"' .ci-info-stateful.json
+          grep -q '"port_target": "native"' .ci-info-stateful.json
 
       - name: argv/env path placeholders round-trip (CS-99 / W94)
         run: |
