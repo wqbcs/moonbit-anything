@@ -89,9 +89,20 @@ fn url_with_fuzz_path(url : String) -> String {
 }
 
 ///|
+/// W100 / CS-105：给 URL 追加查询参数 `__fuzz__=1`（已有 `?` 用 `&`，保留原查询串）。
+fn url_with_fuzz_query(url : String) -> String {
+  match url.find("?") {
+    Some(_) => url + "&__fuzz__=1"
+    None => url + "?__fuzz__=1"
+  }
+}
+
+///|
 /// 为一个 `http` action 生成变异计划项（RF-46 / RF-47）。
-/// 确定性配方（`variant % 4`）：0 请求体加 `x`、1 删请求体末字符、2 URL 追加 `/__fuzz__`、
-/// 3 方法改 `OPTIONS` 且请求体置空。`headers` 原样透传。
+/// 确定性配方（`variant % 6`，W100 / CS-105）：0 请求体加 `x`、1 删请求体末字符、
+/// 2 URL 路径追加 `/__fuzz__`、3 方法改 `OPTIONS` 且请求体置空、
+/// 4 URL 追加查询参数 `__fuzz__=1`（方法/请求体不变）、5 请求体替换为 `__fuzz__`。
+/// `headers` 原样透传。
 fn http_plan_item(
   case_id : String,
   index : Int32,
@@ -105,15 +116,23 @@ fn http_plan_item(
   item["id"] = Json::string(plan_item_id(index, variant))
   item["from"] = Json::string(case_id)
   item["kind"] = Json::string("http")
-  let mode = variant % 4
+  let mode = variant % 6
   let planned_method = if mode == 3 { "OPTIONS" } else { verb }
-  let target_url = if mode == 2 { url_with_fuzz_path(url) } else { url }
+  let target_url = if mode == 2 {
+    url_with_fuzz_path(url)
+  } else if mode == 4 {
+    url_with_fuzz_query(url)
+  } else {
+    url
+  }
   let body = if mode == 3 {
     ""
-  } else if mode == 2 {
+  } else if mode == 2 || mode == 4 {
     body_text
+  } else if mode == 5 {
+    "__fuzz__"
   } else {
-    mutate(body_text, variant % 4)
+    mutate(body_text, mode)
   }
   item["method"] = Json::string(planned_method)
   item["url"] = Json::string(target_url)

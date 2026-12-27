@@ -218,7 +218,7 @@ test "W66 / CS-71 build_fuzz_plan 继承源动作的 cwd 与非空 env" {
 }
 
 ///|
-test "W98 / CS-103 call fuzz 配方扩展为 6 变体且 HTTP 配方保持 variant % 4" {
+test "W98 / CS-103 call fuzz 配方扩展为 6 变体；HTTP 配方按 variant % 6 回绕" {
   let call_plan = @model.build_fuzz_plan(fuzz_recording(), per_input=6) catch {
     _ => ""
   }
@@ -234,15 +234,15 @@ test "W98 / CS-103 call fuzz 配方扩展为 6 变体且 HTTP 配方保持 varia
     "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"h\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
     "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:$PORT/posts\",\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"title\\\":\\\"a\\\"}\"},\"expect\":{\"status\":201}}",
   ]
-  let http_plan = @model.build_fuzz_plan(http_recording, per_input=5) catch {
+  let http_plan = @model.build_fuzz_plan(http_recording, per_input=7) catch {
     _ => ""
   }
   let http_items = @model.parse_http_plan_actions(http_plan) catch { _ => [] }
-  assert_eq(http_items.length(), 5)
-  // variant=4 仍按 RF-47 的 %4 回到 mode 0：方法/URL 不变、请求体加 x（13+1=14 字节）
-  assert_eq(http_items[4].request_method(), "POST")
-  assert_eq(http_items[4].request_url(), "http://127.0.0.1:$PORT/posts")
-  assert_eq(http_items[4].request_body_bytes().length(), 14)
+  assert_eq(http_items.length(), 7)
+  // variant=6 回绕到 mode 0：方法/URL 不变、请求体加 x（13+1=14 字节）
+  assert_eq(http_items[6].request_method(), "POST")
+  assert_eq(http_items[6].request_url(), "http://127.0.0.1:$PORT/posts")
+  assert_eq(http_items[6].request_body_bytes().length(), 14)
 }
 
 ///|
@@ -278,4 +278,39 @@ test "W99 / CS-104 stateful 配方扩展为 6 变体：args 置空与追加空�
   }
   guard items7[6] is { "class": String(c6), .. } else { fail("item 12") }
   assert_eq(c6, "T__fuzz__")
+}
+
+///|
+test "W100 / CS-105 HTTP 配方扩展为 6 变体：查询参数与 body __fuzz__" {
+  let http_recording : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"h\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:$PORT/posts\",\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"title\\\":\\\"a\\\"}\"},\"expect\":{\"status\":201}}",
+  ]
+  let plan = @model.build_fuzz_plan(http_recording, per_input=6) catch {
+    _ => ""
+  }
+  let items = @model.parse_http_plan_actions(plan) catch { _ => [] }
+  assert_eq(items.length(), 6)
+  // variant 4：查询参数追加 __fuzz__=1，方法/请求体不变
+  assert_eq(items[4].request_method(), "POST")
+  assert_eq(items[4].request_url(), "http://127.0.0.1:$PORT/posts?__fuzz__=1")
+  assert_eq(items[4].request_body_bytes().length(), 13)
+  // variant 5：请求体替换为 __fuzz__，方法/URL 不变
+  assert_eq(items[5].request_method(), "POST")
+  assert_eq(items[5].request_url(), "http://127.0.0.1:$PORT/posts")
+  assert_eq(items[5].request_body_bytes().length(), 8)
+  // 已有查询串时用 & 追加
+  let query_recording : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"h\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/posts?x=1\",\"body\":\"\"},\"expect\":{\"status\":200}}",
+  ]
+  let query_plan = @model.build_fuzz_plan(query_recording, per_input=5) catch {
+    _ => ""
+  }
+  let query_items = @model.parse_http_plan_actions(query_plan) catch { _ => [] }
+  assert_eq(query_items.length(), 5)
+  assert_eq(
+    query_items[4].request_url(),
+    "http://127.0.0.1:$PORT/posts?x=1&__fuzz__=1",
+  )
 }
