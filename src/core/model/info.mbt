@@ -23,7 +23,9 @@ pub fn manifest_summary_json(
 }
 
 ///|
-/// W48：已解析 manifest 的 `{unit, targets}` 摘要。
+/// W48：已解析 manifest 的 `{unit, targets}` 摘要；W107 / CS-112 扩展为
+/// 含 `recordings`/`watch_files`/`nondeterministic` 与可选
+/// `port`/`port_target`/`updated_at`/`created_at`/`bridge`/`input_source`。
 pub fn manifest_summary_of(manifest : Manifest) -> Json {
   let obj : Map[String, Json] = Map([])
   obj["unit"] = Json::string(manifest.unit())
@@ -32,6 +34,48 @@ pub fn manifest_summary_of(manifest : Manifest) -> Json {
     targets.push(Json::string(target))
   }
   obj["targets"] = Json::array(targets)
+  let recordings : Map[String, Json] = Map([])
+  for target in manifest.targets() {
+    match manifest.recording_for(target) {
+      Some(file) => recordings[target] = Json::string(file)
+      None => ()
+    }
+  }
+  obj["recordings"] = Json::object(recordings)
+  let watch : Array[Json] = []
+  for pattern in manifest.watch_files() {
+    watch.push(Json::string(pattern))
+  }
+  obj["watch_files"] = Json::array(watch)
+  let nondet : Array[Json] = []
+  for dim in manifest.nondeterministic() {
+    nondet.push(Json::string(dim))
+  }
+  obj["nondeterministic"] = Json::array(nondet)
+  match manifest.port() {
+    Some(value) => obj["port"] = Json::string(value)
+    None => ()
+  }
+  match manifest.port_target() {
+    Some(value) => obj["port_target"] = Json::string(value)
+    None => ()
+  }
+  match manifest.updated_at() {
+    Some(value) => obj["updated_at"] = Json::string(value)
+    None => ()
+  }
+  match manifest.created_at() {
+    Some(value) => obj["created_at"] = Json::string(value)
+    None => ()
+  }
+  match manifest.bridge_json() {
+    Some(value) => obj["bridge"] = value
+    None => ()
+  }
+  match manifest.input_source_json() {
+    Some(value) => obj["input_source"] = value
+    None => ()
+  }
   Json::object(obj)
 }
 
