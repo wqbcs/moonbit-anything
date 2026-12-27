@@ -192,6 +192,30 @@ fn[T] die_engine_recording(err : @model.EngineError, file : String) -> T {
 }
 
 ///|
+/// W146 / CS-151：用户传入的格式文件（plan / input-set / input-seed）解析错误：
+/// 当 `loc` 属于这三类时写 `context.file = file`（消息含「第 N 行」时一并写 `line`）；
+/// 否则回退 `die_engine`（不把别的错误误标到这个文件）。
+fn[T] die_engine_source(err : @model.EngineError, file : String) -> T {
+  match err.location() {
+    "plan" | "input-set" | "input-seed" =>
+      die_with(
+        if err.exit_code() == 0 {
+          3
+        } else {
+          err.exit_code()
+        },
+        err.code(),
+        err.message(),
+        context=context_file_line(
+          file,
+          @model.error_line_from_message(err.message()),
+        ),
+      )
+    _ => die_engine(err)
+  }
+}
+
+///|
 /// 把一条 not_proven 说明同时写入人读数组与 report@1 JSON 的 `not_proven`。
 fn append_evaluation_note(ev : @model.Evaluation, line : String) -> Unit {
   ev.not_proven().push(line)
@@ -1546,7 +1570,7 @@ async fn main {
       }
       let input_set_text = fs.read(inputs_path) catch { err => die_engine(err) }
       let plan_text = @model.input_set_to_plan_text(input_set_text, unit~) catch {
-        err => die_engine(err)
+        err => die_engine_source(err, inputs_path)
       }
       // 合成 header（与输入集 unit/target 一致）供内建回放器产出 observed（CS-32）
       let header_map : Map[String, Json] = Map([])
@@ -1567,7 +1591,7 @@ async fn main {
         watch_files=watches,
         roots=path_roots,
       ) catch {
-        err => die_engine(err)
+        err => die_engine_source(err, inputs_path)
       }
       // W117 / CS-122：HTTP 计划回放的 observed 行只带 expect，录制前补齐 input
       let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
@@ -2687,7 +2711,7 @@ async fn main {
       seed_text,
       unit~,
     ) catch {
-      err => die_engine(err)
+      err => die_engine_source(err, seed_path)
     }
     @model.write_text_file(out_path, input_set_text + "\n") catch {
       err => die_io("无法写入 " + out_path + ": " + err.message())
@@ -3394,7 +3418,7 @@ async fn main {
       Some(plan_path) => {
         let raw_plan = fs.read(plan_path) catch { err => die_engine(err) }
         let plan_text = @model.plan_text_maybe_input_set(raw_plan) catch {
-          err => die_engine(err)
+          err => die_engine_source(err, plan_path)
         }
         @harness.replay_plan_native(
           recording_text,
@@ -3404,7 +3428,12 @@ async fn main {
           watch_files?,
           roots=path_roots,
         ) catch {
-          err => die_engine(err)
+          err =>
+            match err.location() {
+              "plan" | "input-set" | "input-seed" =>
+                die_engine_source(err, plan_path)
+              _ => die_engine_recording(err, recording_path)
+            }
         }
       }
       None =>

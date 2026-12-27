@@ -1244,6 +1244,32 @@ jobs:
           echo "$out" | grep -q '"file": ".ci-bad-more/recording.jsonl"'
           echo "$out" | grep -q '"line": "2"'
 
+      - name: plan/input-set parse errors carry error.context.file (W146 / CS-151)
+        run: |
+          rm -rf .ci-plan-err && mkdir -p .ci-plan-err
+          printf '{"argv":["a"]}\n{not json}\n' > .ci-plan-err/bad-seed.jsonl
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- inputs --seed .ci-plan-err/bad-seed.jsonl --unit hello --out .ci-plan-err/set.json --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"file": ".ci-plan-err/bad-seed.jsonl"'
+          echo "$out" | grep -q '"line": "2"'
+          printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"bogus"}]}' > .ci-plan-err/bad-set.json
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- record hello --dir .ci-plan-err/unit --inputs .ci-plan-err/bad-set.json --entry examples/hello/port.js --observed .ci-plan-err/unit/observed.jsonl --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"file": ".ci-plan-err/bad-set.json"'
+          printf '{not json' > .ci-plan-err/bad-plan.json
+          set +e
+          out=$(moon run --target native cmd/moonbit-anything -- replay examples/hello/recording.jsonl --plan .ci-plan-err/bad-plan.json --entry examples/hello/port.js --out .ci-plan-err/observed.jsonl --json)
+          code=$?
+          set -e
+          test "$code" -eq 4
+          echo "$out" | grep -q '"file": ".ci-plan-err/bad-plan.json"'
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all
