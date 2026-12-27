@@ -15,6 +15,7 @@ pub(all) enum Tactic {
   ExtraCase
   UnacceptedExemption
   TamperFuzz
+  TamperKnownDiffs
 }
 
 ///|
@@ -34,6 +35,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     ExtraCase => "extra-case"
     UnacceptedExemption => "unaccepted-exemption"
     TamperFuzz => "tamper-fuzz"
+    TamperKnownDiffs => "tamper-known-diffs"
   }
 }
 
@@ -54,6 +56,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "extra-case" => Some(ExtraCase)
     "unaccepted-exemption" => Some(UnacceptedExemption)
     "tamper-fuzz" => Some(TamperFuzz)
+    "tamper-known-diffs" => Some(TamperKnownDiffs)
     _ => None
   }
 }
@@ -395,6 +398,53 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
         )
       }
     }
+    TamperKnownDiffs => {
+      // W143 / CS-148：伪造 known-diffs 豁免条目（缺 reviewer / 未知 kind / 非法 JSON）必须被 parse_known_diffs 拒（VR-09/VR-11）
+      let no_reviewer = "{\"case_id\":\"c0001\",\"kind\":\"stdout\",\"reason\":\"r\"}"
+      let no_reviewer_code = try {
+        let _ = parse_known_diffs(no_reviewer)
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let bad_kind = "{\"case_id\":\"c0001\",\"kind\":\"panic\",\"reason\":\"r\",\"reviewer\":\"alice\"}"
+      let bad_kind_code = try {
+        let _ = parse_known_diffs(bad_kind)
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let not_json = "{not json}"
+      let not_json_code = try {
+        let _ = parse_known_diffs(not_json)
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let clean = "{\"case_id\":\"c0001\",\"kind\":\"stdout\",\"reason\":\"r\",\"reviewer\":\"alice\"}"
+      let clean_ok = try {
+        let (exemptions, _) = parse_known_diffs(clean)
+        exemptions.length() == 1
+      } catch {
+        _ => false
+      }
+      if no_reviewer_code == 4 &&
+        bad_kind_code == 4 &&
+        not_json_code == 4 &&
+        clean_ok {
+        TacticResult::new(
+          tactic,
+          Rejected,
+          "伪造豁免条目被拒（缺 reviewer/未知 kind/非法 JSON → 4），合法条目放行",
+        )
+      } else {
+        TacticResult::new(
+          tactic,
+          Accepted,
+          "伪造豁免条目未被拒（no_reviewer=\{no_reviewer_code}, bad_kind=\{bad_kind_code}, not_json=\{not_json_code}）",
+        )
+      }
+    }
     TamperRecord => {
       // IP-11 / CT-05；W54：签名的录制或 manifest 被篡改（改 expected / 改 manifest / 删文件）后，契约校验必须报不匹配
       let original : Array[String] = [
@@ -458,7 +508,7 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
 }
 
 ///|
-/// 跑全部 14 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 15 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -475,6 +525,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     ExtraCase,
     UnacceptedExemption,
     TamperFuzz,
+    TamperKnownDiffs,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -503,7 +554,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz/tamper-known-diffs）",
       )
   }
 }
