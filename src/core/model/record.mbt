@@ -144,7 +144,7 @@ fn placeholder_action_expect(value : Json, roots : PathRoots) -> Json {
 }
 
 ///|
-/// 由 driver 产出的 observed 文本生成 `recording.jsonl` 与 `manifest.json`（RF-01…RF-34）。
+/// 由内建回放器/外部驱动产出的 observed 文本生成 `recording.jsonl` 与 `manifest.json`（RF-01…RF-34）。
 /// CS-50 / RF-21：提供 `roots` 时把 `expect` 与 `entry.path` 中的环境根替换为 `$HOME`/`$ROOT`/`$TMP`。
 /// 纯函数：不写文件；写盘由 CLI 负责（ADR-0008）。
 pub fn record_from_observed(

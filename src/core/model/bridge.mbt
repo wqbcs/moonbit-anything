@@ -88,7 +88,7 @@ pub fn generate_port(
     nl() +
     "2. 补齐一个可执行入口（例如 `cmd/main.mbt`），按录制顺序调用桩函数并输出 `expect` 结构。" +
     nl() +
-    "3. 用 driver 产出 observed，再跑 `moonbit-anything diff`。" +
+    "3. 用内建回放器产出 observed：`moonbit-anything replay <recording.jsonl> --entry <你的入口> --out observed.jsonl`，再跑 `moonbit-anything diff <unit>`。" +
     nl()
   let files : Array[GeneratedFile] = []
   files.push(gen_file("moon.mod", mod_text))
@@ -467,7 +467,7 @@ pub fn generate_port_from_ir(
     "_port" +
     nl() +
     nl() +
-    "由 `bridge --ir` 生成：桩函数对应源程序的导出面。实现后由 driver 调用。" +
+    "由 `bridge --ir` 生成：桩函数对应源程序的导出面。实现后由内建回放器（`moonbit-anything replay --entry <你的入口>`）调用。" +
     nl()
   let files : Array[GeneratedFile] = []
   files.push(gen_file("moon.mod", mod_text))

@@ -66,8 +66,8 @@ replay:  端口产物 ──replay 子命令──> observed-port.jsonl    ─�
 | `moon build` 编译失败 | `fail` | 1 | `diffs[]` 追加 `kind=build`，附编译器首条错误 |
 | `moon test` 断言失败 | `fail` | 1 | `kind=build` + 失败用例名 |
 | `moon` 不存在/超时 | `error` | 3 | `error.code=moon-unavailable` |
-| 驱动脚本不存在 | `error` | 3 | `error.code=driver-missing` |
-| 驱动非零退出且无 observed | `error` | 3 | `error.code=driver-failed` |
+| ~~驱动脚本不存在~~ | — | — | 已随 `driver.mjs` 删除（ADR-0010）；内建 `replay` 缺录制/入口/观测按 ER-04（`NotFound`/`Io`/`InvalidFormat`） |
+| ~~驱动非零退出且无 observed~~ | — | — | 已随 `driver.mjs` 删除（ADR-0010）；内建回放子进程超时/失败按 DR 语义写入 observed（`timeout`/`spawn-failed` 等）或 `Toolchain` 3 |
 | 产物缺失 | `error` | 3 | `error.code=artifact-missing` |
 
 | 规则 | 内容 |

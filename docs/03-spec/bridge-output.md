@@ -24,7 +24,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target` 缺省 `"js"`（`bridge --target <js\|native>` 可覆盖，BG-17）；`license = "Apache-2.0"` |
 | `src/moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（本机不支持，见 S-30，故默认不写） |
 | `src/port.mbt` | 每个 action 一个桩函数 `pub fn <case_id>(input : Json) -> Json raise EngineError`，函数体 `raise error_io("TODO: 实现 <case_id>")` |
-| `README.md` | 打印三步说明：填桩（`src/port.mbt`）、补可执行入口（如 `cmd/main.mbt`）、用 driver 产出 observed 后跑 `diff` |
+| `README.md` | 打印三步说明：填桩（`src/port.mbt`）、补可执行入口（如 `cmd/main.mbt`）、用内建 `replay` 产出 observed 后跑 `diff`（W122 / CS-127 校正过期 driver 指引） |
 
 | 规则 | 内容 |
 | --- | --- |

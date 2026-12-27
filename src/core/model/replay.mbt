@@ -1,6 +1,6 @@
 ///|
 /// 内建回放器的一条可执行动作（ADR-0010 / DR-04…DR-12 / IP-06）。
-/// 目前支持 one-shot `call` 动作；`ctor`/`method` 由旧 driver 兼容层处理（后续阶段迁入）。
+/// 本函数解析 one-shot `call` 动作；`ctor`/`method` 与 `t=http` 由 `replay_to_observed_native`/`replay_plan_native` 在调用前分流。
 pub struct ReplayCall(
   String,
   Json,
@@ -92,7 +92,7 @@ pub fn parse_replay_calls(
     if kind != "call" {
       raise error_invalid_format(
         "recording",
-        "内建回放器目前只支持 call 动作（t=\{kind}，stateful 仍用 driver.mjs 兼容层）",
+        "内建回放器此处只接受 call 动作（t=\{kind}）；stateful/HTTP 录制由 replay_to_observed_native 分流处理",
       )
     }
     let id = match parsed {

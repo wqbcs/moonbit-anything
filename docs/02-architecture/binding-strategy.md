@@ -40,11 +40,10 @@ moonbit-anything bridge --lang js --target js <entry>
 
 产出（写入 `moonbit-anything/port/`，不入 `.mbt-anything/`）：
 
-1. `moon.mod` + `moon.pkg` 骨架（新格式；`moon.mod.json` 已不被普通命令接受 [S-29]）。`moon.pkg` 声明 `foreign_library` 与 js `format = "esm"` ——
-   **注意**：本机工具链拒绝 `pkgtype`/`is_main` 键 [S-30]，生成器必须探测支持情况，不支持时退回"可执行 main 包 + 进程协议"路线（BR-19）
-2. `src/port.mbt` —— 待实现的端口桩，函数签名由录制中观测到的调用面推导
-3. `driver/run.mjs` —— 回放驱动：读 `cases/*.jsonl`，调端口，把观测写成 `observed.jsonl`
-4. `README.md` —— 从 `--help` 与规格自动摘录的实现指引（不写多余说明）
+1. `moon.mod` —— `name = "<unit>_port"`、`preferred_target = "<js|native>"`（`--target` 缺省 js；BG-17）、`license = "Apache-2.0"`（新格式；`moon.mod.json` 已不被普通命令接受 [S-29]）
+2. `src/moon.pkg` —— 仅 `import { "moonbitlang/core/json" }`（本机对 `pkgtype(kind: "foreign_library")` 的支持未验证 [S-30]，生成物保持可编译的最小包；BG-17/BG-16）
+3. `src/port.mbt` —— 待实现的端口桩，函数签名由录制中观测到的调用面 / IR 导出面推导
+4. `README.md` —— 三步说明（填桩 / 补可执行入口 / 用内建 `replay` 产出 observed 后 `diff`）；**不生成驱动脚本**：驱动是 CLI 内建 `replay` 子命令（原 `driver/run.mjs` / `driver.mjs` 已于 2026-12-25 删除，ADR-0010 / BG-09）
 
 **签名推导规则**：
 - 只导出录制中实际出现过的调用面（不做泛化）

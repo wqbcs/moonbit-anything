@@ -237,3 +237,30 @@ test "BG-18 bridge 录制模式仅支持 call：http / stateful → InvalidForma
   }
   assert_eq(stateful_status, 4)
 }
+
+///|
+/// W122 / CS-127：生成的 README 不得再指向已删除的 driver 脚本，应指引内建 replay。
+test "W122 / CS-127 bridge README 指向内建 replay（不再提及已删除 driver）" {
+  let files = @model.generate_port(bridge_recording(), unit="hello") catch {
+    _ => []
+  }
+  let mut readme = ""
+  for file in files {
+    if file.path() == "README.md" {
+      readme = file.content()
+    }
+  }
+  assert_true(readme.contains("moonbit-anything replay"))
+  assert_false(readme.contains("driver"))
+  let ir_files = @model.generate_port_from_ir(sample_ir(), unit="text") catch {
+    _ => []
+  }
+  let mut ir_readme = ""
+  for file in ir_files {
+    if file.path() == "README.md" {
+      ir_readme = file.content()
+    }
+  }
+  assert_true(ir_readme.contains("内建回放器"))
+  assert_false(ir_readme.contains("driver"))
+}

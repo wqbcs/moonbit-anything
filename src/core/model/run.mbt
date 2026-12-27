@@ -10,7 +10,7 @@ pub fn recording_file() -> String {
 }
 
 ///|
-/// 端口回放观测文件（由 driver 产出，ADR-0008）
+/// 端口回放观测文件（由内建 replay 产出，ADR-0008/ADR-0010）
 pub fn observed_file() -> String {
   "observed.jsonl"
 }
@@ -142,7 +142,9 @@ pub fn run_unit(
   }
   if observed.length() == 0 {
     raise error_not_found(
-      "缺少 " + observed_file() + "（请先运行 driver，ADR-0008）",
+      "缺少 " +
+      observed_file() +
+      "（请先运行 `moonbit-anything replay` 或 `record` 生成，ADR-0008/ADR-0010）",
     )
   }
   evaluate_unit(
