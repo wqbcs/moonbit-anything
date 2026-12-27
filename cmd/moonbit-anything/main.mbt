@@ -1931,18 +1931,22 @@ async fn main {
     @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {
       err => die_engine(err)
     }
-    println(
-      "reduce: " +
-      (if result.1 { "diverges" } else { "no-divergence" }) +
-      " confirmed=" +
-      result.2.to_string() +
-      " evaluations=" +
-      result.3.to_string() +
-      "/" +
-      result.4.to_string() +
-      " -> " +
-      out_path,
-    )
+    if parsed.has_flag("json") {
+      println(result.0.stringify(indent=2))
+    } else {
+      println(
+        "reduce: " +
+        (if result.1 { "diverges" } else { "no-divergence" }) +
+        " confirmed=" +
+        result.2.to_string() +
+        " evaluations=" +
+        result.3.to_string() +
+        "/" +
+        result.4.to_string() +
+        " -> " +
+        out_path,
+      )
+    }
     exit_with(0)
   }
   if command == "trace" {

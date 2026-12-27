@@ -125,10 +125,10 @@ moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write] [--json]
 
 ### `reduce`
 ```
-moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N] [--target <js|native>]
+moonbit-anything reduce <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> --out <reduction.json> [--per-input N] [--budget N] [--target <js|native>] [--json]
 ```
 fuzz 归约（IP-12 / IP-22，规格见 `03-spec/reduction.md` RD-01…RD-11）：用 fuzz 计划扫描两侧分歧，取首个分歧项做确定性归约（argv 删除 → argv 文本 ddmin → stdin ddmin → 独立确认；HTTP 计划：body ddmin → 丢弃 headers → 去掉 `/__fuzz__` → 方法还原 → 独立确认），写出 `reduction.json`（候选、确认、预算、逐步证据）；支持 `call`、`http` 与 `stateful` 录制（stateful 归约按 RD-12…RD-15：删除状态项 → 缩 args → 独立确认，输出顶层带 `kind:"stateful"`，CS-44/CS-45）；HTTP 归约输出带 `kind:"http"`（CS-38）。
-`--budget` 默认 50（正整数，否则 Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，透传到分歧判定）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。W82 / CS-87：`--target <js|native>` 按 `manifest.recordings[T]` 读取目标录制生成计划/执行（`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）。
+`--budget` 默认 50（正整数，否则 Usage 2）；接受 `--float-tolerance <n>`（同 CS-42，透传到分歧判定）；仅 native 后端可用（js 报 `Toolchain` 3）；退出码 0（是否分歧/确认看 JSON 字段）。W82 / CS-87：`--target <js|native>` 按 `manifest.recordings[T]` 读取目标录制生成计划/执行（`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）。W126 / CS-131：`--json` 时 stdout 输出美化 `reduction@1`（与 `--out` 文件同结构，不再打印人读 `reduce: …` 行），`--out` 文件仍写出、退出码不变。
 
 ### `trace`
 ```
@@ -437,6 +437,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-128 | W123：清理已删脚本的残留用户指引——`examples/text/README.md` 两步改用内建 `bridge <unit> --entry <ts> --out <port>`（去掉已删的 `bridge/extract-ir.mjs`）；`skills/record-fixture/SKILL.md` 完成标准改「内建 `replay`（或 `replay --plan`）」，示例 input-set 补 `"kind":"argv"` 且命令统一 `mba`；`skills/port-unit/SKILL.md` `replay` 命令统一 `mba`，`--allow-fallback` 说明校正为「未接线，传入即 `Usage` 2」（W42 / CS-53） |
 | CS-129 | W124：`fuzz --json`——仅与 `--original`/`--port` 同用（计划模式传 `--json` → `Usage` 2 且不写计划文件）；执行模式 stdout 输出美化 `fuzz@1`（`fuzz_report_value`，字段与 `fuzz.json` 相同），不打印人读 `fuzz: cases=…` 行，退出码/写文件不变 |
 | CS-130 | W125：`plan_next_steps` 新增可选 `port? : String`——`next --port <port-dir>` 显式传入（去首尾空白非空）时，`declare-port` 与 `confirm-gate` 建议命令带实际 `--port <port-dir>` 而非 `<port-dir>` 占位符（与 `target`/`strict`/`float-tolerance` 同时生效）；纯空白或未传时保持旧行为（`declare-port` 占位符、`confirm-gate` 不带 `--port`）；`main` next 透传 `--port` |
+| CS-131 | W126：`reduce --json`——stdout 输出美化 `reduction@1`（与 `--out` 文件同结构：call/http/stateful 各自形状），不打印人读 `reduce: …` 行；`--out` 文件仍写出，退出码不变；Reduce 白名单与帮助同步 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

@@ -1170,9 +1170,13 @@ jobs:
           grep -q '"status":"passed"' .ci-all/fuzz.js.json
           moon run --target native cmd/moonbit-anything -- fuzz multi --dir .ci-all --target native --plan .ci-all/fuzz-native.json --per-input 1 --original examples/hello/port.js --port examples/hello/port.js
           grep -q '"status":"passed"' .ci-all/fuzz.native.json
-          moon run --target native cmd/moonbit-anything -- reduce multi --dir .ci-all --target js --original examples/hello/port.js --port examples/hello/port.js --out .ci-all/reduction-js.json --per-input 1
+          moon run --target native cmd/moonbit-anything -- reduce multi --dir .ci-all --target js --original examples/hello/port.js --port examples/hello/port.js --out .ci-all/reduction-js.json --per-input 1 --json > .ci-all/reduction-stdout.json
           grep -q '"diverges": false' .ci-all/reduction-js.json
           grep -q '"confirmed": false' .ci-all/reduction-js.json
+          # W126 / CS-131：--json 把同一 reduction@1 打到 stdout（不再打印人读行）
+          grep -q '"schema": "moonbit-anything/reduction@1"' .ci-all/reduction-stdout.json
+          grep -q '"diverges": false' .ci-all/reduction-stdout.json
+          ! grep -q '^reduce: ' .ci-all/reduction-stdout.json
           set +e
           moon run --target native cmd/moonbit-anything -- diff multi --dir .ci-all --json > .ci-all/default.json
           code=$?

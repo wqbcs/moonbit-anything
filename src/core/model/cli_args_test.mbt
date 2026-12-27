@@ -172,6 +172,10 @@ test "CS-17 已实现选项白名单通过校验" {
       "reduce", "u", "--dir", "d", "--original", "o.js", "--port", "p.js", "--out",
       "r.json", "--float-tolerance", "0.05",
     ],
+    [
+      "reduce", "u", "--dir", "d", "--original", "o.js", "--port", "p.js", "--out",
+      "r.json", "--json",
+    ],
     ["next", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
     ["confidence", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
     ["confidence", "u", "--dir", "d", "--json", "--strict"],
