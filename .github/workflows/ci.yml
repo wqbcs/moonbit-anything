@@ -261,6 +261,45 @@ jobs:
           test -s .ci-port/moon.mod
           test -s .ci-port/src/port.mbt
           ( cd .ci-port && moon check --target js )
+          # W95 / CS-100：bridge --entry <pkg.generated.mbti>（W93 / BI-20）
+          rm -rf .ci-mbti && mkdir -p .ci-mbti/port
+          cat > .ci-mbti/sample.mbti <<'MBTI'
+          pub fn greet(name : String) -> String
+          pub fn read_map(m : Map[String, String]) -> @json.Json
+          pub struct Counter(Int)
+          pub fn Counter::new(start : Int) -> Self
+          pub fn Counter::inc(Self, step : Int) -> Int
+          MBTI
+          moon run --target native cmd/moonbit-anything -- bridge demo --entry .ci-mbti/sample.mbti --out .ci-mbti/port
+          test -s .ci-mbti/port/src/port.mbt
+          grep -qF 'pub fn greet(name : String)' .ci-mbti/port/src/port.mbt
+          grep -qF 'pub struct Counter(Json)' .ci-mbti/port/src/port.mbt
+          grep -qF 'pub fn counter_new(start : Double)' .ci-mbti/port/src/port.mbt
+          grep -qF 'pub fn Counter::inc(self : Counter, step : Double)' .ci-mbti/port/src/port.mbt
+          grep -qF 'demo:read_map/m' .ci-mbti/port/UNTYPED.md
+          ( cd .ci-mbti/port && moon check --target js )
+
+      - name: argv/env path placeholders round-trip (CS-99 / W94)
+        run: |
+          rm -rf .ci-argv && mkdir -p .ci-argv
+          root=$(pwd)
+          cat > .ci-argv/echo.js <<'JS'
+          process.stdout.write(process.argv[2] + "|" + (process.env.CFG || ""));
+          JS
+          cat > .ci-argv/observed.jsonl <<JSONL
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"w94","target":"native","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{"argv":["$root/marker.txt"],"stdin":"","env":{"CFG":"$root/cfgdir"}},"expect":{"exit":0,"stdout":"$root/marker.txt|$root/cfgdir","stderr":""}}
+          JSONL
+          moon run --target native cmd/moonbit-anything -- record w94 --observed .ci-argv/observed.jsonl --entry .ci-argv/echo.js --dir .ci-argv
+          grep -qF '"argv":["$ROOT/marker.txt"]' .ci-argv/recording.jsonl
+          grep -qF '"CFG":"$ROOT/cfgdir"' .ci-argv/recording.jsonl
+          grep -qF '"stdout":"$ROOT/marker.txt|$ROOT/cfgdir"' .ci-argv/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- replay .ci-argv/recording.jsonl --entry .ci-argv/echo.js --out .ci-argv/observed.jsonl
+          test -s .ci-argv/observed.jsonl
+          grep -qF "$root/marker.txt" .ci-argv/observed.jsonl
+          ! grep -qF '"stdout":"$ROOT' .ci-argv/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff w94 --dir .ci-argv --json > .ci-argv/diff.json
+          grep -q '"verdict": "pass"' .ci-argv/diff.json
 
       - name: fuzz plan generation
         run: |
