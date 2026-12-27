@@ -12,11 +12,13 @@ pub fn mutate(input : String, variant : Int32) -> String {
   } else {
     String::from_array(chars[:len - 1])
   }
-  match variant % 4 {
+  match variant % 6 {
     0 => input + "x"
     1 => if len == 0 { "x" } else { without_last }
     2 => if len == 0 { "xx" } else { input + tail }
-    _ => if len == 0 { "X" } else { head + input }
+    3 => if len == 0 { "X" } else { head + input }
+    4 => "__fuzz__"
+    _ => if len == 0 { "x" } else { "x" + String::from_array(chars[1:]) }
   }
 }
 

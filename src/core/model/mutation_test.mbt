@@ -5,6 +5,9 @@ test "变异是确定性的：同输入同变体必同结果" {
   assert_eq(@model.mutate("abc", 1), "ab")
   assert_eq(@model.mutate("abc", 2), "abcc")
   assert_eq(@model.mutate("abc", 3), "aabc")
+  assert_eq(@model.mutate("abc", 4), "__fuzz__")
+  assert_eq(@model.mutate("abc", 5), "xbc")
+  assert_eq(@model.mutate("abc", 6), @model.mutate("abc", 0))
 }
 
 ///|
@@ -13,6 +16,8 @@ test "空输入也能安全变异" {
   assert_eq(@model.mutate("", 1), "x")
   assert_eq(@model.mutate("", 2), "xx")
   assert_eq(@model.mutate("", 3), "X")
+  assert_eq(@model.mutate("", 4), "__fuzz__")
+  assert_eq(@model.mutate("", 5), "x")
 }
 
 ///|

@@ -216,3 +216,31 @@ test "W66 / CS-71 build_fuzz_plan 继承源动作的 cwd 与非空 env" {
   assert_true(!plain_plan.contains("\"cwd\""))
   assert_true(!plain_plan.contains("\"env\""))
 }
+
+///|
+test "W98 / CS-103 call fuzz 配方扩展为 6 变体且 HTTP 配方保持 variant % 4" {
+  let call_plan = @model.build_fuzz_plan(fuzz_recording(), per_input=6) catch {
+    _ => ""
+  }
+  guard @json.parse(call_plan.clamped_view())
+    is { "items": Array(call_items), .. } else {
+    fail("call items")
+  }
+  assert_eq(call_items.length(), 12)
+  assert_true(call_plan.contains("\"variant\": 4"))
+  assert_true(call_plan.contains("\"__fuzz__\""))
+  assert_true(call_plan.contains("\"variant\": 5"))
+  let http_recording : Array[String] = [
+    "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"h\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}",
+    "{\"t\":\"http\",\"id\":\"c0001\",\"input\":{\"method\":\"POST\",\"url\":\"http://127.0.0.1:$PORT/posts\",\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"title\\\":\\\"a\\\"}\"},\"expect\":{\"status\":201}}",
+  ]
+  let http_plan = @model.build_fuzz_plan(http_recording, per_input=5) catch {
+    _ => ""
+  }
+  let http_items = @model.parse_http_plan_actions(http_plan) catch { _ => [] }
+  assert_eq(http_items.length(), 5)
+  // variant=4 仍按 RF-47 的 %4 回到 mode 0：方法/URL 不变、请求体加 x（13+1=14 字节）
+  assert_eq(http_items[4].request_method(), "POST")
+  assert_eq(http_items[4].request_url(), "http://127.0.0.1:$PORT/posts")
+  assert_eq(http_items[4].request_body_bytes().length(), 14)
+}

@@ -113,7 +113,7 @@ fn http_plan_item(
   } else if mode == 2 {
     body_text
   } else {
-    mutate(body_text, variant)
+    mutate(body_text, variant % 4)
   }
   item["method"] = Json::string(planned_method)
   item["url"] = Json::string(target_url)
