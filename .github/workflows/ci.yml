@@ -100,8 +100,7 @@ jobs:
       - name: CLI selftest (expect exit 0)
         run: |
           moon run --target native cmd/moonbit-anything -- selftest | tee .ci-selftest.txt
-          # W42 / CS-53 + W83 / CS-88：selftest 必须真的输出 8 行且全部 rejected（拒绝空结果假绿）
-          # W42 / CS-53 + W83 / CS-88 + W97 / CS-102：selftest 必须真的输出 9 行且全部 rejected（拒绝空结果假绿）
+          # W42 / CS-53 + W83 / CS-88 + W97 / CS-102 + W101 / CS-106：selftest 必须真的输出 10 行且全部 rejected（拒绝空结果假绿）
           test "$(wc -l < .ci-selftest.txt)" -eq 10
           grep -q '^loose-http: rejected' .ci-selftest.txt
           grep -q '^tamper-record: rejected' .ci-selftest.txt
@@ -310,6 +309,21 @@ jobs:
         run: |
           moon run --target native cmd/moonbit-anything -- fuzz hello             --dir examples/hello --per-input 2 --plan .ci-fuzz.json
           test -s .ci-fuzz.json
+
+      - name: fuzz recipes 6 variants (CS-103 / CS-104 / CS-105)
+        run: |
+          rm -rf .ci-fuzz6 && mkdir -p .ci-fuzz6
+          moon run --target native cmd/moonbit-anything -- fuzz hello --dir examples/hello --plan .ci-fuzz6/call.json --per-input 6
+          grep -q '"variant": 4' .ci-fuzz6/call.json
+          grep -q '"__fuzz__"' .ci-fuzz6/call.json
+          grep -q '"variant": 5' .ci-fuzz6/call.json
+          moon run --target native cmd/moonbit-anything -- fuzz stateful --dir examples/stateful --plan .ci-fuzz6/state.json --per-input 6
+          grep -q '"variant": 4' .ci-fuzz6/state.json
+          grep -q '{}' .ci-fuzz6/state.json
+          grep -q '"variant": 5' .ci-fuzz6/state.json
+          moon run --target native cmd/moonbit-anything -- fuzz http-crud --dir examples/http-crud --plan .ci-fuzz6/http.json --per-input 6
+          grep -q '?__fuzz__=1' .ci-fuzz6/http.json
+          grep -q '"body": "__fuzz__"' .ci-fuzz6/http.json
 
       - name: fuzz loop detects divergence
         run: |
@@ -618,6 +632,53 @@ jobs:
           grep -q '"id":"c0002"' .ci-inputs/recording.jsonl
           moon run --target native cmd/moonbit-anything -- replay .ci-inputs/recording.jsonl \
             --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl
+
+      - name: inputs stateful seeds to record --inputs (CS-107 / W102)
+        run: |
+          rm -rf .ci-seed && mkdir -p .ci-seed
+          cat > .ci-seed/seed.jsonl <<'JSONL'
+          {"op":"ctor","class":"TextStats","args":["\t"]}
+          {"op":"method","handle":"h1","method":"add","args":["a","b"]}
+          {"op":"method","handle":"h1","method":"stats"}
+          JSONL
+          moon run --target native cmd/moonbit-anything -- inputs --seed .ci-seed/seed.jsonl --unit ci-seed --out .ci-seed/input-set.json --json > .ci-seed/inputs.json
+          grep -q '"items": 3' .ci-seed/inputs.json
+          grep -q '"kind":"stateful"' .ci-seed/input-set.json
+          moon run --target native cmd/moonbit-anything -- record ci-seed --inputs .ci-seed/input-set.json --observed .ci-seed/observed.jsonl --entry examples/stateful/port.js --dir .ci-seed
+          grep -q '"t":"ctor"' .ci-seed/recording.jsonl
+          grep -q '"method":"stats"' .ci-seed/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- diff ci-seed --dir .ci-seed --replay examples/stateful/port.js --json > .ci-seed/diff.json
+          grep -q '"verdict": "pass"' .ci-seed/diff.json
+
+      - name: confidence/next --strict (CS-108 / W103)
+        run: |
+          rm -rf .ci-strict && mkdir -p .ci-strict
+          cat > .ci-strict/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"strictdemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-strict/recording.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"strictdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"line\r\n"}}
+          JSONL
+          cat > .ci-strict/observed.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"strictdemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"line\n"}}
+          JSONL
+          moon run --target native cmd/moonbit-anything -- confidence strictdemo --dir .ci-strict --json > .ci-strict/conf.json
+          grep -q '"verdict": "pass"' .ci-strict/conf.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- confidence strictdemo --dir .ci-strict --json --strict > .ci-strict/conf-strict.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-strict/conf-strict.json
+          moon run --target native cmd/moonbit-anything -- next strictdemo --dir .ci-strict --json > .ci-strict/next.json
+          test -s .ci-strict/next.json
+          grep -q '"verdict": "pass"' .ci-strict/next.json
+          ! grep -q '"id": "review-diff"' .ci-strict/next.json
+          moon run --target native cmd/moonbit-anything -- next strictdemo --dir .ci-strict --json --strict > .ci-strict/next-strict.json
+          grep -q '"verdict": "fail"' .ci-strict/next-strict.json
+          grep -q '"id": "review-diff"' .ci-strict/next-strict.json
 
       - name: path placeholders (VR-01 step 5 / VR-02 paths / VR-03 strict / RF-21 record)
         run: |
