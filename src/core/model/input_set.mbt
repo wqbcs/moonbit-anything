@@ -121,6 +121,89 @@ fn input_set_stateful_plan_text(
 }
 
 ///|
+/// W117 / CS-122：`kind=http` 输入集项 → HTTP 计划项（`kind=http`，id 重编号 `c0001…`）。
+/// 校验：`method`/`url` 非空字符串；`headers` 可选对象；`body` 可选字符串或 `{"b64"}`。
+fn input_set_http_plan_text(
+  items_json : Array[Json],
+  item_unit : String,
+) -> String raise EngineError {
+  let plan_items : Array[Json] = []
+  let mut index = 1
+  let mut item_index = 0
+  while item_index < items_json.length() {
+    let map = match items_json[item_index] {
+      Object(value) => value
+      _ =>
+        raise error_invalid_format("input-set", "items 元素必须是对象")
+    }
+    let id = match map.get("id") {
+      Some(String(text)) => text
+      _ => raise error_invalid_format("input-set", "缺少 items[].id")
+    }
+    if !input_set_id_valid(id) {
+      raise error_invalid_format(
+        "input-set",
+        "items[].id 必须形如 i+≥4 位数字或 c+≥4 位数字: " + id,
+      )
+    }
+    let method_name = match map.get("method") {
+      Some(String(text)) => text
+      _ => ""
+    }
+    let url = match map.get("url") {
+      Some(String(text)) => text
+      _ => ""
+    }
+    if method_name.trim().is_empty() || url.trim().is_empty() {
+      raise error_invalid_format(
+        "input-set", "http 项需要非空 method 与 url",
+      )
+    }
+    let item_map : Map[String, Json] = Map([])
+    item_map["id"] = Json::string(input_set_plan_id(index))
+    item_map["kind"] = Json::string("http")
+    item_map["method"] = Json::string(method_name)
+    item_map["url"] = Json::string(url)
+    match map.get("headers") {
+      Some(Object(headers)) => item_map["headers"] = Json::object(headers)
+      Some(_) =>
+        raise error_invalid_format(
+          "input-set", "http 项 headers 必须是对象",
+        )
+      None => ()
+    }
+    match map.get("body") {
+      Some(String(text)) => item_map["body"] = Json::string(text)
+      Some(Object(body_obj)) =>
+        match body_obj.get("b64") {
+          Some(String(text)) => {
+            let b64 : Map[String, Json] = Map([])
+            b64["b64"] = Json::string(text)
+            item_map["body"] = Json::object(b64)
+          }
+          _ =>
+            raise error_invalid_format(
+              "input-set", "http 项 body 对象只支持 {\"b64\"}",
+            )
+        }
+      Some(_) =>
+        raise error_invalid_format(
+          "input-set", "http 项 body 必须是字符串或 {\"b64\"}",
+        )
+      None => ()
+    }
+    plan_items.push(Json::object(item_map))
+    index = index + 1
+    item_index = item_index + 1
+  }
+  let out : Map[String, Json] = Map([])
+  out["schema"] = Json::string("moonbit-anything/input-set@1")
+  out["unit"] = Json::string(item_unit)
+  out["items"] = Json::array(plan_items)
+  Json::object(out).stringify()
+}
+
+///|
 /// 把 input-set 文本转为内建回放器的 plan 文本（id 重编号为 `c0001…`，按 items 顺序）。
 /// 校验：schema/unit/items 非空/元素为对象/id 形态；kind 只能全为 `argv` 或全为 `stateful`
 /// （混用或其它 kind → `InvalidFormat` 4）；argv 项按字符串数组校验，stateful 项按 RF-48 字段校验。
@@ -161,6 +244,7 @@ pub fn input_set_to_plan_text(
   }
   let mut has_argv = false
   let mut has_stateful = false
+  let mut has_http = false
   let mut probe = 0
   while probe < items_json.length() {
     let map = match items_json[probe] {
@@ -177,23 +261,31 @@ pub fn input_set_to_plan_text(
       has_argv = true
     } else if kind == "stateful" {
       has_stateful = true
+    } else if kind == "http" {
+      has_http = true
     } else {
       raise error_invalid_format(
         "input-set",
         "不支持的 kind=" +
         kind +
-        "（record --inputs 支持 argv 与 stateful；HTTP 请用 record --http-proxy）",
+        "（record --inputs 支持 argv、stateful 与 http）",
       )
     }
     probe = probe + 1
   }
-  if has_argv && has_stateful {
+  let kind_count = (if has_argv { 1 } else { 0 }) +
+    (if has_stateful { 1 } else { 0 }) +
+    (if has_http { 1 } else { 0 })
+  if kind_count > 1 {
     raise error_invalid_format(
-      "input-set", "input-set 不能混用 kind=argv 与 kind=stateful",
+      "input-set", "input-set 不能混用 kind（argv/stateful/http）",
     )
   }
   if has_stateful {
     return input_set_stateful_plan_text(items_json, item_unit)
+  }
+  if has_http {
+    return input_set_http_plan_text(items_json, item_unit)
   }
   let plan_items : Array[Json] = []
   let mut index = 1

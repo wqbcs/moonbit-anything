@@ -114,3 +114,78 @@ test "W37 / RF-51 input_set_to_plan_text 支持 kind=stateful（重编号、字�
     assert_eq(code, 4)
   }
 }
+
+///|
+/// W117 / CS-122：input_set_to_plan_text 支持 kind=http（重编号、字段透传、混用/非法拒绝 4）。
+test "W117 / CS-122 input_set_to_plan_text 支持 kind=http（重编号、字段透传、混用/非法拒绝）" {
+  let input_set = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"h\",\"items\":[{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/posts\"},{\"id\":\"c9002\",\"kind\":\"http\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:$PORT/posts\",\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"title\\\":\\\"a\\\"}\"}]}"
+  let plan = @model.input_set_to_plan_text(input_set, unit="h") catch {
+    _ => ""
+  }
+  let actions = @model.parse_http_plan_actions(plan) catch { _ => [] }
+  assert_eq(actions.length(), 2)
+  assert_eq(actions[0].id(), "c0001")
+  assert_eq(actions[0].request_method(), "GET")
+  assert_eq(actions[0].request_url(), "http://127.0.0.1:$PORT/posts")
+  assert_eq(actions[1].id(), "c0002")
+  assert_eq(actions[1].request_method(), "POST")
+  assert_eq(actions[1].request_headers().length(), 1)
+  let mixed = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"h\",\"items\":[{\"id\":\"i0001\",\"kind\":\"argv\",\"argv\":[]},{\"id\":\"i0002\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/x\"}]}"
+  let mixed_code = try {
+    ignore(@model.input_set_to_plan_text(mixed, unit="h"))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(mixed_code, 4)
+  let bad_cases : Array[String] = [
+    "{\"id\":\"i0001\",\"kind\":\"http\",\"url\":\"http://x\"}", "{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\"}",
+    "{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"headers\":[]}",
+    "{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"body\":1}",
+    "{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://x\",\"body\":{\"sha256\":\"x\"}}",
+  ]
+  for body in bad_cases {
+    let text = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"h\",\"items\":[" +
+      body +
+      "]}"
+    let code = try {
+      ignore(@model.input_set_to_plan_text(text, unit="h"))
+      0
+    } catch {
+      err => err.exit_code()
+    }
+    assert_eq(code, 4)
+  }
+}
+
+///|
+/// W117 / CS-122：HTTP 计划观测补齐 input（录制要求 t=http 动作带 input）。
+test "W117 / CS-122 merge_http_plan_inputs：HTTP observed 行补齐 method/url/headers/body" {
+  let input_set = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"h\",\"items\":[{\"id\":\"i0001\",\"kind\":\"http\",\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/posts\"},{\"id\":\"i0002\",\"kind\":\"http\",\"method\":\"POST\",\"url\":\"http://127.0.0.1:$PORT/posts\",\"headers\":{\"content-type\":\"application/json\"},\"body\":\"{\\\"title\\\":\\\"a\\\"}\"}]}"
+  let plan = @model.input_set_to_plan_text(input_set, unit="h") catch {
+    _ => ""
+  }
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"h\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let observed : Array[String] = [
+    header, "{\"t\":\"http\",\"id\":\"c0001\",\"expect\":{\"status\":200}}", "{\"t\":\"http\",\"id\":\"c0002\",\"expect\":{\"status\":201}}",
+  ]
+  let merged = @model.merge_http_plan_inputs(plan, observed) catch { _ => [] }
+  assert_eq(merged.length(), 3)
+  assert_true(
+    merged[1].contains(
+      "\"input\":{\"method\":\"GET\",\"url\":\"http://127.0.0.1:$PORT/posts\"",
+    ),
+  )
+  assert_true(merged[2].contains("\"method\":\"POST\""))
+  assert_true(
+    merged[2].contains("\"headers\":{\"content-type\":\"application/json\"}"),
+  )
+  let short : Array[String] = [header]
+  let code = try {
+    ignore(@model.merge_http_plan_inputs(plan, short))
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(code, 4)
+}

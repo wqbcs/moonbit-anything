@@ -662,6 +662,19 @@ jobs:
           grep -q '"id":"c0002"' .ci-inputs/recording.jsonl
           moon run --target native cmd/moonbit-anything -- replay .ci-inputs/recording.jsonl \
             --entry examples/hello/port.js --out .ci-inputs/observed2.jsonl
+          # W117 / CS-122：record --inputs 支持 kind=http 输入集（HTTP 计划回放 + 补齐 input）
+          rm -rf .ci-inputs-http && mkdir -p .ci-inputs-http
+          cat > .ci-inputs-http/inputs.json <<'JSON'
+          {"schema":"moonbit-anything/input-set@1","unit":"http-crud","items":[{"id":"i0001","kind":"http","method":"GET","url":"http://127.0.0.1:$PORT/posts"},{"id":"i0002","kind":"http","method":"POST","url":"http://127.0.0.1:$PORT/posts","headers":{"content-type":"application/json"},"body":"{\"title\":\"a\"}"}]}
+          JSON
+          moon run --target native cmd/moonbit-anything -- record http-crud --dir .ci-inputs-http \
+            --inputs .ci-inputs-http/inputs.json --entry examples/http-crud/server-port.js \
+            --observed .ci-inputs-http/observed.jsonl --pin-clock 2026-01-01T00:00:00Z
+          grep -q '"t":"http"' .ci-inputs-http/recording.jsonl
+          grep -q '"input":{"method":"POST","url":"http://127.0.0.1:$PORT/posts"' .ci-inputs-http/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- diff http-crud --dir .ci-inputs-http \
+            --replay examples/http-crud/server-port.js --json > .ci-inputs-http/diff.json
+          grep -q '"verdict": "pass"' .ci-inputs-http/diff.json
 
       - name: inputs stateful seeds to record --inputs (CS-107 / W102)
         run: |
@@ -916,9 +929,9 @@ jobs:
           rec diff hello --dir .ci-err-target --target native --json
           test "$code" -eq 4
           echo "$out" | grep -q '"target": "native"'
-          # record --inputs 不支持 http kind → 4 invalid-format
-          printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"http"}]}\n' > .ci-bad-rec/http-input.json
-          rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/http-input.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
+          # record --inputs 未知 kind → 4 invalid-format（W117 / CS-122：http 已支持，仍拒绝未知 kind）
+          printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"grpc"}]}\n' > .ci-bad-rec/bad-kind.json
+          rec record hello --dir .ci-bad-rec --inputs .ci-bad-rec/bad-kind.json --entry examples/hello/port.js --observed .ci-bad-rec/o.jsonl --json
           test "$code" -eq 4
           echo "$out" | grep -q '"code": "invalid-format"'
           # reduce 参数校验：非法 --budget / --per-input → 2 且不写 reduction

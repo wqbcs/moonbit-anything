@@ -421,3 +421,89 @@ pub fn parse_http_plan_actions(
   }
   actions
 }
+
+///|
+/// W117 / CS-122：`record --inputs` 的 HTTP 计划观测补齐 `input`（method/url/headers/body）——
+/// 计划回放的 HTTP observed 行只带 `expect`，而录制格式要求 `t=http` 动作带 `input`。
+pub fn merge_http_plan_inputs(
+  plan_text : String,
+  observed_lines : Array[String],
+) -> Array[String] raise EngineError {
+  let parsed_plan = @json.parse(plan_text.clamped_view()) catch {
+    _ => raise error_invalid_format("plan", "不是合法 JSON")
+  }
+  let items = match parsed_plan {
+    Object(map) =>
+      match map.get("items") {
+        Some(Array(values)) => values
+        _ => raise error_invalid_format("plan", "缺少 items 数组")
+      }
+    _ => raise error_invalid_format("plan", "根必须是对象")
+  }
+  let _ = parse_http_plan_actions(plan_text)
+  if observed_lines.length() == 0 {
+    raise error_invalid_format("observed", "观测文件为空")
+  }
+  if observed_lines.length() - 1 != items.length() {
+    raise error_invalid_format(
+      "observed", "观测动作数与 HTTP 计划项数不一致",
+    )
+  }
+  let out : Array[String] = [observed_lines[0]]
+  let mut i = 0
+  while i < items.length() {
+    let item = match items[i] {
+      Object(map) => map
+      _ => raise error_invalid_format("plan", "items 元素必须是对象")
+    }
+    let input_map : Map[String, Json] = Map([])
+    input_map["method"] = match item.get("method") {
+      Some(value) => value
+      None => Json::string("")
+    }
+    input_map["url"] = match item.get("url") {
+      Some(value) => value
+      None => Json::string("")
+    }
+    match item.get("headers") {
+      Some(value) => input_map["headers"] = value
+      None => ()
+    }
+    match item.get("body") {
+      Some(value) => input_map["body"] = value
+      None => ()
+    }
+    let parsed_obs = @json.parse(observed_lines[i + 1].clamped_view()) catch {
+      _ => raise error_invalid_format("observed", "不是合法 JSON")
+    }
+    let obs_map = match parsed_obs {
+      Object(map) => map
+      _ => raise error_invalid_format("observed", "动作必须是对象")
+    }
+    let new_obj : Map[String, Json] = Map([])
+    new_obj["t"] = match obs_map.get("t") {
+      Some(value) => value
+      None => Json::string("http")
+    }
+    new_obj["id"] = match obs_map.get("id") {
+      Some(value) => value
+      None => Json::string("")
+    }
+    new_obj["input"] = Json::object(input_map)
+    match obs_map.get("expect") {
+      Some(value) => new_obj["expect"] = value
+      None => ()
+    }
+    for entry in obs_map {
+      if entry.0 != "t" &&
+        entry.0 != "id" &&
+        entry.0 != "input" &&
+        entry.0 != "expect" {
+        new_obj[entry.0] = entry.1
+      }
+    }
+    out.push(Json::object(new_obj).stringify())
+    i = i + 1
+  }
+  out
+}

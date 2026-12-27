@@ -1506,7 +1506,7 @@ async fn main {
       pins["clock"] = Json::string(clock)
       header_map["pins"] = Json::object(pins)
       let header_line = Json::object(header_map).stringify()
-      let observed_lines = @harness.replay_plan_native(
+      let raw_observed = @harness.replay_plan_native(
         header_line,
         plan_text,
         entry_path,
@@ -1515,6 +1515,15 @@ async fn main {
         roots=path_roots,
       ) catch {
         err => die_engine(err)
+      }
+      // W117 / CS-122：HTTP 计划回放的 observed 行只带 expect，录制前补齐 input
+      let plan_is_http = @model.plan_is_http(plan_text) catch { _ => false }
+      let observed_lines = if plan_is_http {
+        @model.merge_http_plan_inputs(plan_text, raw_observed) catch {
+          err => die_engine(err)
+        }
+      } else {
+        raw_observed
       }
       if observed_lines.length() <= 1 {
         die(4, "record --inputs: 未产生任何观测")

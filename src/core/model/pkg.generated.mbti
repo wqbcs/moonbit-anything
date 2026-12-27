@@ -204,6 +204,8 @@ pub fn manifest_with_bridge(String, String, String) -> String raise EngineError
 
 pub fn mark_experimental(@json.Json, Bool) -> @json.Json
 
+pub fn merge_http_plan_inputs(String, Array[String]) -> Array[String] raise EngineError
+
 pub fn mutate(String, Int32) -> String
 
 pub fn mutation_report_json(unit~ : String, target~ : String, baseline_ok~ : Bool, cases~ : Int32, mutants~ : Int32, killed~ : Int32, survived~ : Array[(String, String)]) -> @json.Json
