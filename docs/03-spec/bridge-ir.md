@@ -112,6 +112,12 @@
 | BI-18 | 源码文件的 `mtime`/`sha256` 与 IR 记录不一致时，`diff` 必须提示"IR 可能过期"，但不阻断 |
 | BI-19 | IR 不得包含源码正文（只含路径、行号、签名），避免把用户代码写进产物 |
 
+## 7.5 `.mbti` 接口入口（W93 / CS-98）
+
+| 规则 | 内容 |
+| --- | --- |
+| BI-20 | `bridge --entry <file.mbti>` 以 `moon info` 产出的 MoonBit 包接口（`.mbti`）为签名来源（`extract_ir_from_mbti`，`is_mbti_path` 按 `.mbti` 后缀分流）：只收录顶层 `pub fn`（`exports[]`）与同文件声明的 `pub struct`/`pub(all) struct`/`pub enum`/`pub(all) enum` 类型的 `Type::method`（`classes[]`）；`Type::new(...) -> Self` 归该类的 `constructor` 而不进 `methods`；接收者参数（首参为 `Self`/类型名本身/`self : …`）不进 `params`；无参数名的位置参数命名 `arg1`、`arg2`…；类型映射 `String`→`string`、`Int`/`Int32`/`Int64`/`Double`/`Float`/`Byte`/`UInt`/`UInt32`/`UInt64`→`number`、`Bool`→`boolean`、`Array[…]`→`array`，其余（`Map`/`@json.Json`/函数类型/`T?`/`Self` 等）→`unknown` 并把参数登记 `untyped`（reason `type-unknown`）、未知返回登记 `untyped`（`<unit>:<fn>/return`，reason `return-type-unknown`）；带类型参数 `[T]` 仍生成但登记 `untyped`（`type-params-unflattened`）；非声明类型的方法不进 IR 并登记 `method-owner-unknown`；签名含 `raise` 时 `raises=["Error"]`；`parser.name="moonbit-mbti-extractor"`、`source.lang="mbti"`；无 `pub` 的私有项不进 IR |
+
 ## 8. 对应测试（M3 交付，组件 C3）
 
 | 用例 ID | 测试点 |
@@ -122,3 +128,4 @@
 | BI-T04 | 未观测到的类不进 IR |
 | BI-T05 | 无证据的错误映射落 `External` |
 | BI-T06 | 源码变更触发"IR 过期"提示 |
+| BI-T07 | `.mbti` 入口：顶层 `pub fn` 提取与类型映射、声明类型的构造器/方法、接收者跳过、未映射类型登记 `untyped`、IR 可直接生成桩 | `mbti_extract_test.mbt` 3 则；CLI 实测（scratch w93） |

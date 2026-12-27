@@ -49,6 +49,7 @@ moonbit-anything bridge text --entry src/text.ts --out port
 
 > 提取器已迁入 MoonBit（`core/model/ir_extract.mbt`，`bridge --entry`；文本级扫描，**不做类型推断**，复杂导出落 `untyped[]`，见 BI-06）；旧 `bridge/extract-ir.mjs` 已删除。
 > `--entry` 与 `--ir` 共用同一套生成与 `UNTYPED.md` 规则（BG-10…BG-16）。
+> **W93 / CS-98**：`--entry` 路径以 `.mbti` 结尾时改走 MoonBit 接口提取器（`extract_ir_from_mbti`，BI-20；`parser.name = moonbit-mbti-extractor`、`source.lang = mbti`），产物仍是同一套四个文件与 `UNTYPED.md` 规则。
 
 | BG-13 | `--ir` 模式下，若 IR 的 `untyped[]` 非空，必须在输出目录写 `UNTYPED.md`（位置 + 原因），并在终端提示；没有项时不产生该文件 |
 | BG-14 | `UNTYPED.md` 必须明写"兜底为 `Json`，请人工确认"，不得把未推断类型当作已确定 |
@@ -72,3 +73,4 @@ moonbit-anything bridge text --entry src/text.ts --out port
 | BG-T03 | 生成物不含录制字面量 |
 | BG-T04 | 目标目录非空时拒绝（`--force` 才覆盖） |
 | BG-T05 | 录制模式拒绍非 call：http 动作与 stateful `ctor` → `InvalidFormat` 4（BG-18） | `bridge_test.mbt` 1 则；CI `CLI failure paths`（bridge http-crud → 4，不写骨架） |
+| BG-T06 | `--entry <pkg.generated.mbti>` 走 `extract_ir_from_mbti`（BI-20）生成端口桩与 `UNTYPED.md` | `mbti_extract_test.mbt` 3 则；CLI 实测（scratch w93） |

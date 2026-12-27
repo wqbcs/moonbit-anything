@@ -2552,12 +2552,21 @@ async fn main {
           Some(entry_path) => {
             let source = fs.read(entry_path) catch { err => die_engine(err) }
             Some(
-              @model.extract_ir(
-                unit~,
-                entry=entry_path,
-                source~,
-                moon_version=resolve_moon_version_now(),
-              ),
+              if @model.is_mbti_path(entry_path) {
+                @model.extract_ir_from_mbti(
+                  unit~,
+                  entry=entry_path,
+                  source~,
+                  moon_version=resolve_moon_version_now(),
+                )
+              } else {
+                @model.extract_ir(
+                  unit~,
+                  entry=entry_path,
+                  source~,
+                  moon_version=resolve_moon_version_now(),
+                )
+              },
             )
           }
           None => None

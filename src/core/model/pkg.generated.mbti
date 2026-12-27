@@ -98,6 +98,8 @@ pub fn expects_differ(@json.Json, @json.Json, tolerance? : Double) -> Bool
 
 pub fn extract_ir(unit~ : String, entry~ : String, source~ : String, moon_version~ : String) -> String
 
+pub fn extract_ir_from_mbti(unit~ : String, entry~ : String, source~ : String, moon_version~ : String) -> String
+
 pub fn first_diff_location(String, String) -> (Int32, Int32)?
 
 pub fn fixture_build_fail() -> String
@@ -171,6 +173,8 @@ pub fn inputs_report_json(unit~ : String, items~ : Int32, out~ : String) -> @jso
 pub fn is_experimental_platform(Bool, String) -> Bool
 
 pub fn is_js_entry(String) -> Bool
+
+pub fn is_mbti_path(String) -> Bool
 
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
 
