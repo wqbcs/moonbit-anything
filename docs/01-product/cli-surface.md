@@ -74,7 +74,7 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--replay <entry>` | 在 diff/gate 前用 MoonBit 内建回放器按录制执行端口并直接比对（native 后端；IP-06）；含 `t=http` 的录制走 HTTP 回放（CS-33）；W61 / CS-66：若 unit 目录存在 manifest，则按其 `watch_files` 采集 observed `expect.files`；W76 / CS-81：HTTP 回放同样采集（基目录为 CLI cwd） |
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
 | `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate`/`next`/`confidence`/`fuzz`/`reduce` 同样接受并透传（W33） |
-| `--target <js\|native>` | 指定比对后端（W73 / CS-78）：只读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）；未提供时按 CS-65 默认解析；配合 `--replay` 时按 T 的录制回放；`wasm-gc` 为 v0.2 实验与 `all`（仅 gate 支持）→ `Usage` 2 |
+| `--target <js\|native\|all>` | 指定比对后端（W73 / CS-78；all：W78 / CS-83）：`js`/`native` 只读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）；未提供时按 CS-65 默认解析；配合 `--replay` 时按 T 的录制回放（`all` 与 `--replay` 互斥 → `Usage` 2）；`all` 遍历 `manifest.targets`，输出分组报告（见 CS-83 / VR-29）；`wasm-gc` 为 v0.2 实验 → `Usage` 2 |
 
 ### `gate`
 ```
@@ -304,7 +304,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 }
 ```
 
-`gate --target all` 时改为分组结构（VR-29）：
+`diff/gate --target all` 时改为分组结构（VR-29 / CS-83）：
 
 ```json
 { "schema": "moonbit-anything/report@1", "unit": "my-node-cli",
@@ -377,11 +377,12 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-75 | W70 / MF-12：`record` 重录时保留既有 manifest 的 `bridge` 对象（原样保留 `bridge_json`，含 `ir`/`lang` 等字段；`Manifest::bridge_json()` 访问器；`record_from_observed(bridge?)` 写回）；无既有 `bridge` 不写该键；加载重录仍先走 `validate_bridge_ir`（缺失 IR 文件 → 4） |
 | CS-76 | W71 / MF-10：`record` 重录时保留既有 manifest 的 `input_source` 对象（原样保留 `kind`/`spec` 等字段；`Manifest::input_source_json()` 访问器；`record_from_observed(input_source?)` 写回）；无既有 `input_source` 不写该键；加载重录仍先走 MF-10 形状校验（非法 → 4） |
 | CS-77 | W72 / MF-15：`record` 多 target 录制合并——既有 manifest 的 `targets`/`recordings` 保留；已有 target 重录沿用其录制文件名（只重写该文件）；新 target 在已有其他 target 时命名 `recording.<T>.jsonl`（首个 target 仍 `recording.jsonl`）；manifest 顺序 = 既有 targets 后追加新 target；`contract.json` 同时签名 manifest 与全部 target 录制（任一既有录制缺失 → 读盘失败 4/3，不写半成品） |
-| CS-78 | W73：`diff` 支持 `--target <js\|native>`（与 `gate --target T` 同口径）：指定后端后只读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`），按该 target 执行评估与 `--replay`；`diff --target all` → `Usage` 2（仅 gate 支持 all；提示按单个 target 各跑一次）；`wasm-gc`/未知值 → `Usage` 2；未提供 `--target` 行为不变（CS-65 默认解析）；`cli_args` Diff 白名单加入 `target` |
+| CS-78 | W73：`diff` 支持 `--target <js\|native>`（与 `gate --target T` 同口径）：指定后端后只读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`），按该 target 执行评估与 `--replay`；`diff --target all` 由 W78 / CS-83 起支持（不再拒绝）；`wasm-gc`/未知值 → `Usage` 2；未提供 `--target` 行为不变（CS-65 默认解析）；`cli_args` Diff 白名单加入 `target` |
 | CS-79 | W74 / RF-23：`scan` 覆盖多 target——manifest 存在时除默认 `recording.jsonl`/`observed.jsonl`/`known-diffs.jsonl`/默认解析路径外，扫描 manifest 每个 target 的 `recordings[T]` 与 `observed.<T>.jsonl`；manifest 解析失败 → `InvalidFormat` 4；命中即退出码 1（每处一行 `path: rule -> sample`） |
 | CS-80 | W75 / RF-23：`scan` 覆盖证据文件与端口源目录——`scan_unit_paths` 固定纳入 `manifest.json`、`fuzz.json`、`bridge-ir.json`、`input-set.json`，manifest 存在时补每个 target 的 `recordings[T]`、`observed.<T>.jsonl`、`fuzz.<T>.json`（去重）；另对 `manifest.port` 目录递归扫描非测试源文件（native：`.mbt` 排除 `_test`/`_wbtest`，以及 `.js`/`.mjs`/`.cjs`；跳过 `_build`/`target`/`node_modules`/`.git`；js 后端不枚举目录）；**不扫 `contract.json`**（只有 sha256 十六进制指纹，纳入会触发 hex-40 误报）；manifest 解析失败 → 4，命中即退出码 1 |
 | CS-81 | W76 / RF-16 / CS-66：HTTP 回放采集文件副作用——`replay_http_actions_native` 新增 `watch_files` 参数，每个 `t=http` 动作结束后按 RF-16 glob 语义快照受监视文件（基目录为 CLI 当前工作目录，端口进程继承同一 cwd）写入 observed `expect.files`（空快照不写键）；`model/http_replay.mbt` `observed_http_line_json(id, expect, files?)` 将 `files` 合入 `expect` 对象（保留 status/headers/body 或 error/detail）；`replay_to_observed_native`/`replay_plan_native` 的 `watch_files` 对 HTTP 分支透传（`replay`/`replay --plan`/`diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench` 自动生效）；`plan_is_http` 计划同步采集；W77 / CS-82 起 stateful 回放同样采集 |
 | CS-82 | W77 / RF-16 / CS-66：stateful 回放采集文件副作用——`observed_stateful_line(action, expect, files?)` 将 `files` 合入 `expect` 对象（保留 handle/ok/err 或 error/detail）；`replay_stateful_actions_native` 新增 `watch_files`，每动作结束后按 RF-16 glob 语义快照受监视文件（基目录 CLI cwd，端口进程继承同一 cwd）写入 observed `expect.files`（空快照不写键）；`replay_stateful_native`/`replay_stateful_plan_native` 增参并由 `replay_to_observed_native`/`replay_plan_native` 透传（`replay`/`replay --plan`/`diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench` 自动生效）；`kind=stateful` 计划同步采集 |
+| CS-83 | W78 / VR-29：`diff --target all`——遍历 `manifest.targets`，逐 target 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）执行评估（跳过 gate 专属的构建/测试、fuzz 证据与端口/契约 note）；`--json` 输出分组 report@1 `{schema, unit, verdict, targets: {T: <单 target 报告>}}`，顶层 verdict 取最差（error>fail>pass），退出码按最差；人读按 target 分组；与 `--replay`、投影选项（`--report-junit` 等）互斥 → `Usage` 2；`wasm-gc` 仍 `Usage` 2；空 targets → `Usage` 2；W73 / CS-78 的「diff --target all → 2」撤回；`diff/gate --target all` 均按 W45 / CS-57 追加「观测来源：磁盘 observed.jsonl」not_proven 行 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

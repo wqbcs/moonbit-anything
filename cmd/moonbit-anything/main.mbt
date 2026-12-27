@@ -738,11 +738,6 @@ async fn main {
       None => ()
       Some(value) =>
         if value == "all" {
-          if !is_gate {
-            die(
-              2, "diff 不支持 --target all（请按单个 target 各跑一次）",
-            )
-          }
           if parsed.has_flag("replay") {
             die(
               2, "--target all 不能与 --replay 同用（请按单个 target 各跑一次）",
@@ -766,14 +761,14 @@ async fn main {
           single_target = Some(value)
         } else if value == "wasm-gc" {
           die(
-            2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native（gate 另支持 all）",
+            2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native（diff/gate 另支持 all）",
           )
         } else {
           die(
             2,
             "未知的 --target: " +
             value +
-            "（可用: js/native，gate 另支持 all）",
+            "（可用: js/native，diff/gate 另支持 all）",
           )
         }
     }
@@ -961,15 +956,21 @@ async fn main {
       let mut any_experimental = false
       for t in targets {
         g_error_mode.target = t
-        let target_fuzz = @model.load_fuzz_summary(fs, dir, unit, target=t) catch {
-          err => die_engine(err)
+        let target_fuzz = if is_gate {
+          @model.load_fuzz_summary(fs, dir, unit, target=t) catch {
+            err => die_engine(err)
+          }
+        } else {
+          @model.FuzzSummary::none()
         }
         let stage_port_target = @model.resolve_port_target(
           manifest_port_target, t,
         )
-        let (stage_build_ok, stage_tests_ok, stage_build_detail) = gate_build_test(
-          port_dir, stage_port_target,
-        )
+        let (stage_build_ok, stage_tests_ok, stage_build_detail) = if is_gate {
+          gate_build_test(port_dir, stage_port_target)
+        } else {
+          (true, true, "")
+        }
         let ev = @model.run_unit(
           fs,
           dir,
@@ -990,12 +991,19 @@ async fn main {
         ) catch {
           err => die_engine(err)
         }
-        match port_dir {
-          None => append_gate_build_gap(ev)
-          Some(_) => append_gate_port_target_note(ev, t, stage_port_target)
+        if is_gate {
+          match port_dir {
+            None => append_gate_build_gap(ev)
+            Some(_) => append_gate_port_target_note(ev, t, stage_port_target)
+          }
+          if !contract_signed {
+            append_gate_contract_gap(ev)
+          }
         }
-        if !contract_signed {
-          append_gate_contract_gap(ev)
+        if parsed.flag("replay") is None {
+          append_evaluation_note(
+            ev, "观测来源：磁盘 observed.jsonl（未用 --replay 重新生成；observed 不在契约保护范围，CT-05）",
+          )
         }
         names.push(t)
         evaluations.push(ev)
