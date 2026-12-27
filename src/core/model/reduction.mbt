@@ -128,11 +128,22 @@ pub fn expects_differ(
   original_expect : Json,
   port_expect : Json,
   tolerance? : Double,
+  strict? : Bool,
 ) -> Bool {
-  match tolerance {
-    Some(tol) =>
+  match (tolerance, strict) {
+    (Some(tol), Some(is_strict)) =>
+      compare_json(
+        original_expect,
+        port_expect,
+        strict=is_strict,
+        tolerance=tol,
+      ).length() >
+      0
+    (Some(tol), None) =>
       compare_json(original_expect, port_expect, tolerance=tol).length() > 0
-    None => compare_json(original_expect, port_expect).length() > 0
+    (None, Some(is_strict)) =>
+      compare_json(original_expect, port_expect, strict=is_strict).length() > 0
+    (None, None) => compare_json(original_expect, port_expect).length() > 0
   }
 }
 

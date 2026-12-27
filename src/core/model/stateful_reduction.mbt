@@ -174,6 +174,7 @@ pub fn stateful_plan_diverges(
   original_lines : Array[String],
   port_lines : Array[String],
   tolerance? : Double,
+  strict? : Bool,
 ) -> Bool {
   if original_lines.length() != port_lines.length() {
     return true
@@ -186,9 +187,20 @@ pub fn stateful_plan_diverges(
         expect_of_observed_line(port_lines[i]),
       ) {
       (Some(a), Some(b)) =>
-        match tolerance {
-          Some(tol) => if expects_differ(a, b, tolerance=tol) { return true }
-          None => if expects_differ(a, b) { return true }
+        match (tolerance, strict) {
+          (Some(tol), Some(is_strict)) =>
+            if expects_differ(a, b, tolerance=tol, strict=is_strict) {
+              return true
+            }
+          (Some(tol), None) =>
+            if expects_differ(a, b, tolerance=tol) {
+              return true
+            }
+          (None, Some(is_strict)) =>
+            if expects_differ(a, b, strict=is_strict) {
+              return true
+            }
+          (None, None) => if expects_differ(a, b) { return true }
         }
       _ => return true
     }

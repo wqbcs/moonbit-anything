@@ -13,6 +13,7 @@ struct ReduceState {
   mut evaluations : Int32
   budget : Int32
   tolerance : Double
+  strict : Bool
   watch_files : Array[String]
   cwd : String
   env : Map[String, String]
@@ -29,6 +30,7 @@ fn ReduceState::new(
   src : @model.ReduceInput,
   budget : Int32,
   tolerance : Double,
+  strict : Bool,
   watch_files : Array[String],
   cwd : String,
   env : Map[String, String],
@@ -40,6 +42,7 @@ fn ReduceState::new(
     evaluations: 0,
     budget,
     tolerance,
+    strict,
     watch_files,
     cwd,
     env,
@@ -128,7 +131,8 @@ async fn reduce_try(
         @model.expect_of_observed_line(original_lines[1]),
         @model.expect_of_observed_line(port_lines[1]),
       ) {
-      (Some(a), Some(b)) => @model.expects_differ(a, b, tolerance=st.tolerance)
+      (Some(a), Some(b)) =>
+        @model.expects_differ(a, b, tolerance=st.tolerance, strict=st.strict)
       _ => false
     }
   } else {
@@ -217,6 +221,7 @@ async fn reduce_plan_divergence(
   timeout_ms : Int32,
   budget : Int32,
   tolerance : Double,
+  strict : Bool,
   watch_files : Array[String],
   roots : @model.PathRoots,
 ) -> ReduceResult {
@@ -240,7 +245,7 @@ async fn reduce_plan_divergence(
           @model.expect_of_observed_line(port_lines[oi]),
         ) {
         (Some(a), Some(b)) =>
-          if @model.expects_differ(a, b, tolerance~) {
+          if @model.expects_differ(a, b, tolerance~, strict~) {
             let item = items[i]
             source = Some(
               @model.ReduceInput::new(item.argv(), item.stdin_text()),
@@ -272,7 +277,7 @@ async fn reduce_plan_divergence(
     }
     Some(src) => {
       let st = ReduceState::new(
-        src, budget, tolerance, watch_files, source_cwd, source_env, roots,
+        src, budget, tolerance, strict, watch_files, source_cwd, source_env, roots,
       )
       // Phase 1：先试一把删光 argv（若仍分歧，直接省掉逐项删除）
       if st.current.argv().length() > 0 && st.evaluations < budget {
@@ -361,6 +366,7 @@ struct HttpReduceState {
   mut evaluations : Int32
   budget : Int32
   tolerance : Double
+  strict : Bool
   steps : Array[(String, @model.HttpReduceRequest, Bool)]
 }
 
@@ -369,9 +375,10 @@ fn HttpReduceState::new(
   src : @model.HttpReduceRequest,
   budget : Int32,
   tolerance : Double,
+  strict : Bool,
 ) -> HttpReduceState {
   let steps : Array[(String, @model.HttpReduceRequest, Bool)] = []
-  { current: src, evaluations: 0, budget, tolerance, steps, }
+  { current: src, evaluations: 0, budget, tolerance, strict, steps, }
 }
 
 ///|
@@ -409,7 +416,8 @@ async fn http_reduce_try(
         @model.expect_of_observed_line(original_lines[1]),
         @model.expect_of_observed_line(port_lines[1]),
       ) {
-      (Some(a), Some(b)) => @model.expects_differ(a, b, tolerance=st.tolerance)
+      (Some(a), Some(b)) =>
+        @model.expects_differ(a, b, tolerance=st.tolerance, strict=st.strict)
       _ => false
     }
   } else {
@@ -504,6 +512,7 @@ async fn reduce_http_plan_divergence(
   timeout_ms : Int32,
   budget : Int32,
   tolerance : Double,
+  strict : Bool,
 ) -> ReduceResult {
   let recording_lines = @model.split_text_lines(recording_text)
   let header_line = if recording_lines.length() == 0 {
@@ -524,7 +533,7 @@ async fn reduce_http_plan_divergence(
           @model.expect_of_observed_line(port_lines[oi]),
         ) {
         (Some(a), Some(b)) =>
-          if @model.expects_differ(a, b, tolerance~) {
+          if @model.expects_differ(a, b, tolerance~, strict~) {
             source = Some(@model.http_reduce_request_of_action(actions[i]))
             from_id = actions[i].from_id()
             found = true
@@ -551,7 +560,7 @@ async fn reduce_http_plan_divergence(
       ReduceResult(json, false, false, 0, budget)
     }
     Some(src) => {
-      let st = HttpReduceState::new(src, budget, tolerance)
+      let st = HttpReduceState::new(src, budget, tolerance, strict)
       // Phase 1：body 码点 ddmin
       if st.evaluations < budget {
         http_reduce_shrink_body(
@@ -632,6 +641,7 @@ struct StatefulReduceState {
   mut evaluations : Int32
   budget : Int32
   tolerance : Double
+  strict : Bool
   steps : Array[(String, Array[@model.StatefulAction], Bool)]
 }
 
@@ -640,9 +650,10 @@ fn StatefulReduceState::new(
   src : Array[@model.StatefulAction],
   budget : Int32,
   tolerance : Double,
+  strict : Bool,
 ) -> StatefulReduceState {
   let steps : Array[(String, Array[@model.StatefulAction], Bool)] = []
-  { current: src, evaluations: 0, budget, tolerance, steps, }
+  { current: src, evaluations: 0, budget, tolerance, strict, steps, }
 }
 
 ///|
@@ -678,6 +689,7 @@ async fn stateful_reduce_try(
     original_lines,
     port_lines,
     tolerance=st.tolerance,
+    strict=st.strict,
   )
   st.steps.push((phase, candidate, diverges))
   if diverges {
@@ -702,6 +714,7 @@ async fn reduce_stateful_plan_divergence(
   timeout_ms : Int32,
   budget : Int32,
   tolerance : Double,
+  strict : Bool,
 ) -> ReduceResult {
   let recording_lines = @model.split_text_lines(recording_text)
   let header_line = if recording_lines.length() == 0 {
@@ -709,7 +722,12 @@ async fn reduce_stateful_plan_divergence(
   } else {
     recording_lines[0]
   }
-  if !@model.stateful_plan_diverges(original_lines, port_lines, tolerance~) {
+  if !@model.stateful_plan_diverges(
+      original_lines,
+      port_lines,
+      tolerance~,
+      strict~,
+    ) {
     let json = @model.stateful_reduction_json(
       unit~,
       source_items=actions,
@@ -723,7 +741,7 @@ async fn reduce_stateful_plan_divergence(
     )
     return ReduceResult(json, false, false, 0, budget)
   }
-  let st = StatefulReduceState::new(actions, budget, tolerance)
+  let st = StatefulReduceState::new(actions, budget, tolerance, strict)
   // Phase 1：贪心删除状态项（删除后仍分歧才接受；至少保留 1 项）
   let mut changed = true
   while changed && st.evaluations < budget {

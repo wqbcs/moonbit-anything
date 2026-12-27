@@ -1830,24 +1830,53 @@ async fn main {
         err => die_engine(err)
       }
       reduce_http_plan_divergence(
-        unit, recording_text, actions, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget, float_tolerance,
+        unit,
+        recording_text,
+        actions,
+        original_lines,
+        port_lines,
+        original_entry,
+        port_entry,
+        timeout_ms,
+        budget,
+        float_tolerance,
+        parsed.has_flag("strict"),
       )
     } else if plan_is_stateful {
       let actions = @model.parse_stateful_plan_actions(plan_text) catch {
         err => die_engine(err)
       }
       reduce_stateful_plan_divergence(
-        unit, recording_text, actions, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget, float_tolerance,
+        unit,
+        recording_text,
+        actions,
+        original_lines,
+        port_lines,
+        original_entry,
+        port_entry,
+        timeout_ms,
+        budget,
+        float_tolerance,
+        parsed.has_flag("strict"),
       )
     } else {
       let items = @model.parse_plan_items(plan_text) catch {
         err => die_engine(err)
       }
       reduce_plan_divergence(
-        unit, recording_text, items, original_lines, port_lines, original_entry,
-        port_entry, timeout_ms, budget, float_tolerance, watch_files, path_roots,
+        unit,
+        recording_text,
+        items,
+        original_lines,
+        port_lines,
+        original_entry,
+        port_entry,
+        timeout_ms,
+        budget,
+        float_tolerance,
+        parsed.has_flag("strict"),
+        watch_files,
+        path_roots,
       )
     }
     @harness.write_replay_output(out_path, result.0.stringify(indent=2) + "\n") catch {

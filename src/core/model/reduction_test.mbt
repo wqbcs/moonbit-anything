@@ -147,3 +147,27 @@ test "W67 / CS-72 reduce_plan_text 透传 cwd 与非空 env（默认不写键）
   let dot = @model.reduce_plan_text(header, input, cwd=".")
   assert_true(!dot.contains("\"cwd\""))
 }
+
+///|
+test "W106 / CS-111 expects_differ / stateful_plan_diverges 支持 strict" {
+  let near_a = @json.parse("{\"exit\":0,\"v\":1.0}") catch {
+    _ => fail("json a")
+  }
+  let near_b = @json.parse("{\"exit\":0,\"v\":1.0000000001}") catch {
+    _ => fail("json b")
+  }
+  assert_false(@model.expects_differ(near_a, near_b))
+  assert_true(@model.expects_differ(near_a, near_b, strict=true))
+  assert_true(
+    @model.expects_differ(near_a, near_b, tolerance=0.05, strict=true),
+  )
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"s\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let line_a = "{\"t\":\"method\",\"id\":\"c9990\",\"input\":{\"handle\":\"h1\",\"method\":\"stats\",\"args\":[]},\"expect\":{\"ok\":{\"v\":1.0}}}"
+  let line_b = "{\"t\":\"method\",\"id\":\"c9990\",\"input\":{\"handle\":\"h1\",\"method\":\"stats\",\"args\":[]},\"expect\":{\"ok\":{\"v\":1.0000000001}}}"
+  let left_lines : Array[String] = [header, line_a]
+  let right_lines : Array[String] = [header, line_b]
+  assert_false(@model.stateful_plan_diverges(left_lines, right_lines))
+  assert_true(
+    @model.stateful_plan_diverges(left_lines, right_lines, strict=true),
+  )
+}

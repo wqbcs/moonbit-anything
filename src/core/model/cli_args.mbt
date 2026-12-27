@@ -191,7 +191,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Reduce =>
       [
         "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
-        "target",
+        "target", "strict",
       ]
     Contract => ["dir", "root", "write", "json"]
     Trace => ["root", "json", "check"]
@@ -261,7 +261,7 @@ pub fn help_text() -> String {
     "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>；--strict",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
     "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
-    "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target）",
+    "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict）",
     "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict）",

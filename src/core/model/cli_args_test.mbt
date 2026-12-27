@@ -70,7 +70,7 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
     (["scan", "u", "--dir", "d", "--save-cases"], "--save-cases"),
     (["coverage", "u", "--dir", "d", "--max-report", "3"], "--max-report"),
     (["confidence", "u", "--dir", "d", "--report", "r.json"], "--report"),
-    (["reduce", "u", "--dir", "d", "--strict"], "--strict"),
+    (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--json"], "--json"),
     (["doctor", "--strict"], "--strict"),
   ]
   for case in cases {
@@ -182,6 +182,7 @@ test "CS-17 已实现选项白名单通过校验" {
     [
       "bench", "u", "--dir", "d", "--original", "a.js", "--port", "b.js", "--strict",
     ],
+    ["reduce", "u", "--dir", "d", "--strict"],
   ]
   for args in cases {
     let parsed = @model.parse_args(args) catch {
