@@ -2196,11 +2196,20 @@ async fn main {
       die(2, "--timeout 需要正整数（毫秒）")
     }
     let fs = @model.default_filesystem()
+    let target_opt = optional_single_target(parsed, "drift")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (drift_rec_path, _) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let (drift_rec_path, _) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let recording_text = fs.read(drift_rec_path) catch {
       err => die_engine(err)
@@ -2270,8 +2279,17 @@ async fn main {
       None => resolve_root_dir(parsed, unit)
     }
     let fs = @model.default_filesystem()
-    let (mutate_rec_path, mutate_obs_path) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let target_opt = optional_single_target(parsed, "mutate")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
+    let (mutate_rec_path, mutate_obs_path) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let recording_text = fs.read(mutate_rec_path) catch {
       err => die_engine(err)
@@ -2746,11 +2764,20 @@ async fn main {
       None => 3
     }
     let fs = @model.default_filesystem()
+    let target_opt = optional_single_target(parsed, "bench")
+    match target_opt {
+      Some(t) => g_error_mode.target = t
+      None => ()
+    }
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (bench_rec_path, _) = default_recording_paths(fs, dir) catch {
-      err => die_engine(err)
+    let (bench_rec_path, _) = match target_opt {
+      Some(t) =>
+        @model.target_recording_paths(fs, dir, unit, t) catch {
+          err => die_engine(err)
+        }
+      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
     }
     let recording_text = fs.read(bench_rec_path) catch {
       err => die_engine(err)

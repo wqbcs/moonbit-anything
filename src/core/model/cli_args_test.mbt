@@ -120,6 +120,12 @@ test "CS-17 已实现选项白名单通过校验" {
     ["diff", "u", "--dir", "d", "--target", "all"],
     ["coverage", "u", "--dir", "d", "--target", "native"],
     ["confidence", "u", "--dir", "d", "--target", "js"],
+    ["drift", "u", "--dir", "d", "--original", "x.js", "--target", "native"],
+    ["mutate", "u", "--dir", "d", "--target", "js"],
+    [
+      "bench", "u", "--dir", "d", "--original", "a.js", "--port", "b.js", "--target",
+      "native",
+    ],
     ["gate", "u", "--dir", "d", "--port", "port"],
     ["contract", "u", "--dir", "d", "--write"],
     [

@@ -186,17 +186,17 @@ moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [-
 
 ### `drift`
 ```
-moonbit-anything drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json]
+moonbit-anything drift <unit> [--dir <dir>] [--root <dir>] --original <entry> [--timeout <ms>] [--json] [--target <js|native>]
 ```
-原程序漂移检测（CS-40，与 `contract` 互补：contract 防录制被改，drift 检原程序已变）：用内建回放器把 `recording.jsonl` 的动作重放到 `--original` 上（call 逐条、stateful JSON 行、HTTP `PORT` 契约服务，同 `replay` 分流），把产出的 observed 与原录制 `diff_recordings`；按 case 去重列出漂移（首次 diff kind）。W62 / CS-67：从 manifest 读取 `watch_files` 传给内建回放，文件副作用同样参与漂移判定。
+原程序漂移检测（CS-40，与 `contract` 互补：contract 防录制被改，drift 检原程序已变）：用内建回放器把 `recording.jsonl` 的动作重放到 `--original` 上（call 逐条、stateful JSON 行、HTTP `PORT` 契约服务，同 `replay` 分流），把产出的 observed 与原录制 `diff_recordings`；按 case 去重列出漂移（首次 diff kind）。W62 / CS-67：从 manifest 读取 `watch_files` 传给内建回放，文件副作用同样参与漂移判定。W81 / CS-86：`--target <js|native>` 按 `manifest.recordings[T]` 读取目标录制（`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）。
 人读：`drift: unit=<u> target=<t> cases=N drifted=M` + `drift case <id>: <kind>` 行；`--json` 输出 `drift@1`：`{schema, unit, target, cases, drifted, drifted_cases:[{case_id,kind}]}`。退出码：0（无漂移）/ 1（有漂移）；缺 `<unit>` 或 `--original` 或 timeout 非正整数 → `Usage` 2；录制/IO 错误按 ER-04；仅 native 后端（js 报 `Toolchain` 3）。录制**不写回**（只读）。
 
 ### `mutate`
 ```
-moonbit-anything mutate <unit> [--dir <dir>] [--root <dir>] [--json]
+moonbit-anything mutate <unit> [--dir <dir>] [--root <dir>] [--json] [--target <js|native>]
 ```
 观测变异存活检查（CS-41，与 `selftest` 互补：selftest 用内置假端口，mutate 针对用户自己的单元）：读 `recording.jsonl` + `observed.jsonl`；先验证基线（`observed` 与录制一致，否则 `baseline_ok=false` 并退出 1）；然后对每条 observed 动作逐个生成确定性变异体（`exit+1` / `stdout+` / `stderr+` / `status+1` / `headers-value`（字典序最小键）/ `body+`（含 sha256 翻转与 b64）/ `files-value`（W63 / CS-68：字典序最小键内容追加 `MUTANT`；空对象不生成）/ `ok-mutated` / `error+`，加 `drop-action`），用 `diff_recordings` 判断能否检出（killed）；有存活（survived>0）或基线失败 → 退出 1，否则 0。
-人读：`mutate: unit=<u> target=<t> mutants=M killed=K survived=S` + `survived case <id>: <mutant>` 行；`--json` 输出 `mutation@1`：`{schema, unit, target, baseline_ok, cases, mutants, killed, survived, survived_mutants:[{case_id,mutant}]}`。仅读文件，不重建/不执行端口；js/native 均可用。
+人读：`mutate: unit=<u> target=<t> mutants=M killed=K survived=S` + `survived case <id>: <mutant>` 行；`--json` 输出 `mutation@1`：`{schema, unit, target, baseline_ok, cases, mutants, killed, survived, survived_mutants:[{case_id,mutant}]}`。仅读文件，不重建/不执行端口；js/native 均可用。W81 / CS-86：`--target <js|native>` 读取 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`；`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）。
 
 ### `inputs`
 ```
@@ -215,10 +215,10 @@ moonbit-anything doctor [--json]
 
 ### `bench`
 ```
-moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> [--repeat N] [--json]
+moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --port <entry> [--repeat N] [--json] [--target <js|native>]
 ```
 对比原程序与端口在同一录制上的回放耗时（CS-47 / IP-35；**仅观测提示，不参与 verdict/gate**）：对两侧各跑 `--repeat N` 次（默认 3，1..100，非法 → Usage 2），记录每次回放毫秒数并给出 min/median；`matched` = 两侧最后一次回放的 observed 是否一致（`diff_recordings`，false 表示端口行为与不一致，计时参考价值有限）。
-人读：`bench: unit=<u> target=<t> cases=N repeat=R matched=<bool> original_median=<a>ms port_median=<b>ms ratio=<r>`；`--json` 输出 `bench@1`：`{schema:"moonbit-anything/bench@1", unit, target, cases, repeat, matched, original:{runs_ms,min_ms,median_ms}, port:{...}, ratio}`（`ratio = port.median_ms / original.median_ms`，original 中位数为 0 → `null`）。缺 `--original`/`--port` → Usage 2；退出码恒 0（分歧看 `matched`，裁决仍用 `diff`/`gate`）；仅 native 后端可执行（js 报 `Toolchain` 3）。计时包含进程启动/回放器开销（HTTP 端口含启动与就绪探测），非统计显著性检验。
+人读：`bench: unit=<u> target=<t> cases=N repeat=R matched=<bool> original_median=<a>ms port_median=<b>ms ratio=<r>`；`--json` 输出 `bench@1`：`{schema:"moonbit-anything/bench@1", unit, target, cases, repeat, matched, original:{runs_ms,min_ms,median_ms}, port:{...}, ratio}`（`ratio = port.median_ms / original.median_ms`，original 中位数为 0 → `null`）。缺 `--original`/`--port` → Usage 2；退出码恒 0（分歧看 `matched`，裁决仍用 `diff`/`gate`）；仅 native 后端可执行（js 报 `Toolchain` 3）。计时包含进程启动/回放器开销（HTTP 端口含启动与就绪探测），非统计显著性检验。W81 / CS-86：`--target <js|native>` 按 `manifest.recordings[T]` 读取目标录制（`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）。
 
 ### `coverage` / `confidence`
 ```
@@ -385,6 +385,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-83 | W78 / VR-29：`diff --target all`——遍历 `manifest.targets`，逐 target 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）执行评估（跳过 gate 专属的构建/测试、fuzz 证据与端口/契约 note）；`--json` 输出分组 report@1 `{schema, unit, verdict, targets: {T: <单 target 报告>}}`，顶层 verdict 取最差（error>fail>pass），退出码按最差；人读按 target 分组；与 `--replay`、投影选项（`--report-junit` 等）互斥 → `Usage` 2；`wasm-gc` 仍 `Usage` 2；空 targets → `Usage` 2；W73 / CS-78 的「diff --target all → 2」撤回；`diff/gate --target all` 均按 W45 / CS-57 追加「观测来源：磁盘 observed.jsonl」not_proven 行 |
 | CS-84 | W79 / RF-23：`scan` 端口源目录在 js 后端同样递归——`collect_port_scan_files` js 分支经 `js_scan_port_files_raw`（Node `getBuiltinModule("fs"/"path")`、`readdirSync`、`statSync`）递归枚举并返回 JSON 路径数组；与 native 同一规则：跳过 `_build`/`target`/`node_modules`/`.git`，只收非测试 `.mbt`（排除 `_test`/`_wbtest`）/`.js`/`.mjs`/`.cjs`，路径分隔符归一为 `/`；读取/stat 失败静默跳过该目录/项 |
 | CS-85 | W80 / MF-11 / MF-15 / VR-25：`coverage` 与 `confidence` 支持 `--target <js|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：模型新增 `target_recording_paths(fs, dir, unit, target)`（读 manifest；T 必须在 targets；录制取 `recordings[T]`；观测优先 `observed.<T>.jsonl` 回退 `observed.jsonl`；录制 header target 必须等于 T，否则 `InvalidFormat` 4）；`coverage` 经 `analyze_unit_coverage(target?)` 读取目标录制/观测，`confidence` 以 `run_unit(target=T)` 评估且 fuzz 证据按 T 过滤；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Coverage/Confidence 白名单加 `target` + 帮助更新 |
+| CS-86 | W81 / MF-11 / MF-15 / VR-25：`drift`/`mutate`/`bench` 支持 `--target <js\|native>`（`all`/`wasm-gc`/未知 → `Usage` 2）：复用 `target_recording_paths` 读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（回退 `observed.jsonl`；header target 校验 VR-25）；未提供 `--target` 保持 CS-65 默认解析；`cli_args` Drift/Mutate/Bench 白名单加 `target` + 帮助更新 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

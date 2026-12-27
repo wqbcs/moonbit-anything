@@ -191,10 +191,10 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Contract => ["dir", "root", "write"]
     Trace => ["root", "json", "check"]
     Next => ["dir", "root", "json", "port", "float-tolerance"]
-    Drift => ["dir", "root", "original", "json", "timeout"]
-    Mutate => ["dir", "root", "json"]
+    Drift => ["dir", "root", "original", "json", "timeout", "target"]
+    Mutate => ["dir", "root", "json", "target"]
     Inputs => ["seed", "unit", "out", "json"]
-    Bench => ["dir", "root", "original", "port", "repeat", "json"]
+    Bench => ["dir", "root", "original", "port", "repeat", "json", "target"]
     Doctor => ["json"]
     Unknown => []
   }
@@ -256,17 +256,17 @@ pub fn help_text() -> String {
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json）",
-    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json）",
-    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json）",
+    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>）",
+    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
-    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；仅提示，不作裁决）",
+    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>）",
     "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
     "  --json             机器可读输出（report@1）", "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
-    "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --target <t|all>   diff/gate/coverage/confidence 指定后端（diff/gate 另支持 all）",
+    "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --target <t|all>   diff/gate/coverage/confidence/drift/mutate/bench 指定后端（diff/gate 另支持 all）",
     "  --port <dir>       gate 的端口 MoonBit 包目录（执行 moon build/test；优先于 manifest.port）",
     "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
     "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
