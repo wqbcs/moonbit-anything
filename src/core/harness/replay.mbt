@@ -287,7 +287,7 @@ pub async fn replay_to_observed_native(
     None => []
   }
   if @model.recording_is_stateful(recording_text) {
-    return replay_stateful_native(recording_text, entry, timeout_ms)
+    return replay_stateful_native(recording_text, entry, timeout_ms, patterns)
   }
   if @model.recording_is_http(recording_text) {
     return replay_http_native(recording_text, entry, timeout_ms, patterns)
@@ -368,13 +368,33 @@ async fn stateful_has_pending(reader : @process.ReadFromProcess) -> Bool {
 }
 
 ///|
+/// W77 / CS-82：stateful 回放每个动作结束后快照 `watch_files` 受监视文件并写入 observed `expect.files`；
+/// 空快照不写键（基目录为 CLI 当前工作目录，stateful 端口进程继承同一 cwd）。
+#cfg(target="native")
+async fn push_stateful_observed(
+  observed : Array[String],
+  action : @model.StatefulAction,
+  expect : Json,
+  watch_files : Array[String],
+) -> Unit noraise {
+  let files = if watch_files.length() > 0 {
+    snapshot_files_json(snapshot_watch_files(".", watch_files))
+  } else {
+    None
+  }
+  observed.push(@model.observed_stateful_line(action, expect, files?))
+}
+
+///|
 /// stateful 回放（DR-20…DR-24）：启动一个端口进程，逐条发送 JSON 行并读回一行响应。
+/// W77 / CS-82：带 `watch_files` 时每个动作的 observed `expect` 追加 `files`（快照受监视文件）。
 #cfg(target="native")
 async fn replay_stateful_actions_native(
   recording_text : String,
   actions : Array[@model.StatefulAction],
   entry : String,
   timeout_ms : Int32,
+  watch_files : Array[String],
 ) -> Array[String] raise @model.EngineError {
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   let is_js = @model.is_js_entry(entry)
@@ -402,21 +422,21 @@ async fn replay_stateful_actions_native(
       while index < actions.length() {
         let action = actions[index]
         if stopped {
-          observed.push(
-            @model.observed_stateful_line(
-              action,
-              @model.stateful_error_expect("not-executed"),
-            ),
+          push_stateful_observed(
+            observed,
+            action,
+            @model.stateful_error_expect("not-executed"),
+            watch_files,
           )
           index = index + 1
           continue
         }
         if desync {
-          observed.push(
-            @model.observed_stateful_line(
-              action,
-              @model.stateful_error_expect("protocol-desync"),
-            ),
+          push_stateful_observed(
+            observed,
+            action,
+            @model.stateful_error_expect("protocol-desync"),
+            watch_files,
           )
           index = index + 1
           continue
@@ -432,11 +452,11 @@ async fn replay_stateful_actions_native(
         })
         match response {
           None => {
-            observed.push(
-              @model.observed_stateful_line(
-                action,
-                @model.stateful_error_expect("timeout"),
-              ),
+            push_stateful_observed(
+              observed,
+              action,
+              @model.stateful_error_expect("timeout"),
+              watch_files,
             )
             stopped = true
           }
@@ -448,25 +468,22 @@ async fn replay_stateful_actions_native(
                 }
                 match @model.parse_response_json(line) {
                   Some(value) =>
-                    observed.push(@model.observed_stateful_line(action, value))
+                    push_stateful_observed(observed, action, value, watch_files)
                   None =>
-                    observed.push(
-                      @model.observed_stateful_line(
-                        action,
-                        @model.stateful_error_expect(
-                          "bad-response",
-                          detail=line,
-                        ),
-                      ),
+                    push_stateful_observed(
+                      observed,
+                      action,
+                      @model.stateful_error_expect("bad-response", detail=line),
+                      watch_files,
                     )
                 }
               }
               None =>
-                observed.push(
-                  @model.observed_stateful_line(
-                    action,
-                    @model.stateful_err_expect("port-exited"),
-                  ),
+                push_stateful_observed(
+                  observed,
+                  action,
+                  @model.stateful_err_expect("port-exited"),
+                  watch_files,
                 )
             }
         }
@@ -491,11 +508,11 @@ async fn replay_stateful_actions_native(
     // spawn 失败：每个动作记 spawn-failed（旧 driver 行为），不伪造响应
     let detail = spawn_failed[0]
     for action in actions {
-      observed.push(
-        @model.observed_stateful_line(
-          action,
-          @model.stateful_error_expect("spawn-failed", detail~),
-        ),
+      push_stateful_observed(
+        observed,
+        action,
+        @model.stateful_error_expect("spawn-failed", detail~),
+        watch_files,
       )
     }
   }
@@ -509,12 +526,14 @@ async fn replay_stateful_native(
   recording_text : String,
   entry : String,
   timeout_ms : Int32,
+  watch_files : Array[String],
 ) -> Array[String] raise @model.EngineError {
   replay_stateful_actions_native(
     recording_text,
     @model.parse_stateful_actions(recording_text),
     entry,
     timeout_ms,
+    watch_files,
   )
 }
 
@@ -526,12 +545,14 @@ async fn replay_stateful_plan_native(
   plan_text : String,
   entry : String,
   timeout_ms : Int32,
+  watch_files : Array[String],
 ) -> Array[String] raise @model.EngineError {
   replay_stateful_actions_native(
     recording_text,
     @model.parse_stateful_plan_actions(plan_text),
     entry,
     timeout_ms,
+    watch_files,
   )
 }
 
@@ -554,7 +575,7 @@ pub async fn replay_plan_native(
   }
   if @model.plan_is_stateful(plan_text) {
     return replay_stateful_plan_native(
-      recording_text, plan_text, entry, timeout_ms,
+      recording_text, plan_text, entry, timeout_ms, patterns,
     )
   }
   if @model.plan_is_http(plan_text) {

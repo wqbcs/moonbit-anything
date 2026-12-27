@@ -409,12 +409,31 @@ pub fn stateful_request_line(action : StatefulAction) -> String {
 
 ///|
 /// 生成 stateful 的 observed 行：`{t, id, input, expect}`（expect 为端口响应或错误对象）。
-pub fn observed_stateful_line(action : StatefulAction, expect : Json) -> String {
+/// W77 / CS-82：`files` 存在且 `expect` 为对象时写入 `expect.files`（watch_files 副作用快照）。
+pub fn observed_stateful_line(
+  action : StatefulAction,
+  expect : Json,
+  files? : Json,
+) -> String {
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string(action.kind())
   obj["id"] = Json::string(action.id())
   obj["input"] = action.input()
-  obj["expect"] = expect
+  obj["expect"] = match files {
+    Some(value) =>
+      match expect {
+        Object(map) => {
+          let merged : Map[String, Json] = Map([])
+          for entry in map {
+            merged[entry.0] = entry.1
+          }
+          merged["files"] = value
+          Json::object(merged)
+        }
+        _ => expect
+      }
+    None => expect
+  }
   Json::object(obj).stringify()
 }
 

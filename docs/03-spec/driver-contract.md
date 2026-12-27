@@ -79,7 +79,7 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 | DR-19 | 两侧（原程序 / 端口）各跑一次，产出两份 observed，用 `diff` 的 recording/observed 位置比对 |
 | DR-19a | `--plan` 模式同样适用 DR-07（>1 MiB 截断并标注 `truncated`）与 DR-10（超时） |
 | DR-31 | HTTP 计划（CS-37 / RF-46）：计划含 `kind=http` 项时，`replay --plan` 与 `fuzz --original/--port` 把 `--entry` 按 DR-26 当作 HTTP 端口服务（`PORT` 注入），逐项发送计划请求（`method`/`url`/`headers`/`body`，`$PORT` 改写按 DR-28）并输出 `{"t":"http","id":"<id>","expect":{...}}`；错误码同 DR-27/DR-28（`port-exited`/`ready-timeout`/`spawn-failed`/`unreplayable-url`/`unreplayable-body`/`timeout`/`request-failed`）；计划必须全为 `kind=http`（混入 argv 项 → `InvalidFormat` 4） |
-| DR-32 | stateful 计划（CS-44 / RF-48…RF-50）：计划含 `kind=stateful` 项时，`replay --plan` 与 `fuzz --original/--port` 启动**单个**端口进程（与 DR-20 同一 JSON 行协议），按项顺序发送 `ctor`/`method` 请求并逐行读响应；observed 每行 `{"t":"ctor"|"method","id":"<item id>","input":{class/args 或 handle/method/args},"expect":<响应或错误>}`；超时/坏响应/早退/协议错位/spawn 失败的错误码与恢复语义同 DR-20…DR-24；计划必须全为 `kind=stateful`（混入其它 kind → `InvalidFormat` 4） |
+| DR-32 | stateful 计划（CS-44 / RF-48…RF-50）：计划含 `kind=stateful` 项时，`replay --plan` 与 `fuzz --original/--port` 启动**单个**端口进程（与 DR-20 同一 JSON 行协议），按项顺序发送 `ctor`/`method` 请求并逐行读响应；observed 每行 `{"t":"ctor"|"method","id":"<item id>","input":{class/args 或 handle/method/args},"expect":<响应或错误>}`；超时/坏响应/早退/协议错位/spawn 失败的错误码与恢复语义同 DR-20…DR-24；计划必须全为 `kind=stateful`（混入其它 kind → `InvalidFormat` 4）；W77 / CS-82：带 `watch_files` 时每条 observed `expect` 追加 `files`（每动作结束后快照，基目录 CLI cwd；空快照不写键） |
 
 ## 4.6 HTTP 回放（`t=http`，IP-20 / CS-33）
 

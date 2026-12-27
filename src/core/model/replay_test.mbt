@@ -171,6 +171,14 @@ test "DR-20…DR-23 stateful 解析、请求行与响应 expect" {
   assert_eq(t, "ctor")
   assert_eq(id, "c0001")
   assert_eq(err, "timeout")
+  // W77 / CS-82：files 合入 expect.files 并保留响应字段
+  let with_files = @model.observed_stateful_line(
+    actions[0],
+    Json::object({ "handle": Json::string("h1") }),
+    files=Json::object({ "out/x.txt": Json::string("hi") }),
+  )
+  assert_true(with_files.contains("\"files\":{\"out/x.txt\":\"hi\"}"))
+  assert_true(with_files.contains("\"handle\":\"h1\""))
   assert_true(
     @model.stateful_err_expect("port-exited")
     .stringify()
