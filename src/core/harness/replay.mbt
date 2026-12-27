@@ -282,17 +282,17 @@ pub async fn replay_to_observed_native(
   watch_files? : Array[String],
   roots? : @model.PathRoots,
 ) -> Array[String] raise @model.EngineError {
-  if @model.recording_is_stateful(recording_text) {
-    return replay_stateful_native(recording_text, entry, timeout_ms)
-  }
-  if @model.recording_is_http(recording_text) {
-    return replay_http_native(recording_text, entry, timeout_ms)
-  }
-  let calls = @model.parse_replay_calls(recording_text)
   let patterns = match watch_files {
     Some(values) => values
     None => []
   }
+  if @model.recording_is_stateful(recording_text) {
+    return replay_stateful_native(recording_text, entry, timeout_ms)
+  }
+  if @model.recording_is_http(recording_text) {
+    return replay_http_native(recording_text, entry, timeout_ms, patterns)
+  }
+  let calls = @model.parse_replay_calls(recording_text)
   let capture_files = patterns.length() > 0
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
@@ -548,22 +548,24 @@ pub async fn replay_plan_native(
   watch_files? : Array[String],
   roots? : @model.PathRoots,
 ) -> Array[String] raise @model.EngineError {
+  let patterns = match watch_files {
+    Some(values) => values
+    None => []
+  }
   if @model.plan_is_stateful(plan_text) {
     return replay_stateful_plan_native(
       recording_text, plan_text, entry, timeout_ms,
     )
   }
   if @model.plan_is_http(plan_text) {
-    return replay_http_plan_native(recording_text, plan_text, entry, timeout_ms)
+    return replay_http_plan_native(
+      recording_text, plan_text, entry, timeout_ms, patterns,
+    )
   }
   let items = @model.parse_plan_items(plan_text)
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   let is_js = @model.is_js_entry(entry)
   let program = if is_js { "node" } else { entry }
-  let patterns = match watch_files {
-    Some(values) => values
-    None => []
-  }
   let capture_files = patterns.length() > 0
   for item in items {
     let resolved_cwd = match roots {
@@ -732,16 +734,36 @@ async fn http_wait_ready(
 }
 
 ///|
+/// W76 / CS-81：HTTP 回放每个动作结束后快照 `watch_files` 受监视文件并写入 observed `expect.files`；
+/// 空快照不写键（基目录为 CLI 当前工作目录，HTTP 端口进程继承同一 cwd）。
+#cfg(target="native")
+async fn push_http_observed(
+  observed : Array[String],
+  id : String,
+  expect : Json,
+  watch_files : Array[String],
+) -> Unit noraise {
+  let files = if watch_files.length() > 0 {
+    snapshot_files_json(snapshot_watch_files(".", watch_files))
+  } else {
+    None
+  }
+  observed.push(@model.observed_http_line_json(id, expect, files?))
+}
+
+///|
 /// HTTP 回放引擎（DR-26…DR-31）：以 `PORT` 环境变量启动 `--entry` 作为端口服务，按顺序重放
 /// 每条 `t=http` 动作，把响应写成 observed 的 `expect{status,headers,body}`。
 /// 录制驱动（`replay`/`diff --replay`）与计划驱动（`replay --plan`/`fuzz --original/--port`）共用。
 /// 端口提前退出 / 就绪超时 / 不可重放 URL / 不可重放 body / 单条超时 / 请求失败都显式记入 expect，不静默跳过。
+/// W76 / CS-81：带 `watch_files` 时每个动作的 observed `expect` 追加 `files`（快照受监视文件）。
 #cfg(target="native")
 async fn replay_http_actions_native(
   header_line : String,
   actions : Array[@model.HttpReplayAction],
   entry : String,
   timeout_ms : Int32,
+  watch_files : Array[String],
 ) -> Array[String] noraise {
   let observed : Array[String] = [header_line]
   let is_js = @model.is_js_entry(entry)
@@ -751,14 +773,14 @@ async fn replay_http_actions_native(
     Some(value) => value
     None => {
       for action in actions {
-        observed.push(
-          @model.observed_http_line_json(
-            action.id(),
-            @model.http_replay_error_expect(
-              "spawn-failed",
-              detail="无法分配本地端口",
-            ),
+        push_http_observed(
+          observed,
+          action.id(),
+          @model.http_replay_error_expect(
+            "spawn-failed",
+            detail="无法分配本地端口",
           ),
+          watch_files,
         )
       }
       return observed
@@ -791,22 +813,22 @@ async fn replay_http_actions_native(
       if wait_code != 0 {
         let code = if wait_code == 1 { "port-exited" } else { "ready-timeout" }
         for action in actions {
-          observed.push(
-            @model.observed_http_line_json(
-              action.id(),
-              @model.http_replay_error_expect(code),
-            ),
+          push_http_observed(
+            observed,
+            action.id(),
+            @model.http_replay_error_expect(code),
+            watch_files,
           )
         }
       } else {
         let mut stopped = false
         for action in actions {
           if stopped {
-            observed.push(
-              @model.observed_http_line_json(
-                action.id(),
-                @model.http_replay_error_expect("port-exited"),
-              ),
+            push_http_observed(
+              observed,
+              action.id(),
+              @model.http_replay_error_expect("port-exited"),
+              watch_files,
             )
             continue
           }
@@ -816,39 +838,39 @@ async fn replay_http_actions_native(
           }
           if exited {
             stopped = true
-            observed.push(
-              @model.observed_http_line_json(
-                action.id(),
-                @model.http_replay_error_expect("port-exited"),
-              ),
+            push_http_observed(
+              observed,
+              action.id(),
+              @model.http_replay_error_expect("port-exited"),
+              watch_files,
             )
             continue
           }
           let url = match @model.http_replay_url(action.request_url(), port) {
             Some(value) => value
             None => {
-              observed.push(
-                @model.observed_http_line_json(
-                  action.id(),
-                  @model.http_replay_error_expect(
-                    "unreplayable-url",
-                    detail=action.request_url(),
-                  ),
+              push_http_observed(
+                observed,
+                action.id(),
+                @model.http_replay_error_expect(
+                  "unreplayable-url",
+                  detail=action.request_url(),
                 ),
+                watch_files,
               )
               continue
             }
           }
           let body = action.request_body_bytes() catch {
             err => {
-              observed.push(
-                @model.observed_http_line_json(
-                  action.id(),
-                  @model.http_replay_error_expect(
-                    "unreplayable-body",
-                    detail=err.message(),
-                  ),
+              push_http_observed(
+                observed,
+                action.id(),
+                @model.http_replay_error_expect(
+                  "unreplayable-body",
+                  detail=err.message(),
                 ),
+                watch_files,
               )
               continue
             }
@@ -881,25 +903,25 @@ async fn replay_http_actions_native(
           })
           match attempt {
             None =>
-              observed.push(
-                @model.observed_http_line_json(
-                  action.id(),
-                  @model.http_replay_error_expect("timeout"),
-                ),
+              push_http_observed(
+                observed,
+                action.id(),
+                @model.http_replay_error_expect("timeout"),
+                watch_files,
               )
             Some(HttpAttemptDone(status, resp_headers, resp_body)) =>
-              observed.push(
-                @model.observed_http_line_json(
-                  action.id(),
-                  action.observed_expect(status, resp_headers, resp_body),
-                ),
+              push_http_observed(
+                observed,
+                action.id(),
+                action.observed_expect(status, resp_headers, resp_body),
+                watch_files,
               )
             Some(HttpAttemptFailed(detail)) =>
-              observed.push(
-                @model.observed_http_line_json(
-                  action.id(),
-                  @model.http_replay_error_expect("request-failed", detail~),
-                ),
+              push_http_observed(
+                observed,
+                action.id(),
+                @model.http_replay_error_expect("request-failed", detail~),
+                watch_files,
               )
           }
         }
@@ -919,11 +941,11 @@ async fn replay_http_actions_native(
   if spawn_failed.length() > 0 && observed.length() == 1 {
     let detail = spawn_failed[0]
     for action in actions {
-      observed.push(
-        @model.observed_http_line_json(
-          action.id(),
-          @model.http_replay_error_expect("spawn-failed", detail~),
-        ),
+      push_http_observed(
+        observed,
+        action.id(),
+        @model.http_replay_error_expect("spawn-failed", detail~),
+        watch_files,
       )
     }
   }
@@ -937,6 +959,7 @@ async fn replay_http_native(
   recording_text : String,
   entry : String,
   timeout_ms : Int32,
+  watch_files : Array[String],
 ) -> Array[String] raise @model.EngineError {
   let actions = @model.parse_http_actions(recording_text)
   replay_http_actions_native(
@@ -944,6 +967,7 @@ async fn replay_http_native(
     actions,
     entry,
     timeout_ms,
+    watch_files,
   )
 }
 
@@ -956,6 +980,7 @@ async fn replay_http_plan_native(
   plan_text : String,
   entry : String,
   timeout_ms : Int32,
+  watch_files : Array[String],
 ) -> Array[String] raise @model.EngineError {
   let actions = @model.parse_http_plan_actions(plan_text)
   replay_http_actions_native(
@@ -963,5 +988,6 @@ async fn replay_http_plan_native(
     actions,
     entry,
     timeout_ms,
+    watch_files,
   )
 }

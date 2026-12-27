@@ -155,11 +155,30 @@ pub fn HttpReplayAction::observed_expect(
 
 ///|
 /// DR-05：observed 行（`t=http`）——`id` 取录制，`expect` 为回放观测。
-pub fn observed_http_line_json(id : String, expect : Json) -> String {
+/// W76 / CS-81：`files` 存在且 `expect` 为对象时写入 `expect.files`（watch_files 副作用快照）。
+pub fn observed_http_line_json(
+  id : String,
+  expect : Json,
+  files? : Json,
+) -> String {
   let obj : Map[String, Json] = Map([])
   obj["t"] = Json::string("http")
   obj["id"] = Json::string(id)
-  obj["expect"] = expect
+  obj["expect"] = match files {
+    Some(value) =>
+      match expect {
+        Object(map) => {
+          let merged : Map[String, Json] = Map([])
+          for entry in map {
+            merged[entry.0] = entry.1
+          }
+          merged["files"] = value
+          Json::object(merged)
+        }
+        _ => expect
+      }
+    None => expect
+  }
   Json::object(obj).stringify()
 }
 

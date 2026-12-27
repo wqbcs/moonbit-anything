@@ -99,6 +99,13 @@ test "CS-33 / DR-29：observed body 形态镜像 + 响应头归一 + observed �
   let line = @model.observed_http_line_json("c0001", expect)
   assert_true(line.contains("\"t\":\"http\""))
   assert_true(line.contains("\"id\":\"c0001\""))
+  // W76 / CS-81：files 注入 expect.files，保留原有字段
+  let files : Json = { "out/a.txt": "hi" }
+  let line_files = @model.observed_http_line_json("c0001", expect, files~)
+  assert_true(line_files.contains("\"t\":\"http\""))
+  assert_true(line_files.contains("\"id\":\"c0001\""))
+  assert_true(line_files.contains("\"status\":201"))
+  assert_true(line_files.contains("\"files\":{\"out/a.txt\":\"hi\"}"))
   let err = @model.http_replay_error_expect("port-exited")
   assert_eq(err.stringify(), "{\"error\":\"port-exited\"}")
   let err2 = @model.http_replay_error_expect("request-failed", detail="boom")

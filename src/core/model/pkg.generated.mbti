@@ -246,7 +246,7 @@ pub fn observed_call_line_json(ReplayCall, Int32, @json.Json, @json.Json, error_
 
 pub fn observed_file() -> String
 
-pub fn observed_http_line_json(String, @json.Json) -> String
+pub fn observed_http_line_json(String, @json.Json, files? : @json.Json) -> String
 
 pub fn observed_mutants(String) -> Array[(String, String)]
 
