@@ -184,7 +184,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Fuzz =>
       [
         "dir", "root", "plan", "per-input", "original", "port", "float-tolerance",
-        "target",
+        "target", "strict",
       ]
     Scan => ["dir", "root", "json"]
     Replay => ["entry", "plan", "out", "timeout", "watch-files"]
@@ -197,10 +197,11 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Trace => ["root", "json", "check"]
     Next =>
       ["dir", "root", "json", "port", "float-tolerance", "target", "strict"]
-    Drift => ["dir", "root", "original", "json", "timeout", "target"]
-    Mutate => ["dir", "root", "json", "target"]
+    Drift => ["dir", "root", "original", "json", "timeout", "target", "strict"]
+    Mutate => ["dir", "root", "json", "target", "strict"]
     Inputs => ["seed", "unit", "out", "json"]
-    Bench => ["dir", "root", "original", "port", "repeat", "json", "target"]
+    Bench =>
+      ["dir", "root", "original", "port", "repeat", "json", "target", "strict"]
     Doctor => ["json"]
     Unknown => []
   }
@@ -257,16 +258,16 @@ pub fn help_text() -> String {
     "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>）",
     "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>）",
-    "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>",
+    "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json；--target <js|native>；--strict",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
     "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict）",
-    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>）",
-    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>）",
+    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict）",
+    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
-    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>）",
+    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict）",
     "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用",

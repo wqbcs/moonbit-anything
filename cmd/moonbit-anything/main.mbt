@@ -2293,6 +2293,7 @@ async fn main {
       recording_lines,
       observed_lines,
       roots=path_roots,
+      strict=parsed.has_flag("strict"),
     ) catch {
       err => die_engine(err)
     }
@@ -2370,6 +2371,7 @@ async fn main {
       recording_lines,
       observed_lines,
       roots=path_roots,
+      strict=parsed.has_flag("strict"),
     ) catch {
       err => die_engine(err)
     }
@@ -2412,6 +2414,7 @@ async fn main {
             recording_lines,
             mutated_obs,
             roots=path_roots,
+            strict=parsed.has_flag("strict"),
           ) catch {
             err => die_engine(err)
           }
@@ -2441,6 +2444,7 @@ async fn main {
           recording_lines,
           dropped_obs,
           roots=path_roots,
+          strict=parsed.has_flag("strict"),
         ) catch {
           err => die_engine(err)
         }
@@ -2764,6 +2768,7 @@ async fn main {
           validate_handles=false,
           tolerance=float_tolerance,
           roots=path_roots,
+          strict=parsed.has_flag("strict"),
         ) catch {
           err => die_engine(err)
         }
@@ -2902,6 +2907,7 @@ async fn main {
       original_lines,
       port_lines,
       roots=path_roots,
+      strict=parsed.has_flag("strict"),
     ) catch {
       err => die_engine(err)
     }
