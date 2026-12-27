@@ -102,7 +102,7 @@
 | RF-29 | `expect.ok` 为 `true` 表示无异常返回；为对象/字符串/数字时表示返回值；为 `{"err":{...}}` 表示抛出 |
 | RF-30 | 跨语言哨兵：`{"$undefined":true}`（JS `undefined`）、`{"$null":true}`（显式 null）、`{"$nan":true}`、`{"$inf":1}` / `{"$inf":-1}`（**`$inf` 只接受 ±1**，其余值视为普通对象而非哨兵）。除 `$undefined` 外，其余哨兵在 `native` target 下不得作为 `expect` 出现 |
 
-### 3.5 输入集（`input-set@1`：`record --inputs` / `fuzz --plan` 使用）
+### 3.5 输入集（`input-set@1`：`record --inputs` / `replay --plan` 使用；`fuzz --plan` 产出的计划同形）
 
 ```json
 {"schema":"moonbit-anything/input-set@1","unit":"my-cli",

@@ -687,6 +687,18 @@ jobs:
           moon run --target native cmd/moonbit-anything -- inputs --seed .ci-inputs-http/seed.jsonl --unit http-crud --out .ci-inputs-http/from-seed.json --json > .ci-inputs-http/inputs.json
           grep -q '"kind":"http"' .ci-inputs-http/from-seed.json
           grep -q '"items": 1' .ci-inputs-http/inputs.json
+          # W120 / CS-125：HTTP 种子输入集 → replay --plan（自动重编号）与 record --inputs
+          moon run --target native cmd/moonbit-anything -- replay .ci-inputs-http/recording.jsonl \
+            --plan .ci-inputs-http/from-seed.json --entry examples/http-crud/server-port.js \
+            --out .ci-inputs-http/from-seed.observed.jsonl
+          grep -q '"t":"http"' .ci-inputs-http/from-seed.observed.jsonl
+          grep -q '"id":"c0001"' .ci-inputs-http/from-seed.observed.jsonl
+          mkdir -p .ci-inputs-http/seedunit
+          moon run --target native cmd/moonbit-anything -- record http-crud --dir .ci-inputs-http/seedunit \
+            --inputs .ci-inputs-http/from-seed.json --entry examples/http-crud/server-port.js \
+            --observed .ci-inputs-http/seed-observed.jsonl --pin-clock 2026-01-01T00:00:00Z
+          grep -q '"t":"http"' .ci-inputs-http/seedunit/recording.jsonl
+          grep -q '"method":"GET"' .ci-inputs-http/seedunit/recording.jsonl
 
       - name: inputs stateful seeds to record --inputs (CS-107 / W102)
         run: |
@@ -704,6 +716,11 @@ jobs:
           grep -q '"method":"stats"' .ci-seed/recording.jsonl
           moon run --target native cmd/moonbit-anything -- diff ci-seed --dir .ci-seed --replay examples/stateful/port.js --json > .ci-seed/diff.json
           grep -q '"verdict": "pass"' .ci-seed/diff.json
+          # W120 / CS-125：replay --plan 直接接受 stateful input-set@1（自动重编号 c0001…）
+          moon run --target native cmd/moonbit-anything -- replay examples/stateful/recording.jsonl \
+            --plan .ci-seed/input-set.json --entry examples/stateful/port.js --out .ci-seed/observed-from-plan.jsonl
+          grep -q '"id":"c0001"' .ci-seed/observed-from-plan.jsonl
+          grep -q '"id":"c0003"' .ci-seed/observed-from-plan.jsonl
 
       - name: confidence/next --strict (CS-108 / W103)
         run: |
