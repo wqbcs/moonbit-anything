@@ -238,3 +238,15 @@ test "W68 / CS-73 placeholder_path_with 与 restore_path_placeholders（input.cw
   let empty = @model.PathRoots::new("", "", "")
   assert_eq(@model.restore_path_placeholders("$ROOT/x", empty), "$ROOT/x")
 }
+
+///|
+test "W96 / CS-101 placeholder_json_paths 支持 Windows 根分隔符/大小写变体" {
+  let win = @model.PathRoots::new("", "C:\\Users\\Ada", "")
+  let value : Json = {
+    "stdout": "c:/users/ada/out.txt and C:\\Users\\Ada\\cfg",
+    "n": 1,
+  }
+  let replaced = @model.placeholder_json_paths(value, win)
+  assert_true(replaced.stringify().contains("$ROOT/out.txt and $ROOT\\\\cfg"))
+  assert_true(replaced.stringify().contains("\"n\":1"))
+}

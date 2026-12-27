@@ -490,7 +490,7 @@ pub fn restore_path_placeholders(input : String, roots : PathRoots) -> String {
 /// CS-50 / RF-21：递归替换 Json 字符串中的环境根（`record` 的 expect 输出面）。
 pub fn placeholder_json_paths(value : Json, roots : PathRoots) -> Json {
   match value {
-    String(text) => Json::string(placeholder_paths_with(text, roots))
+    String(text) => Json::string(placeholder_path_with(text, roots))
     Array(items) => {
       let out : Array[Json] = []
       for item in items {

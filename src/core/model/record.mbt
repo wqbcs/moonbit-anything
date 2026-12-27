@@ -206,7 +206,7 @@ pub fn record_from_observed(
     raise error_invalid_format("observed", "动作数量校验失败")
   }
   let entry_path_out = match roots {
-    Some(r) => placeholder_paths_with(entry_path, r)
+    Some(r) => placeholder_path_with(entry_path, r)
     None => entry_path
   }
   let recording_header : Map[String, Json] = Map([])
