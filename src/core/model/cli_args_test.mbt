@@ -174,6 +174,8 @@ test "CS-17 已实现选项白名单通过校验" {
     ],
     ["next", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
     ["confidence", "u", "--dir", "d", "--json", "--float-tolerance", "1e-9"],
+    ["confidence", "u", "--dir", "d", "--json", "--strict"],
+    ["next", "u", "--dir", "d", "--json", "--strict"],
   ]
   for args in cases {
     let parsed = @model.parse_args(args) catch {

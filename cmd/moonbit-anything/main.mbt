@@ -2029,6 +2029,7 @@ async fn main {
       target?=target_opt,
       tolerance=float_tolerance,
       roots=path_roots,
+      strict=parsed.has_flag("strict"),
       port_source?,
       fuzz=fuzz_scoped,
     ) catch {
@@ -2177,6 +2178,7 @@ async fn main {
       target?=target_opt,
       tolerance=float_tolerance,
       roots=path_roots,
+      strict=parsed.has_flag("strict"),
       port_source?,
       fuzz=fuzz_scoped,
     ) catch {

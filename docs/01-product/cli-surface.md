@@ -183,11 +183,11 @@ moonbit-anything bridge --lang js --target <js|wasm-gc|native> <entry>
 
 ### `next`
 ```
-moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json] [--target <js|native>]
+moonbit-anything next <unit> [--dir <dir>] [--root <dir>] [--port <port-dir>] [--json] [--target <js|native>] [--strict]
 ```
 根据当前证据给出确定性的下一步建议（**只给命令，不执行**；CS-39）：读取 manifest/录制/observed/known-diffs/fuzz.json，跑与 diff 同源的评估（不构建/不回放）。建议 id（按序）：`fix-error` / `review-diff` / `reduce-divergence` / `run-fuzz` / `record-error-branches` / `cover-dimensions` / `cover-surfaces` / `declare-port`；无其他缺口时给 `confirm-gate`。命令中的占位符用 `<original-entry>` / `<port-entry>` / `<input-set.json>` / `<port-dir>`。
 `--json` 输出 `next@1`：`{schema, unit, target, verdict, fuzz:{ran,cases,mismatches}, steps:[{id,reason,command}]}`；人读输出 `next: unit=… target=… verdict=…` + 逐条编号建议与 `run: <command>`。退出码 0（建议不表示失败）；`fuzz.json` 非法 → `InvalidFormat` 4；缺 manifest/录制/observed 按 ER-04；js/native 均可用。
-命令模板按录制类型自适应（IP-31 / CS-39）：`call` 的补录建议用 `record --inputs <input-set.json>`；`stateful` 用 `record --observed <observed.jsonl> --entry <entry>`（stateful 不支持 `--inputs`）；`http` 用 `record --http-proxy --save-cases --synthetic --entry <original-entry> --observed <observed.jsonl>`。`next` 接受 `--float-tolerance <n>`（同 CS-42，透传到 `run_unit` 评估）。W82 / CS-87：`next` 还接受 `--target <js|native>`（按目标读取录制与 fuzz 证据并透传 `run_unit`；建议命令中的 diff/gate/fuzz/reduce 以及 `record --inputs`/`--http-proxy` 会带 `--target <T>`；stateful `record --observed` 不带，因该模式不接受 `--target`；`all`/`wasm-gc`/未知 → `Usage` 2）。
+命令模板按录制类型自适应（IP-31 / CS-39）：`call` 的补录建议用 `record --inputs <input-set.json>`；`stateful` 用 `record --observed <observed.jsonl> --entry <entry>`（stateful 不支持 `--inputs`）；`http` 用 `record --http-proxy --save-cases --synthetic --entry <original-entry> --observed <observed.jsonl>`。`next` 接受 `--float-tolerance <n>`（同 CS-42，透传到 `run_unit` 评估）。W82 / CS-87：`next` 还接受 `--target <js|native>`（按目标读取录制与 fuzz 证据并透传 `run_unit`；建议命令中的 diff/gate/fuzz/reduce 以及 `record --inputs`/`--http-proxy` 会带 `--target <T>`；stateful `record --observed` 不带，因该模式不接受 `--target`；`all`/`wasm-gc`/未知 → `Usage` 2）。W103 / CS-108：`next` 接受 `--strict`（与 `diff`/`gate` 同语义，透传到内部 `run_unit` 严格比较；strict 下 CRLF 等归一关闭，`verdict` 与建议随之变化）。
 
 ### `drift`
 ```
@@ -228,9 +228,9 @@ moonbit-anything bench <unit> [--dir <dir>] [--root <dir>] --original <entry> --
 ### `coverage` / `confidence`
 ```
 moonbit-anything coverage <unit> [--json] [--target <js|native>]
-moonbit-anything confidence <unit> [--json] [--target <js|native>]
+moonbit-anything confidence <unit> [--json] [--target <js|native>] [--strict]
 ```
-报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）；`coverage` 不做值比较，不接受该选项；两者均接受 `--target <js|native>`（W80 / CS-85：按 `manifest.recordings[T]` 与 `observed.<T>.jsonl` 评估；`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）：
+报告录制覆盖的行为面与缺口。两者共用同一证据结构（IP-14 真实数据）。`confidence` 接受 `--float-tolerance <n>`（同 CS-42，透传到内部 `run_unit` 评估）与 `--strict`（W103 / CS-108，与 `diff`/`gate` 同语义，关闭归一化步骤 1–4、6–10 仅保留第 5 步）；`coverage` 不做值比较，不接受该选项；两者均接受 `--target <js|native>`（W80 / CS-85：按 `manifest.recordings[T]` 与 `observed.<T>.jsonl` 评估；`all`/`wasm-gc`/未知 → `Usage` 2；未提供保持 CS-65 默认解析）：
 
 ```json
 { "schema": "moonbit-anything/coverage@1", "unit": "my-cli", "target": "js", "observed": true,
@@ -412,6 +412,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-105 | W100 / RF-47：HTTP 变异配方扩展为 6 变体（`variant % 6`）——新增 variant 4 URL 追加查询参数 `__fuzz__=1`（已有 `?` 用 `&`，方法/请求体不变）、variant 5 请求体替换为 `__fuzz__`（方法/URL 不变）；W98 的 HTTP `%4` 隔离随之升级为 `%6`（variant 6 回绕 mode 0）；`fuzz_test` +1 则并更新 W98 HTTP 回绕断言 |
 | CS-106 | W101 / VR-21：`selftest` 增第 10 类 `swapped-cases`（两条用例的 observed 输出互换）——`Tactic` 枚举/`parse`/`run_all`/`run_only` 错误列表与 `selftest` 输出同步为 10 类；CI selftest 步骤断言 10 行 + `swapped-cases: rejected` + JSON tactic；未知 tactic 仍 `Usage` 2 |
 | CS-107 | W102 / IX-01…IX-03：`inputs` 种子支持 stateful 形状（`{"op":"ctor"|"method",...}`）→ `input-set@1` `kind=stateful` 项（与 `record --inputs` 全 stateful 输入集 RF-51 衔接）；同一份种子不得混用 argv/stateful（→ 4 带行号）；非法 `op`、缺 `class`/`handle`/`method`、`args` 非数组、未知字段 → 4；`input_seed_test` +1 则 |
+| CS-108 | W103：`confidence` 与 `next` 接受 `--strict`（与 `diff`/`gate` 同语义，关闭归一化步骤 1–4、6–10 仅保留第 5 步路径占位符；透传到内部 `run_unit`；`confidence --strict` 的 verdict/退出码与 `next --strict` 的 verdict/建议随之变化）；`cli_args` Confidence/Next 白名单加 `strict` + 帮助更新；`cli_args_test` 白名单正例扩展 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |
