@@ -252,3 +252,35 @@ pub fn session_route_actions(
   }
   out
 }
+
+///|
+/// W196 / RF-54 / RF-55 / DR-34：校验会话录制文本。
+/// header 必须可解析（`parse_header`）且 `unit`/`target` 与 session 一致；
+/// 动作按入口路由（`session_route_actions`）；返回每个入口的动作数（按 `entries` 顺序）。
+/// 空录制 / header 不符合 / 路由失败 → `InvalidFormat` 4。
+pub fn session_validate_recording(
+  text : String,
+  manifest : SessionManifest,
+) -> Array[(String, Int32)] raise EngineError {
+  let lines = split_text_lines(text)
+  if lines.length() == 0 {
+    raise error_invalid_format("recording", "录制不能为空")
+  }
+  let header = parse_header(lines[0])
+  if header.unit() != manifest.unit() {
+    raise error_invalid_format(
+      "recording", "录制 header unit 与 session unit 不一致（RF-54）",
+    )
+  }
+  if header.target() != manifest.target() {
+    raise error_invalid_format(
+      "recording", "录制 header target 与 session target 不一致（RF-54）",
+    )
+  }
+  let routed = session_route_actions(lines, manifest)
+  let out : Array[(String, Int32)] = []
+  for pair in routed {
+    out.push((pair.0, pair.1.length()))
+  }
+  out
+}

@@ -478,6 +478,8 @@ pub fn selftest_report_json(Array[TacticResult]) -> @json.Json
 
 pub fn session_route_actions(Array[String], SessionManifest) -> Array[(String, Array[String])] raise EngineError
 
+pub fn session_validate_recording(String, SessionManifest) -> Array[(String, Int32)] raise EngineError
+
 pub fn setup_manifest_text(unit~ : String, target~ : String, entry~ : String, moon_version~ : String) -> String
 
 pub fn setup_report_json(unit~ : String, dir~ : String, target~ : String, entry~ : String, written~ : Array[String]) -> @json.Json

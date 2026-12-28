@@ -128,3 +128,40 @@ test "RF-55 / DR-33 session_route_actions 按入口路由动作并保留顺序" 
   assert_eq(code2, 4)
   assert_true(message2.contains("entry 未在 session entries 中声明"))
 }
+
+///|
+test "RF-54 / DR-34 session_validate_recording 校验 header 并统计各入口动作数" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"demo\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let text = header +
+    "\n{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}" +
+    "\n{\"t\":\"call\",\"id\":\"c0002\",\"entry\":\"cli\",\"input\":{},\"expect\":{\"exit\":0}}" +
+    "\n{\"t\":\"call\",\"id\":\"c0003\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  let counts = @model.session_validate_recording(text, multi)
+  assert_eq(counts.length(), 2)
+  assert_eq(counts[0].0, "api")
+  assert_eq(counts[0].1, 2)
+  assert_eq(counts[1].0, "cli")
+  assert_eq(counts[1].1, 1)
+  let wrong = header.replace(old="\"unit\":\"demo\"", new="\"unit\":\"other\"") +
+    "\n{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  let (code, message) = try {
+    let _ = @model.session_validate_recording(wrong, multi)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code, 4)
+  assert_true(message.contains("session unit 不一致"))
+  let (empty_code, empty_message) = try {
+    let _ = @model.session_validate_recording("", multi)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(empty_code, 4)
+  assert_true(empty_message.contains("录制不能为空"))
+}
