@@ -320,3 +320,25 @@ pub fn session_action_entry(
       )
   }
 }
+
+///|
+/// W198 / RF-55：为一条 observed 动作行写入/覆盖 `entry` 字段（保留其余字段，紧凑单行输出）。
+/// 非 JSON 或非对象 → `InvalidFormat` 4。
+pub fn session_tag_observed_line(
+  line : String,
+  entry : String,
+) -> String raise EngineError {
+  let value = @json.parse(line.clamped_view()) catch {
+    _ => raise error_invalid_format("action", "不是合法 JSON")
+  }
+  match value {
+    Object(fields) => {
+      fields["entry"] = Json::string(entry)
+      Json::object(fields).stringify()
+    }
+    _ =>
+      raise error_invalid_format(
+        "action", "动作行必须是 JSON 对象（RF-55）",
+      )
+  }
+}

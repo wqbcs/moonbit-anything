@@ -206,3 +206,31 @@ test "RF-55 session_action_entry 取动作入口并校验" {
     assert_true(message.contains(case.1))
   }
 }
+
+///|
+test "RF-55 session_tag_observed_line 写入/覆盖 entry 字段" {
+  let tagged = @model.session_tag_observed_line(
+    "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}", "api",
+  )
+  assert_true(tagged.contains("\"entry\":\"api\""))
+  assert_true(tagged.contains("\"c0001\""))
+  assert_true(tagged.contains("\"exit\":0"))
+  assert_true(!tagged.contains("\n"))
+  let replaced = @model.session_tag_observed_line(tagged, "cli")
+  assert_true(replaced.contains("\"entry\":\"cli\""))
+  assert_true(!replaced.contains("\"entry\":\"api\""))
+  let bad_cases : Array[String] = ["{not json}", "[]", "123"]
+  for bad in bad_cases {
+    let (code, message) = try {
+      let _ = @model.session_tag_observed_line(bad, "api")
+      (0, "")
+    } catch {
+      err => (err.exit_code(), err.message())
+    }
+    assert_eq(code, 4)
+    assert_true(
+      message.contains("动作行必须是 JSON 对象") ||
+      message.contains("不是合法 JSON"),
+    )
+  }
+}

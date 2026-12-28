@@ -480,6 +480,8 @@ pub fn session_action_entry(String, SessionManifest) -> String raise EngineError
 
 pub fn session_route_actions(Array[String], SessionManifest) -> Array[(String, Array[String])] raise EngineError
 
+pub fn session_tag_observed_line(String, String) -> String raise EngineError
+
 pub fn session_validate_recording(String, SessionManifest) -> Array[(String, Int32)] raise EngineError
 
 pub fn setup_manifest_text(unit~ : String, target~ : String, entry~ : String, moon_version~ : String) -> String
