@@ -28,6 +28,8 @@ type StatefulReduceState
 
 type TraceData
 
+type UnitContext
+
 // Type aliases
 
 // Traits

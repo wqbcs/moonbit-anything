@@ -249,14 +249,10 @@ async fn cmd_doctor(parsed : @model.ParsedArgs) -> Unit {
 ///|
 /// `scan <unit> [--json]`：扫描录制/观测/端口源中的疑似密钥（命中 → 1）。
 async fn cmd_scan(parsed : @model.ParsedArgs) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
-  let fs = @model.default_filesystem()
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
+  let fs = ctx.fs
   let (scan_rec_path, scan_obs_path) = default_recording_paths(fs, dir) catch {
     _ => (dir + "/recording.jsonl", dir + "/observed.jsonl")
   }

@@ -9,19 +9,12 @@ fn cmd_coverage(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "coverage")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = unit_context(parsed)
+  let ctx = ctx.with_target(parsed, "coverage")
+  let unit = ctx.unit
+  let dir = ctx.dir
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
     fs,
     dir,
@@ -61,13 +54,9 @@ async fn cmd_confidence(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   if parsed.has_flag("diagnose") {
     diagnose_begin(unit, dir)
   }
@@ -76,12 +65,9 @@ async fn cmd_confidence(
   ) catch {
     err => die_engine(err)
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "confidence")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "confidence")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let fuzz_target = match target_opt {
     Some(t) => t
     None => recording_header_target(fs, dir) catch { err => die_engine(err) }
@@ -219,22 +205,15 @@ async fn cmd_next(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   if parsed.has_flag("diagnose") {
     diagnose_begin(unit, dir)
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "next")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "next")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let manifest = load_manifest_checked(fs, dir, unit) catch {
     err => die_engine(err)
   }
@@ -360,13 +339,9 @@ async fn cmd_drift(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   if parsed.has_flag("diagnose") {
     diagnose_begin(unit, dir)
   }
@@ -390,12 +365,9 @@ async fn cmd_drift(
   ) catch {
     err => die_engine(err)
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "drift")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "drift")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
     err => die_engine(err)
   }

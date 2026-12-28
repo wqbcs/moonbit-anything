@@ -5,18 +5,14 @@
 ///|
 /// `bridge <unit>`：录制/IR → MoonBit 端口骨架与报告（BI）。
 async fn cmd_bridge(parsed : @model.ParsedArgs) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   let out = match parsed.flag("out") {
     Some(custom) => custom
     None => "moonbit-anything/port"
   }
-  let fs = @model.default_filesystem()
+  let fs = ctx.fs
   let lang = @model.resolve_bridge_lang(parsed.flag("lang")) catch {
     err => die_engine(err)
   }
@@ -222,13 +218,9 @@ async fn cmd_fuzz(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   let per_input = fuzz_per_input(parsed)
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),
@@ -251,12 +243,9 @@ async fn cmd_fuzz(
     (true, None) => die(2, "fuzz 的 --json 需要 --original 与 --port")
     _ => ()
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "fuzz")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "fuzz")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
     err => die_engine(err)
   }

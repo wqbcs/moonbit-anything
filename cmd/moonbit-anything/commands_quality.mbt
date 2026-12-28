@@ -127,13 +127,9 @@ async fn cmd_reduce(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   let original_entry = match parsed.flag("original") {
     Some(path) => path
     None => die(2, "reduce 需要 --original <entry>")
@@ -164,12 +160,9 @@ async fn cmd_reduce(
   ) catch {
     err => die_engine(err)
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "reduce")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "reduce")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
     err => die_engine(err)
   }
@@ -298,24 +291,17 @@ fn cmd_mutate(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),
   ) catch {
     err => die_engine(err)
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "mutate")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "mutate")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let (mutate_rec_path, mutate_obs_path) = resolve_unit_paths(
     fs, dir, unit, target_opt,
   )
@@ -466,13 +452,9 @@ async fn cmd_bench(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "缺少 unit 名")
-  }
-  let unit = positionals[0]
-  g_error_mode.unit = unit
-  let dir = resolve_dir_for(parsed, unit)
+  let ctx = unit_context(parsed)
+  let unit = ctx.unit
+  let dir = ctx.dir
   let original_entry = match parsed.flag("original") {
     Some(path) => path
     None => die(2, "bench 需要 --original <entry>")
@@ -498,12 +480,9 @@ async fn cmd_bench(
   ) catch {
     err => die_engine(err)
   }
-  let fs = @model.default_filesystem()
-  let target_opt = optional_single_target(parsed, "bench")
-  match target_opt {
-    Some(t) => g_error_mode.target = t
-    None => ()
-  }
+  let ctx = ctx.with_target(parsed, "bench")
+  let fs = ctx.fs
+  let target_opt = ctx.target
   let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
     err => die_engine(err)
   }
