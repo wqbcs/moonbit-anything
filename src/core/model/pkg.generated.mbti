@@ -476,6 +476,8 @@ pub fn seed_to_input_set(String, unit~ : String) -> (String, Int32) raise Engine
 
 pub fn selftest_report_json(Array[TacticResult]) -> @json.Json
 
+pub fn session_action_entry(String, SessionManifest) -> String raise EngineError
+
 pub fn session_route_actions(Array[String], SessionManifest) -> Array[(String, Array[String])] raise EngineError
 
 pub fn session_validate_recording(String, SessionManifest) -> Array[(String, Int32)] raise EngineError

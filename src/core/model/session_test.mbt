@@ -165,3 +165,44 @@ test "RF-54 / DR-34 session_validate_recording 校验 header 并统计各入口�
   assert_eq(empty_code, 4)
   assert_true(empty_message.contains("录制不能为空"))
 }
+
+///|
+test "RF-55 session_action_entry 取动作入口并校验" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  assert_eq(
+    @model.session_action_entry(
+      "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"cli\"}", multi,
+    ),
+    "cli",
+  )
+  let single = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"only\",\"kind\":\"exec\",\"path\":\"p\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  assert_eq(
+    @model.session_action_entry("{\"t\":\"call\",\"id\":\"c0001\"}", single),
+    "only",
+  )
+  let bad_cases : Array[(String, String)] = [
+    ("{\"t\":\"call\",\"id\":\"c0001\"}", "必须声明 entry"),
+    (
+      "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"ghost\"}", "未在 session entries 中声明",
+    ),
+    ("{\"t\":\"call\",\"entry\":7}", "必须是字符串"),
+    ("[]", "必须是 JSON 对象"),
+    ("{not json}", "不是合法 JSON"),
+  ]
+  for case in bad_cases {
+    let (code, message) = try {
+      let _ = @model.session_action_entry(case.0, multi)
+      (0, "")
+    } catch {
+      err => (err.exit_code(), err.message())
+    }
+    assert_eq(code, 4)
+    assert_true(message.contains(case.1))
+  }
+}

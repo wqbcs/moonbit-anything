@@ -284,3 +284,39 @@ pub fn session_validate_recording(
   }
   out
 }
+
+///|
+/// W197 / RF-55：取一条动作行的会话入口名并校验归属。
+/// 缺省 `entry` 仅允许单入口会话（返回该入口名）；多入口缺省 → 4；
+/// 未知 `entry` / 非字符串 / 非对象 / 非 JSON → 4。
+pub fn session_action_entry(
+  line : String,
+  manifest : SessionManifest,
+) -> String raise EngineError {
+  let value = @json.parse(line.clamped_view()) catch {
+    _ => raise error_invalid_format("action", "不是合法 JSON")
+  }
+  match value {
+    Object(fields) =>
+      match fields.get("entry") {
+        Some(String(name)) =>
+          validate_session_action_entry(Some(name), manifest)
+        Some(_) =>
+          raise error_invalid_format(
+            "action", "entry 字段必须是字符串（RF-55）",
+          )
+        None =>
+          if manifest.entries().length() == 1 {
+            manifest.entries()[0].name()
+          } else {
+            raise error_invalid_format(
+              "action", "多入口会话的动作必须声明 entry（RF-55/DR-33）",
+            )
+          }
+      }
+    _ =>
+      raise error_invalid_format(
+        "action", "动作行必须是 JSON 对象（RF-55）",
+      )
+  }
+}
