@@ -1119,6 +1119,11 @@ async fn main {
               2, "--target all 暂不支持 --diagnose（请按单个 target 各跑一次）",
             )
           }
+          if parsed.has_flag("trace") {
+            die(
+              2, "--target all 暂不支持 --trace（请按单个 target 各跑一次）",
+            )
+          }
           all_targets = true
         } else if value == "js" || value == "native" {
           single_target = Some(value)
@@ -1172,6 +1177,7 @@ async fn main {
     // IP-06：--replay <entry> 用 MoonBit 内建回放器生成本次 observed（不写盘）
     // W56：按默认录制/观测路径解析结果覆盖 observed（支持单 target 自定义 recordings[T]）
     let mut replay_observed_path = dir + "/observed.jsonl"
+    let replay_timings : Array[Int64] = []
     let observed_override : Array[String]? = match parsed.flag("replay") {
       Some(entry) => {
         let timeout_ms = match parsed.flag("timeout") {
@@ -1229,6 +1235,7 @@ async fn main {
           timeout_ms,
           watch_files=replay_watch_files,
           roots=path_roots,
+          timings=replay_timings,
         ) catch {
           err => die_engine_recording(err, recording_path)
         }
@@ -1528,6 +1535,35 @@ async fn main {
       append_evaluation_note(
         evaluation, "观测来源：磁盘 observed.jsonl（未用 --replay 重新生成；observed 不在契约保护范围，CT-05）",
       )
+    }
+    // W156 / CS-161：ER-11 轨迹级别（--trace）：每个 action 一行写 stderr，不打印 stdout/stderr 正文
+    if parsed.has_flag("trace") {
+      let (trace_rec_path, trace_obs_path) = match single_target {
+        Some(t) =>
+          @model.target_recording_paths(fs, dir, unit, t) catch {
+            err => die_engine(err)
+          }
+        None =>
+          default_recording_paths(fs, dir) catch {
+            err => die_engine(err)
+          }
+      }
+      let trace_recording = fs.read(trace_rec_path) catch {
+        err => die_engine(err)
+      }
+      let trace_observed = match observed_override {
+        Some(lines) => lines.join("\n") + "\n"
+        None => fs.read(trace_obs_path) catch { err => die_engine(err) }
+      }
+      let trace_rows = @model.trace_lines(
+        trace_recording,
+        trace_observed,
+        evaluation.cases(),
+        replay_timings,
+      )
+      for row in trace_rows {
+        eprint_line("moonbit-anything: trace " + row)
+      }
     }
     let report_target = @model.report_string_field(
       evaluation.report(),

@@ -169,13 +169,13 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       [
         "dir", "root", "accept-known-diffs", "json", "strict", "max-report", "replay",
         "timeout", "float-tolerance", "report-junit", "report-tap", "report-sarif",
-        "report-ctrf", "target", "report", "diagnose", "verbose",
+        "report-ctrf", "target", "report", "diagnose", "verbose", "trace",
       ]
     Gate =>
       [
         "dir", "root", "accept-known-diffs", "json", "report", "replay", "timeout",
         "float-tolerance", "report-junit", "report-tap", "report-sarif", "report-ctrf",
-        "target", "port", "strict", "diagnose", "verbose",
+        "target", "port", "strict", "diagnose", "verbose", "trace",
       ]
     Selftest => ["only", "json"]
     Info => ["json", "dir", "root"]
@@ -285,6 +285,7 @@ pub fn help_text() -> String {
     "  --port <dir>       gate 的端口 MoonBit 包目录（执行 moon build/test；优先于 manifest.port）",
     "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
     "  -v, --verbose      进度级别（ER-10）：阶段 record/replay/build/test/compare/judge 的开始与耗时写 stderr（仅人读模式；--json 时静默）",
+    "  --trace            轨迹级别（ER-11）：每个 action 一行（case_id/耗时/命中/输出长度与哈希前缀）写 stderr，不打印 stdout/stderr 正文（仅 diff/gate）",
     "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
     "详见 docs/01-product/cli-surface.md。",

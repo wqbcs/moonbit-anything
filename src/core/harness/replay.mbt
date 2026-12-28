@@ -314,21 +314,35 @@ pub async fn replay_to_observed_native(
   timeout_ms : Int32,
   watch_files? : Array[String],
   roots? : @model.PathRoots,
+  timings? : Array[Int64],
 ) -> Array[String] raise @model.EngineError {
   let patterns = match watch_files {
     Some(values) => values
     None => []
   }
   if @model.recording_is_stateful(recording_text) {
-    return replay_stateful_native(recording_text, entry, timeout_ms, patterns)
+    return replay_stateful_native(
+      recording_text,
+      entry,
+      timeout_ms,
+      patterns,
+      timings?,
+    )
   }
   if @model.recording_is_http(recording_text) {
-    return replay_http_native(recording_text, entry, timeout_ms, patterns)
+    return replay_http_native(
+      recording_text,
+      entry,
+      timeout_ms,
+      patterns,
+      timings?,
+    )
   }
   let calls = @model.parse_replay_calls(recording_text)
   let capture_files = patterns.length() > 0
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   for call in calls {
+    let action_started = @async.now()
     let resolved_cwd = match roots {
       Some(r) => @model.restore_path_placeholders(call.cwd(), r)
       None => call.cwd()
@@ -401,6 +415,11 @@ pub async fn replay_to_observed_native(
           ),
         )
     }
+    // W156 / CS-161：逐动作耗时（ER-11 --trace 用；无 timings 时零成本）
+    match timings {
+      Some(list) => list.push(@async.now() - action_started)
+      None => ()
+    }
   }
   observed
 }
@@ -450,6 +469,7 @@ async fn replay_stateful_actions_native(
   entry : String,
   timeout_ms : Int32,
   watch_files : Array[String],
+  timings? : Array[Int64],
 ) -> Array[String] raise @model.EngineError {
   let observed : Array[String] = [@model.replay_header_line(recording_text)]
   let is_js = @model.is_js_entry(entry)
@@ -475,6 +495,7 @@ async fn replay_stateful_actions_native(
       let mut desync = false
       let mut index = 0
       while index < actions.length() {
+        let action_started = @async.now()
         let action = actions[index]
         if stopped {
           push_stateful_observed(
@@ -483,6 +504,10 @@ async fn replay_stateful_actions_native(
             @model.stateful_error_expect("not-executed"),
             watch_files,
           )
+          match timings {
+            Some(list) => list.push(@async.now() - action_started)
+            None => ()
+          }
           index = index + 1
           continue
         }
@@ -493,6 +518,10 @@ async fn replay_stateful_actions_native(
             @model.stateful_error_expect("protocol-desync"),
             watch_files,
           )
+          match timings {
+            Some(list) => list.push(@async.now() - action_started)
+            None => ()
+          }
           index = index + 1
           continue
         }
@@ -542,6 +571,10 @@ async fn replay_stateful_actions_native(
                 )
             }
         }
+        match timings {
+          Some(list) => list.push(@async.now() - action_started)
+          None => ()
+        }
         index = index + 1
       }
       writer.close()
@@ -570,6 +603,16 @@ async fn replay_stateful_actions_native(
         watch_files,
       )
     }
+    match timings {
+      Some(list) => {
+        let mut zero_index = 0
+        while zero_index < actions.length() {
+          list.push(0)
+          zero_index += 1
+        }
+      }
+      None => ()
+    }
   }
   observed
 }
@@ -582,6 +625,7 @@ async fn replay_stateful_native(
   entry : String,
   timeout_ms : Int32,
   watch_files : Array[String],
+  timings? : Array[Int64],
 ) -> Array[String] raise @model.EngineError {
   replay_stateful_actions_native(
     recording_text,
@@ -589,6 +633,7 @@ async fn replay_stateful_native(
     entry,
     timeout_ms,
     watch_files,
+    timings?,
   )
 }
 
@@ -853,6 +898,7 @@ async fn replay_http_actions_native(
   timeout_ms : Int32,
   watch_files : Array[String],
   plan_inputs : Bool,
+  timings? : Array[Int64],
 ) -> Array[String] noraise {
   let observed : Array[String] = [header_line]
   // W127 / CS-132：计划驱动（replay_http_plan_native）保留请求 input；录制驱动不加（DR-05 形状不变）
@@ -880,6 +926,16 @@ async fn replay_http_actions_native(
           watch_files,
           action_input(action),
         )
+      }
+      match timings {
+        Some(list) => {
+          let mut zero_index = 0
+          while zero_index < actions.length() {
+            list.push(0)
+            zero_index += 1
+          }
+        }
+        None => ()
       }
       return observed
     }
@@ -919,9 +975,20 @@ async fn replay_http_actions_native(
             action_input(action),
           )
         }
+        match timings {
+          Some(list) => {
+            let mut zero_index = 0
+            while zero_index < actions.length() {
+              list.push(0)
+              zero_index += 1
+            }
+          }
+          None => ()
+        }
       } else {
         let mut stopped = false
         for action in actions {
+          let action_started = @async.now()
           if stopped {
             push_http_observed(
               observed,
@@ -930,6 +997,10 @@ async fn replay_http_actions_native(
               watch_files,
               action_input(action),
             )
+            match timings {
+              Some(list) => list.push(@async.now() - action_started)
+              None => ()
+            }
             continue
           }
           let exited = match (proc.try_wait() catch { _ => None }) {
@@ -945,6 +1016,10 @@ async fn replay_http_actions_native(
               watch_files,
               action_input(action),
             )
+            match timings {
+              Some(list) => list.push(@async.now() - action_started)
+              None => ()
+            }
             continue
           }
           let url = match @model.http_replay_url(action.request_url(), port) {
@@ -960,6 +1035,10 @@ async fn replay_http_actions_native(
                 watch_files,
                 action_input(action),
               )
+              match timings {
+                Some(list) => list.push(@async.now() - action_started)
+                None => ()
+              }
               continue
             }
           }
@@ -975,6 +1054,10 @@ async fn replay_http_actions_native(
                 watch_files,
                 action_input(action),
               )
+              match timings {
+                Some(list) => list.push(@async.now() - action_started)
+                None => ()
+              }
               continue
             }
           }
@@ -1030,6 +1113,10 @@ async fn replay_http_actions_native(
                 action_input(action),
               )
           }
+          match timings {
+            Some(list) => list.push(@async.now() - action_started)
+            None => ()
+          }
         }
       }
       proc.cancel()
@@ -1055,6 +1142,16 @@ async fn replay_http_actions_native(
         action_input(action),
       )
     }
+    match timings {
+      Some(list) => {
+        let mut zero_index = 0
+        while zero_index < actions.length() {
+          list.push(0)
+          zero_index += 1
+        }
+      }
+      None => ()
+    }
   }
   observed
 }
@@ -1067,6 +1164,7 @@ async fn replay_http_native(
   entry : String,
   timeout_ms : Int32,
   watch_files : Array[String],
+  timings? : Array[Int64],
 ) -> Array[String] raise @model.EngineError {
   let actions = @model.parse_http_actions(recording_text)
   replay_http_actions_native(
@@ -1076,6 +1174,7 @@ async fn replay_http_native(
     timeout_ms,
     watch_files,
     false,
+    timings?,
   )
 }
 

@@ -8,7 +8,7 @@ import {
 // Values
 pub async fn replay_plan_native(String, String, String, Int32, watch_files? : Array[String], roots? : @model.PathRoots) -> Array[String] raise @model.EngineError
 
-pub async fn replay_to_observed_native(String, String, Int32, watch_files? : Array[String], roots? : @model.PathRoots) -> Array[String] raise @model.EngineError
+pub async fn replay_to_observed_native(String, String, Int32, watch_files? : Array[String], roots? : @model.PathRoots, timings? : Array[Int64]) -> Array[String] raise @model.EngineError
 
 pub async fn watch_restore(String, Array[String], Map[String, String]) -> Unit noraise
 

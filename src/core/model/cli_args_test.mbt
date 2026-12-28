@@ -365,3 +365,32 @@ test "W154 / CS-159：-v 与 --verbose 等价解析且不进 positionals" {
   }
   assert_true(message.contains("--verbose"))
 }
+
+///|
+test "W156 / CS-161：--trace 仅 diff/gate 白名单，其它命令 Usage 2" {
+  let cases : Array[Array[String]] = [
+    ["diff", "u", "--dir", "d", "--trace"],
+    ["gate", "u", "--dir", "d", "--trace"],
+  ]
+  for args in cases {
+    let parsed = @model.parse_args(args) catch {
+      _ => fail("parse_args failed")
+    }
+    @model.validate_flags(parsed) catch {
+      _ => fail("validate_flags failed")
+    }
+    assert_true(parsed.has_flag("trace"))
+  }
+  let bad = @model.parse_args(["coverage", "u", "--dir", "d", "--trace"])
+  let message = try {
+    @model.validate_flags(bad)
+    "<no-error>"
+  } catch {
+    err => {
+      assert_eq(err.exit_code(), 2)
+      err.message()
+    }
+  }
+  assert_true(message.contains("--trace"))
+  assert_true(@model.help_text().contains("--trace"))
+}

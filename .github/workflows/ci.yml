@@ -1407,6 +1407,29 @@ jobs:
           grep -q '"cases": 0' .ci-diag-gate/diagnostics.json
           grep -q '"recent_cases": \[\]' .ci-diag-gate/diagnostics.json
 
+      - name: trace per-action lines (W156 / CS-161)
+        run: |
+          moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello --replay examples/hello/port.js --trace > .ci-trace.out 2> .ci-trace.err
+          grep -q 'verdict=pass' .ci-trace.out
+          grep -q 'trace case=c0001 hit=true ms=' .ci-trace.err
+          grep -q 'stdout=2:2689367b205c' .ci-trace.err
+          grep -q 'stderr=0:e3b0c44298fc' .ci-trace.err
+          # ER-11：不打印 stdout/stderr 正文（hello 的输出是 ok，不得出现在 stderr）
+          ! grep -q 'ok' .ci-trace.err
+          # 磁盘 observed（未 --replay）：耗时为 na（不伪造）；--json 时 trace 仍写 stderr，不污染 stdout
+          moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello --trace --json > .ci-trace.json 2> .ci-trace-json.err
+          grep -q '"schema": "moonbit-anything/report@1"' .ci-trace.json
+          grep -q 'case=c0001 hit=true ms=na ' .ci-trace-json.err
+          ! grep -q 'trace' .ci-trace.json
+          # 未接线命令传 --trace → Usage 2（CS-17）
+          set +e
+          moon run --target native cmd/moonbit-anything -- coverage hello --dir examples/hello --trace > .ci-trace-usage.out 2> .ci-trace-usage.err
+          code=$?
+          set -e
+          test "$code" -eq 2
+          grep -q -- '--trace' .ci-trace-usage.err
+          rm -f .ci-trace.out .ci-trace.err .ci-trace.json .ci-trace-json.err .ci-trace-usage.out .ci-trace-usage.err
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all
