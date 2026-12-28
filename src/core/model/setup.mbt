@@ -69,3 +69,25 @@ pub fn setup_report_json(
   root["files"] = Json::array(files)
   Json::object(root)
 }
+
+///|
+/// W204 / RF-54 / ADR-0020：生成单入口 `session@1` 模板（`--session` 时写入 `session.json`）。
+/// 入口名固定 `main`、kind `exec`、path 取 `--entry`；clock 固定 `2026-01-01T00:00:00Z`（确定性）。
+pub fn setup_session_text(
+  unit~ : String,
+  target~ : String,
+  entry~ : String,
+) -> String {
+  let entry_obj : Map[String, Json] = Map([])
+  entry_obj["name"] = Json::string("main")
+  entry_obj["kind"] = Json::string("exec")
+  entry_obj["path"] = Json::string(entry)
+  let root : Map[String, Json] = Map([])
+  root["schema"] = Json::string("moonbit-anything/session@1")
+  root["unit"] = Json::string(unit)
+  root["target"] = Json::string(target)
+  root["entries"] = Json::array([Json::object(entry_obj)])
+  root["watch_files"] = Json::array([])
+  root["clock"] = Json::string("2026-01-01T00:00:00Z")
+  Json::object(root).stringify()
+}

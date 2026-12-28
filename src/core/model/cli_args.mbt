@@ -271,9 +271,9 @@ fn command_specs() -> Array[CommandSpec] {
     },
     {
       command: Command::Setup,
-      flags: ["dir", "root", "entry", "target", "force", "json"],
+      flags: ["dir", "root", "entry", "target", "force", "session", "json"],
       help: [
-        "  setup <unit>       初始化 unit 模板（--dir <已存在目录>；--entry <path>；--target <js|native>；--force；--json 输出 setup@1）",
+        "  setup <unit>       初始化 unit 模板（--dir <已存在目录>；--entry <path>；--target <js|native>；--force；--session 同写 session.json；--json 输出 setup@1）",
       ],
     },
     {
@@ -458,6 +458,7 @@ fn flag_specs() -> Array[FlagSpec] {
     { name: "out", kind: ValueFlag, },
     { name: "ir", kind: ValueFlag, },
     { name: "force", kind: BoolFlag, },
+    { name: "session", kind: BoolFlag, },
     { name: "lang", kind: ValueFlag, },
     { name: "plan", kind: ValueFlag, },
     { name: "per-input", kind: ValueFlag, },

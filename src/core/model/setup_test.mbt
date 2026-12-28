@@ -62,3 +62,21 @@ test "CS-194 resolve_setup_target 与 setup_report_json" {
     _ => assert_true(false)
   }
 }
+
+///|
+test "W204 / RF-54 setup_session_text 生成可被 parse_session_manifest 接受的模板" {
+  let text = @model.setup_session_text(
+    unit="demo",
+    target="native",
+    entry="dist/demo",
+  )
+  let session = @model.parse_session_manifest(text, "demo")
+  assert_eq(session.unit(), "demo")
+  assert_eq(session.target(), "native")
+  assert_eq(session.entries().length(), 1)
+  assert_eq(session.entries()[0].name(), "main")
+  assert_eq(session.entries()[0].kind(), "exec")
+  assert_eq(session.entries()[0].path(), "dist/demo")
+  assert_eq(session.watch_files().length(), 0)
+  assert_eq(session.clock(), "2026-01-01T00:00:00Z")
+}

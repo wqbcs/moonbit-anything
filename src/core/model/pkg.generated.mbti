@@ -498,6 +498,8 @@ pub fn setup_manifest_text(unit~ : String, target~ : String, entry~ : String, mo
 
 pub fn setup_report_json(unit~ : String, dir~ : String, target~ : String, entry~ : String, written~ : Array[String]) -> @json.Json
 
+pub fn setup_session_text(unit~ : String, target~ : String, entry~ : String) -> String
+
 pub fn sha256_hex(String) -> String
 
 pub fn sha256_hex_bytes(BytesView) -> String

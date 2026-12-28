@@ -344,6 +344,17 @@ async fn cmd_setup(parsed : @model.ParsedArgs) -> Unit {
     err => die_io("无法写入 " + manifest_path + ": " + err.message())
   }
   let written : Array[String] = [manifest_path]
+  if parsed.has_flag("session") {
+    let session_path = dir + "/" + @model.session_file()
+    if fs.exists(session_path) && !parsed.has_flag("force") {
+      die(2, "目标已存在: " + session_path + "（用 --force 覆盖）")
+    }
+    let session_text = @model.setup_session_text(unit~, target~, entry~)
+    @model.write_text_file(session_path, session_text + "\n") catch {
+      err => die_io("无法写入 " + session_path + ": " + err.message())
+    }
+    written.push(session_path)
+  }
   if parsed.has_flag("json") {
     println(
       @model.setup_report_json(unit~, dir~, target~, entry~, written~).stringify(
