@@ -136,6 +136,12 @@ async fn cmd_record(
     }
     observed_text = fs.read(observed_path) catch { err => die_engine(err) }
   }
+  // W219 / CS-208：unit 目录存在 session.json 时校验会话观测（header/entry 归属）
+  if mode.to_string() == "observed" {
+    @model.validate_session_if_present(fs, dir, unit, observed_text) catch {
+      err => die_engine_observed(err, observed_path)
+    }
+  }
   // W72 / CS-77：从 observed header 取本次录制 target，供多 target manifest 合并命名
   let observed_lines = @model.split_text_lines(observed_text)
   if observed_lines.length() == 0 {
