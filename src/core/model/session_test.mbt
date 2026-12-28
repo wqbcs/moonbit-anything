@@ -1,0 +1,74 @@
+///|
+test "RF-54 parse_session_manifest 解析 session@1 并保留入口顺序" {
+  let text = "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"native\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"dist/api.js\"},{\"name\":\"cli\",\"kind\":\"moonbit\",\"path\":\"dist/cli\"}],\"watch_files\":[\"tmp/**\"],\"clock\":\"2026-01-01T00:00:00Z\",\"unknown\":1}"
+  let session = @model.parse_session_manifest(text, "demo")
+  assert_eq(session.unit(), "demo")
+  assert_eq(session.target(), "native")
+  assert_eq(session.entries().length(), 2)
+  assert_eq(session.entries()[0].name(), "api")
+  assert_eq(session.entries()[0].kind(), "node")
+  assert_eq(session.entries()[0].path(), "dist/api.js")
+  assert_eq(session.entries()[1].name(), "cli")
+  assert_eq(session.entries()[1].kind(), "moonbit")
+  assert_eq(session.watch_files(), ["tmp/**"])
+  assert_eq(session.clock(), "2026-01-01T00:00:00Z")
+  let header = "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"only\",\"kind\":\"exec\",\"path\":\"p\"}],\"clock\":\"c\"}"
+  let minimal = @model.parse_session_manifest(header, "demo")
+  assert_eq(minimal.watch_files().length(), 0)
+  assert_eq(minimal.entries()[0].kind(), "exec")
+}
+
+///|
+test "RF-54 / RF-55 session@1 非法输入与动作 entry 校验" {
+  let cases : Array[(String, String)] = [
+    (
+      "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[],\"clock\":\"c\"}",
+      "entries 不能为空",
+    ),
+    (
+      "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"wasm-gc\",\"entries\":[{\"name\":\"a\",\"kind\":\"exec\",\"path\":\"p\"}],\"clock\":\"c\"}",
+      "不支持的 target",
+    ),
+    (
+      "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"other\",\"target\":\"js\",\"entries\":[{\"name\":\"a\",\"kind\":\"exec\",\"path\":\"p\"}],\"clock\":\"c\"}",
+      "unit 与期望不一致",
+    ),
+    (
+      "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"a\",\"kind\":\"shell\",\"path\":\"p\"}],\"clock\":\"c\"}",
+      "不支持的 entry.kind",
+    ),
+    (
+      "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"a\",\"kind\":\"exec\",\"path\":\"p\"},{\"name\":\"a\",\"kind\":\"exec\",\"path\":\"q\"}],\"clock\":\"c\"}",
+      "entries.name 重复",
+    ),
+    (
+      "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"a\",\"kind\":\"exec\",\"path\":\"p\"}]}",
+      "缺少必填字段 clock",
+    ),
+  ]
+  for case in cases {
+    let (code, message) = try {
+      let _ = @model.parse_session_manifest(case.0, "demo")
+      (0, "")
+    } catch {
+      err => (err.exit_code(), err.message())
+    }
+    assert_eq(code, 4)
+    assert_true(message.contains(case.1))
+  }
+  let session = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"dist/api.js\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  let no_entry : String? = None
+  assert_eq(@model.validate_session_action_entry(no_entry, session), "")
+  assert_eq(@model.validate_session_action_entry(Some("api"), session), "api")
+  let (code, message) = try {
+    let _ = @model.validate_session_action_entry(Some("ghost"), session)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code, 4)
+  assert_true(message.contains("entry 未在 session entries 中声明"))
+}

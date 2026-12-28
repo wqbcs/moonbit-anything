@@ -334,6 +334,8 @@ pub fn parse_replay_calls(String) -> Array[ReplayCall] raise EngineError
 
 pub fn parse_response_json(String) -> @json.Json?
 
+pub fn parse_session_manifest(String, String) -> SessionManifest raise EngineError
+
 pub fn parse_stateful_actions(String) -> Array[StatefulAction] raise EngineError
 
 pub fn parse_stateful_plan_actions(String) -> Array[StatefulAction] raise EngineError
@@ -561,6 +563,8 @@ pub fn validate_recording_lines(Array[String], String, validate_handles? : Bool)
 pub fn validate_replay_trace(ParsedArgs) -> Unit raise EngineError
 
 pub fn validate_save_cases(Bool, Bool) -> Unit raise EngineError
+
+pub fn validate_session_action_entry(String?, SessionManifest) -> String raise EngineError
 
 pub fn verdict_of_report(@json.Json) -> Verdict
 
@@ -971,6 +975,18 @@ pub fn Sentinel::allowed_on_native(Self) -> Bool
 pub fn Sentinel::classify(@json.Json) -> Self
 pub fn Sentinel::equal(Self, Self) -> Bool
 pub fn Sentinel::to_string(Self) -> String
+
+pub struct SessionEntry(String, String, String)
+pub fn SessionEntry::kind(Self) -> String
+pub fn SessionEntry::name(Self) -> String
+pub fn SessionEntry::path(Self) -> String
+
+pub struct SessionManifest(String, String, Array[SessionEntry], Array[String], String)
+pub fn SessionManifest::clock(Self) -> String
+pub fn SessionManifest::entries(Self) -> Array[SessionEntry]
+pub fn SessionManifest::target(Self) -> String
+pub fn SessionManifest::unit(Self) -> String
+pub fn SessionManifest::watch_files(Self) -> Array[String]
 
 pub struct StatefulAction(String, String, @json.Json)
 pub fn StatefulAction::id(Self) -> String

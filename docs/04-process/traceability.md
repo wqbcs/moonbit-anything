@@ -67,6 +67,7 @@
 | `src/core/model/obligations.mbt` | CS-187 / CS-192 / CS-193：行为义务清单（ObligationsReport + build_obligations_report + BuildEvidence） | `obligations_test.mbt` 2 个 |
 | `src/core/model/proof.mbt` | CS-188 / CS-193：证明汇总裁决（ProofReport + build_proof_report） | `proof_test.mbt` 3 个 |
 | `src/core/model/setup.mbt` | CS-194：setup 初始化纯函数（resolve_setup_target + setup_manifest_text + setup_report_json） | `setup_test.mbt` 2 个 |
+| `src/core/model/session.mbt` | RF-54 / RF-55 / ADR-0020：会话清单 session@1 解析与动作 entry 校验（SessionManifest/SessionEntry） | `session_test.mbt` 2 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -314,10 +315,11 @@
 | W190 next 建议纳入未证明义务（IP-190 / CS-196） | CS-196：`model/next.mbt` `plan_next_steps(unproven_obligations?)` 插入 `close-obligations`（obligations 查看缺口命令，含 dir/target/strict）；`cmd_next` 计算 `build_obligations_report` 未证明数并复用契约校验结果 | `next_test.mbt` +1 则（>0 插入 + reason/command；=0 仅 confirm-gate）；CLI 实测 next hello 含 close-obligations；`moon test` js 476/476、native 496/496；`trace --check` 全零；远端 CI 未运行 |
 | W191 selftest 增第 17 类 fake-proven（IP-191 / CS-197） | CS-197 / VR-21 / VR-T09 / CT-07：`Tactic::FakeProven`（parse/run_all/run_only）+ `run_tactic` 缺契约/构建证据时 `build_proof_report` 必须 `verdict != proven` 且含 `contract：`/`build：`；`cli_args` 帮助 17 类；CI selftest 17 行 + grep fake-proven | `selftest_test.mbt` 全量改 17 类 + 专项 +1 则；CLI 实测 selftest 17/17 rejected、`--only fake-proven` rejected；`moon test` js 477/477、native 497/497；`trace --check` 全零；远端 CI 未运行 |
 | W192 ADR-0020 app 整应用录制/回放边界（IP-192 / ADR-0020） | ADR-0020：`docs/adr/0020-app-session-recording-boundary.md`（session@1 会话清单 + 既有动作行可选 `entry` 字段；复用 `harness`/`proc_capture`/`diff_recordings`/`evaluate`；非目标与实现前置清单）；cli-surface §3.1 `app` 行、extending §7、architecture 注记、INDEX 登记 | 文档-only（无代码/测试变更）；`trace --check` exit 0（docs=63）；`moon test` 不变 js 477/477、native 497/497；`app` 实测 exit 2；远端 CI 未运行 |
+| W193 会话清单 session@1 纯函数层（IP-193 / RF-54 / RF-55 / ADR-0020） | RF-54/RF-55：`model/session.mbt` `SessionEntry`/`SessionManifest` + `parse_session_manifest` + `validate_session_action_entry` | `session_test.mbt` 2 则（合法解析/入口顺序；非法输入 6 例 + entry 归属校验）；`moon test` js 479/479、native 499/499；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**477 个共享测试**（js 477/477、native 497/497；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 477/477、native 497/497；静态统计（`trace`）tests=480 files=83、rules=556、mentioned=361、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**479 个共享测试**（js 479/479、native 499/499；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 479/479、native 499/499；静态统计（`trace`）tests=482 files=84、rules=558、mentioned=363、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 
