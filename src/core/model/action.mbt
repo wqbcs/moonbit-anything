@@ -123,7 +123,7 @@ fn parse_action_line(
     _ => raise error_invalid_format("action", "必须是对象")
   }
   // W50 / RF-13：call 动作的 expect.exit 必填且必须是整数（信号退出记为负数）
-  if kind == "call" {
+  if ActionKind::parse(kind) is Some(Call) {
     let expect = match obj.get("expect") {
       Some(Object(map)) => map
       _ => raise error_invalid_format(id, "缺少 expect")
@@ -143,8 +143,8 @@ fn parse_action_line(
     }
   }
   if check_handles {
-    match kind {
-      "ctor" => {
+    match ActionKind::parse(kind) {
+      Some(Ctor) => {
         let input = match obj.get("input") {
           Some(Object(map)) => map
           _ => raise error_invalid_format(id, "ctor 缺少 input")
@@ -175,7 +175,7 @@ fn parse_action_line(
             )
         }
       }
-      "method" => {
+      Some(Method) => {
         let input = match obj.get("input") {
           Some(Object(map)) => map
           _ => raise error_invalid_format(id, "method 缺少 input")

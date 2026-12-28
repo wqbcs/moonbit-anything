@@ -83,7 +83,7 @@ virtual(implement: "moonbit-anything/platform")
 | `core/model/error` | 已完成 | ER-01/02/04/09 |
 | `core/model/diff_kind` | 已完成 | VR-04/VR-14 |
 | `core/model/recording_header` | 已完成 | RF-06/07/08、RF-24/VC-03；`parse_header` 错误带「第 1 行」（W144 / CS-149） |
-| `core/model/action` + `action_id` | 已完成 | RF-03/05/10/11/12、RF-13/27/28；错误带「第 N 行」（W144/W149 / CS-149/CS-154）；W171 / CS-176 动作种类封闭集 `ActionKind`（`action_kind.mbt`：to_string/parse/is_stateful）供 action/replay/fuzz 枚举分发 |
+| `core/model/action` + `action_id` | 已完成 | RF-03/05/10/11/12、RF-13/27/28；错误带「第 N 行」（W144/W149 / CS-149/CS-154）；W171 / CS-176 动作种类封闭集 `ActionKind`（`action_kind.mbt`：to_string/parse/is_stateful）供 action/replay/fuzz 枚举分发，W172 / CS-177 迁移余下 action/op 比较（bridge/http_replay/stateful_plan/stateful_reduction/input_set/input_seed） |
 | `core/model/compare_json` | 已完成 | `body-field`、VR-23/33/34 |
 | `core/model/sentinel` | 已完成 | RF-30、VR-22 |
 | `core/model/compare` | 已完成（纯函数） | `missing`/`extra`/`stdout`/`stderr`/`exit`/`files`/`http-*`/`error`/`error-missing`（VR-37：error 归类优先）路由、VR-25 |

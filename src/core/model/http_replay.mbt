@@ -238,7 +238,10 @@ pub fn recording_is_http(recording_text : String) -> Bool raise EngineError {
   while index < lines.length() {
     let parsed = replay_action_json(lines[index], index)
     match parsed {
-      { "t": String(kind), .. } => if kind == "http" { return true }
+      { "t": String(kind), .. } =>
+        if ActionKind::parse(kind) is Some(Http) {
+          return true
+        }
       _ => ()
     }
     index = index + 1
@@ -265,11 +268,13 @@ pub fn parse_http_actions(
         "录制第 \{index + 1} 行缺少 t 或 id",
       )
     }
-    if kind != "http" {
-      raise error_invalid_format(
-        "recording",
-        "HTTP 回放只允许 http 动作（遇到 t=\{kind}）",
-      )
+    match ActionKind::parse(kind) {
+      Some(Http) => ()
+      _ =>
+        raise error_invalid_format(
+          "recording",
+          "HTTP 回放只允许 http 动作（遇到 t=\{kind}）",
+        )
     }
     if !is_valid_action_id(id) {
       raise error_invalid_format("action", "非法 id: \{id}")
@@ -331,7 +336,10 @@ pub fn plan_is_http(plan_text : String) -> Bool raise EngineError {
     match raw {
       Object(map) =>
         match map.get("kind") {
-          Some(String(kind)) => if kind == "http" { return true }
+          Some(String(kind)) =>
+            if ActionKind::parse(kind) is Some(Http) {
+              return true
+            }
           _ => ()
         }
       _ => ()
@@ -377,11 +385,13 @@ pub fn parse_http_plan_actions(
       Some(String(text)) => text
       _ => "argv"
     }
-    if kind != "http" {
-      raise error_invalid_format(
-        "plan",
-        "HTTP 计划只允许 kind=http 项（遇到 kind=\{kind}）",
-      )
+    match ActionKind::parse(kind) {
+      Some(Http) => ()
+      _ =>
+        raise error_invalid_format(
+          "plan",
+          "HTTP 计划只允许 kind=http 项（遇到 kind=\{kind}）",
+        )
     }
     let input : Map[String, Json] = Map([])
     let verb = match obj.get("method") {

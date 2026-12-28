@@ -31,11 +31,13 @@ pub fn generate_port(
   let header = parse_header(expected[0])
   let actions = parse_actions(tail(expected), first_line=2)
   for action in actions {
-    if action.kind() != "call" {
-      raise error_invalid_format(
-        "bridge",
-        "bridge 录制模式仅支持 call 录制（遇到 t=\{action.kind()}）；HTTP/stateful 录制请用 --entry/--ir 或手写端口入口",
-      )
+    match ActionKind::parse(action.kind()) {
+      Some(Call) => ()
+      _ =>
+        raise error_invalid_format(
+          "bridge",
+          "bridge 录制模式仅支持 call 录制（遇到 t=\{action.kind()}）；HTTP/stateful 录制请用 --entry/--ir 或手写端口入口",
+        )
     }
   }
   let mod_text = "name = \"" +

@@ -259,7 +259,7 @@ fn stateful_plan_item(
   item["from"] = Json::string(case_id)
   item["kind"] = Json::string("stateful")
   item["op"] = Json::string(op)
-  if op == "ctor" {
+  if ActionKind::parse(op) is Some(Ctor) {
     let class_name = stateful_plan_field(input, "class")
     let planned_class = if mode == 0 {
       class_name + "__fuzz__"

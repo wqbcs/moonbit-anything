@@ -228,13 +228,16 @@ pub fn seed_to_input_set(
             Some(String(text)) => text
             _ => ""
           }
-          if op != "ctor" && op != "method" {
-            raise error_invalid_format(
-              "input-seed",
-              "第 \{line_no} 行: stateful 项 op 必须是 ctor 或 method",
-            )
+          match ActionKind::parse(op) {
+            Some(Ctor) | Some(Method) => ()
+            _ =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: stateful 项 op 必须是 ctor 或 method",
+              )
           }
-          let allowed_stateful : Array[String] = if op == "ctor" {
+          let allowed_stateful : Array[String] = if ActionKind::parse(op)
+            is Some(Ctor) {
             ["op", "class", "args"]
           } else {
             ["op", "handle", "method", "args"]
@@ -249,7 +252,7 @@ pub fn seed_to_input_set(
           }
           item["kind"] = Json::string("stateful")
           item["op"] = Json::string(op)
-          if op == "ctor" {
+          if ActionKind::parse(op) is Some(Ctor) {
             let class_name = match map.get("class") {
               Some(String(text)) => text
               _ => ""

@@ -89,11 +89,13 @@ pub fn parse_replay_calls(
         "录制第 \{index + 1} 行缺少 t",
       )
     }
-    if kind != "call" {
-      raise error_invalid_format(
-        "recording",
-        "内建回放器此处只接受 call 动作（t=\{kind}）；stateful/HTTP 录制由 replay_to_observed_native 分流处理",
-      )
+    match ActionKind::parse(kind) {
+      Some(Call) => ()
+      _ =>
+        raise error_invalid_format(
+          "recording",
+          "内建回放器此处只接受 call 动作（t=\{kind}）；stateful/HTTP 录制由 replay_to_observed_native 分流处理",
+        )
     }
     let id = match parsed {
       Object(map) =>

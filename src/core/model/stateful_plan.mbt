@@ -102,11 +102,13 @@ pub fn parse_stateful_plan_actions(
       Some(String(text)) => text
       _ => ""
     }
-    if op != "ctor" && op != "method" {
-      raise error_invalid_format(
-        id,
-        "stateful 计划项 op 必须是 ctor 或 method（遇到 \{op}）",
-      )
+    match ActionKind::parse(op) {
+      Some(Ctor) | Some(Method) => ()
+      _ =>
+        raise error_invalid_format(
+          id,
+          "stateful 计划项 op 必须是 ctor 或 method（遇到 \{op}）",
+        )
     }
     let args = match obj.get("args") {
       Some(Array(items)) => items
@@ -114,7 +116,7 @@ pub fn parse_stateful_plan_actions(
       None => []
     }
     let input : Map[String, Json] = Map([])
-    if op == "ctor" {
+    if ActionKind::parse(op) is Some(Ctor) {
       let class_name = stateful_plan_entry_field(id, obj, "class", "ctor.class")
       input["class"] = Json::string(class_name)
     } else {

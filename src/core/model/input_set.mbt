@@ -65,11 +65,13 @@ fn input_set_stateful_plan_text(
       Some(String(text)) => text
       _ => ""
     }
-    if op != "ctor" && op != "method" {
-      raise error_invalid_format(
-        "input-set",
-        "stateful 项 op 必须是 ctor 或 method: " + op,
-      )
+    match ActionKind::parse(op) {
+      Some(Ctor) | Some(Method) => ()
+      _ =>
+        raise error_invalid_format(
+          "input-set",
+          "stateful 项 op 必须是 ctor 或 method: " + op,
+        )
     }
     let args = match map.get("args") {
       Some(Array(values)) => values
@@ -80,7 +82,7 @@ fn input_set_stateful_plan_text(
     item_map["id"] = Json::string(input_set_plan_id(index))
     item_map["kind"] = Json::string("stateful")
     item_map["op"] = Json::string(op)
-    if op == "ctor" {
+    if ActionKind::parse(op) is Some(Ctor) {
       let class_name = match map.get("class") {
         Some(String(text)) => text
         _ => ""

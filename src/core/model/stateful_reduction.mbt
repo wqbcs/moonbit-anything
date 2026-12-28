@@ -40,7 +40,7 @@ pub fn stateful_reduce_item_json(action : StatefulAction) -> Json {
   let out : Map[String, Json] = Map([])
   out["op"] = Json::string(action.kind())
   let input = action.input()
-  if action.kind() == "ctor" {
+  if ActionKind::parse(action.kind()) is Some(Ctor) {
     out["class"] = Json::string(stateful_reduction_field(input, "class"))
   } else {
     out["handle"] = Json::string(stateful_reduction_field(input, "handle"))
@@ -81,7 +81,7 @@ pub fn stateful_reduce_plan_text(
     item["id"] = Json::string("c" + (9990 + index).to_string())
     item["kind"] = Json::string("stateful")
     item["op"] = Json::string(action.kind())
-    if action.kind() == "ctor" {
+    if ActionKind::parse(action.kind()) is Some(Ctor) {
       item["class"] = Json::string(stateful_reduction_field(input, "class"))
     } else {
       item["handle"] = Json::string(stateful_reduction_field(input, "handle"))
