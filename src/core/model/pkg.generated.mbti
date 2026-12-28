@@ -26,6 +26,8 @@ pub fn bridge_source_recording_path(FileSystem, String, String, target? : String
 
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
 
+pub fn build_obligations_report(unit~ : String, target~ : String, coverage~ : Coverage, error_covered~ : Int32, evidence~ : Array[(String, String)], observed~ : Bool, fuzz~ : FuzzSummary, contract_signed~ : Bool) -> ObligationsReport
+
 pub fn build_report(unit~ : String, target~ : String, verdict~ : Verdict, counts~ : Array[Int32], loosened~ : Array[String], not_proven~ : Array[String], skipped_reasons~ : Array[(String, String)], diffs~ : Array[CaseDiff], toolchain~ : @json.Json, warnings? : Array[@json.Json]) -> @json.Json
 
 pub fn child_path(String, String) -> String
@@ -277,6 +279,8 @@ pub fn normalize_timestamps(String) -> String
 pub fn not_proven_from(Coverage, Int32, Bool) -> NotProven
 
 pub fn numbers_equal(Double, Double, strict? : Bool, tolerance? : Double) -> Bool
+
+pub fn obligations_summary_line(unit~ : String, target~ : String, proven~ : Int32, unproven~ : Int32, excluded~ : Int32) -> String
 
 pub fn observed_call_line(ReplayCall, Int32, String, String, error_code? : String, detail? : String, truncated_stream? : String, truncated_bytes? : Int32, files? : @json.Json) -> String
 
@@ -623,6 +627,7 @@ pub(all) enum Command {
   Info
   Bridge
   Coverage
+  Obligations
   Confidence
   Fuzz
   Scan
@@ -821,6 +826,13 @@ pub fn NextStep::reason(Self) -> String
 pub struct NotProven(Int32, Int32, Array[String], Array[String], Bool)
 pub fn NotProven::lines(Self) -> Array[String]
 pub fn NotProven::new(Int32, Int32, Array[String], Array[String], Bool) -> Self
+
+pub struct ObligationsReport(@json.Json, Int32, Int32, Int32, Array[String])
+pub fn ObligationsReport::excluded(Self) -> Int32
+pub fn ObligationsReport::json(Self) -> @json.Json
+pub fn ObligationsReport::lines(Self) -> Array[String]
+pub fn ObligationsReport::proven(Self) -> Int32
+pub fn ObligationsReport::unproven(Self) -> Int32
 
 pub struct ParsedArgs(Command, Map[String, String], Array[String])
 pub fn ParsedArgs::command(Self) -> Command

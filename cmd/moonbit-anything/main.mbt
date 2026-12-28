@@ -840,6 +840,9 @@ async fn main {
   if command == "coverage" {
     cmd_coverage(parsed, path_roots)
   }
+  if command == "obligations" {
+    cmd_obligations(parsed, path_roots)
+  }
   if command == "confidence" {
     cmd_confidence(parsed, path_roots)
   }

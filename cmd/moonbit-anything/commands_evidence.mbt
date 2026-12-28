@@ -489,3 +489,68 @@ async fn cmd_drift(
   }
   exit_with(if diffs.length() > 0 { 1 } else { 0 })
 }
+
+///|
+/// W185 / CS-187 / CS-192：`obligations <unit>` —— 只读已有证据推导行为义务清单。
+/// 不构建、不回放、不发网络；存在 `unproven` 义务时退出码 1（全部 proven/excluded → 0）。
+fn cmd_obligations(
+  parsed : @model.ParsedArgs,
+  path_roots : @model.PathRoots,
+) -> Unit {
+  let ctx = unit_context(parsed)
+  let ctx = ctx.with_target(parsed, "obligations")
+  let unit = ctx.unit
+  let dir = ctx.dir
+  let fs = ctx.fs
+  let target_opt = ctx.target
+  let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
+    fs,
+    dir,
+    unit,
+    path_roots,
+    target?=target_opt,
+    strict=parsed.has_flag("strict"),
+  ) catch {
+    err => die_engine(err)
+  }
+  note_error_target(rec_target)
+  let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target=rec_target) catch {
+    err => die_engine(err)
+  }
+  let manifest = load_manifest_checked(fs, dir, unit) catch {
+    err => die_engine(err)
+  }
+  let contract_signed = gate_verify_contract(fs, dir, unit, manifest) catch {
+    err => die_engine(err)
+  }
+  let report = @model.build_obligations_report(
+    unit=rec_unit,
+    target=rec_target,
+    coverage=analysis.coverage(),
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=observed_present,
+    fuzz=fuzz_scoped,
+    contract_signed~,
+  )
+  if parsed.has_flag("json") {
+    println(report.json().stringify(indent=2))
+  } else {
+    println(
+      @model.obligations_summary_line(
+        unit=rec_unit,
+        target=rec_target,
+        proven=report.proven(),
+        unproven=report.unproven(),
+        excluded=report.excluded(),
+      ),
+    )
+    for line in report.lines() {
+      println(line)
+    }
+  }
+  if report.unproven() > 0 {
+    exit_with(1)
+  }
+  exit_with(0)
+}
