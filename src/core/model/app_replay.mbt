@@ -5,20 +5,14 @@
 /// `session_merge_observed` / `evaluate`。
 
 ///|
-/// W210 / CS-198：`app` 子命令解析（`app replay` 已实现；`app record` 仍保留；
+/// W210 / CS-198 + W217 / CS-206：`app` 子命令解析（`app replay` / `app record` 均已实现；
 /// 未知子命令与缺少子命令 → `Usage` 2）。返回位置参数起始下标（跳过子命令 token）。
 pub fn resolve_app_subcommand(argv : Array[String]) -> Int32 raise EngineError {
   if argv.length() < 2 {
-    raise error_usage(
-      "app 需要子命令：app replay（app record 仍保留）",
-    )
+    raise error_usage("app 需要子命令：app replay / app record")
   }
   match argv[1] {
-    "replay" => 2
-    "record" =>
-      raise error_usage(
-        "未实现的子命令: app record（v0.2+ 保留；见 cli-surface §3）",
-      )
+    "replay" | "record" => 2
     other => raise error_usage("未知子命令: app " + other)
   }
 }
@@ -104,4 +98,36 @@ pub fn app_replay_entry_line(
   cases~ : Int32,
 ) -> String {
   "  entry \{name} (\{kind}) cases=\{cases}"
+}
+
+///|
+/// W217 / CS-205 / CS-206：`app-record@1` 报告 JSON。
+pub fn app_record_report_json(
+  unit~ : String,
+  target~ : String,
+  actions~ : Int32,
+  recording~ : String,
+  manifest~ : String,
+  contract~ : String,
+) -> Json {
+  {
+    "schema": "moonbit-anything/app-record@1",
+    "unit": unit,
+    "target": target,
+    "actions": actions,
+    "recording": recording,
+    "manifest": manifest,
+    "contract": contract,
+  }
+}
+
+///|
+/// W217 / CS-205：`app record` 人读摘要行。
+pub fn app_record_summary_line(
+  unit~ : String,
+  target~ : String,
+  actions~ : Int32,
+  recording~ : String,
+) -> String {
+  "app record: unit=\{unit} target=\{target} actions=\{actions} -> \{recording}"
 }

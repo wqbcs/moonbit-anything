@@ -126,8 +126,9 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 ### `app`
 ```
 moonbit-anything app replay <unit> [--dir <dir>] [--root <dir>] [--out <observed.jsonl>] [--timeout <ms>] [--json]
+moonbit-anything app record <unit> [--dir <dir>] [--root <dir>] --observed <observed.jsonl> [--json]
 ```
-会话级回放（CS-198 / CS-199 / ADR-0020，W210 从预留列表实现 `app replay`）：读 `<unit>/session.json`（`load_session_manifest`）与会话录制 `<unit>/recording.jsonl`（`session_validate_recording`），按 `entries` 顺序逐入口顺序回放（DR-33；单入口录制文本经 `session_replay_inputs` 与既有 native 回放器，`.js/.mjs/.cjs` 经 node、其余直接执行 DR-25），逐入口 observed 经 `session_merge_observed` 按 entries 顺序合并并逐行写 `entry`（DR-34），原子写 `--out`（缺省 `<unit>/observed.jsonl`；不得指向 `session.json`/`recording.jsonl` → Usage 2），再以 `evaluate` 同源口径裁决（不得自造 pass）。pass → 0、fail → 1、Usage 2、Io/Toolchain 3、InvalidFormat 4。`app record` 仍保留（exit 2）。`--json` 输出 `app-replay@1`：
+会话级回放（CS-198 / CS-199 / ADR-0020，W210 从预留列表实现 `app replay`）：读 `<unit>/session.json`（`load_session_manifest`）与会话录制 `<unit>/recording.jsonl`（`session_validate_recording`），按 `entries` 顺序逐入口顺序回放（DR-33；单入口录制文本经 `session_replay_inputs` 与既有 native 回放器，`.js/.mjs/.cjs` 经 node、其余直接执行 DR-25），逐入口 observed 经 `session_merge_observed` 按 entries 顺序合并并逐行写 `entry`（DR-34），原子写 `--out`（缺省 `<unit>/observed.jsonl`；不得指向 `session.json`/`recording.jsonl` → Usage 2），再以 `evaluate` 同源口径裁决（不得自造 pass）。pass → 0、fail → 1、Usage 2、Io/Toolchain 3、InvalidFormat 4。`--json` 输出 `app-replay@1`：
 
 ```json
 { "schema": "moonbit-anything/app-replay@1", "unit": "shop", "target": "js", "verdict": "pass",
@@ -137,7 +138,15 @@ moonbit-anything app replay <unit> [--dir <dir>] [--root <dir>] [--out <observed
   "not_proven": [ "新输入探测：未做" ] }
 ```
 
-> 实现状态（2026-12-25，W210 / CS-199 / CS-198）：`model/app_replay.mbt`（`resolve_app_subcommand`/`app_replay_output_path`/`app_replay_report_json`/`app_replay_summary_line`/`app_replay_entry_line`）+ `commands_app.mbt` `cmd_app(parsed, path_roots)`；`cli_args` 新增 `Command::App`（`app` 后子命令解析）；W211 / CS-200 CI 步骤固化 pass/失配/保留子命令/防覆盖四类断言；多入口样例见 `examples/app-session/`（W212 / CS-201）；W213 / CS-202：存在 `session.json` 的 unit 在 `diff`/`gate`/`confidence`/`next`（`run_unit`）读取录制与 observed 时自动校验 session 一致性（非法 → 4）；W214 / CS-203：`analyze_unit_coverage`（coverage/obligations/prove）同样校验；W215 / CS-204：`drift`/`mutate`/`reduce`/`bench` 也校验；W216 / CS-205 落 `app record` 实现前规格（`app record` 实现前仍保留 exit 2）；人读输出 `app replay: unit=… target=… verdict=… entries=… cases=…` + 逐入口 `  entry <name> (<kind>) cases=<n>` 行 + `not_proven: …` 行。
+`app record`（CS-205 / CS-206，W217 从预留列表实现）：`app record <unit> --dir <dir> --observed <observed.jsonl> [--json]`；要求 `<unit>/session.json`（`load_session_manifest`），观测先经 `session_validate_recording`（header unit/target、动作 `entry` 归属；多入口缺省 entry → 4）；经 `record_from_observed` 生成 `<dir>/recording.jsonl`（动作保留 `entry`）与 `<dir>/manifest.json`（`entry.path` 取 `entries[0].path`，`watch_files`/`clock` 取 session，既有 manifest 的 targets/recordings/created_at/nondeterministic 保留）并写 `contract.json`（签名录制+manifest+known-diffs/fuzz 证据）；`--json` 输出 `app-record@1`：
+
+```json
+{ "schema": "moonbit-anything/app-record@1", "unit": "shop", "target": "js", "actions": 2,
+  "recording": ".mbt-anything/units/shop/recording.jsonl", "manifest": ".mbt-anything/units/shop/manifest.json",
+  "contract": ".mbt-anything/units/shop/contract.json" }
+```
+
+> 实现状态（2026-12-25，W210 / CS-199 / CS-198）：`model/app_replay.mbt`（`resolve_app_subcommand`/`app_replay_output_path`/`app_replay_report_json`/`app_replay_summary_line`/`app_replay_entry_line`）+ `commands_app.mbt` `cmd_app(parsed, path_roots)`；`cli_args` 新增 `Command::App`（`app` 后子命令解析）；W211 / CS-200 CI 步骤固化 pass/失配/保留子命令/防覆盖四类断言；多入口样例见 `examples/app-session/`（W212 / CS-201）；W213 / CS-202：存在 `session.json` 的 unit 在 `diff`/`gate`/`confidence`/`next`（`run_unit`）读取录制与 observed 时自动校验 session 一致性（非法 → 4）；W214 / CS-203：`analyze_unit_coverage`（coverage/obligations/prove）同样校验；W215 / CS-204：`drift`/`mutate`/`reduce`/`bench` 也校验；W216 / CS-205 落 `app record` 实现前规格；W217 / CS-206 实现 `app record`（`cmd_app_record`，`app-record@1`；`app replay` 拒绝 `--observed`）；人读输出 `app replay: unit=… target=… verdict=… entries=… cases=…` + 逐入口 `  entry <name> (<kind>) cases=<n>` 行 + `not_proven: …` 行。
 
 ### `contract`
 ```
@@ -347,18 +356,18 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 
 ## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
 
-`go`、`app record`。
+`go`。
 
-> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项；`obligations` 已在 §2 实现（W185 / CS-192），不再属于保留项；`prove` 已在 §2 实现（W187 / CS-193 / ADR-0019），不再属于保留项；`setup` 已在 §2 实现（W188 / CS-194），不再属于保留项；`app replay` 已在 §2 实现（W210 / CS-199 / CS-198，ADR-0020），仅 `app record` 子命令仍在保留列表。
+> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项；`obligations` 已在 §2 实现（W185 / CS-192），不再属于保留项；`prove` 已在 §2 实现（W187 / CS-193 / ADR-0019），不再属于保留项；`setup` 已在 §2 实现（W188 / CS-194），不再属于保留项；`app replay` 已在 §2 实现（W210 / CS-199 / CS-198，ADR-0020）；`app record` 已在 §2 实现（W217 / CS-206 / CS-205，ADR-0020），保留列表仅剩 `go`。
 
-### 3.1 预留能力族规格草案（v0.2+；`obligations`/`prove`/`setup`/`app replay` 已实现，见 §2；其余尚未实现；W181 / CS-186…CS-188）
+### 3.1 预留能力族规格草案（v0.2+；`obligations`/`prove`/`setup`/`app replay`/`app record` 已实现，见 §2；其余尚未实现；W181 / CS-186…CS-188）
 
 对齐 rust-anything 的"全项目转换"能力（`setup` / `go` / 整应用 / 义务→证明链），记录**预留命令的实现前契约**：当前 CLI 仍按 §3 返回 `Usage`（2）；本表的形态/输入/输出/退出码为草案，解除保留须先在本节落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并移出 §3 列表，再改代码（CS-186）。接口草案与扩展纪律见 `docs/02-architecture/extending.md` §7；`prove` 的构建证据归属与 `proof@1` 的 `build` 字段见 ADR-0019。
 
 | 命令 / 子命令 | 计划形态（草案） | 输入 | 输出 | 退出码（草案） | 前置依赖 |
 | --- | --- | --- | --- | --- | --- |
 | `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 23 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010 |
-| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | ADR-0020（session@1 + 动作 `entry` 字段；复用 harness/`proc_capture`；不做系统调用追踪/GUI/远程）、DR 扩展、ADR-0018 平台策略；W209 / CS-198 已落 `app replay` 实现前规格、W210 / CS-199 已实现 `app replay`（`app record` 仍保留）；W211 / CS-200 CI 步骤固化；W216 / CS-205 落 `app record` 实现前规格 |
+| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | ADR-0020（session@1 + 动作 `entry` 字段；复用 harness/`proc_capture`；不做系统调用追踪/GUI/远程）、DR 扩展、ADR-0018 平台策略；W209 / CS-198 已落 `app replay` 实现前规格、W210 / CS-199 已实现 `app replay`（`app record` 仍保留）；W211 / CS-200 CI 步骤固化；W216 / CS-205 落 `app record` 实现前规格；W217 / CS-206 实现 `app record` |
 
 | 规则 | 内容 |
 | --- | --- |
@@ -628,6 +637,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-203 | W214：会话一致性守卫扩展到覆盖/义务/证明证据路径——`analyze_unit_coverage`（`coverage`/`obligations`/`prove`/`confidence`/`next` 共用）在读取录制与 observed 后调用 `validate_session_if_present`（存在 `session.json` 时校验 header/entry；非法 → `InvalidFormat` 4）；无 `session.json` 时无操作 |
 | CS-204 | W215：会话守卫覆盖剩余证据读取命令——`drift`/`reduce`/`bench`（录制）与 `mutate`（录制+observed）在读取证据后调用 `validate_session_if_present`；存在 `session.json` 时非法 header/entry → `InvalidFormat` 4；无 `session.json` 无操作 |
 | CS-205 | W216：`app record` 实现前规格（CS-186 流程；ADR-0020 / RF-54 / RF-55）——`app record <unit> --dir <dir> --observed <observed.jsonl> [--json]`；要求 `session.json`（`load_session_manifest`）；观测先经 `session_validate_recording`（header unit/target 与 entry 归属；多入口缺省 entry → 4）；经 `record_from_observed` 生成 `<dir>/recording.jsonl`（动作行保留 `entry`，RF-25）与 `<dir>/manifest.json`（`entry.path` 取 `entries[0].path`，`watch_files`/`clock` 取 session，已有 manifest 的 targets/recordings/created_at/nondeterministic 保留）并写 `contract.json`（签名录制+manifest）；`--json` 输出 `app-record@1`（`{schema,unit,target,actions,recording,manifest,contract}`）；退出码 0 成功/2 Usage/3 Io·Toolchain/4 InvalidFormat；`--observed` 缺失 → Usage 2；不接受 `--out`/`--timeout`（Usage 2）；`go` 仍保留 |
+| CS-206 | W217：`app record` 从预留列表实现（CS-186 / CS-205 / ADR-0020）——`ParsedArgs` 增 `subcommand` 字段与访问器（`app` 子命令名）；`resolve_app_subcommand` 接受 `record`；`cli_args` App 白名单加 `observed`、帮助更新，保留命令仅剩 `go`；`model/app_replay.mbt` 增 `app_record_report_json`/`app_record_summary_line`；`commands_app.mbt` `cmd_app` 分派 `record`/`replay` 并新增 `cmd_app_record`（session 校验 → `record_from_observed` 保留 `entry` → 写 recording/manifest/contract；`--out`/`--timeout` 拒绝）；`app replay` 拒绝 `--observed`；`cli_args_test` +1 则、`app_replay_test` 更新 +1 则 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

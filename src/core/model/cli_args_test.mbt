@@ -585,7 +585,7 @@ test "CS-186 保留命令返回 Usage 2 并提示未实现（区别于拼写错�
   assert_eq(@model.Command::parse("prove").to_string(), "prove")
   assert_eq(@model.Command::parse("setup").to_string(), "setup")
   assert_eq(@model.Command::parse("app").to_string(), "app")
-  let reserved : Array[Array[String]] = [["go"], ["app", "record"]]
+  let reserved : Array[Array[String]] = [["go"]]
   for argv in reserved {
     let (code, message) = try {
       let _ = @model.parse_args(argv)
@@ -606,4 +606,27 @@ test "CS-186 保留命令返回 Usage 2 并提示未实现（区别于拼写错�
   assert_eq(typo_code, 2)
   assert_true(typo_message.contains("未知子命令"))
   assert_true(!typo_message.contains("未实现的子命令"))
+}
+
+///|
+test "W217 / CS-206 app record 子命令解析与白名单" {
+  let parsed = @model.parse_args([
+    "app", "record", "shop", "--observed", "obs.jsonl", "--json",
+  ]) catch {
+    _ => fail("parse_args failed")
+  }
+  assert_eq(parsed.command().to_string(), "app")
+  assert_eq(parsed.subcommand(), "record")
+  assert_eq(parsed.positionals()[0], "shop")
+  assert_true(parsed.has_flag("observed"))
+  @model.validate_flags(parsed) catch {
+    _ => fail("validate_flags failed")
+  }
+  let replay = @model.parse_args(["app", "replay", "shop", "--out", "o.jsonl"]) catch {
+    _ => fail("parse_args failed")
+  }
+  assert_eq(replay.subcommand(), "replay")
+  assert_true(@model.help_text().contains("--observed"))
+  assert_true(@model.is_reserved_command("go"))
+  assert_true(!@model.is_reserved_command("app"))
 }

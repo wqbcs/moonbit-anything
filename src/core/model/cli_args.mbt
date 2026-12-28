@@ -91,8 +91,8 @@ pub fn Command::parse(raw : String) -> Command {
 }
 
 ///|
-/// 解析结果：字段顺序 command, flags, positionals
-pub struct ParsedArgs(Command, Map[String, String], Array[String])
+/// 解析结果：字段顺序 command, flags, positionals, subcommand（W217：`app` 子命令）
+pub struct ParsedArgs(Command, Map[String, String], Array[String], String)
 
 ///|
 pub fn ParsedArgs::new(
@@ -100,7 +100,13 @@ pub fn ParsedArgs::new(
   flags : Map[String, String],
   positionals : Array[String],
 ) -> ParsedArgs {
-  ParsedArgs(command, flags, positionals)
+  ParsedArgs(command, flags, positionals, "")
+}
+
+///|
+/// W217 / CS-206：`app` 子命令名（`record` / `replay`；其它命令为空串）。
+pub fn ParsedArgs::subcommand(self : ParsedArgs) -> String {
+  self.3
 }
 
 ///|
@@ -162,6 +168,10 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
     App => resolve_app_subcommand(argv)
     _ => 1
   }
+  let subcommand = match command {
+    App => argv[1]
+    _ => ""
+  }
   while index < argv.length() {
     let item = argv[index]
     // W154 / CS-159：短选项 `-v`（ER-10 进度级别）等价 --verbose
@@ -191,7 +201,7 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
       index = index + 1
     }
   }
-  ParsedArgs::new(command, flags, positionals)
+  ParsedArgs(command, flags, positionals, subcommand)
 }
 
 ///|
@@ -286,9 +296,9 @@ fn command_specs() -> Array[CommandSpec] {
     },
     {
       command: Command::App,
-      flags: ["dir", "root", "out", "timeout", "json"],
+      flags: ["dir", "root", "out", "timeout", "observed", "json"],
       help: [
-        "  app replay <unit>  会话级回放（session@1 + 动作 entry；--dir/--root；--out <observed.jsonl>；--timeout <ms>；--json 输出 app-replay@1；app record 仍保留）",
+        "  app replay|record <unit>  会话级回放（replay：--out <observed.jsonl>/--timeout <ms>）或由会话观测生成录制（record：--observed <observed.jsonl>）；--dir/--root；--json 输出 app-replay@1 / app-record@1",
       ],
     },
     {

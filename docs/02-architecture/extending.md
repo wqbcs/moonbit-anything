@@ -21,7 +21,7 @@
 1. **规格**：`cli-surface.md` §2 小节 + CS 行（选项/退出码/输出/schema）；影响判定/录制时同步更新 `03-spec/`。
 2. **枚举**：`cli_args.mbt` 的 `Command`、`Command::to_string`、`Command::parse`。
 3. **元数据**：`command_specs()` 加一项（flags 白名单 + 帮助行）——`allowed_flag_names`/`Command::all`/`help_text` 自动生效；`cli_args_test` 的 help 覆盖守卫会检查每个 flag 出现在 `help_text` 中。
-4. **分派**：`cmd/moonbit-anything/main.mbt` 只保留 `if command == ... { cmd_xxx(parsed) }` 一行分发；命令头统一用 `support.mbt` 的 `unit_context(parsed)` + `ctx.with_target(parsed, command)`（unit/dir/fs/target，自动回填 `g_error_mode`）；命令实现放 `commands_*.mbt`（按类别分文件；现有 `commands_utility.mbt` 含 `cmd_info`/`cmd_selftest`/`cmd_trace`/`cmd_inputs`/`cmd_doctor`/`cmd_scan`/`cmd_setup`；`commands_evidence.mbt` 含 `cmd_coverage`/`cmd_obligations`/`cmd_prove`/`cmd_confidence`/`cmd_next`/`cmd_drift`，统一签名为 `(parsed, path_roots)`；`commands_quality.mbt` 含 `cmd_contract`/`cmd_reduce`/`cmd_mutate`/`cmd_bench`；`commands_runtime.mbt` 含 `cmd_bridge`/`cmd_fuzz`/`cmd_replay`；`commands_record.mbt` 含 `cmd_record`；`commands_diff.mbt` 含 `cmd_diff_gate`（diff/gate 共享，命令名取自 `parsed.command()`）；`commands_app.mbt` 含 `cmd_app`（`app replay`，W210）），函数签名 `fn cmd_xxx(parsed : @model.ParsedArgs) -> Unit`（需 `detect_path_roots()` 的命令加 `path_roots : @model.PathRoots`），结束时 `exit_with(code)`；优先复用：
+4. **分派**：`cmd/moonbit-anything/main.mbt` 只保留 `if command == ... { cmd_xxx(parsed) }` 一行分发；命令头统一用 `support.mbt` 的 `unit_context(parsed)` + `ctx.with_target(parsed, command)`（unit/dir/fs/target，自动回填 `g_error_mode`）；命令实现放 `commands_*.mbt`（按类别分文件；现有 `commands_utility.mbt` 含 `cmd_info`/`cmd_selftest`/`cmd_trace`/`cmd_inputs`/`cmd_doctor`/`cmd_scan`/`cmd_setup`；`commands_evidence.mbt` 含 `cmd_coverage`/`cmd_obligations`/`cmd_prove`/`cmd_confidence`/`cmd_next`/`cmd_drift`，统一签名为 `(parsed, path_roots)`；`commands_quality.mbt` 含 `cmd_contract`/`cmd_reduce`/`cmd_mutate`/`cmd_bench`；`commands_runtime.mbt` 含 `cmd_bridge`/`cmd_fuzz`/`cmd_replay`；`commands_record.mbt` 含 `cmd_record`；`commands_diff.mbt` 含 `cmd_diff_gate`（diff/gate 共享，命令名取自 `parsed.command()`）；`commands_app.mbt` 含 `cmd_app`（`app record`/`app replay`，W210/W217）），函数签名 `fn cmd_xxx(parsed : @model.ParsedArgs) -> Unit`（需 `detect_path_roots()` 的命令加 `path_roots : @model.PathRoots`），结束时 `exit_with(code)`；优先复用：
    - 路径/目标：`support.mbt` 的 `resolve_dir_for`、`resolve_unit_paths(fs, dir, unit, target_opt)`、`optional_single_target`
    - 错误：`die_engine*` + `context_file_line`（ER-08 白名单 context）
    - 诊断：`observability.mbt` 的 `diagnose_begin` / `write_diagnostics_success` / `write_diagnostics_on_error`（`--diagnose`）
@@ -32,7 +32,7 @@
 6. **文档/追踪**：`traceability.md` W 行、`status-audit.md` §6、`improvement-plan.md` IP + §7、`README.md` 测试数、`milestones.md` 状态（如适用）。
 7. **校验**：`moon fmt`、`moon check --target js/native --deny-warn`、`moon test --target js/native`、`trace --root . --check`。
 
-> 预留命令（v0.2+）：`setup`、`go`、`app record`、`obligations`、`prove`（当前保留，调用返回 2；实现前规格草案见 `cli-surface.md` §3.1 与本文 §7，解除条件见 CS-186）。实现前先对照本清单并在 `cli-surface.md` 变更保留列表。
+> 预留命令（v0.2+）：`go`（当前唯一保留，调用返回 2；实现前规格草案见 `cli-surface.md` §3.1 与本文 §7，解除条件见 CS-186）。实现前先对照本清单并在 `cli-surface.md` 变更保留列表。
 
 ## 2. 新增 / 扩展选项
 
@@ -84,7 +84,7 @@
 - 预留能力族（`obligations` 已在 W185 / CS-192、`prove` 已在 W187 / CS-193、`setup` 已在 W188 / CS-194 实现，见 `cli-surface.md` §2；其余实现前规格草案与退出码见 §3.1，W181 / CS-186…CS-188，当前调用仍返回 `Usage` 2）：
   - `setup`：**已实现（W188 / CS-194）**——在已存在目录生成最小 `manifest.json` 骨架（`setup_manifest_text`），不构建、不回放、不给裁决（`commands_utility.mbt` `cmd_setup`；平台层无 mkdir）。
   - `go`：编排入口 `record →（可选 bridge）→ gate`；任一步非零即停并透传退出码；最终裁决只来自 `gate`，禁止自造 pass。
-  - `app record` / `app replay`：整应用（多入口/多进程/多文件）会话级录制与回放；在现有 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器上扩展会话级元数据（需新 ADR 与 RF/DR 扩展）；平台能力遵守 ADR-0018（业务纯函数不得新增 `#cfg`）；范围与最小切片见 ADR-0020（session@1 清单 + 动作行可选 `entry`；不做系统调用追踪/GUI/远程）；W193 已备 `model/session.mbt`（RF-54/55 解析与 entry 校验）；DR-33…DR-35（W194 规格先行）定会话级回放编排/观测/错误映射；W209 / CS-198 落 `app replay` 实现前规格（单入口回放复用 `session_replay_inputs` + native 回放器 + `session_merge_observed`）；W210 / CS-199 已实现 `app replay`（`commands_app.mbt`）；`app record` 命令仍保留。
+  - `app record` / `app replay`：整应用（多入口/多进程/多文件）会话级录制与回放；在现有 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器上扩展会话级元数据（需新 ADR 与 RF/DR 扩展）；平台能力遵守 ADR-0018（业务纯函数不得新增 `#cfg`）；范围与最小切片见 ADR-0020（session@1 清单 + 动作行可选 `entry`；不做系统调用追踪/GUI/远程）；W193 已备 `model/session.mbt`（RF-54/55 解析与 entry 校验）；DR-33…DR-35（W194 规格先行）定会话级回放编排/观测/错误映射；W209 / CS-198 落 `app replay` 实现前规格（单入口回放复用 `session_replay_inputs` + native 回放器 + `session_merge_observed`）；W210 / CS-199 已实现 `app replay`；W217 / CS-206 已实现 `app record`（`commands_app.mbt` `cmd_app_record`：session 校验 + `record_from_observed` 保留 entry + recording/manifest/contract）；`app *` 不再保留（仅 `go` 保留）。
   - `obligations`：**已实现（W185 / CS-192）**——从已有证据产物枚举 12 条行为义务（只读；`status` 封闭集 `proven`/`unproven`/`excluded`；无证据不得 `proven`，CS-187；`commands_evidence.mbt` `cmd_obligations`）。
   - `prove`：**已实现（W187 / CS-193 / ADR-0019）**——汇总 `gate` 同源评估 + 契约 + fuzz + `obligations`（含 `build` 义务）合成证明结论；缺任一硬条件必须 `not_proven`/`fail`（CS-188）；声明端口包时复用 `gate_build_test`，否则固定 `not_proven`；不回放端口程序、不发网络（`commands_evidence.mbt` `cmd_prove`）。
   - 共同纪律：沿用 `not_proven` 四维度与证据诚实（VR-26）；实现仍走 §1 检查单（model 纯函数 + `commands_*.mbt` + `command_specs()`/`flag_specs()` 单源 + `--json` 的 `@1` schema）；解除保留列表须先写实现规格后改代码（CS-186）。

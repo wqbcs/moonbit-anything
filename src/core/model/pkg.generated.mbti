@@ -12,6 +12,10 @@ pub fn allowed_flag_names(Command) -> Array[String]
 
 pub fn analyze_coverage(Array[String], Bool, Array[String], observed~ : Bool) -> CoverageAnalysis raise EngineError
 
+pub fn app_record_report_json(unit~ : String, target~ : String, actions~ : Int32, recording~ : String, manifest~ : String, contract~ : String) -> @json.Json
+
+pub fn app_record_summary_line(unit~ : String, target~ : String, actions~ : Int32, recording~ : String) -> String
+
 pub fn app_replay_entry_line(name~ : String, kind~ : String, cases~ : Int32) -> String
 
 pub fn app_replay_output_path(String, String?) -> String raise EngineError
@@ -891,13 +895,14 @@ pub fn ObligationsReport::proven(Self) -> Int32
 pub fn ObligationsReport::unproven(Self) -> Int32
 pub fn ObligationsReport::unproven_lines(Self) -> Array[String]
 
-pub struct ParsedArgs(Command, Map[String, String], Array[String])
+pub struct ParsedArgs(Command, Map[String, String], Array[String], String)
 pub fn ParsedArgs::command(Self) -> Command
 pub fn ParsedArgs::flag(Self, String) -> String?
 pub fn ParsedArgs::flag_names(Self) -> Array[String]
 pub fn ParsedArgs::has_flag(Self, String) -> Bool
 pub fn ParsedArgs::new(Command, Map[String, String], Array[String]) -> Self
 pub fn ParsedArgs::positionals(Self) -> Array[String]
+pub fn ParsedArgs::subcommand(Self) -> String
 
 pub struct PathRoots(String, String, String)
 pub fn PathRoots::new(String, String, String) -> Self
