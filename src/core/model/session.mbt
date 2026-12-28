@@ -439,3 +439,18 @@ pub fn session_replay_inputs(
 pub fn session_file() -> String {
   "session.json"
 }
+
+///|
+/// W202 / RF-54：从 unit 目录读取并校验 `session.json`（`session_file()`）。
+/// 文件缺失沿 `FileSystem::read` 的 IO 错误；格式/unit 不一致 → `InvalidFormat` 4（带文件上下文）。
+pub fn load_session_manifest(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+) -> SessionManifest raise EngineError {
+  let path = dir + "/" + session_file()
+  let text = fs.read(path)
+  parse_session_manifest(text, unit) catch {
+    err => raise error_with_file(err, path)
+  }
+}

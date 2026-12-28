@@ -222,6 +222,8 @@ pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
 
 pub fn load_fuzz_summary(FileSystem, String, String, target? : String) -> FuzzSummary raise EngineError
 
+pub fn load_session_manifest(FileSystem, String, String) -> SessionManifest raise EngineError
+
 pub fn manifest_file() -> String
 
 pub fn manifest_summary_json(String, String) -> @json.Json raise EngineError

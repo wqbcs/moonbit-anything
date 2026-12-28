@@ -335,3 +335,31 @@ test "RF-55 / DR-33 session_replay_inputs 按入口拆分单入口录制文本" 
 test "RF-54 session_file 固定会话清单文件名" {
   assert_eq(@model.session_file(), "session.json")
 }
+
+///|
+test "RF-54 load_session_manifest 从 unit 目录读取 session.json" {
+  let files : Map[String, String] = Map([])
+  files["demo/session.json"] = "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"only\",\"kind\":\"exec\",\"path\":\"p\"}],\"clock\":\"c\"}"
+  let fs = @model.FileSystem::memory(files)
+  let session = @model.load_session_manifest(fs, "demo", "demo")
+  assert_eq(session.unit(), "demo")
+  assert_eq(session.entries()[0].name(), "only")
+  let (code, message) = try {
+    let _ = @model.load_session_manifest(fs, "demo", "other")
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code, 4)
+  assert_true(message.contains("unit 与期望不一致"))
+  assert_true(message.contains("demo/session.json"))
+  let empty : Map[String, String] = Map([])
+  let fs_missing = @model.FileSystem::memory(empty)
+  let (missing_code, _) = try {
+    let _ = @model.load_session_manifest(fs_missing, "demo", "demo")
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_true(missing_code != 0)
+}
