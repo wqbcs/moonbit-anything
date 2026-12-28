@@ -1334,6 +1334,23 @@ jobs:
           echo "$out" | grep -q '"line": "4"'
           echo "$out" | grep -q '第 4 行'
 
+      - name: diagnose pack (W153 / CS-158)
+        run: |
+          rm -rf .ci-diag && mkdir -p .ci-diag
+          cp examples/hello-fail/manifest.json examples/hello-fail/recording.jsonl examples/hello-fail/observed.jsonl .ci-diag/
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-diag --diagnose --json > .ci-diag/report.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          test -s .ci-diag/diagnostics.json
+          grep -q '"schema": "moonbit-anything/diagnostics@1"' .ci-diag/diagnostics.json
+          grep -q '"case_id": "c0001"' .ci-diag/diagnostics.json
+          grep -q '"status": "exit"' .ci-diag/diagnostics.json
+          grep -q '"os": ' .ci-diag/diagnostics.json
+          grep -q '"TZ":' .ci-diag/diagnostics.json
+          ! grep -q 'SECRET' .ci-diag/diagnostics.json
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

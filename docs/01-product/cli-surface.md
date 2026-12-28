@@ -97,6 +97,7 @@ moonbit-anything gate [OPTIONS] <unit>
 | --- | --- |
 | `--report <path>` | 写出完整报告（JSON），**与 §5 `report@1` 同一 schema**；W85 / CS-90 起 `diff` 也支持（单 target 写单份，`--target all` 写分组 JSON） |
 | `--report-junit <path>` / `--report-tap <path>` / `--report-sarif <path>` / `--report-ctrf <path>` | 报告投影（规则见 `06-ecosystem/interop-and-formats.md` IO-02…IO-05，M2 起逐个交付） |
+| `--diagnose` | diff/gate：写出 `<unit>/diagnostics.json` 诊断包（ER-12/ER-13：manifest 摘要、counts、toolchain、`moon version --all`、平台 os/arch、最近 20 条 case_id/状态、env 仅 `TZ`/`LANG`/`NODE_ENV` 存在性布尔；W153 / CS-158）；与 `--target all` 互斥（Usage 2） |
 
 ### `replay`
 ```
@@ -342,6 +343,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | `moonbit-anything/doctor@1` | `doctor --json` | `{schema,version,targets_supported,offline,checks}`（CS-48） |
 | `moonbit-anything/inputs@1` | `inputs --json` | `{schema,unit,items,out}`（CS-43） |
 | `moonbit-anything/selftest@1` | `selftest --json` | `{schema,all_green,results}`（CS-93） |
+| `moonbit-anything/diagnostics@1` | `diff`/`gate --diagnose` 写入 `<unit>/diagnostics.json` | `{schema,unit,target,manifest,counts,toolchain,moon_version_all,platform{os,arch},recent_cases,env}`（CS-158） |
 | `moonbit-anything/trace@1` | `trace --json` | `{schema,root,tests,rules,traceability,docs}`（CS-27） |
 | `moonbit-anything/info@1` | `info --json` | `{schema,moon,mbt_any,node,targets_supported,manifest,offline}`（CS-10 / CS-145；ADR-0017） |
 | `report@1`（错误形态） | 任意声明 `--json` 的命令失败 | `verdict=error` + `error:{code,message,context?}`（ER-15） |
@@ -493,6 +495,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-155 | W150：文档准确性审计（无代码变更）——`README.md` 快速验证段 `contract: ok (1 file(s))` 校正为 `(2 file(s))`（W53 起 manifest.json 也在契约内，实测确认）；`architecture.md` 模块表校正：`normalize` 由「10 步中的 2 步」改为 10 步全部实现（W39/W40/W57/W58/W68/W94/W96）、`report` 去除「M2 补 JUnit/TAP 投影」旧述并补错误上下文助手、`manifest` 补 MF-18 `port_target`、`action`/`recording_header`/`record`/`run` 补 W144/W149 行号与文件上下文、`harness` 补 W147 `watch_snapshot`/`watch_restore`（js no-op）、重复 harness 行 `DR-01…DR-30`→`DR-01…DR-32` 并补 W148 `watch_bases` |
 | CS-156 | W151 / VR-21：`selftest` 增第 16 类 `cross-target`——expected（`target=js`）与 observed（`target=native`）调 `evaluate` 必须报 `InvalidFormat` 4（VR-25 禁止跨 target 比对），同 target 等价对照必须 `pass`；`Tactic` 枚举/`id`/`parse`/`run_all`/`run_only`/帮助/CI 行数同步为 16 类；`selftest_test` 全量断言更新 + 专项 +1 则；CI selftest 步骤 16 行 + grep/JSON `cross-target` |
 | CS-157 | W152 / M3 验收：skill 走查——逐条核对 `skills/port-unit`、`skills/review-diff`、`skills/record-fixture`、`skills/README.md`：无引导硬编码、跳过错误分支或回退原程序；修正 `skills/README.md` 命令约定（统一 `mba` 别名）与 `record-fixture` 非确定性改用 `record --nondeterministic`（避免手改 header 与 manifest 失配，MF-13）；补 2 条禁止项（port-unit：「删改录制 `expect`/删 `error` 用例」；review-diff 常见误判：「删报错用例」）；`milestones.md` 顶部状态与 M3「skill 走查」勾选同步（agent 30 分钟试用仍未勾选） |
+| CS-158 | W153 / ER-12 / ER-13：`--diagnose` 诊断包——`model/diagnostics.mbt` 新增 `diagnostics_json`（`moonbit-anything/diagnostics@1`：schema/unit/target/manifest/counts/toolchain/moon_version_all/platform{os,arch}/recent_cases/env）、`diagnostics_recent_cases`（从 observed 与差异生成最近 20 条 case_id+状态，无差异 `matched`）与 `diagnostics_file()`；`env` 只保留 `TZ`/`LANG`/`NODE_ENV` 的存在性布尔，其它键丢弃（ER-13）；`cli_args` Diff/Gate 白名单加 `diagnose` + 帮助；`main` diff/gate 单 target 路径先写诊断包再退出（`--target all` + `--diagnose` → Usage 2）；`version_probe` 新增 `probe_moon_version_all_now`/`probe_platform_os_now`/`probe_platform_arch_now`；`diagnostics_test` +2 则；CI 新增 `diagnose pack` 步骤 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

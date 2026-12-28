@@ -964,6 +964,11 @@ async fn main {
               )
             }
           }
+          if parsed.has_flag("diagnose") {
+            die(
+              2, "--target all 暂不支持 --diagnose（请按单个 target 各跑一次）",
+            )
+          }
           all_targets = true
         } else if value == "js" || value == "native" {
           single_target = Some(value)
@@ -1447,6 +1452,60 @@ async fn main {
         }
       }
       None => ()
+    }
+    // W153 / CS-158：ER-12/ER-13 诊断包（--diagnose 写出 <unit>/diagnostics.json）
+    if parsed.has_flag("diagnose") {
+      let diag_manifest : @model.Manifest? = Some(
+        load_manifest_checked(fs, dir, unit),
+      ) catch {
+        _ => {
+          let none : @model.Manifest? = None
+          none
+        }
+      }
+      let diag_manifest_json : Json? = match diag_manifest {
+        Some(m) => Some(@model.manifest_summary_of(m))
+        None => None
+      }
+      let (_, diag_obs_path) = match single_target {
+        Some(t) =>
+          @model.target_recording_paths(fs, dir, unit, t) catch {
+            err => die_engine(err)
+          }
+        None =>
+          default_recording_paths(fs, dir) catch {
+            err => die_engine(err)
+          }
+      }
+      let diag_observed = fs.read(diag_obs_path) catch { _ => "" }
+      let diag_recent = @model.diagnostics_recent_cases(
+        diag_observed,
+        evaluation.cases(),
+      )
+      let env_presence : Array[(String, Bool)] = []
+      for name in ["TZ", "LANG", "NODE_ENV"] {
+        let present = match @env.get_env_var(name) {
+          Some(value) => !value.is_empty()
+          None => false
+        }
+        env_presence.push((name, present))
+      }
+      let diag = @model.diagnostics_json(
+        unit~,
+        target~,
+        manifest=diag_manifest_json,
+        counts=evaluation.counts(),
+        toolchain=@model.toolchain_json(moon_version~, mbt_any_version="0.0.1"),
+        moon_version_all=probe_moon_version_all_now(),
+        os=probe_platform_os_now(),
+        arch=probe_platform_arch_now(),
+        recent_cases=diag_recent,
+        env_presence~,
+      )
+      let diag_path = dir + "/" + @model.diagnostics_file()
+      @model.write_text_file(diag_path, diag.stringify(indent=2)) catch {
+        err => die_io("无法写入 " + diag_path + ": " + err.message())
+      }
     }
     exit_with(exit_code_for(evaluation.verdict()))
   }

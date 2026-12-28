@@ -103,3 +103,87 @@ async fn resolve_moon_version_now() -> String {
     }
   }
 }
+
+///|
+/// W153 / CS-158：`moon version --all` 原始输出（诊断包 ER-12）。
+#cfg(target="native")
+async fn probe_moon_version_all_now() -> String {
+  probe_version_output("moon", ["version", "--all"])
+}
+
+///|
+#cfg(target="js")
+extern "js" fn js_probe_moon_version_all_now() -> String =
+  #|() => {
+  #|  try {
+  #|    const cp = globalThis.process.getBuiltinModule("child_process");
+  #|    return cp.execFileSync("moon", ["version", "--all"], { encoding: "utf8", timeout: 5000 });
+  #|  } catch (e) {
+  #|    return "";
+  #|  }
+  #|}
+
+///|
+#cfg(target="js")
+async fn probe_moon_version_all_now() -> String {
+  @async.sleep(0)
+  js_probe_moon_version_all_now()
+}
+
+///|
+/// W153 / CS-158：平台 OS/arch（诊断包 ER-12）；探测失败回落 "unknown"。
+#cfg(target="native")
+async fn probe_platform_os_now() -> String {
+  if platform_is_windows() {
+    "windows"
+  } else {
+    let value = probe_version_output("uname", ["-s"]).trim()
+    if value.is_empty() {
+      "unknown"
+    } else {
+      value.to_owned()
+    }
+  }
+}
+
+///|
+#cfg(target="js")
+extern "js" fn js_probe_platform_os_now() -> String =
+  #|() => (globalThis.process && globalThis.process.platform) ? String(globalThis.process.platform) : "unknown"
+
+///|
+#cfg(target="js")
+async fn probe_platform_os_now() -> String {
+  @async.sleep(0)
+  js_probe_platform_os_now()
+}
+
+///|
+#cfg(target="native")
+async fn probe_platform_arch_now() -> String {
+  if platform_is_windows() {
+    match @env.get_env_var("PROCESSOR_ARCHITECTURE") {
+      Some(value) if !value.trim().is_empty() => value.trim().to_owned()
+      _ => "unknown"
+    }
+  } else {
+    let value = probe_version_output("uname", ["-m"]).trim()
+    if value.is_empty() {
+      "unknown"
+    } else {
+      value.to_owned()
+    }
+  }
+}
+
+///|
+#cfg(target="js")
+extern "js" fn js_probe_platform_arch_now() -> String =
+  #|() => (globalThis.process && globalThis.process.arch) ? String(globalThis.process.arch) : "unknown"
+
+///|
+#cfg(target="js")
+async fn probe_platform_arch_now() -> String {
+  @async.sleep(0)
+  js_probe_platform_arch_now()
+}

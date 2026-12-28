@@ -56,6 +56,12 @@ pub fn default_recording_for(FileSystem, String, Manifest) -> (String, String) r
 
 pub fn default_unit_dir(String?, String) -> String
 
+pub fn diagnostics_file() -> String
+
+pub fn diagnostics_json(unit~ : String, target~ : String, manifest~ : @json.Json?, counts~ : Counts, toolchain~ : @json.Json, moon_version_all~ : String, os~ : String, arch~ : String, recent_cases~ : Array[(String, String)], env_presence~ : Array[(String, Bool)]) -> @json.Json
+
+pub fn diagnostics_recent_cases(String, Array[CaseDiff]) -> Array[(String, String)]
+
 pub fn diff_recordings(Array[String], Array[String], roots? : PathRoots, strict? : Bool, tolerance? : Double, validate_handles? : Bool) -> Array[CaseDiff] raise EngineError
 
 pub fn doctor_checks(moon~ : String, node~ : String, targets~ : Array[String], offline~ : Bool, env_detail~ : String, cwd~ : String) -> Array[DoctorCheck]
