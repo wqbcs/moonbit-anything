@@ -102,3 +102,50 @@ test "W153 / CS-158 diagnostics_recent_cases：状态与 20 条上限" {
   assert_eq(rows[18].1, "stdout")
   assert_eq(@model.diagnostics_file(), "diagnostics.json")
 }
+
+///|
+/// W155 / CS-160：错误退出路径的诊断包形态（counts 全 0、recent_cases 空、manifest 可为 null）。
+test "W155 / CS-160 diagnostics_json 错误退出形态（零计数/空 recent_cases）" {
+  let json = @model.diagnostics_json(
+    unit="bad",
+    target="",
+    manifest=None,
+    counts=@model.Counts::new(0, 0, 0, 0, 0),
+    toolchain=@model.toolchain_json(moon_version="", mbt_any_version="0.0.1"),
+    moon_version_all="",
+    os="windows",
+    arch="AMD64",
+    recent_cases=[],
+    env_presence=[],
+  )
+  guard json
+    is {
+      "schema": String(schema),
+      "unit": String(unit),
+      "target": String(target),
+      "manifest": Null,
+      "counts": {
+        "cases": Number(cases_n, ..),
+        "matched": Number(matched_n, ..),
+        "diff": Number(diff_n, ..),
+        "skipped": Number(skipped_n, ..),
+        "fallback": Number(fallback_n, ..),
+        ..
+      },
+      "recent_cases": Array(rows),
+      "env": Object(env),
+      ..
+    } else {
+    fail("bad error diagnostics")
+  }
+  assert_eq(schema, "moonbit-anything/diagnostics@1")
+  assert_eq(unit, "bad")
+  assert_eq(target, "")
+  assert_eq(cases_n.to_int(), 0)
+  assert_eq(matched_n.to_int(), 0)
+  assert_eq(diff_n.to_int(), 0)
+  assert_eq(skipped_n.to_int(), 0)
+  assert_eq(fallback_n.to_int(), 0)
+  assert_eq(rows.length(), 0)
+  assert_eq(env.length(), 3)
+}

@@ -6,6 +6,8 @@ package "moonbit-anything/moonbit-anything/cmd/moonbit-anything"
 // Errors
 
 // Types and methods
+type DiagnoseMode
+
 type ErrorMode
 
 type HttpReduceState

@@ -143,6 +143,93 @@ fn error_code_from_exit(code : Int32) -> String {
 }
 
 ///|
+/// W155 / CS-160：ER-12 错误退出路径的诊断包上下文（`diff`/`gate` 单 target 且 `--diagnose`）。
+/// 预取 `moon version --all`/平台/env 存在性，保证同步的 `die_with` 也能落包。
+struct DiagnoseMode {
+  mut enabled : Bool
+  mut written : Bool
+  mut unit : String
+  mut dir : String
+  mut moon : String
+  mut moon_version_all : String
+  mut os : String
+  mut arch : String
+  mut env_presence : Array[(String, Bool)]
+}
+
+///|
+let g_diagnose : DiagnoseMode = {
+  enabled: false,
+  written: false,
+  unit: "",
+  dir: "",
+  moon: "",
+  moon_version_all: "",
+  os: "",
+  arch: "",
+  env_presence: [],
+}
+
+///|
+/// W155 / CS-160：ER-13 环境变量白名单——只记录 `TZ`/`LANG`/`NODE_ENV` 是否存在（非空为 true）。
+fn diagnose_env_presence() -> Array[(String, Bool)] {
+  let presence : Array[(String, Bool)] = []
+  for name in ["TZ", "LANG", "NODE_ENV"] {
+    let present = match @env.get_env_var(name) {
+      Some(value) => !value.is_empty()
+      None => false
+    }
+    presence.push((name, present))
+  }
+  presence
+}
+
+///|
+/// W155 / CS-160：ER-12 错误退出（2/3/4）也尽力写出 `<unit>/diagnostics.json`：
+/// counts 全 0、recent_cases 为空（未完成评估）；manifest 尽力读取（缺失/损坏 → null）；
+/// 同一 `diagnostics@1` schema 与环境白名单；写盘失败静默（不掩盖原错误/退出码）。
+fn write_diagnostics_on_error() -> Unit {
+  if !g_diagnose.enabled || g_diagnose.written {
+    return
+  }
+  g_diagnose.written = true
+  let fs = @model.default_filesystem()
+  let manifest_summary : Json? = Some(
+    @model.manifest_summary_of(
+      @model.parse_manifest(
+        fs.read(g_diagnose.dir + "/" + @model.manifest_file()),
+        g_diagnose.unit,
+      ),
+    ),
+  ) catch {
+    _ => {
+      let none : Json? = None
+      none
+    }
+  }
+  let empty_cases : Array[(String, String)] = []
+  let pack = @model.diagnostics_json(
+    unit=g_diagnose.unit,
+    target=g_error_mode.target,
+    manifest=manifest_summary,
+    counts=@model.Counts::new(0, 0, 0, 0, 0),
+    toolchain=@model.toolchain_json(
+      moon_version=g_diagnose.moon,
+      mbt_any_version="0.0.1",
+    ),
+    moon_version_all=g_diagnose.moon_version_all,
+    os=g_diagnose.os,
+    arch=g_diagnose.arch,
+    recent_cases=empty_cases,
+    env_presence=g_diagnose.env_presence,
+  )
+  let path = g_diagnose.dir + "/" + @model.diagnostics_file()
+  @model.write_text_file(path, pack.stringify(indent=2)) catch {
+    _ => ()
+  }
+}
+
+///|
 /// 打印错误并以指定退出码终止（ER-09：人读错误写 stderr；ER-15：`--json` 时只写 stdout 的 report@1 错误对象）
 fn[T] die_with(
   code : Int32,
@@ -150,6 +237,7 @@ fn[T] die_with(
   message : String,
   context? : Array[(String, String)],
 ) -> T {
+  write_diagnostics_on_error()
   if g_error_mode.json {
     let report = @model.error_report_json(
       unit=g_error_mode.unit,
@@ -1064,6 +1152,18 @@ async fn main {
         }
       }
     }
+    // W155 / CS-160：ER-12 错误退出路径也落诊断包——先记住上下文并预取探测值
+    if parsed.has_flag("diagnose") && !all_targets {
+      g_diagnose.enabled = true
+      g_diagnose.written = false
+      g_diagnose.unit = unit
+      g_diagnose.dir = dir
+      g_diagnose.moon = resolve_moon_version_now()
+      g_diagnose.moon_version_all = probe_moon_version_all_now()
+      g_diagnose.os = probe_platform_os_now()
+      g_diagnose.arch = probe_platform_arch_now()
+      g_diagnose.env_presence = diagnose_env_presence()
+    }
     let accepted = @model.resolve_accepted_count(
       parsed.flag("accept-known-diffs"),
     ) catch {
@@ -1549,30 +1649,23 @@ async fn main {
         diag_observed,
         evaluation.cases(),
       )
-      let env_presence : Array[(String, Bool)] = []
-      for name in ["TZ", "LANG", "NODE_ENV"] {
-        let present = match @env.get_env_var(name) {
-          Some(value) => !value.is_empty()
-          None => false
-        }
-        env_presence.push((name, present))
-      }
       let diag = @model.diagnostics_json(
         unit~,
         target~,
         manifest=diag_manifest_json,
         counts=evaluation.counts(),
         toolchain=@model.toolchain_json(moon_version~, mbt_any_version="0.0.1"),
-        moon_version_all=probe_moon_version_all_now(),
-        os=probe_platform_os_now(),
-        arch=probe_platform_arch_now(),
+        moon_version_all=g_diagnose.moon_version_all,
+        os=g_diagnose.os,
+        arch=g_diagnose.arch,
         recent_cases=diag_recent,
-        env_presence~,
+        env_presence=g_diagnose.env_presence,
       )
       let diag_path = dir + "/" + @model.diagnostics_file()
       @model.write_text_file(diag_path, diag.stringify(indent=2)) catch {
         err => die_io("无法写入 " + diag_path + ": " + err.message())
       }
+      g_diagnose.written = true
     }
     exit_with(exit_code_for(evaluation.verdict()))
   }

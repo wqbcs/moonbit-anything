@@ -1372,6 +1372,41 @@ jobs:
           grep -q '"TZ":' .ci-diag/diagnostics.json
           ! grep -q 'SECRET' .ci-diag/diagnostics.json
 
+      - name: diagnose pack on error exit (W155 / CS-160)
+        run: |
+          rm -rf .ci-diag-err && mkdir -p .ci-diag-err
+          cp examples/hello/manifest.json examples/hello/observed.jsonl examples/hello/contract.json .ci-diag-err/
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{not json}\n' > .ci-diag-err/recording.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- diff hello --dir .ci-diag-err --diagnose --json > .ci-diag-err/err.json 2> .ci-diag-err/err.stderr
+          code=$?
+          set -e
+          test "$code" -eq 4
+          grep -q '"code": "invalid-format"' .ci-diag-err/err.json
+          test ! -s .ci-diag-err/err.stderr
+          test -s .ci-diag-err/diagnostics.json
+          grep -q '"schema": "moonbit-anything/diagnostics@1"' .ci-diag-err/diagnostics.json
+          grep -q '"unit": "hello"' .ci-diag-err/diagnostics.json
+          grep -q '"cases": 0' .ci-diag-err/diagnostics.json
+          grep -q '"recent_cases": \[\]' .ci-diag-err/diagnostics.json
+          grep -q '"manifest": {' .ci-diag-err/diagnostics.json
+          grep -q '"os": ' .ci-diag-err/diagnostics.json
+          ! grep -q 'SECRET' .ci-diag-err/diagnostics.json
+          # gate 契约校验失败（4）同样落包
+          rm -rf .ci-diag-gate && mkdir -p .ci-diag-gate
+          cp examples/hello/manifest.json examples/hello/observed.jsonl examples/hello/contract.json .ci-diag-gate/
+          sed 's/"stdout":"ok"/"stdout":"tampered"/' examples/hello/recording.jsonl > .ci-diag-gate/recording.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- gate hello --dir .ci-diag-gate --diagnose --json > .ci-diag-gate/err.json 2> .ci-diag-gate/err.stderr
+          code=$?
+          set -e
+          test "$code" -eq 4
+          grep -q '"code": "contract-mismatch"' .ci-diag-gate/err.json
+          test ! -s .ci-diag-gate/err.stderr
+          test -s .ci-diag-gate/diagnostics.json
+          grep -q '"cases": 0' .ci-diag-gate/diagnostics.json
+          grep -q '"recent_cases": \[\]' .ci-diag-gate/diagnostics.json
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all
