@@ -1764,6 +1764,26 @@ jobs:
           set -e
           test "$code" -eq 2
 
+      - name: app record session evidence (CS-207 / CS-206 / ADR-0020)
+        run: |
+          rm -rf .ci-app-record && mkdir -p .ci-app-record/unit
+          cp examples/app-session/session.json .ci-app-record/unit/session.json
+          cp examples/app-session/observed.jsonl .ci-app-record/unit/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- app record app-session --dir .ci-app-record/unit --observed .ci-app-record/unit/observed.jsonl --json > .ci-app-record/record.json
+          grep -q '"schema": "moonbit-anything/app-record@1"' .ci-app-record/record.json
+          grep -q '"actions": 2' .ci-app-record/record.json
+          grep -q '"entry":"web"' .ci-app-record/unit/recording.jsonl
+          grep -q '"entry":"api"' .ci-app-record/unit/recording.jsonl
+          moon run --target native cmd/moonbit-anything -- diff app-session --dir .ci-app-record/unit --json > .ci-app-record/diff.json
+          grep -q '"verdict": "pass"' .ci-app-record/diff.json
+          moon run --target native cmd/moonbit-anything -- contract app-session --dir .ci-app-record/unit --json > .ci-app-record/contract.json
+          grep -q '"ok": true' .ci-app-record/contract.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- app record app-session --dir .ci-app-record/unit > /dev/null
+          code=$?
+          set -e
+          test "$code" -eq 2
+
       - name: app-session example (multi-entry session@1; CS-201)
         run: |
           rm -rf .ci-app-session && mkdir -p .ci-app-session
