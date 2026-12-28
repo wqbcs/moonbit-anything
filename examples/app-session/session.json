@@ -1,0 +1,1 @@
+{"schema":"moonbit-anything/session@1","unit":"app-session","target":"js","entries":[{"name":"web","kind":"node","path":"examples/app-session/web.js"},{"name":"api","kind":"node","path":"examples/app-session/api.js"}],"watch_files":[],"clock":"2026-01-01T00:00:00Z"}

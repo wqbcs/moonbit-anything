@@ -1,0 +1,3 @@
+{"t":"header","schema":"moonbit-anything/recording@1","unit":"app-session","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+{"t":"call","id":"c0001","entry":"web","input":{},"expect":{"exit":0,"stdout":"web:ok"}}
+{"t":"call","id":"c0002","entry":"api","input":{},"expect":{"exit":0,"stdout":"api:ok"}}

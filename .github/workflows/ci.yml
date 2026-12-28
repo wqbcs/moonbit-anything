@@ -1764,6 +1764,22 @@ jobs:
           set -e
           test "$code" -eq 2
 
+      - name: app-session example (multi-entry session@1; CS-201)
+        run: |
+          rm -rf .ci-app-session && mkdir -p .ci-app-session
+          moon run --target native cmd/moonbit-anything -- app replay app-session --dir examples/app-session --out .ci-app-session/observed.jsonl --json > .ci-app-session/replay.json
+          grep -q '"schema": "moonbit-anything/app-replay@1"' .ci-app-session/replay.json
+          grep -q '"verdict": "pass"' .ci-app-session/replay.json
+          grep -q '"cases": 2' .ci-app-session/replay.json
+          grep -q '"name": "web"' .ci-app-session/replay.json
+          grep -q '"name": "api"' .ci-app-session/replay.json
+          grep -q '"entry":"web"' .ci-app-session/observed.jsonl
+          grep -q '"entry":"api"' .ci-app-session/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- diff app-session --dir examples/app-session --json > .ci-app-session/diff.json
+          grep -q '"verdict": "pass"' .ci-app-session/diff.json
+          moon run --target native cmd/moonbit-anything -- contract app-session --dir examples/app-session --json > .ci-app-session/contract.json
+          grep -q '"ok": true' .ci-app-session/contract.json
+
       - name: trace self-check (docs consistency)
         run: moon run --target native cmd/moonbit-anything -- trace --root . --check
 

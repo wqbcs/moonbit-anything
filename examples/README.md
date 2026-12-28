@@ -12,6 +12,7 @@
 | [`http-crud/`](http-crud/) | 真实 HTTP 往返，`date`/`etag` 每次不同 | `pass`（改 body 即 `fail`）|
 | [`js-semantics/`](js-semantics/) | JS 语义陷阱套件（10 个用例）：Node 原程序 oracle ↔ MoonBit native 端口 | `pass`（`port-wrong.js` 反例 → `fail`，4 处差异）|
 | [`from-tests/`](from-tests/) | 外部测试（node:test）→ seed JSONL → `inputs` → `input-set@1` → `record --inputs` | `pass`（5 个用例）|
+| [`app-session/`](app-session/) | 多入口整应用会话（`session@1` + 动作 `entry`）：两个 Node 入口各一条 `call` → `app replay` 顺序回放并合并 observed | `pass`（2 个入口 / 2 个用例）|
 
 每个 unit 至少包含：
 
