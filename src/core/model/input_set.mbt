@@ -80,7 +80,7 @@ fn input_set_stateful_plan_text(
     }
     let item_map : Map[String, Json] = Map([])
     item_map["id"] = Json::string(input_set_plan_id(index))
-    item_map["kind"] = Json::string("stateful")
+    item_map["kind"] = Json::string(InputStateful.to_string())
     item_map["op"] = Json::string(op)
     if ActionKind::parse(op) is Some(Ctor) {
       let class_name = match map.get("class") {
@@ -163,7 +163,7 @@ fn input_set_http_plan_text(
     }
     let item_map : Map[String, Json] = Map([])
     item_map["id"] = Json::string(input_set_plan_id(index))
-    item_map["kind"] = Json::string("http")
+    item_map["kind"] = Json::string(InputHttp.to_string())
     item_map["method"] = Json::string(method_name)
     item_map["url"] = Json::string(url)
     match map.get("headers") {
@@ -254,24 +254,22 @@ pub fn input_set_to_plan_text(
       _ =>
         raise error_invalid_format("input-set", "items 元素必须是对象")
     }
-    let kind = match map.get("kind") {
+    let kind_text = match map.get("kind") {
       Some(String(text)) => text
       None => "argv"
       _ => raise error_invalid_format("input-set", "kind 必须是字符串")
     }
-    if kind == "argv" {
-      has_argv = true
-    } else if kind == "stateful" {
-      has_stateful = true
-    } else if kind == "http" {
-      has_http = true
-    } else {
-      raise error_invalid_format(
-        "input-set",
-        "不支持的 kind=" +
-        kind +
-        "（record --inputs 支持 argv、stateful 与 http）",
-      )
+    match InputKind::parse(kind_text) {
+      Some(InputArgv) => has_argv = true
+      Some(InputStateful) => has_stateful = true
+      Some(InputHttp) => has_http = true
+      None =>
+        raise error_invalid_format(
+          "input-set",
+          "不支持的 kind=" +
+          kind_text +
+          "（record --inputs 支持 argv、stateful 与 http）",
+        )
     }
     probe = probe + 1
   }
@@ -329,7 +327,7 @@ pub fn input_set_to_plan_text(
     }
     let item_map : Map[String, Json] = Map([])
     item_map["id"] = Json::string(input_set_plan_id(index))
-    item_map["kind"] = Json::string("argv")
+    item_map["kind"] = Json::string(InputArgv.to_string())
     item_map["argv"] = Json::array(argv)
     item_map["stdin"] = Json::string(stdin_text)
     match map.get("cwd") {

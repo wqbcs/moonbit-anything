@@ -730,6 +730,14 @@ pub fn HttpReplayAction::request_headers(Self) -> Array[(String, String)]
 pub fn HttpReplayAction::request_method(Self) -> String
 pub fn HttpReplayAction::request_url(Self) -> String
 
+pub(all) enum InputKind {
+  InputArgv
+  InputStateful
+  InputHttp
+}
+pub fn InputKind::parse(String) -> Self?
+pub fn InputKind::to_string(Self) -> String
+
 pub struct JudgeOutcome(Verdict, Array[CaseDiff], Bool)
 pub fn JudgeOutcome::new(Verdict, Array[CaseDiff], Bool) -> Self
 pub fn JudgeOutcome::remaining(Self) -> Array[CaseDiff]

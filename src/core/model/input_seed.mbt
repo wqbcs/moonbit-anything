@@ -80,7 +80,11 @@ fn seed_string_object(
 /// W118 / CS-123：HTTP 种子形状判定（`{"kind":"http",...}`）。
 fn seed_is_http(map : Map[String, Json]) -> Bool {
   match map.get("kind") {
-    Some(String(text)) => text == "http"
+    Some(String(text)) =>
+      match InputKind::parse(text) {
+        Some(InputHttp) => true
+        _ => false
+      }
     _ => false
   }
 }
@@ -113,7 +117,7 @@ pub fn seed_to_input_set(
   }
   let allowed_keys : Array[String] = ["argv", "stdin", "cwd", "env"]
   let items : Array[Json] = []
-  let mut kind_seen = ""
+  let mut kind_seen : InputKind? = None
   let mut line_index = 0
   while line_index < count {
     let line_no = line_index + 1
@@ -135,14 +139,16 @@ pub fn seed_to_input_set(
     item["id"] = Json::string(seed_item_id(items.length() + 1))
     match parsed {
       Array(_) => {
-        if kind_seen == "stateful" || kind_seen == "http" {
-          raise error_invalid_format(
-            "input-seed",
-            "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
-          )
+        match kind_seen {
+          Some(InputStateful) | Some(InputHttp) =>
+            raise error_invalid_format(
+              "input-seed",
+              "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
+            )
+          _ => ()
         }
-        kind_seen = "argv"
-        item["kind"] = Json::string("argv")
+        kind_seen = Some(InputArgv)
+        item["kind"] = Json::string(InputArgv.to_string())
         item["argv"] = Json::array(
           seed_json_string_array(parsed, "argv", line_no),
         )
@@ -150,13 +156,15 @@ pub fn seed_to_input_set(
       }
       Object(map) =>
         if seed_is_http(map) {
-          if kind_seen != "" && kind_seen != "http" {
-            raise error_invalid_format(
-              "input-seed",
-              "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
-            )
+          match kind_seen {
+            Some(InputArgv) | Some(InputStateful) =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
+              )
+            _ => ()
           }
-          kind_seen = "http"
+          kind_seen = Some(InputHttp)
           let allowed_http : Array[String] = [
             "kind", "method", "url", "headers", "body",
           ]
@@ -182,7 +190,7 @@ pub fn seed_to_input_set(
               "第 \{line_no} 行: http 项需要非空 method 与 url",
             )
           }
-          item["kind"] = Json::string("http")
+          item["kind"] = Json::string(InputHttp.to_string())
           item["method"] = Json::string(method_name)
           item["url"] = Json::string(url)
           match map.get("headers") {
@@ -217,13 +225,15 @@ pub fn seed_to_input_set(
             None => ()
           }
         } else if map.contains("op") {
-          if kind_seen == "argv" || kind_seen == "http" {
-            raise error_invalid_format(
-              "input-seed",
-              "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
-            )
+          match kind_seen {
+            Some(InputArgv) | Some(InputHttp) =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
+              )
+            _ => ()
           }
-          kind_seen = "stateful"
+          kind_seen = Some(InputStateful)
           let op = match map.get("op") {
             Some(String(text)) => text
             _ => ""
@@ -250,7 +260,7 @@ pub fn seed_to_input_set(
               )
             }
           }
-          item["kind"] = Json::string("stateful")
+          item["kind"] = Json::string(InputStateful.to_string())
           item["op"] = Json::string(op)
           if ActionKind::parse(op) is Some(Ctor) {
             let class_name = match map.get("class") {
@@ -293,14 +303,16 @@ pub fn seed_to_input_set(
           }
           item["args"] = Json::array(args)
         } else {
-          if kind_seen == "stateful" || kind_seen == "http" {
-            raise error_invalid_format(
-              "input-seed",
-              "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
-            )
+          match kind_seen {
+            Some(InputStateful) | Some(InputHttp) =>
+              raise error_invalid_format(
+                "input-seed",
+                "第 \{line_no} 行: 种子不能混用 argv/stateful 与 http 项",
+              )
+            _ => ()
           }
-          kind_seen = "argv"
-          item["kind"] = Json::string("argv")
+          kind_seen = Some(InputArgv)
+          item["kind"] = Json::string(InputArgv.to_string())
           for key in map.keys() {
             if !allowed_keys.contains(key) {
               raise error_invalid_format(
