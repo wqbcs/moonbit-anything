@@ -95,6 +95,16 @@ moonbit-anything replay <recording.jsonl> --plan <input-set.json> --entry <port>
 
 样例端口：`examples/http-crud/port/`（MoonBit HTTP 服务，读 `PORT`，行为对齐 `examples/http-crud/server.js`）。
 
+## 4.7 会话级回放（`session@1`，ADR-0020 规格先行，W194）
+
+> 本节为 `app replay` 的实现前规格（ADR-0020 前置清单的 DR 扩展）；当前命令仍为保留（`Usage` 2），实现波次按 CS-186 流程接线。
+
+| 规则 | 内容 |
+| --- | --- |
+| DR-33 | 会话级回放编排：读取 `session@1`（RF-54）与录制/观测（RF-55 可选 `entry`）。按 `entries` 顺序**逐个**入口启动进程并回放其动作（动作 `entry` 等于该入口 name；缺省 `entry` 等价单入口会话）；不并发执行（确定性顺序）；每个入口的启动/超时/提前退出/结束语义沿用 DR-09/DR-10/DR-24；不支持的 `kind` 或找不到可执行入口 → 明确错误（`InvalidFormat` 4 / `Toolchain` 3），不得静默跳过该入口 |
+| DR-34 | 会话观测与比较：observed 每动作行保留录制的 `entry` 字段（若有）并维持 `{t,id,input,expect}` 形状；header 原样复制录制 header（DR-04）；比较沿用 `diff_recordings` / `evaluate`（`entry` 参与配对与差异定位；缺省等价单入口，不改变既有单入口 unit 行为）；回放器不得自造 `pass`，未证明项进入 `not_proven`（VR-26） |
+| DR-35 | 会话回放错误与退出：缺 session 文件 / 非法 `session@1` → `InvalidFormat` 4；单条动作的启动失败/提前退出/超时沿用 DR-05/DR-07/DR-10 的 `error` 码（`spawn-failed`/`port-exited`/`timeout`）并继续后续动作，不中断整场回放；入口日志不进入 observed 文件也不污染 CLI stdout（独立排空，同 DR-30）；`app replay` 退出码 0 成功 / 1 存在差异 / 2 Usage / 3 Io·Toolchain / 4 InvalidFormat |
+
 ## 5. 实现状态
 
 `replay` 子命令已实现 DR-01…DR-30（取代旧 `driver/driver.mjs`，仓库内已无 Node 脚本，ADR-0010 / IP-06）：

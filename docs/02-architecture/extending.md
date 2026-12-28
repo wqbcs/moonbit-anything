@@ -84,7 +84,7 @@
 - 预留能力族（`obligations` 已在 W185 / CS-192、`prove` 已在 W187 / CS-193、`setup` 已在 W188 / CS-194 实现，见 `cli-surface.md` §2；其余实现前规格草案与退出码见 §3.1，W181 / CS-186…CS-188，当前调用仍返回 `Usage` 2）：
   - `setup`：**已实现（W188 / CS-194）**——在已存在目录生成最小 `manifest.json` 骨架（`setup_manifest_text`），不构建、不回放、不给裁决（`commands_utility.mbt` `cmd_setup`；平台层无 mkdir）。
   - `go`：编排入口 `record →（可选 bridge）→ gate`；任一步非零即停并透传退出码；最终裁决只来自 `gate`，禁止自造 pass。
-  - `app record` / `app replay`：整应用（多入口/多进程/多文件）会话级录制与回放；在现有 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器上扩展会话级元数据（需新 ADR 与 RF/DR 扩展）；平台能力遵守 ADR-0018（业务纯函数不得新增 `#cfg`）；范围与最小切片见 ADR-0020（session@1 清单 + 动作行可选 `entry`；不做系统调用追踪/GUI/远程）；W193 已备 `model/session.mbt`（RF-54/55 解析与 entry 校验），`app *` 命令仍保留。
+  - `app record` / `app replay`：整应用（多入口/多进程/多文件）会话级录制与回放；在现有 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器上扩展会话级元数据（需新 ADR 与 RF/DR 扩展）；平台能力遵守 ADR-0018（业务纯函数不得新增 `#cfg`）；范围与最小切片见 ADR-0020（session@1 清单 + 动作行可选 `entry`；不做系统调用追踪/GUI/远程）；W193 已备 `model/session.mbt`（RF-54/55 解析与 entry 校验）；DR-33…DR-35（W194 规格先行）定会话级回放编排/观测/错误映射；`app *` 命令仍保留。
   - `obligations`：**已实现（W185 / CS-192）**——从已有证据产物枚举 12 条行为义务（只读；`status` 封闭集 `proven`/`unproven`/`excluded`；无证据不得 `proven`，CS-187；`commands_evidence.mbt` `cmd_obligations`）。
   - `prove`：**已实现（W187 / CS-193 / ADR-0019）**——汇总 `gate` 同源评估 + 契约 + fuzz + `obligations`（含 `build` 义务）合成证明结论；缺任一硬条件必须 `not_proven`/`fail`（CS-188）；声明端口包时复用 `gate_build_test`，否则固定 `not_proven`；不回放端口程序、不发网络（`commands_evidence.mbt` `cmd_prove`）。
   - 共同纪律：沿用 `not_proven` 四维度与证据诚实（VR-26）；实现仍走 §1 检查单（model 纯函数 + `commands_*.mbt` + `command_specs()`/`flag_specs()` 单源 + `--json` 的 `@1` schema）；解除保留列表须先写实现规格后改代码（CS-186）。
