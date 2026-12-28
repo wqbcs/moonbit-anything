@@ -370,13 +370,11 @@ async fn cmd_drift(
   if parsed.has_flag("diagnose") {
     diagnose_begin(unit, dir)
   }
-  let original_entry = match parsed.flag("original") {
-    Some(path) => path
-    None => die(2, "drift 需要 --original <entry>")
-  }
-  let timeout_ms = @model.resolve_timeout(parsed.flag("timeout")) catch {
+  let drift_options = @model.resolve_drift_options(parsed) catch {
     err => die_engine(err)
   }
+  let original_entry = drift_options.original()
+  let timeout_ms = drift_options.timeout_ms()
   // W158 / CS-163：数值比较容差（同 CS-42）
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),

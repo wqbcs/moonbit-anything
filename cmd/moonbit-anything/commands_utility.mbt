@@ -150,18 +150,12 @@ async fn cmd_trace(parsed : @model.ParsedArgs) -> Unit {
 ///|
 /// `inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>`：种子 → input-set@1（IX）。
 fn cmd_inputs(parsed : @model.ParsedArgs) -> Unit {
-  let seed_path = match parsed.flag("seed") {
-    Some(path) if !path.trim().is_empty() => path
-    _ => die(2, "inputs 需要 --seed <seed.jsonl>")
+  let inputs_options = @model.resolve_inputs_options(parsed) catch {
+    err => die_engine(err)
   }
-  let unit = match parsed.flag("unit") {
-    Some(value) if !value.trim().is_empty() => value
-    _ => die(2, "inputs 需要 --unit <unit>")
-  }
-  let out_path = match parsed.flag("out") {
-    Some(path) if !path.trim().is_empty() => path
-    _ => die(2, "inputs 需要 --out <input-set.json>")
-  }
+  let seed_path = inputs_options.seed()
+  let unit = inputs_options.unit()
+  let out_path = inputs_options.out_path()
   let fs = @model.default_filesystem()
   let seed_text = fs.read(seed_path) catch { err => die_engine(err) }
   let (input_set_text, item_count) = @model.seed_to_input_set(seed_text, unit~) catch {

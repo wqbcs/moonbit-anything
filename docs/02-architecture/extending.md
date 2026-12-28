@@ -39,7 +39,7 @@
 - **值形式**：布尔（`"true"`）或取值（下一 token 作为值）；类型登记在 `flag_specs()`（W162 / CS-167）。布尔选项不吞后续位置参数（`diff --strict hello` 可正确解析 unit）；取值选项缺值或下一 token 以 `--` 开头 → `Usage` 2（`选项 --<name> 需要取值`）。短选项只允许显式别名（见 `parse_args` 对 `-v` 的处理）。
 - **集中登记**：新选项必须同时登记 `command_specs()` 的对应命令 `flags`（以及必要时 `global_flag_names()`）与 `flag_specs()` 的布尔/取值类型（测试会检查所有白名单/全局选项均有类型）。
 - **帮助**：在对应帮助行或通用选项区写出该选项（`help_text` 测试会检查 `--<flag>` 出现）。
-- **解析与 fail-fast**：非法值在 main 用 `die(2, ...)` 或 `@model.resolve_*`（如 `resolve_float_tolerance` / `resolve_max_report` / `resolve_accepted_count` / `model/numeric_options.mbt` 的 `resolve_timeout`/`resolve_budget`/`resolve_repeat`/`resolve_per_input`，W182 / CS-189；`fuzz_options.mbt`/`replay_options.mbt` 的 `resolve_fuzz_options`/`resolve_replay_options`/`validate_replay_trace`，W183 / CS-190）。
+- **解析与 fail-fast**：非法值在 main 用 `die(2, ...)` 或 `@model.resolve_*`（如 `resolve_float_tolerance` / `resolve_max_report` / `resolve_accepted_count` / `model/numeric_options.mbt` 的 `resolve_timeout`/`resolve_budget`/`resolve_repeat`/`resolve_per_input`，W182 / CS-189；`fuzz_options.mbt`/`replay_options.mbt` 的 `resolve_fuzz_options`/`resolve_replay_options`/`validate_replay_trace`，W183 / CS-190；`command_options.mbt` 的 `resolve_reduce_options`/`resolve_bench_options`/`resolve_drift_options`/`resolve_inputs_options`，W184 / CS-191）。
 - **跨命令透传**：涉及比较/探测语义的选项（`--target`、`--strict`、`--float-tolerance`、`--trace`、`--diagnose`、`--verbose`）必须逐个命令审计是否有意义并接线；无意义的命令不要加入白名单（fail-fast）。
 - **与 `--target all` 的互斥/限制**（如投影、`--diagnose`、`--trace`、`--replay`）在 main 的 target 解析处显式校验并写 Usage 消息。
 - **测试**：`cli_args_test` 正反例（白名单通过 / 其它命令拒绝并含选项名）+ CI 行为断言。

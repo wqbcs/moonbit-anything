@@ -398,15 +398,21 @@ pub fn report_string_field(@json.Json, String) -> String
 
 pub fn resolve_accepted_count(String?) -> Int32 raise EngineError
 
+pub fn resolve_bench_options(ParsedArgs) -> BenchOptions raise EngineError
+
 pub fn resolve_bridge_lang(String?) -> String raise EngineError
 
 pub fn resolve_bridge_target(String?) -> String raise EngineError
 
 pub fn resolve_budget(String?) -> Int32 raise EngineError
 
+pub fn resolve_drift_options(ParsedArgs) -> DriftOptions raise EngineError
+
 pub fn resolve_float_tolerance(String?) -> Double raise EngineError
 
 pub fn resolve_fuzz_options(ParsedArgs) -> FuzzOptions raise EngineError
+
+pub fn resolve_inputs_options(ParsedArgs) -> InputsOptions raise EngineError
 
 pub fn resolve_max_report(String?) -> Int32 raise EngineError
 
@@ -425,6 +431,8 @@ pub fn resolve_record_mode(ParsedArgs) -> RecordMode raise EngineError
 pub fn resolve_record_options(ParsedArgs, Manifest?) -> RecordOptions raise EngineError
 
 pub fn resolve_record_plan(ParsedArgs) -> RecordPlan raise EngineError
+
+pub fn resolve_reduce_options(ParsedArgs) -> ReduceOptions raise EngineError
 
 pub fn resolve_repeat(String?) -> Int32 raise EngineError
 
@@ -586,6 +594,11 @@ pub fn ActionKind::is_stateful(Self) -> Bool
 pub fn ActionKind::parse(String) -> Self?
 pub fn ActionKind::to_string(Self) -> String
 
+pub struct BenchOptions(String, String, Int32)
+pub fn BenchOptions::original(Self) -> String
+pub fn BenchOptions::port(Self) -> String
+pub fn BenchOptions::repeat(Self) -> Int32
+
 pub struct BenchStats(Array[Int64], Int64, Int64)
 pub fn BenchStats::median_ms(Self) -> Int64
 pub fn BenchStats::min_ms(Self) -> Int64
@@ -684,6 +697,10 @@ pub fn DoctorCheck::name(Self) -> String
 pub fn DoctorCheck::ok(Self) -> Bool
 pub fn DoctorCheck::required(Self) -> Bool
 
+pub struct DriftOptions(String, Int32)
+pub fn DriftOptions::original(Self) -> String
+pub fn DriftOptions::timeout_ms(Self) -> Int32
+
 pub struct Evaluation(Verdict, @json.Json, Array[String], Counts, Array[CaseDiff])
 pub fn Evaluation::cases(Self) -> Array[CaseDiff]
 pub fn Evaluation::counts(Self) -> Counts
@@ -768,6 +785,11 @@ pub(all) enum InputKind {
 }
 pub fn InputKind::parse(String) -> Self?
 pub fn InputKind::to_string(Self) -> String
+
+pub struct InputsOptions(String, String, String)
+pub fn InputsOptions::out_path(Self) -> String
+pub fn InputsOptions::seed(Self) -> String
+pub fn InputsOptions::unit(Self) -> String
 
 pub struct JudgeOutcome(Verdict, Array[CaseDiff], Bool)
 pub fn JudgeOutcome::new(Verdict, Array[CaseDiff], Bool) -> Self
@@ -871,6 +893,13 @@ pub struct ReduceInput(Array[String], String)
 pub fn ReduceInput::argv(Self) -> Array[String]
 pub fn ReduceInput::new(Array[String], String) -> Self
 pub fn ReduceInput::stdin_text(Self) -> String
+
+pub struct ReduceOptions(String, String, String, Int32, Int32)
+pub fn ReduceOptions::budget(Self) -> Int32
+pub fn ReduceOptions::original(Self) -> String
+pub fn ReduceOptions::out_path(Self) -> String
+pub fn ReduceOptions::per_input(Self) -> Int32
+pub fn ReduceOptions::port(Self) -> String
 
 pub struct ReplayCall(String, @json.Json, Array[String], String, String, Map[String, String])
 pub fn ReplayCall::argv(Self) -> Array[String]

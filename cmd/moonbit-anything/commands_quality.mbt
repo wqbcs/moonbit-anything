@@ -130,24 +130,14 @@ async fn cmd_reduce(
   let ctx = unit_context(parsed)
   let unit = ctx.unit
   let dir = ctx.dir
-  let original_entry = match parsed.flag("original") {
-    Some(path) => path
-    None => die(2, "reduce 需要 --original <entry>")
-  }
-  let port_entry = match parsed.flag("port") {
-    Some(path) => path
-    None => die(2, "reduce 需要 --port <entry>")
-  }
-  let out_path = match parsed.flag("out") {
-    Some(path) => path
-    None => die(2, "reduce 需要 --out <reduction.json>")
-  }
-  let budget = @model.resolve_budget(parsed.flag("budget")) catch {
+  let reduce_options = @model.resolve_reduce_options(parsed) catch {
     err => die_engine(err)
   }
-  let per_input = @model.resolve_per_input(parsed.flag("per-input")) catch {
-    err => die_engine(err)
-  }
+  let original_entry = reduce_options.original()
+  let port_entry = reduce_options.port()
+  let out_path = reduce_options.out_path()
+  let budget = reduce_options.budget()
+  let per_input = reduce_options.per_input()
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),
   ) catch {
@@ -448,17 +438,12 @@ async fn cmd_bench(
   let ctx = unit_context(parsed)
   let unit = ctx.unit
   let dir = ctx.dir
-  let original_entry = match parsed.flag("original") {
-    Some(path) => path
-    None => die(2, "bench 需要 --original <entry>")
-  }
-  let port_entry = match parsed.flag("port") {
-    Some(path) => path
-    None => die(2, "bench 需要 --port <entry>")
-  }
-  let repeat = @model.resolve_repeat(parsed.flag("repeat")) catch {
+  let bench_options = @model.resolve_bench_options(parsed) catch {
     err => die_engine(err)
   }
+  let original_entry = bench_options.original()
+  let port_entry = bench_options.port()
+  let repeat = bench_options.repeat()
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),
   ) catch {
