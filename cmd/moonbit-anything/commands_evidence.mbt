@@ -115,11 +115,8 @@ async fn cmd_confidence(
   )
   // IP-14：confidence = 真实覆盖/证据 + evaluation 的 verdict/not_proven（CS-07…CS-09）
   let (conf_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
-  let rec_lines = @model.split_text_lines(
-    fs.read(conf_rec_path) catch {
-      err => die_engine(err)
-    },
-  )
+  let conf_recording = fs.read(conf_rec_path) catch { err => die_engine(err) }
+  let rec_lines = @model.split_text_lines(conf_recording)
   let rec_header = if rec_lines.length() == 0 {
     die_engine(@model.error_invalid_format("recording", "录制不能为空"))
   } else {
@@ -134,6 +131,20 @@ async fn cmd_confidence(
     observed=true,
   ) catch {
     err => die_engine(err)
+  }
+  // W177 / CS-182：confidence --trace（ER-11）：逐 action 轨迹行写 stderr（无逐动作计时，ms=na）
+  if parsed.has_flag("trace") {
+    let no_timings : Array[Int64] = []
+    let observed_text = diagnose_observed_text(fs, dir, unit, target_opt)
+    let trace_rows = @model.trace_lines(
+      conf_recording,
+      observed_text,
+      evaluation.cases(),
+      no_timings,
+    )
+    for row in trace_rows {
+      eprint_line("moonbit-anything: trace " + row)
+    }
   }
   if parsed.has_flag("json") {
     let base = @model.coverage_json(
@@ -293,6 +304,20 @@ async fn cmd_next(
     },
     accepted_known_diffs=next_accepted,
   )
+  // W177 / CS-182：next --trace（ER-11）：逐 action 轨迹行写 stderr（无逐动作计时，ms=na）
+  if parsed.has_flag("trace") {
+    let no_timings : Array[Int64] = []
+    let observed_text = diagnose_observed_text(fs, dir, unit, target_opt)
+    let trace_rows = @model.trace_lines(
+      recording_text,
+      observed_text,
+      evaluation.cases(),
+      no_timings,
+    )
+    for row in trace_rows {
+      eprint_line("moonbit-anything: trace " + row)
+    }
+  }
   if parsed.has_flag("json") {
     println(
       @model.next_json(

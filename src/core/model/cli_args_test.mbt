@@ -540,3 +540,28 @@ test "W162 / CS-167：选项类型化解析（布尔不吞位置参数、取值�
   assert_eq(@model.flag_kind_name("dir"), "value")
   assert_eq(@model.flag_kind_name("no-such"), "unknown")
 }
+
+///|
+test "CS-182 confidence/next 接受 --trace 且帮助列出（未接命令仍拒绝）" {
+  for cmd in ["confidence", "next"] {
+    let parsed = @model.parse_args([cmd, "u", "--trace"]) catch {
+      _ => @model.ParsedArgs::new(@model.Command::Unknown, Map([]), [])
+    }
+    assert_eq(parsed.command().to_string(), cmd)
+    assert_true(parsed.has_flag("trace"))
+    @model.validate_flags(parsed) catch {
+      err => fail("validate_flags failed: " + err.message())
+    }
+  }
+  let rejected = try {
+    let parsed = @model.parse_args(["coverage", "u", "--trace"]) catch {
+      _ => @model.ParsedArgs::new(@model.Command::Unknown, Map([]), [])
+    }
+    @model.validate_flags(parsed)
+    0
+  } catch {
+    err => err.exit_code()
+  }
+  assert_eq(rejected, 2)
+  assert_true(@model.help_text().contains("--trace"))
+}

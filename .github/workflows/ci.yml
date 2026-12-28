@@ -1551,6 +1551,17 @@ jobs:
           grep -q '"cases": 0' .ci-diag-cn-err/diagnostics.json
           grep -q '"recent_cases": \[\]' .ci-diag-cn-err/diagnostics.json
 
+      - name: trace for confidence and next (W177 / CS-182)
+        run: |
+          rm -rf .ci-trace-cn && mkdir -p .ci-trace-cn
+          cp examples/hello/manifest.json examples/hello/recording.jsonl examples/hello/observed.jsonl .ci-trace-cn/
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-trace-cn --trace --json > .ci-trace-cn/conf.json 2> .ci-trace-cn/conf.err
+          grep -q '"schema": "moonbit-anything/coverage@1"' .ci-trace-cn/conf.json
+          grep -q 'trace case=c0001 hit=true ms=na' .ci-trace-cn/conf.err
+          moon run --target native cmd/moonbit-anything -- next hello --dir .ci-trace-cn --trace --json > .ci-trace-cn/next.json 2> .ci-trace-cn/next.err
+          grep -q '"schema": "moonbit-anything/next@1"' .ci-trace-cn/next.json
+          grep -q 'trace case=c0001 hit=true ms=na' .ci-trace-cn/next.err
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

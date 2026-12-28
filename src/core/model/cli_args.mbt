@@ -231,10 +231,10 @@ fn command_specs() -> Array[CommandSpec] {
       command: Command::Confidence,
       flags: [
         "dir", "root", "json", "accept-known-diffs", "float-tolerance", "target",
-        "strict", "diagnose",
+        "strict", "trace", "diagnose",
       ],
       help: [
-        "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
+        "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict；--trace 逐动作轨迹行；--diagnose 写 diagnostics.json）",
       ],
     },
     {
@@ -290,10 +290,11 @@ fn command_specs() -> Array[CommandSpec] {
     {
       command: Command::Next,
       flags: [
-        "dir", "root", "json", "port", "float-tolerance", "target", "strict", "diagnose",
+        "dir", "root", "json", "port", "float-tolerance", "target", "strict", "trace",
+        "diagnose",
       ],
       help: [
-        "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
+        "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict；--trace 逐动作轨迹行；--diagnose 写 diagnostics.json）",
       ],
     },
     {
