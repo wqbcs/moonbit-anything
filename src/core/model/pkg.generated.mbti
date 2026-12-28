@@ -414,6 +414,8 @@ pub fn resolve_proxy_target(String?) -> String raise EngineError
 
 pub fn resolve_record_mode(ParsedArgs) -> RecordMode raise EngineError
 
+pub fn resolve_record_options(ParsedArgs, Manifest?) -> RecordOptions raise EngineError
+
 pub fn resolve_record_plan(ParsedArgs) -> RecordPlan raise EngineError
 
 pub fn resolve_target_mode(ParsedArgs) -> TargetMode raise EngineError
@@ -808,6 +810,16 @@ pub fn RecordMode::is_inputs(Self) -> Bool
 pub fn RecordMode::is_proxy(Self) -> Bool
 pub fn RecordMode::parse(String) -> Self?
 pub fn RecordMode::to_string(Self) -> String
+
+pub struct RecordOptions(Array[String], String, Array[String], String?, String?, String?, @json.Json?, @json.Json?)
+pub fn RecordOptions::bridge_json(Self) -> @json.Json?
+pub fn RecordOptions::clock(Self) -> String
+pub fn RecordOptions::created_at(Self) -> String?
+pub fn RecordOptions::input_source_json(Self) -> @json.Json?
+pub fn RecordOptions::nondeterministic(Self) -> Array[String]
+pub fn RecordOptions::port(Self) -> String?
+pub fn RecordOptions::port_target(Self) -> String?
+pub fn RecordOptions::watch_files(Self) -> Array[String]
 
 pub struct RecordPlan(String, String, RecordMode)
 pub fn RecordPlan::entry(Self) -> String

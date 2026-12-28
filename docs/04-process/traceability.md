@@ -59,6 +59,7 @@
 | `src/core/model/input_kind.mbt` | CS-180：输入集 kind 封闭集（InputKind parse/to_string） | `input_kind_test.mbt` 1 个 |
 | `src/core/model/target_mode.mbt` | CS-183：diff/gate `--target` 语法（TargetMode + resolve_target_mode） | `target_mode_test.mbt` 2 个 |
 | `src/core/model/record_mode.mbt` | CS-184：record 命令头/模式（RecordMode + RecordPlan + resolve/flag error） | `record_mode_test.mbt` 3 个 |
+| `src/core/model/record_options.mbt` | CS-185：record 可选项（RecordOptions + resolve_record_options） | `record_options_test.mbt` 3 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -293,10 +294,11 @@
 | W177 `--trace` 扩展到 confidence/next（IP-177 / CS-182） | CS-182：Confidence/Next 白名单 + `commands_evidence` 两命令 `trace_lines(..., evaluation.cases(), [])` 写 stderr | `cli_args_test` +1 则（接受 + 帮助 + 未接命令拒绝）；CI `trace for confidence and next`；CLI 实测两命令 stderr 轨迹行（`hit=true ms=na`）且 stdout 原 schema 不变；`moon test` js 449/449、native 469/469；`trace --check` 全零；远端 CI 未运行 |
 | W178 diff/gate --target 语法下沉 model（IP-178 / CS-183） | CS-183：`model/target_mode.mbt` `TargetMode` + `resolve_target_mode`；`commands_diff.mbt` 改用纯函数 | `target_mode_test.mbt` 2 则（解析/互斥拒绝）；CLI 实测 `diff --target all --trace` exit 2 同消息；`moon test` js 451/451、native 471/471；`trace --check` 全零；远端 CI 未运行 |
 | W179 record 命令头解析下沉 model（IP-179 / CS-184） | CS-184：`model/record_mode.mbt` `RecordMode`/`RecordPlan`/`resolve_record_mode`/`resolve_record_plan`/`record_mode_flag_error`；`commands_record.mbt` 改用纯函数 | `record_mode_test.mbt` 3 则（三模式/缺省消息/模式互斥）；CLI 实测互斥与 `--target` 拒绝消息不变；`moon test` js 454/454、native 474/474；`trace --check` 全零；远端 CI 未运行 |
+| W180 record 可选项解析下沉 model（IP-180 / CS-185） | CS-185：`model/record_options.mbt` `RecordOptions` + `resolve_record_options`；`commands_record.mbt` 改用纯函数 | `record_options_test.mbt` 3 则（缺省/覆盖、manifest 保留、校验错误）；CLI 实测 record 仍 record@1、非法 pin-clock exit 2 同消息；`moon test` js 457/457、native 477/477；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**454 个共享测试**（js 454/454、native 474/474；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 454/454、native 474/474；静态统计（`trace`）tests=457 files=75、rules=543、mentioned=348、untraced=195、dangling_rules=0、dangling_test_files=0、docs=61（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**457 个共享测试**（js 457/457、native 477/477；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 457/457、native 477/477；静态统计（`trace`）tests=460 files=76、rules=544、mentioned=349、untraced=195、dangling_rules=0、dangling_test_files=0、docs=61（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

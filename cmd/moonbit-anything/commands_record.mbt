@@ -36,55 +36,20 @@ async fn cmd_record(
   } else {
     None
   }
-  let watches : Array[String] = match parsed.flag("watch-files") {
-    Some(raw) => @model.parse_watch_files(raw) catch { err => die_engine(err) }
-    None =>
-      match existing_manifest {
-        Some(m) => m.watch_files()
-        None => []
-      }
-  }
-  let port : String? = match existing_manifest {
-    Some(m) => m.port()
-    None => None
-  }
-  let port_target : String? = match existing_manifest {
-    Some(m) => m.port_target()
-    None => None
-  }
-  let created_at : String? = match existing_manifest {
-    Some(m) => m.created_at()
-    None => None
-  }
-  // W70 / CS-75：重录时保留既有 manifest 的 bridge 对象
-  let bridge : Json? = match existing_manifest {
-    Some(m) => m.bridge_json()
-    None => None
-  }
-  // W71 / CS-76：重录时保留既有 manifest 的 input_source 对象
-  let input_source : Json? = match existing_manifest {
-    Some(m) => m.input_source_json()
-    None => None
-  }
   let moon_version = resolve_moon_version_now()
+  let options = @model.resolve_record_options(parsed, existing_manifest) catch {
+    err => die_engine(err)
+  }
+  let watches = options.watch_files()
+  let port = options.port()
+  let port_target = options.port_target()
+  let created_at = options.created_at()
+  let bridge = options.bridge_json()
+  let input_source = options.input_source_json()
+  let clock = options.clock()
+  let nondeterministic = options.nondeterministic()
   let mut observed_text = ""
   let mut captured = 0
-  let clock = match parsed.flag("pin-clock") {
-    Some(raw) => @model.validate_pin_clock(raw) catch { err => die_engine(err) }
-    None => "2026-01-01T00:00:00Z"
-  }
-  // W69 / CS-74：重录时未提供 --nondeterministic 则保留既有 manifest 的声明
-  let nondeterministic : Array[String] = match parsed.flag("nondeterministic") {
-    Some(raw) =>
-      @model.parse_nondeterministic_dimensions(raw) catch {
-        err => die_engine(err)
-      }
-    None =>
-      match existing_manifest {
-        Some(m) => m.nondeterministic()
-        None => []
-      }
-  }
   if proxy_mode {
     let save_cases = parsed.has_flag("save-cases")
     let synthetic = parsed.has_flag("synthetic")
