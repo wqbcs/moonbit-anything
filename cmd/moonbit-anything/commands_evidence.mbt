@@ -273,7 +273,7 @@ async fn cmd_next(
   let verdict_text = evaluation.verdict().to_string()
   let (next_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
   let recording_text = fs.read(next_rec_path) catch { err => die_engine(err) }
-  let recording_kind = @model.recording_kind_of(recording_text) catch {
+  let recording_kind = @model.recording_kind_enum_of(recording_text) catch {
     err => die_engine_recording(err, next_rec_path)
   }
   let steps = @model.plan_next_steps(

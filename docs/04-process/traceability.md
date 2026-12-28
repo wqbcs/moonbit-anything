@@ -55,6 +55,7 @@
 | `src/core/model/recording_header.mbt` | RF-06/RF-07/RF-08（必填字段、target 取值、clock 与 time 声明） | `recording_header_test.mbt` 6 个 |
 | `src/core/model/action.mbt` | RF-03（**部分**）、RF-05（空行非法）、RF-28（handle 建立与引用）、RF-10（id 形式/唯一/递增）、RF-11（未知 t）、RF-12（expect 必填） | `action_test.mbt` 6 个 |
 | `src/core/model/action_kind.mbt` | CS-176：动作种类封闭集（ActionKind parse/to_string/is_stateful） | `action_kind_test.mbt` 2 个 |
+| `src/core/model/recording_kind.mbt` | CS-179：录制类型封闭集（RecordingKind parse/to_string/of_action） | `recording_kind_test.mbt` 2 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -283,10 +284,11 @@
 | W171 动作种类封闭集 ActionKind（IP-171 / CS-176） | CS-176：`model/action_kind.mbt` `ActionKind`（to_string/parse/is_stateful）+ action/replay/fuzz 枚举分发 + `action_kind_test` 2 则 | `action_kind_test.mbt` 2 则（封闭集回环、is_stateful）；`moon test` js 445/445、native 464/464；`trace --check` 全零；远端 CI 未运行 |
 | W172 动作种类枚举分发收尾（IP-172 / CS-177） | CS-177：剩余 action/op 字符串比较迁 ActionKind（action/bridge/replay/http_replay/stateful_plan/stateful_reduction/input_set/input_seed/fuzz） | 纯重构（行为/错误消息不变）；CLI 实测 diff hello pass；`moon test` js 445/445、native 464/464；`trace --check` 全零；远端 CI 未运行 |
 | W173 平台边界策略 ADR-0018（IP-173 / CS-178） | CS-178：ADR-0018（`#cfg` 基线 121、边界规则、`virtual` spike 触发条件）+ architecture §1.5/extending §6 同步 | 文档-only（无代码/测试变更）；`trace --check` exit 0（docs=61）；`moon test` js 445/445、native 464/464；远端 CI 未运行 |
+| W174 录制类型封闭集 RecordingKind（IP-174 / CS-179） | CS-179：`model/recording_kind.mbt` `RecordingKind`（to_string/parse/of_action）+ `replay.recording_kind_enum_of` + `next.plan_next_steps(kind? : RecordingKind)` + `recording_kind_test` 2 则 | `recording_kind_test.mbt` 2 则（封闭集回环、of_action）；`next_test` kind 改枚举；CLI 实测 next hello 输出一致；`moon test` js 447/447、native 466/466；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**445 个共享测试**（js 445/445、native 464/464；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 445/445、native 464/464；静态统计（`trace`）tests=448 files=71、rules=537、mentioned=342、untraced=195、dangling_rules=0、dangling_test_files=0、docs=61（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**447 个共享测试**（js 447/447、native 466/466；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 447/447、native 466/466；静态统计（`trace`）tests=450 files=72、rules=538、mentioned=343、untraced=195、dangling_rules=0、dangling_test_files=0、docs=61（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

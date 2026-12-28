@@ -321,29 +321,41 @@ pub fn recording_is_stateful(recording_text : String) -> Bool raise EngineError 
 }
 
 ///|
-/// IP-31：录制类型（`call` / `http` / `stateful`）——供 `next` 给出该类型可执行的命令模板。
-/// 含 `t=http` → "http"；含 `ctor`/`method` → "stateful"；否则 "call"。
-pub fn recording_kind_of(recording_text : String) -> String raise EngineError {
+/// IP-31 / W174 / CS-179：录制类型枚举（`call` / `http` / `stateful`）——供 `next` 给出该类型
+/// 可执行的命令模板。含 `t=http` → RecordingHttp；含 `ctor`/`method` → RecordingStateful；否则 RecordingCall。
+pub fn recording_kind_enum_of(
+  recording_text : String,
+) -> RecordingKind raise EngineError {
   let lines = split_text_lines(recording_text)
   if lines.length() == 0 {
     raise error_invalid_format("recording", "录制为空")
   }
-  let mut kind = "call"
+  let mut kind = RecordingCall
   let mut index = 1
   while index < lines.length() {
     let parsed = replay_action_json(lines[index], index)
     match parsed {
       { "t": String(action_kind), .. } =>
         match ActionKind::parse(action_kind) {
-          Some(Http) => return "http"
-          Some(Ctor) | Some(Method) => kind = "stateful"
-          _ => ()
+          Some(action) =>
+            match RecordingKind::of_action(action) {
+              RecordingHttp => return RecordingHttp
+              RecordingStateful => kind = RecordingStateful
+              _ => ()
+            }
+          None => ()
         }
       _ => ()
     }
     index = index + 1
   }
   kind
+}
+
+///|
+/// IP-31 / CS-179：`recording_kind_enum_of` 的字符串形式（向后兼容：`call`/`http`/`stateful`）。
+pub fn recording_kind_of(recording_text : String) -> String raise EngineError {
+  recording_kind_enum_of(recording_text).to_string()
 }
 
 ///|

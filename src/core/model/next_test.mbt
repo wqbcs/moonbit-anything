@@ -101,7 +101,7 @@ test "IP-31 / CS-39 next 按录制类型给出可执行命令模板（stateful/h
     fuzz=@model.FuzzSummary::new(true, 6, 0, target="js"),
     port_declared=true,
     dir="d",
-    kind="stateful",
+    kind=@model.RecordingStateful,
   )
   let stateful_record_steps = stateful_steps.filter(s => {
     s.id() != "confirm-gate"
@@ -119,7 +119,7 @@ test "IP-31 / CS-39 next 按录制类型给出可执行命令模板（stateful/h
     fuzz=@model.FuzzSummary::new(true, 4, 0, target="native"),
     port_declared=true,
     dir="d",
-    kind="http",
+    kind=@model.RecordingHttp,
   )
   let http_record_steps = http_steps.filter(s => s.id() != "confirm-gate")
   assert_true(http_record_steps.length() > 0)
