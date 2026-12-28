@@ -194,7 +194,9 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       ]
     Scan => ["dir", "root", "json"]
     Replay =>
-      ["entry", "plan", "out", "timeout", "watch-files", "json", "verbose"]
+      [
+        "entry", "plan", "out", "timeout", "watch-files", "json", "verbose", "trace",
+      ]
     Reduce =>
       [
         "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
@@ -276,7 +278,7 @@ pub fn help_text() -> String {
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
     "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict）",
     "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
-    "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>] [--json]",
+    "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>] [--trace] [--json]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用；--json 输出 replay@1",
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
@@ -285,7 +287,7 @@ pub fn help_text() -> String {
     "  --port <dir>       gate 的端口 MoonBit 包目录（执行 moon build/test；优先于 manifest.port）",
     "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
     "  -v, --verbose      进度级别（ER-10）：阶段 record/replay/build/test/compare/judge 的开始与耗时写 stderr（仅人读模式；--json 时静默）",
-    "  --trace            轨迹级别（ER-11）：每个 action 一行（case_id/耗时/命中/输出长度与哈希前缀）写 stderr，不打印 stdout/stderr 正文（仅 diff/gate）",
+    "  --trace            轨迹级别（ER-11）：每个 action 一行（case_id/耗时/命中/输出长度与哈希前缀）写 stderr，不打印 stdout/stderr 正文（diff/gate/replay；replay 与 --plan 互斥）",
     "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
     "详见 docs/01-product/cli-surface.md。",

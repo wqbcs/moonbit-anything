@@ -1430,6 +1430,30 @@ jobs:
           grep -q -- '--trace' .ci-trace-usage.err
           rm -f .ci-trace.out .ci-trace.err .ci-trace.json .ci-trace-json.err .ci-trace-usage.out .ci-trace-usage.err
 
+      - name: replay --trace (W157 / CS-162)
+        run: |
+          moon run --target native cmd/moonbit-anything -- replay examples/hello/recording.jsonl --entry examples/hello/port.js --out .ci-replay-trace.jsonl --trace > .ci-replay-trace.out 2> .ci-replay-trace.err
+          grep -q 'replay: wrote 1 action' .ci-replay-trace.out
+          grep -q 'trace case=c0001 hit=true ms=' .ci-replay-trace.err
+          grep -q 'stdout=2:2689367b205c' .ci-replay-trace.err
+          # ER-11：不打印 stdout/stderr 正文（hello 输出是 ok）
+          ! grep -q 'ok' .ci-replay-trace.err
+          # 失配端口：hit=false；--json 时 stdout 为 replay@1，trace 仍写 stderr
+          printf 'console.log("wrong")\n' > .ci-replay-bad.js
+          moon run --target native cmd/moonbit-anything -- replay examples/hello/recording.jsonl --entry .ci-replay-bad.js --out .ci-replay-bad.jsonl --trace --json > .ci-replay-bad.out 2> .ci-replay-bad.err
+          grep -q '"schema": "moonbit-anything/replay@1"' .ci-replay-bad.out
+          grep -q 'trace case=c0001 hit=false ms=' .ci-replay-bad.err
+          # --plan 与 --trace 互斥（Usage 2，且不写输出）
+          rm -f .ci-replay-plan.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- replay examples/hello/recording.jsonl --plan examples/from-tests/input-set.json --entry examples/hello/port.js --out .ci-replay-plan.jsonl --trace > .ci-replay-plan.out 2> .ci-replay-plan.err
+          code=$?
+          set -e
+          test "$code" -eq 2
+          grep -q -- '--trace' .ci-replay-plan.err
+          test ! -f .ci-replay-plan.jsonl
+          rm -f .ci-replay-trace.jsonl .ci-replay-trace.out .ci-replay-trace.err .ci-replay-bad.js .ci-replay-bad.jsonl .ci-replay-bad.out .ci-replay-bad.err .ci-replay-plan.out .ci-replay-plan.err
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

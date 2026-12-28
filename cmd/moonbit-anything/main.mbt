@@ -3705,6 +3705,12 @@ async fn main {
     if timeout_ms <= 0 {
       die(2, "--timeout 需要正整数（毫秒）")
     }
+    // W157 / CS-162：replay --trace 仅支持录制驱动回放（计划项无录制期望可比）
+    if parsed.has_flag("trace") && parsed.flag("plan") is Some(_) {
+      die(
+        2, "replay --trace 仅支持录制驱动回放（与 --plan 互斥；计划回放无录制期望可比）",
+      )
+    }
     let fs = @model.default_filesystem()
     let watch_files : Array[String]? = match parsed.flag("watch-files") {
       Some(raw) =>
@@ -3730,6 +3736,7 @@ async fn main {
     }
     let replay_started = @async.now()
     progress_begin("replay")
+    let replay_timings : Array[Int64] = []
     let observed_lines = match parsed.flag("plan") {
       Some(plan_path) => {
         let raw_plan = fs.read(plan_path) catch { err => die_engine(err) }
@@ -3759,6 +3766,7 @@ async fn main {
           timeout_ms,
           watch_files?,
           roots=path_roots,
+          timings=replay_timings,
         ) catch {
           err => die_engine_recording(err, recording_path)
         }
@@ -3766,6 +3774,27 @@ async fn main {
     progress_end("replay", replay_started)
     @harness.write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
       err => die_engine(err)
+    }
+    // W157 / CS-162：replay --trace（录制驱动）：逐 action 一行写 stderr（ER-11）
+    if parsed.has_flag("trace") {
+      let recording_lines = @model.split_text_lines(recording_text)
+      let trace_diffs = @model.diff_recordings(
+        recording_lines,
+        observed_lines,
+        roots=path_roots,
+        strict=false,
+      ) catch {
+        err => die_engine(err)
+      }
+      let trace_rows = @model.trace_lines(
+        recording_text,
+        observed_lines.join("\n") + "\n",
+        trace_diffs,
+        replay_timings,
+      )
+      for row in trace_rows {
+        eprint_line("moonbit-anything: trace " + row)
+      }
     }
     let wrote = observed_lines.length() - 1
     if parsed.has_flag("json") {

@@ -367,10 +367,11 @@ test "W154 / CS-159：-v 与 --verbose 等价解析且不进 positionals" {
 }
 
 ///|
-test "W156 / CS-161：--trace 仅 diff/gate 白名单，其它命令 Usage 2" {
+test "W156 / W157：--trace 仅 diff/gate/replay 白名单，其它命令 Usage 2" {
   let cases : Array[Array[String]] = [
     ["diff", "u", "--dir", "d", "--trace"],
     ["gate", "u", "--dir", "d", "--trace"],
+    ["replay", "r.jsonl", "--entry", "p.js", "--out", "o.jsonl", "--trace"],
   ]
   for args in cases {
     let parsed = @model.parse_args(args) catch {
