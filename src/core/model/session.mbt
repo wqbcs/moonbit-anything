@@ -342,3 +342,58 @@ pub fn session_tag_observed_line(
       )
   }
 }
+
+///|
+/// W199 / RF-55 / DR-34：合并各入口的 observed 动作行为一份会话 observed 文本。
+/// - `header_line` 必须可解析（`parse_header`）且 `unit`/`target` 与 session 一致；
+/// - `parts` 的入口名必须属于 `entries[].name` 且不得重复；缺少某入口的动作视为空；
+/// - 输出按 `entries` 顺序排列，动作行经 `session_tag_observed_line` 写入 `entry`，末尾带换行；
+/// - 非法 header / 未知或重复入口 / 非对象动作行 → `InvalidFormat` 4。
+pub fn session_merge_observed(
+  header_line : String,
+  parts : Array[(String, Array[String])],
+  manifest : SessionManifest,
+) -> String raise EngineError {
+  let header = parse_header(header_line)
+  if header.unit() != manifest.unit() {
+    raise error_invalid_format(
+      "recording", "录制 header unit 与 session unit 不一致（RF-54）",
+    )
+  }
+  if header.target() != manifest.target() {
+    raise error_invalid_format(
+      "recording", "录制 header target 与 session target 不一致（RF-54）",
+    )
+  }
+  let names : Array[String] = []
+  for entry in manifest.entries() {
+    names.push(entry.name())
+  }
+  let seen : Array[String] = []
+  for part in parts {
+    if !names.contains(part.0) {
+      raise error_invalid_format(
+        "action",
+        "parts 含未知入口（RF-55）: " + part.0,
+      )
+    }
+    if seen.contains(part.0) {
+      raise error_invalid_format(
+        "action",
+        "parts 入口重复（RF-55）: " + part.0,
+      )
+    }
+    seen.push(part.0)
+  }
+  let out_lines : Array[String] = [header_line]
+  for entry in manifest.entries() {
+    for part in parts {
+      if part.0 == entry.name() {
+        for line in part.1 {
+          out_lines.push(session_tag_observed_line(line, entry.name()))
+        }
+      }
+    }
+  }
+  out_lines.join("\n") + "\n"
+}

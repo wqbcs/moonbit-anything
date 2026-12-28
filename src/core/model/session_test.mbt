@@ -234,3 +234,64 @@ test "RF-55 session_tag_observed_line 写入/覆盖 entry 字段" {
     )
   }
 }
+
+///|
+test "RF-55 / DR-34 session_merge_observed 按入口顺序合并并写入 entry" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"demo\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let cli_lines : Array[String] = [
+    "{\"t\":\"call\",\"id\":\"c0002\",\"expect\":{\"exit\":0}}",
+  ]
+  let api_lines : Array[String] = [
+    "{\"t\":\"call\",\"id\":\"c0001\",\"expect\":{\"exit\":0}}", "{\"t\":\"call\",\"id\":\"c0003\",\"expect\":{\"exit\":1}}",
+  ]
+  let parts : Array[(String, Array[String])] = [
+    ("cli", cli_lines),
+    ("api", api_lines),
+  ]
+  let merged = @model.session_merge_observed(header, parts, multi)
+  let lines = merged.split("\n").collect().filter(s => !s.is_empty())
+  assert_eq(lines.length(), 4)
+  assert_true(lines[1].contains("\"c0001\""))
+  assert_true(lines[1].contains("\"entry\":\"api\""))
+  assert_true(lines[2].contains("\"c0003\""))
+  assert_true(lines[2].contains("\"entry\":\"api\""))
+  assert_true(lines[3].contains("\"c0002\""))
+  assert_true(lines[3].contains("\"entry\":\"cli\""))
+  let bad_parts : Array[(String, Array[String])] = [("ghost", api_lines)]
+  let (code, message) = try {
+    let _ = @model.session_merge_observed(header, bad_parts, multi)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code, 4)
+  assert_true(message.contains("parts 含未知入口"))
+  let dup_parts : Array[(String, Array[String])] = [
+    ("api", api_lines),
+    ("api", api_lines),
+  ]
+  let (code2, message2) = try {
+    let _ = @model.session_merge_observed(header, dup_parts, multi)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code2, 4)
+  assert_true(message2.contains("parts 入口重复"))
+  let wrong_header = header.replace(
+    old="\"unit\":\"demo\"",
+    new="\"unit\":\"other\"",
+  )
+  let (code3, message3) = try {
+    let _ = @model.session_merge_observed(wrong_header, parts, multi)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code3, 4)
+  assert_true(message3.contains("session unit 不一致"))
+}
