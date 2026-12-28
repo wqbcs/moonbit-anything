@@ -47,9 +47,9 @@ fn action_kind(value : Json) -> String raise EngineError {
         Some(kind) =>
           match kind {
             String(text) =>
-              match text {
-                "call" | "http" | "ctor" | "method" => text
-                _ =>
+              match ActionKind::parse(text) {
+                Some(kind) => kind.to_string()
+                None =>
                   raise error_invalid_format("action", "未知的 t: \{text}")
               }
             _ => raise error_invalid_format("action", "t 必须是字符串")

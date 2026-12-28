@@ -46,7 +46,7 @@
 
 ## 3. 新增动作种类 / 输入种类
 
-当前动作 `t`：`call`、`ctor`、`method`（stateful）、`http`；输入集 kind 同集合。新增种类（例如未来 websocket 或文件系统会话）需同时覆盖七件事：
+当前动作 `t`：`call`、`ctor`、`method`（stateful）、`http`；输入集 kind 同集合；封闭集见 `model/action_kind.mbt` 的 `ActionKind`（W171 / CS-176）。新增种类（例如未来 websocket 或文件系统会话）需同时覆盖七件事：
 
 1. **解析与校验**：`action.mbt` / `http_replay.mbt` / `stateful_plan.mbt` / `input_set.mbt` / `input_seed.mbt`（闭合集与错误带行号）。
 2. **比较**：`compare.mbt` / `compare_json.mbt` / `diff_kind.mbt`（差异归类，保持 VR-04 封闭集）。
@@ -56,7 +56,7 @@
 6. **契约/诊断/轨迹**：`contract.mbt`（保护文件范围）、`diagnostics.mbt`、`action_trace.mbt`。
 7. **文档/测试/样例**：`recording-format.md`（RF）、`driver-contract.md`（DR）、`verdict-rules.md`（VR）、示例 + CI。
 
-> 预留方向：将"按种类分发"逐步收敛为显式枚举分发函数（避免散落字符串比较）；新增种类前先评估是否可复用现有 `call` 的 argv/stdin/env 抽象。
+> 已落地（W171 / CS-176）：`ActionKind` 枚举收敛 `action.mbt`/`replay.mbt`/`fuzz.mbt` 的核心分发；剩余 `http_replay.mbt`/`stateful_plan.mbt`/`input_set.mbt` 的字符串比较后续迁移；新增种类前先评估是否可复用现有 `call` 的 argv/stdin/env 抽象。
 
 ## 4. 新增 `@1` schema / JSON 字段
 
@@ -82,4 +82,4 @@
 
 - 价值闭环不变：可信裁决 > 真跨语言 > 语言原生 > 本地优先；新能力不得削弱 `not_proven`/证据诚实。
 - 预留能力族：`setup` / `go` / `app record` / `app replay` / `obligations` / `prove`（v0.2+）；多文件/整应用录制；更多输入维度；多目标语言（ADR-0002 目前限定 MoonBit，变更须新 ADR）；远程/增量回放（需新 ADR）。
-- 架构预留：命令元数据表（已完成 W161）→ 按命令拆分 main 文件（W164 起：`commands_utility.mbt` 承载 6 个只读/工具命令；W165：`commands_evidence.mbt` 承载 coverage/confidence/next/drift；W166：`commands_quality.mbt` 承载 contract/reduce/mutate/bench；W167：`commands_runtime.mbt` 承载 bridge/fuzz/replay；W168：`commands_record.mbt` 承载 record；W169：`commands_diff.mbt` 承载 diff/gate；全部 20 个子命令实现已迁出 main；W170：`UnitContext` 收敛 10 个命令的命令头解析；main 仅保留启动/分派与共享助手）→ 动作种类分发表 / 平台抽象（再做多后端前必须完成）。
+- 架构预留：命令元数据表（已完成 W161）→ 按命令拆分 main 文件（W164 起：`commands_utility.mbt` 承载 6 个只读/工具命令；W165：`commands_evidence.mbt` 承载 coverage/confidence/next/drift；W166：`commands_quality.mbt` 承载 contract/reduce/mutate/bench；W167：`commands_runtime.mbt` 承载 bridge/fuzz/replay；W168：`commands_record.mbt` 承载 record；W169：`commands_diff.mbt` 承载 diff/gate；全部 20 个子命令实现已迁出 main；W170：`UnitContext` 收敛 10 个命令的命令头解析；main 仅保留启动/分派与共享助手）→ 动作种类封闭集 `ActionKind`（W171 已完成：核心解析/回放/变异分发；`http_replay`/`stateful_plan`/`input_set` 剩余字符串比较待迁）→ 平台抽象（再做多后端前必须完成）。

@@ -347,17 +347,15 @@ pub fn build_fuzz_plan(
         }
       _ => ""
     }
-    if kind == "call" {
-      has_call = true
-    } else if kind == "http" {
-      has_http = true
-    } else if kind == "ctor" || kind == "method" {
-      has_stateful = true
-    } else {
-      raise error_invalid_format(
-        "fuzz",
-        "第 \{index + 1} 行: fuzz 仅支持 call、http 或 stateful（ctor/method）录制（遇到 t=\{kind}）",
-      )
+    match ActionKind::parse(kind) {
+      Some(Call) => has_call = true
+      Some(Http) => has_http = true
+      Some(Ctor) | Some(Method) => has_stateful = true
+      None =>
+        raise error_invalid_format(
+          "fuzz",
+          "第 \{index + 1} 行: fuzz 仅支持 call、http 或 stateful（ctor/method）录制（遇到 t=\{kind}）",
+        )
     }
     actions.push(value)
     index = index + 1

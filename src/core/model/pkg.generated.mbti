@@ -548,6 +548,16 @@ pub struct Action(String, String)
 pub fn Action::id(Self) -> String
 pub fn Action::kind(Self) -> String
 
+pub(all) enum ActionKind {
+  Call
+  Ctor
+  Method
+  Http
+}
+pub fn ActionKind::is_stateful(Self) -> Bool
+pub fn ActionKind::parse(String) -> Self?
+pub fn ActionKind::to_string(Self) -> String
+
 pub struct BenchStats(Array[Int64], Int64, Int64)
 pub fn BenchStats::median_ms(Self) -> Int64
 pub fn BenchStats::min_ms(Self) -> Int64

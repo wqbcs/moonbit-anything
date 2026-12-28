@@ -307,8 +307,9 @@ pub fn recording_is_stateful(recording_text : String) -> Bool raise EngineError 
     let parsed = replay_action_json(lines[index], index)
     match parsed {
       { "t": String(kind), .. } =>
-        if kind == "ctor" || kind == "method" {
-          return true
+        match ActionKind::parse(kind) {
+          Some(Ctor) | Some(Method) => return true
+          _ => ()
         }
       _ => ()
     }
@@ -331,10 +332,10 @@ pub fn recording_kind_of(recording_text : String) -> String raise EngineError {
     let parsed = replay_action_json(lines[index], index)
     match parsed {
       { "t": String(action_kind), .. } =>
-        if action_kind == "http" {
-          return "http"
-        } else if action_kind == "ctor" || action_kind == "method" {
-          kind = "stateful"
+        match ActionKind::parse(action_kind) {
+          Some(Http) => return "http"
+          Some(Ctor) | Some(Method) => kind = "stateful"
+          _ => ()
         }
       _ => ()
     }
@@ -362,11 +363,13 @@ pub fn parse_stateful_actions(
         "录制第 \{index + 1} 行缺少 t 或 id",
       )
     }
-    if kind != "ctor" && kind != "method" {
-      raise error_invalid_format(
-        "recording",
-        "stateful 录制只允许 ctor/method 动作（遇到 t=\{kind}）",
-      )
+    match ActionKind::parse(kind) {
+      Some(Ctor) | Some(Method) => ()
+      _ =>
+        raise error_invalid_format(
+          "recording",
+          "stateful 录制只允许 ctor/method 动作（遇到 t=\{kind}）",
+        )
     }
     let input = match parsed {
       Object(map) =>
@@ -387,13 +390,16 @@ pub fn parse_stateful_actions(
 pub fn stateful_request_line(action : StatefulAction) -> String {
   let input = action.input()
   let req : Map[String, Json] = Map([])
-  if action.kind() == "ctor" {
-    req["op"] = Json::string("ctor")
-    req["class"] = Json::string(replay_string_field(input, "class"))
-  } else {
-    req["op"] = Json::string("method")
-    req["handle"] = Json::string(replay_string_field(input, "handle"))
-    req["method"] = Json::string(replay_string_field(input, "method"))
+  match ActionKind::parse(action.kind()) {
+    Some(Ctor) => {
+      req["op"] = Json::string("ctor")
+      req["class"] = Json::string(replay_string_field(input, "class"))
+    }
+    _ => {
+      req["op"] = Json::string("method")
+      req["handle"] = Json::string(replay_string_field(input, "handle"))
+      req["method"] = Json::string(replay_string_field(input, "method"))
+    }
   }
   let args : Array[Json] = match input {
     Object(map) =>
