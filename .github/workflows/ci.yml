@@ -1731,6 +1731,39 @@ jobs:
           test "$code" -eq 1
           grep -q '"schema": "moonbit-anything/proof@1"' .ci-setup/proof-report.json
 
+      - name: app replay session evidence (CS-199 / CS-198 / ADR-0020)
+        run: |
+          rm -rf .ci-app && mkdir -p .ci-app/hello
+          cp examples/hello/recording.jsonl .ci-app/hello/recording.jsonl
+          cat > .ci-app/hello/session.json <<'EOF'
+          {"schema":"moonbit-anything/session@1","unit":"hello","target":"js","entries":[{"name":"main","kind":"node","path":"examples/hello/port.js"}],"watch_files":[],"clock":"2026-01-01T00:00:00Z"}
+          EOF
+          moon run --target native cmd/moonbit-anything -- app replay hello --dir .ci-app/hello --out .ci-app/observed.jsonl --json > .ci-app/replay.json
+          grep -q '"schema": "moonbit-anything/app-replay@1"' .ci-app/replay.json
+          grep -q '"verdict": "pass"' .ci-app/replay.json
+          grep -q '"cases": 1' .ci-app/replay.json
+          grep -q '"entry":"main"' .ci-app/observed.jsonl
+          printf "console.log('wrong');\n" > .ci-app/wrong.js
+          cat > .ci-app/hello/session.json <<'EOF'
+          {"schema":"moonbit-anything/session@1","unit":"hello","target":"js","entries":[{"name":"main","kind":"node","path":".ci-app/wrong.js"}],"watch_files":[],"clock":"2026-01-01T00:00:00Z"}
+          EOF
+          set +e
+          moon run --target native cmd/moonbit-anything -- app replay hello --dir .ci-app/hello --out .ci-app/observed-fail.jsonl --json > .ci-app/replay-fail.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"verdict": "fail"' .ci-app/replay-fail.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- app record hello --dir .ci-app/hello
+          code=$?
+          set -e
+          test "$code" -eq 2
+          set +e
+          moon run --target native cmd/moonbit-anything -- app replay hello --dir .ci-app/hello --out .ci-app/hello/session.json --json > /dev/null
+          code=$?
+          set -e
+          test "$code" -eq 2
+
       - name: trace self-check (docs consistency)
         run: moon run --target native cmd/moonbit-anything -- trace --root . --check
 
