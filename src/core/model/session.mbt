@@ -397,3 +397,39 @@ pub fn session_merge_observed(
   }
   out_lines.join("\n") + "\n"
 }
+
+///|
+/// W200 / RF-55 / DR-33：会话回放输入计划——把会话录制拆成按 `entries` 顺序的
+/// `(入口名, 入口路径, 单入口录制文本)` 列表，供未来 `app replay` 逐入口调用既有回放器。
+/// - 录制先经 `session_validate_recording` 校验（header unit/target、动作 `entry` 归属）；
+/// - 每个子录制文本 = 原 header 行 + 该入口的动作行（保持原顺序；无动作时仅 header 行 + 换行）；
+/// - 入口路径原样返回 `entries[].path`（相对/占位符解析由调用方负责）。
+pub fn session_replay_inputs(
+  recording_text : String,
+  manifest : SessionManifest,
+) -> Array[(String, String, String)] raise EngineError {
+  let _ = session_validate_recording(recording_text, manifest)
+  let lines = split_text_lines(recording_text)
+  let header_line = lines[0]
+  let routed = session_route_actions(lines, manifest)
+  let out : Array[(String, String, String)] = []
+  for entry in manifest.entries() {
+    let mut actions : Array[String] = []
+    for pair in routed {
+      if pair.0 == entry.name() {
+        actions = pair.1
+      }
+    }
+    let mut sub = header_line
+    for line in actions {
+      sub = sub + "\n" + line
+    }
+    if actions.length() > 0 {
+      sub = sub + "\n"
+    } else {
+      sub = sub + "\n"
+    }
+    out.push((entry.name(), entry.path(), sub))
+  }
+  out
+}

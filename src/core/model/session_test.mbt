@@ -295,3 +295,38 @@ test "RF-55 / DR-34 session_merge_observed 按入口顺序合并并写入 entry"
   assert_eq(code3, 4)
   assert_true(message3.contains("session unit 不一致"))
 }
+
+///|
+test "RF-55 / DR-33 session_replay_inputs 按入口拆分单入口录制文本" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"},{\"name\":\"idle\",\"kind\":\"exec\",\"path\":\"i\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"demo\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let text = header +
+    "\n{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}" +
+    "\n{\"t\":\"call\",\"id\":\"c0002\",\"entry\":\"cli\",\"input\":{},\"expect\":{\"exit\":0}}" +
+    "\n{\"t\":\"call\",\"id\":\"c0003\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}\n"
+  let plans = @model.session_replay_inputs(text, multi)
+  assert_eq(plans.length(), 3)
+  assert_eq(plans[0].0, "api")
+  assert_eq(plans[0].1, "a.js")
+  assert_true(plans[0].2.contains("c0001"))
+  assert_true(plans[0].2.contains("c0003"))
+  assert_true(!plans[0].2.contains("c0002"))
+  assert_eq(plans[1].0, "cli")
+  assert_true(plans[1].2.contains("c0002"))
+  assert_eq(plans[2].0, "idle")
+  let idle_lines = plans[2].2.split("\n").collect().filter(s => !s.is_empty())
+  assert_eq(idle_lines.length(), 1)
+  assert_true(idle_lines[0].contains("\"t\":\"header\""))
+  let bad = text.replace(old="\"unit\":\"demo\"", new="\"unit\":\"other\"")
+  let (code, message) = try {
+    let _ = @model.session_replay_inputs(bad, multi)
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code, 4)
+  assert_true(message.contains("session unit 不一致"))
+}
