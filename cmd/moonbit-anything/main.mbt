@@ -185,6 +185,52 @@ fn diagnose_env_presence() -> Array[(String, Bool)] {
 }
 
 ///|
+/// W159 / CS-164：登记 `--diagnose` 上下文并预取探测值（diff/gate/drift 共用）。
+async fn diagnose_begin(unit : String, dir : String) -> Unit {
+  g_diagnose.enabled = true
+  g_diagnose.written = false
+  g_diagnose.unit = unit
+  g_diagnose.dir = dir
+  g_diagnose.moon = resolve_moon_version_now()
+  g_diagnose.moon_version_all = probe_moon_version_all_now()
+  g_diagnose.os = probe_platform_os_now()
+  g_diagnose.arch = probe_platform_arch_now()
+  g_diagnose.env_presence = diagnose_env_presence()
+}
+
+///|
+/// W159 / CS-164：成功路径写出诊断包（`--diagnose`；调用方提供 manifest 摘要、counts 与 recent_cases）。
+fn write_diagnostics_success(
+  unit~ : String,
+  target~ : String,
+  dir~ : String,
+  manifest_summary~ : Json?,
+  counts~ : @model.Counts,
+  recent_cases~ : Array[(String, String)],
+) -> Unit {
+  let pack = @model.diagnostics_json(
+    unit~,
+    target~,
+    manifest=manifest_summary,
+    counts~,
+    toolchain=@model.toolchain_json(
+      moon_version=g_diagnose.moon,
+      mbt_any_version="0.0.1",
+    ),
+    moon_version_all=g_diagnose.moon_version_all,
+    os=g_diagnose.os,
+    arch=g_diagnose.arch,
+    recent_cases~,
+    env_presence=g_diagnose.env_presence,
+  )
+  let path = dir + "/" + @model.diagnostics_file()
+  @model.write_text_file(path, pack.stringify(indent=2)) catch {
+    err => die_io("无法写入 " + path + ": " + err.message())
+  }
+  g_diagnose.written = true
+}
+
+///|
 /// W155 / CS-160：ER-12 错误退出（2/3/4）也尽力写出 `<unit>/diagnostics.json`：
 /// counts 全 0、recent_cases 为空（未完成评估）；manifest 尽力读取（缺失/损坏 → null）；
 /// 同一 `diagnostics@1` schema 与环境白名单；写盘失败静默（不掩盖原错误/退出码）。
@@ -1159,15 +1205,7 @@ async fn main {
     }
     // W155 / CS-160：ER-12 错误退出路径也落诊断包——先记住上下文并预取探测值
     if parsed.has_flag("diagnose") && !all_targets {
-      g_diagnose.enabled = true
-      g_diagnose.written = false
-      g_diagnose.unit = unit
-      g_diagnose.dir = dir
-      g_diagnose.moon = resolve_moon_version_now()
-      g_diagnose.moon_version_all = probe_moon_version_all_now()
-      g_diagnose.os = probe_platform_os_now()
-      g_diagnose.arch = probe_platform_arch_now()
-      g_diagnose.env_presence = diagnose_env_presence()
+      diagnose_begin(unit, dir)
     }
     let accepted = @model.resolve_accepted_count(
       parsed.flag("accept-known-diffs"),
@@ -1685,23 +1723,14 @@ async fn main {
         diag_observed,
         evaluation.cases(),
       )
-      let diag = @model.diagnostics_json(
+      write_diagnostics_success(
         unit~,
         target~,
-        manifest=diag_manifest_json,
+        dir~,
+        manifest_summary=diag_manifest_json,
         counts=evaluation.counts(),
-        toolchain=@model.toolchain_json(moon_version~, mbt_any_version="0.0.1"),
-        moon_version_all=g_diagnose.moon_version_all,
-        os=g_diagnose.os,
-        arch=g_diagnose.arch,
         recent_cases=diag_recent,
-        env_presence=g_diagnose.env_presence,
       )
-      let diag_path = dir + "/" + @model.diagnostics_file()
-      @model.write_text_file(diag_path, diag.stringify(indent=2)) catch {
-        err => die_io("无法写入 " + diag_path + ": " + err.message())
-      }
-      g_diagnose.written = true
     }
     exit_with(exit_code_for(evaluation.verdict()))
   }
@@ -2741,6 +2770,9 @@ async fn main {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
+    if parsed.has_flag("diagnose") {
+      diagnose_begin(unit, dir)
+    }
     let original_entry = match parsed.flag("original") {
       Some(path) => path
       None => die(2, "drift 需要 --original <entry>")
@@ -2788,12 +2820,14 @@ async fn main {
       err => die_engine_recording(err, drift_rec_path)
     }
     note_error_target(header.target())
+    let drift_timings : Array[Int64] = []
     let observed_lines = @harness.replay_to_observed_native(
       recording_text,
       original_entry,
       timeout_ms,
       watch_files~,
       roots=path_roots,
+      timings=drift_timings,
     ) catch {
       err => die_engine(err)
     }
@@ -2805,6 +2839,18 @@ async fn main {
       tolerance=float_tolerance,
     ) catch {
       err => die_engine(err)
+    }
+    // W159 / CS-164：drift --trace（ER-11）：逐 action 轨迹行写 stderr
+    if parsed.has_flag("trace") {
+      let trace_rows = @model.trace_lines(
+        recording_text,
+        observed_lines.join("\n") + "\n",
+        diffs,
+        drift_timings,
+      )
+      for row in trace_rows {
+        eprint_line("moonbit-anything: trace " + row)
+      }
     }
     let cases = if recording_lines.length() > 1 {
       recording_lines.length() - 1
@@ -2833,6 +2879,40 @@ async fn main {
       for pair in pairs {
         println("drift case " + pair.0 + ": " + pair.1)
       }
+    }
+    // W159 / CS-164：drift --diagnose 成功写入诊断包（counts = cases/matched/drifted）
+    if parsed.has_flag("diagnose") {
+      let diag_manifest : @model.Manifest? = Some(
+        load_manifest_checked(fs, dir, unit),
+      ) catch {
+        _ => {
+          let none : @model.Manifest? = None
+          none
+        }
+      }
+      let diag_manifest_json : Json? = match diag_manifest {
+        Some(m) => Some(@model.manifest_summary_of(m))
+        None => None
+      }
+      let drifted_cases = @model.drift_case_pairs(diffs).length()
+      let matched = if cases > drifted_cases {
+        cases - drifted_cases
+      } else {
+        0
+      }
+      let counts = @model.Counts::new(cases, matched, drifted_cases, 0, 0)
+      let recent = @model.diagnostics_recent_cases(
+        observed_lines.join("\n") + "\n",
+        diffs,
+      )
+      write_diagnostics_success(
+        unit=header.unit(),
+        target=header.target(),
+        dir~,
+        manifest_summary=diag_manifest_json,
+        counts~,
+        recent_cases=recent,
+      )
     }
     exit_with(if diffs.length() > 0 { 1 } else { 0 })
   }

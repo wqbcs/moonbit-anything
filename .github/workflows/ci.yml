@@ -1488,6 +1488,41 @@ jobs:
           test ! -f .ci-replay-plan.jsonl
           rm -f .ci-replay-trace.jsonl .ci-replay-trace.out .ci-replay-trace.err .ci-replay-bad.js .ci-replay-bad.jsonl .ci-replay-bad.out .ci-replay-bad.err .ci-replay-plan.out .ci-replay-plan.err
 
+      - name: drift --trace and --diagnose (W159 / CS-164)
+        run: |
+          rm -rf .ci-drift && mkdir -p .ci-drift
+          cp examples/hello/manifest.json examples/hello/recording.jsonl examples/hello/observed.jsonl .ci-drift/
+          moon run --target native cmd/moonbit-anything -- drift hello --dir .ci-drift --original examples/hello/port.js --trace --diagnose --json > .ci-drift/out.json 2> .ci-drift/err.txt
+          grep -q '"drifted": 0' .ci-drift/out.json
+          grep -q 'trace case=c0001 hit=true ms=' .ci-drift/err.txt
+          grep -q 'stdout=2:2689367b205c' .ci-drift/err.txt
+          ! grep -q 'ok' .ci-drift/err.txt
+          grep -q '"schema": "moonbit-anything/diagnostics@1"' .ci-drift/diagnostics.json
+          grep -q '"cases": 1' .ci-drift/diagnostics.json
+          grep -q '"matched": 1' .ci-drift/diagnostics.json
+          grep -q '"case_id": "c0001"' .ci-drift/diagnostics.json
+          # 漂移端口：drifted=1、hit=false、诊断包 diff=1
+          printf 'console.log("wrong")\n' > .ci-drift/bad.js
+          set +e
+          moon run --target native cmd/moonbit-anything -- drift hello --dir .ci-drift --original .ci-drift/bad.js --trace --diagnose --json > .ci-drift/bad.json 2> .ci-drift/bad.err
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"drifted": 1' .ci-drift/bad.json
+          grep -q 'trace case=c0001 hit=false ms=' .ci-drift/bad.err
+          grep -q '"diff": 1' .ci-drift/diagnostics.json
+          # 错误退出路径（坏录制 4）也写诊断包（counts 全 0）
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{not json}\n' > .ci-drift/recording.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- drift hello --dir .ci-drift --original examples/hello/port.js --diagnose --json > .ci-drift/err.json 2> .ci-drift/err.stderr
+          code=$?
+          set -e
+          test "$code" -eq 4
+          test ! -s .ci-drift/err.stderr
+          test -s .ci-drift/diagnostics.json
+          grep -q '"cases": 0' .ci-drift/diagnostics.json
+          grep -q '"recent_cases": \[\]' .ci-drift/diagnostics.json
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

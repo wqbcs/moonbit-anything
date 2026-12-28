@@ -429,3 +429,25 @@ test "W158 / CS-163：drift/mutate/bench 白名单接受 --float-tolerance" {
   }
   assert_true(message.contains("--float-tolerance"))
 }
+
+///|
+test "W159 / CS-164：drift 白名单接受 --trace 与 --diagnose" {
+  let parsed = @model.parse_args([
+    "drift", "u", "--dir", "d", "--original", "x.js", "--trace", "--diagnose",
+  ])
+  @model.validate_flags(parsed) catch {
+    _ => fail("validate_flags failed")
+  }
+  assert_true(parsed.has_flag("trace"))
+  assert_true(parsed.has_flag("diagnose"))
+  assert_true(@model.help_text().contains("--diagnose 写 diagnostics.json"))
+  // --diagnose 仍不是所有命令都接受（coverage → Usage 2）
+  let bad = @model.parse_args(["coverage", "u", "--dir", "d", "--diagnose"])
+  let message = try {
+    @model.validate_flags(bad)
+    "<no-error>"
+  } catch {
+    err => err.message()
+  }
+  assert_true(message.contains("--diagnose"))
+}

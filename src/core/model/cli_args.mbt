@@ -209,6 +209,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Drift =>
       [
         "dir", "root", "original", "json", "timeout", "target", "strict", "float-tolerance",
+        "trace", "diagnose",
       ]
     Mutate => ["dir", "root", "json", "target", "strict", "float-tolerance"]
     Inputs => ["seed", "unit", "out", "json"]
@@ -279,7 +280,7 @@ pub fn help_text() -> String {
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict；--json 输出 reduction@1）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict）",
-    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict；--float-tolerance <n>）",
+    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict；--float-tolerance <n>；--trace；--diagnose 写 diagnostics.json）",
     "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict；--float-tolerance <n>）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
     "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict；--float-tolerance <n>）",
