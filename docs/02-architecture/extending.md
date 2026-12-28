@@ -83,7 +83,7 @@
 - 价值闭环不变：可信裁决 > 真跨语言 > 语言原生 > 本地优先；新能力不得削弱 `not_proven`/证据诚实。
 - 预留能力族（`obligations` 已在 W185 / CS-192、`prove` 已在 W187 / CS-193、`setup` 已在 W188 / CS-194 实现，见 `cli-surface.md` §2；其余实现前规格草案与退出码见 §3.1，W181 / CS-186…CS-188，当前调用仍返回 `Usage` 2）：
   - `setup`：**已实现（W188 / CS-194）**——在已存在目录生成最小 `manifest.json` 骨架（`setup_manifest_text`），不构建、不回放、不给裁决（`commands_utility.mbt` `cmd_setup`；平台层无 mkdir）。
-  - `go`：编排入口 `record →（可选 bridge）→ gate`；任一步非零即停并透传退出码；最终裁决只来自 `gate`，禁止自造 pass。
+  - `go`：编排入口 `record →（可选 bridge）→ gate`；任一步非零即停并透传退出码；最终裁决只来自 `gate`，禁止自造 pass；W220 / CS-209 落实现前规格（仅 native；同 CLI 二进制顺序调用；`go@1` 报告；仍保留）。
   - `app record` / `app replay`：整应用（多入口/多进程/多文件）会话级录制与回放；在现有 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器上扩展会话级元数据（需新 ADR 与 RF/DR 扩展）；平台能力遵守 ADR-0018（业务纯函数不得新增 `#cfg`）；范围与最小切片见 ADR-0020（session@1 清单 + 动作行可选 `entry`；不做系统调用追踪/GUI/远程）；W193 已备 `model/session.mbt`（RF-54/55 解析与 entry 校验）；DR-33…DR-35（W194 规格先行）定会话级回放编排/观测/错误映射；W209 / CS-198 落 `app replay` 实现前规格（单入口回放复用 `session_replay_inputs` + native 回放器 + `session_merge_observed`）；W210 / CS-199 已实现 `app replay`；W217 / CS-206 已实现 `app record`（`commands_app.mbt` `cmd_app_record`：session 校验 + `record_from_observed` 保留 entry + recording/manifest/contract）；`app *` 不再保留（仅 `go` 保留）。
   - `obligations`：**已实现（W185 / CS-192）**——从已有证据产物枚举 12 条行为义务（只读；`status` 封闭集 `proven`/`unproven`/`excluded`；无证据不得 `proven`，CS-187；`commands_evidence.mbt` `cmd_obligations`）。
   - `prove`：**已实现（W187 / CS-193 / ADR-0019）**——汇总 `gate` 同源评估 + 契约 + fuzz + `obligations`（含 `build` 义务）合成证明结论；缺任一硬条件必须 `not_proven`/`fail`（CS-188）；声明端口包时复用 `gate_build_test`，否则固定 `not_proven`；不回放端口程序、不发网络（`commands_evidence.mbt` `cmd_prove`）。
