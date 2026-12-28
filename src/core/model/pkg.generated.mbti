@@ -56,6 +56,8 @@ pub fn default_recording_for(FileSystem, String, Manifest) -> (String, String) r
 
 pub fn default_unit_dir(String?, String) -> String
 
+pub fn default_unit_recording_paths(FileSystem, String) -> (String, String) raise EngineError
+
 pub fn diagnostics_file() -> String
 
 pub fn diagnostics_json(unit~ : String, target~ : String, manifest~ : @json.Json?, counts~ : Counts, toolchain~ : @json.Json, moon_version_all~ : String, os~ : String, arch~ : String, recent_cases~ : Array[(String, String)], env_presence~ : Array[(String, Bool)]) -> @json.Json
@@ -406,6 +408,8 @@ pub fn resolve_port_target(String?, String) -> String
 
 pub fn resolve_proxy_target(String?) -> String raise EngineError
 
+pub fn resolved_unit_dir(ParsedArgs, String?, String) -> String
+
 pub fn restore_path_placeholders(String, PathRoots) -> String
 
 pub fn run_all() -> Array[TacticResult] raise EngineError
@@ -493,6 +497,8 @@ pub fn trace_scan_ids(String) -> Array[String]
 pub fn trace_summary_lines(@json.Json) -> Array[String]
 
 pub fn truncate_capture(String, Int32) -> (String, Int32)
+
+pub fn unit_recording_paths(FileSystem, String, String, String?) -> (String, String) raise EngineError
 
 pub fn untyped_report(String) -> String raise EngineError
 

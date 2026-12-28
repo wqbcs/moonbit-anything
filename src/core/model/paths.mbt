@@ -63,3 +63,24 @@ pub fn port_target_note(eval_target : String, port_target : String) -> String? {
     )
   }
 }
+
+///|
+/// W164 / CS-169：unit 目录解析的纯函数入口（`--dir` 显式优先；否则 `--root`，
+/// 再否则 `env_root`（`MBT_ANY_ROOT`），最后默认 `.mbt-anything/units/<unit>`）。
+/// 把环境变量读取留在 CLI 层，本函数只做规则判定，便于 model 层单测。
+pub fn resolved_unit_dir(
+  parsed : ParsedArgs,
+  env_root : String?,
+  unit : String,
+) -> String {
+  match parsed.flag("dir") {
+    Some(custom) => custom
+    None => {
+      let root : String? = match parsed.flag("root") {
+        Some(custom) => Some(custom)
+        None => env_root
+      }
+      default_unit_dir(root, unit)
+    }
+  }
+}

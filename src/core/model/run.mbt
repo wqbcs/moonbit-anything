@@ -313,3 +313,42 @@ pub fn validate_recording_lines(
     err => raise error_with_file(err, file)
   }
 }
+
+///|
+/// W164 / CS-169：无 `--target` 时的默认录制/观测路径（legacy `recording.jsonl` 优先；
+/// 否则若 manifest 存在则走 `default_recording_for`（单 target 回退 recordings[T]；多 target 报 4））。
+/// 与 CLI 层 `default_recording_paths` 同语义，提取到 model 以便单测覆盖。
+pub fn default_unit_recording_paths(
+  fs : FileSystem,
+  dir : String,
+) -> (String, String) raise EngineError {
+  let default_rec = dir + "/" + recording_file()
+  if fs.exists(default_rec) {
+    return (default_rec, dir + "/" + observed_file())
+  }
+  if fs.exists(dir + "/" + manifest_file()) {
+    let manifest_text = fs.read(dir + "/" + manifest_file())
+    let manifest = parse_manifest(manifest_text, "")
+    let (recording_name, observed_name) = default_recording_for(
+      fs, dir, manifest,
+    )
+    (dir + "/" + recording_name, dir + "/" + observed_name)
+  } else {
+    (default_rec, dir + "/" + observed_file())
+  }
+}
+
+///|
+/// W164 / CS-169：unit 录制/观测路径解析（`--target` 显式 → `target_recording_paths`；
+/// 无 target → `default_unit_recording_paths`）。CLI 助手 `resolve_unit_paths` 的唯一实现。
+pub fn unit_recording_paths(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+  target_opt : String?,
+) -> (String, String) raise EngineError {
+  match target_opt {
+    Some(t) => target_recording_paths(fs, dir, unit, t)
+    None => default_unit_recording_paths(fs, dir)
+  }
+}

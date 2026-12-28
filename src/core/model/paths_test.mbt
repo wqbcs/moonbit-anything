@@ -60,3 +60,32 @@ test "CS-49 resolve_port_target / port_target_note" {
   )
   assert_eq(@model.port_target_note("native", "native"), None)
 }
+
+///|
+test "CS-169 resolved_unit_dir：--dir 优先，其次 --root，再 env_root，最后默认" {
+  let with_dir = @model.parse_args(["diff", "hello", "--dir", "custom/dir"]) catch {
+    _ => fail("parse failed")
+  }
+  assert_eq(
+    @model.resolved_unit_dir(with_dir, Some("env-root"), "hello"),
+    "custom/dir",
+  )
+  let with_root = @model.parse_args(["diff", "hello", "--root", "base"]) catch {
+    _ => fail("parse failed")
+  }
+  assert_eq(
+    @model.resolved_unit_dir(with_root, Some("env-root"), "hello"),
+    "base/.mbt-anything/units/hello",
+  )
+  let plain = @model.parse_args(["diff", "hello"]) catch {
+    _ => fail("parse failed")
+  }
+  assert_eq(
+    @model.resolved_unit_dir(plain, Some("env-root"), "hello"),
+    "env-root/.mbt-anything/units/hello",
+  )
+  assert_eq(
+    @model.resolved_unit_dir(plain, None, "hello"),
+    ".mbt-anything/units/hello",
+  )
+}
