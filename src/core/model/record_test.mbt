@@ -312,7 +312,7 @@ test "W55 / RF-16：parse_watch_files 解析与 record 写 watch_files" {
 }
 
 ///|
-test "W68 / W94 / CS-73 / CS-99 record 把 input.cwd/argv/env 中的环境根替换为占位符（stdin 不改）" {
+test "W68 / W94 / W176 / CS-73 / CS-99 / CS-181 record 把 input.cwd/argv/env/stdin 中的环境根替换为占位符" {
   let nl_text = @model.nl()
   let observed_out = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"w\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}" +
     nl_text +
@@ -334,8 +334,8 @@ test "W68 / W94 / CS-73 / CS-99 record 把 input.cwd/argv/env 中的环境根替
   assert_true(recording.contains("\"$ROOT/x\""))
   assert_true(recording.contains("\"$ROOT/data\""))
   assert_true(recording.contains("\"PLAIN\":\"v\""))
-  assert_true(recording.contains("\"/proj/in\""))
-  assert_true(!recording.contains("$ROOT/in"))
+  assert_true(recording.contains("\"$ROOT/in\""))
+  assert_true(!recording.contains("/proj/in"))
   assert_true(!recording.contains("/proj/work"))
   assert_true(!recording.contains("/proj/data"))
 }

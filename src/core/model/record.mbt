@@ -26,8 +26,8 @@ fn json_line(value : Json) -> String {
 }
 
 ///|
-/// W68 / CS-73 + W94 / CS-99：把动作 `input.cwd`/`input.argv` 字符串元素/`input.env` 值中的
-/// 环境根替换为占位符（`input.stdin` 为自由文本不改；无替换时不重建对象）。
+/// W68 / CS-73 + W94 / CS-99 + W176 / CS-181：把动作 `input.cwd`/`input.argv` 字符串元素/
+/// `input.env` 值/`input.stdin` 中的环境根替换为占位符（无替换时不重建对象）。
 fn placeholder_action_input(value : Json, roots : PathRoots) -> Json {
   match value {
     Object(map) =>
@@ -43,6 +43,20 @@ fn placeholder_action_input(value : Json, roots : PathRoots) -> Json {
                     if !cwd.is_empty() {
                       let replaced = placeholder_path_with(cwd, roots)
                       if replaced != cwd {
+                        changed = true
+                      }
+                      new_input[entry.0] = Json::string(replaced)
+                    } else {
+                      new_input[entry.0] = entry.1
+                    }
+                  _ => new_input[entry.0] = entry.1
+                }
+              "stdin" =>
+                match entry.1 {
+                  String(text) =>
+                    if !text.is_empty() {
+                      let replaced = placeholder_path_with(text, roots)
+                      if replaced != text {
                         changed = true
                       }
                       new_input[entry.0] = Json::string(replaced)

@@ -174,6 +174,7 @@ async fn run_one_shot(
   timeout_ms : Int32,
   cwd? : String,
   extra_env? : Map[String, String],
+  stdin_text? : String,
 ) -> ReplayOutcome {
   let dir = match cwd {
     Some(value) => value
@@ -183,7 +184,11 @@ async fn run_one_shot(
     Some(value) => value
     None => call.env()
   }
-  run_capture(program, args, call.stdin_text(), dir, env, timeout_ms)
+  let std_in = match stdin_text {
+    Some(value) => value
+    None => call.stdin_text()
+  }
+  run_capture(program, args, std_in, dir, env, timeout_ms)
 }
 
 ///|
@@ -355,6 +360,10 @@ pub async fn replay_to_observed_native(
       Some(r) => restore_env_placeholders(call.env(), r)
       None => call.env()
     }
+    let resolved_stdin = match roots {
+      Some(r) => @model.restore_path_placeholders(call.stdin_text(), r)
+      None => call.stdin_text()
+    }
     let is_js = @model.is_js_entry(entry)
     let outcome = try {
       if is_js {
@@ -369,6 +378,7 @@ pub async fn replay_to_observed_native(
           timeout_ms,
           cwd=resolved_cwd,
           extra_env=resolved_env,
+          stdin_text=resolved_stdin,
         )
       } else {
         run_one_shot(
@@ -378,6 +388,7 @@ pub async fn replay_to_observed_native(
           timeout_ms,
           cwd=resolved_cwd,
           extra_env=resolved_env,
+          stdin_text=resolved_stdin,
         )
       }
     } catch {
@@ -701,17 +712,16 @@ pub async fn replay_plan_native(
       Some(r) => restore_env_placeholders(item.env(), r)
       None => item.env()
     }
+    let resolved_stdin = match roots {
+      Some(r) => @model.restore_path_placeholders(item.stdin_text(), r)
+      None => item.stdin_text()
+    }
     let args : Array[String] = if is_js { [entry] } else { [] }
     for extra in resolved_argv {
       args.push(extra)
     }
     let outcome = run_capture(
-      program,
-      args,
-      item.stdin_text(),
-      resolved_cwd,
-      resolved_env,
-      timeout_ms,
+      program, args, resolved_stdin, resolved_cwd, resolved_env, timeout_ms,
     ) catch {
       err => ReplaySpawnFailed("回放进程异常：\{@debug.to_string(err)}")
     }

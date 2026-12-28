@@ -314,3 +314,59 @@ async test "W147 / CS-152 watch_snapshot/watch_restore 隔离残留文件" {
     _ => ()
   }
 }
+
+///|
+/// W176 / CS-181：内建回放的 `input.stdin` 占位符还原——one-shot 与计划项均把
+/// `$HOME`/`$ROOT`/`$TMP` 还原为当前环境根后喂给子进程（端口回显 stdin）。
+/// 无 node 环境（spawn-failed）跳过，不伪造通过。
+#cfg(target="native")
+async test "W176 / CS-181 stdin 占位符在 one-shot 与计划回放中还原" {
+  let recording = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"sd\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}\n{\"t\":\"call\",\"id\":\"c0001\",\"input\":{\"argv\":[],\"stdin\":\"$ROOT/in.txt\"},\"expect\":{\"exit\":0,\"stdout\":\"\",\"stderr\":\"\"}}\n"
+  let dir = @fs.tmpdir(prefix="harness-stdin-") catch {
+    _ => fail("tmpdir failed")
+  }
+  let port_path = dir + "/echo.js"
+  @fs.write_text(port_path, "process.stdin.pipe(process.stdout);") catch {
+    _ => fail("write port failed")
+  }
+  let roots = @model.PathRoots::new("", dir, "")
+  let lines = @harness.replay_to_observed_native(
+    recording,
+    port_path,
+    20000,
+    roots~,
+  ) catch {
+    _ => fail("replay failed")
+  }
+  let plan = "{\"schema\":\"moonbit-anything/input-set@1\",\"unit\":\"sd\",\"target\":\"js\",\"items\":[{\"id\":\"c9001\",\"kind\":\"argv\",\"argv\":[],\"stdin\":\"$ROOT/in.txt\"}]}"
+  let plan_lines = @harness.replay_plan_native(
+    recording,
+    plan,
+    port_path,
+    20000,
+    roots~,
+  ) catch {
+    _ => fail("plan replay failed")
+  }
+  @fs.remove(dir, recursive=true, allow_missing=true) catch {
+    _ => ()
+  }
+  if lines.length() < 2 || plan_lines.length() < 2 {
+    fail("replay 未返回动作行")
+  }
+  if lines[1].contains("spawn-failed") || plan_lines[1].contains("spawn-failed") {
+    fail("需要 node 环境（spawn-failed）")
+  }
+  let stdout_part = match lines[1].split_once("\"stdout\":") {
+    Some((_, rest)) => rest.to_owned()
+    None => ""
+  }
+  assert_true(stdout_part.contains("in.txt"))
+  assert_true(!stdout_part.contains("$ROOT"))
+  let plan_stdout_part = match plan_lines[1].split_once("\"stdout\":") {
+    Some((_, rest)) => rest.to_owned()
+    None => ""
+  }
+  assert_true(plan_stdout_part.contains("in.txt"))
+  assert_true(!plan_stdout_part.contains("$ROOT"))
+}
