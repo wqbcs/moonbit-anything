@@ -368,6 +368,8 @@ pub fn proxy_target_url(String, String?) -> String?
 
 pub fn record_from_observed(String, unit~ : String, entry_path~ : String, watch_files~ : Array[String], moon_version~ : String, clock? : String, created_at? : String, nondeterministic? : Array[String], port? : String, port_target? : String, bridge? : @json.Json, input_source? : @json.Json, existing_targets? : Array[String], existing_recordings? : Map[String, String], roots? : PathRoots) -> RecordedFiles raise EngineError
 
+pub fn record_mode_flag_error(ParsedArgs, RecordMode) -> String?
+
 pub fn record_report_json(unit~ : String, target~ : String, mode~ : String, actions~ : Int32, recording~ : String, manifest~ : String, contract~ : String) -> @json.Json
 
 pub fn recording_file() -> String
@@ -409,6 +411,10 @@ pub fn resolve_port_dir(String?, String?) -> String?
 pub fn resolve_port_target(String?, String) -> String
 
 pub fn resolve_proxy_target(String?) -> String raise EngineError
+
+pub fn resolve_record_mode(ParsedArgs) -> RecordMode raise EngineError
+
+pub fn resolve_record_plan(ParsedArgs) -> RecordPlan raise EngineError
 
 pub fn resolve_target_mode(ParsedArgs) -> TargetMode raise EngineError
 
@@ -792,6 +798,21 @@ pub fn PlanItem::stdin_text(Self) -> String
 
 pub struct ProxyCapture(String, String, Array[(String, String)], Bytes, Int32, Array[(String, String)], Bytes)
 pub fn ProxyCapture::new(String, String, Array[(String, String)], Bytes, Int32, Array[(String, String)], Bytes) -> Self
+
+pub(all) enum RecordMode {
+  RecordProxy
+  RecordInputs
+  RecordObserved
+}
+pub fn RecordMode::is_inputs(Self) -> Bool
+pub fn RecordMode::is_proxy(Self) -> Bool
+pub fn RecordMode::parse(String) -> Self?
+pub fn RecordMode::to_string(Self) -> String
+
+pub struct RecordPlan(String, String, RecordMode)
+pub fn RecordPlan::entry(Self) -> String
+pub fn RecordPlan::mode(Self) -> RecordMode
+pub fn RecordPlan::observed(Self) -> String
 
 pub struct RecordedFiles(String, String)
 pub fn RecordedFiles::manifest_text(Self) -> String

@@ -17,31 +17,15 @@ async fn cmd_record(
   g_error_mode.unit = unit
   let record_started = @async.now()
   progress_begin("record")
-  let proxy_mode = parsed.has_flag("http-proxy")
+  let record_plan = @model.resolve_record_plan(parsed) catch {
+    err => die_engine(err)
+  }
+  let mode = record_plan.mode()
+  let proxy_mode = mode.is_proxy()
+  let inputs_mode = mode.is_inputs()
   let inputs_path_opt = parsed.flag("inputs")
-  let inputs_mode = inputs_path_opt is Some(_)
-  if proxy_mode && inputs_mode {
-    die(2, "record 的 --http-proxy 与 --inputs 不能同时使用")
-  }
-  let entry_path = match parsed.flag("entry") {
-    Some(path) => path
-    None => die(2, "record 需要 --entry <port.js>")
-  }
-  let observed_path = match parsed.flag("observed") {
-    Some(path) => path
-    None =>
-      if proxy_mode {
-        die(
-          2, "record --http-proxy 需要 --observed <observed.jsonl>（捕获输出路径）",
-        )
-      } else if inputs_mode {
-        die(
-          2, "record --inputs 需要 --observed <observed.jsonl>（观测输出路径）",
-        )
-      } else {
-        die(2, "record 需要 --observed <observed.jsonl>")
-      }
-  }
+  let entry_path = record_plan.entry()
+  let observed_path = record_plan.observed()
   let dir = resolve_dir_for(parsed, unit)
   let fs = @model.default_filesystem()
   // W46：重录时保留既有 manifest 的 watch_files/port/port_target
@@ -129,8 +113,9 @@ async fn cmd_record(
       clock~,
     )
   } else if inputs_mode {
-    if parsed.has_flag("save-cases") || parsed.has_flag("synthetic") {
-      die(2, "--save-cases/--synthetic 仅与 --http-proxy 同用（RF-20）")
+    match @model.record_mode_flag_error(parsed, mode) {
+      Some(message) => die(2, message)
+      None => ()
     }
     let target = @model.resolve_proxy_target(parsed.flag("target")) catch {
       err => die_engine(err)
@@ -180,13 +165,9 @@ async fn cmd_record(
     captured = observed_lines.length() - 1
     observed_text = observed_lines.join("\n") + "\n"
   } else {
-    if parsed.flag("target") is Some(_) {
-      die(
-        2, "record --target 仅与 --http-proxy/--inputs 同用（CS-28/CS-32）",
-      )
-    }
-    if parsed.has_flag("save-cases") || parsed.has_flag("synthetic") {
-      die(2, "--save-cases/--synthetic 仅与 --http-proxy 同用（RF-20）")
+    match @model.record_mode_flag_error(parsed, mode) {
+      Some(message) => die(2, message)
+      None => ()
     }
     observed_text = fs.read(observed_path) catch { err => die_engine(err) }
   }
@@ -303,13 +284,7 @@ async fn cmd_record(
   }
   progress_end("record", record_started)
   if parsed.has_flag("json") {
-    let record_mode = if proxy_mode {
-      "http-proxy"
-    } else if inputs_mode {
-      "inputs"
-    } else {
-      "observed"
-    }
+    let record_mode = mode.to_string()
     let record_lines = @model.split_text_lines(files.recording_text())
     let record_actions = if record_lines.length() > 0 {
       record_lines.length() - 1
