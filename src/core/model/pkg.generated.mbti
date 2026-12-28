@@ -26,7 +26,9 @@ pub fn bridge_source_recording_path(FileSystem, String, String, target? : String
 
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
 
-pub fn build_obligations_report(unit~ : String, target~ : String, coverage~ : Coverage, error_covered~ : Int32, evidence~ : Array[(String, String)], observed~ : Bool, fuzz~ : FuzzSummary, contract_signed~ : Bool) -> ObligationsReport
+pub fn build_obligations_report(unit~ : String, target~ : String, coverage~ : Coverage, error_covered~ : Int32, evidence~ : Array[(String, String)], observed~ : Bool, fuzz~ : FuzzSummary, contract_signed~ : Bool, build? : BuildEvidence) -> ObligationsReport
+
+pub fn build_proof_report(unit~ : String, target~ : String, evaluation~ : Evaluation, obligations~ : ObligationsReport, contract_signed~ : Bool, build~ : BuildEvidence, evidence_refs~ : Array[String], moon_version~ : String, mbt_any_version~ : String) -> ProofReport
 
 pub fn build_report(unit~ : String, target~ : String, verdict~ : Verdict, counts~ : Array[Int32], loosened~ : Array[String], not_proven~ : Array[String], skipped_reasons~ : Array[(String, String)], diffs~ : Array[CaseDiff], toolchain~ : @json.Json, warnings? : Array[@json.Json]) -> @json.Json
 
@@ -608,6 +610,13 @@ pub fn BenchStats::median_ms(Self) -> Int64
 pub fn BenchStats::min_ms(Self) -> Int64
 pub fn BenchStats::runs_ms(Self) -> Array[Int64]
 
+pub struct BuildEvidence(Bool, Bool, String, String)
+pub fn BuildEvidence::checked(Self) -> Bool
+pub fn BuildEvidence::detail(Self) -> String
+pub fn BuildEvidence::new(Bool, Bool, String, String) -> Self
+pub fn BuildEvidence::ok(Self) -> Bool
+pub fn BuildEvidence::target(Self) -> String
+
 pub struct BuildOutcome(Bool, String)
 pub fn BuildOutcome::first_error(Self) -> String
 pub fn BuildOutcome::new(Bool, String) -> Self
@@ -628,6 +637,7 @@ pub(all) enum Command {
   Bridge
   Coverage
   Obligations
+  Prove
   Confidence
   Fuzz
   Scan
@@ -827,12 +837,13 @@ pub struct NotProven(Int32, Int32, Array[String], Array[String], Bool)
 pub fn NotProven::lines(Self) -> Array[String]
 pub fn NotProven::new(Int32, Int32, Array[String], Array[String], Bool) -> Self
 
-pub struct ObligationsReport(@json.Json, Int32, Int32, Int32, Array[String])
+pub struct ObligationsReport(@json.Json, Int32, Int32, Int32, Array[String], Array[String])
 pub fn ObligationsReport::excluded(Self) -> Int32
 pub fn ObligationsReport::json(Self) -> @json.Json
 pub fn ObligationsReport::lines(Self) -> Array[String]
 pub fn ObligationsReport::proven(Self) -> Int32
 pub fn ObligationsReport::unproven(Self) -> Int32
+pub fn ObligationsReport::unproven_lines(Self) -> Array[String]
 
 pub struct ParsedArgs(Command, Map[String, String], Array[String])
 pub fn ParsedArgs::command(Self) -> Command
@@ -852,6 +863,11 @@ pub fn PlanItem::cwd(Self) -> String
 pub fn PlanItem::env(Self) -> Map[String, String]
 pub fn PlanItem::id(Self) -> String
 pub fn PlanItem::stdin_text(Self) -> String
+
+pub struct ProofReport(@json.Json, String, Array[String])
+pub fn ProofReport::json(Self) -> @json.Json
+pub fn ProofReport::not_proven(Self) -> Array[String]
+pub fn ProofReport::verdict(Self) -> String
 
 pub struct ProxyCapture(String, String, Array[(String, String)], Bytes, Int32, Array[(String, String)], Bytes)
 pub fn ProxyCapture::new(String, String, Array[(String, String)], Bytes, Int32, Array[(String, String)], Bytes) -> Self

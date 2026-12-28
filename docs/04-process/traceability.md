@@ -64,7 +64,8 @@
 | `src/core/model/fuzz_options.mbt` | CS-190：fuzz 必填项与选项组合（FuzzOptions + resolve_fuzz_options） | `fuzz_options_test.mbt` 2 个 |
 | `src/core/model/replay_options.mbt` | CS-190：replay 必填项与 --trace/--plan 互斥（ReplayOptions + resolve_replay_options + validate_replay_trace） | `replay_options_test.mbt` 2 个 |
 | `src/core/model/command_options.mbt` | CS-191：reduce/bench/drift/inputs 必填项与数值选项（ReduceOptions/BenchOptions/DriftOptions/InputsOptions + resolve_*） | `command_options_test.mbt` 4 个 |
-| `src/core/model/obligations.mbt` | CS-187 / CS-192：行为义务清单（ObligationsReport + build_obligations_report） | `obligations_test.mbt` 2 个 |
+| `src/core/model/obligations.mbt` | CS-187 / CS-192 / CS-193：行为义务清单（ObligationsReport + build_obligations_report + BuildEvidence） | `obligations_test.mbt` 2 个 |
+| `src/core/model/proof.mbt` | CS-188 / CS-193：证明汇总裁决（ProofReport + build_proof_report） | `proof_test.mbt` 3 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -306,10 +307,11 @@
 | W184 reduce/bench/drift/inputs 必填项收口（IP-184 / CS-191） | CS-191：`model/command_options.mbt` `ReduceOptions`/`BenchOptions`/`DriftOptions`/`InputsOptions` + 四个 `resolve_*`；`commands_quality`/`commands_evidence`/`commands_utility` 改用纯函数 | `command_options_test.mbt` 4 则（有效值/缺省/缺失与非法消息）；CLI 实测 5 例非法输入 exit 2 同消息；`moon test` js 468/468、native 488/488；`trace --check` 全零；远端 CI 未运行 |
 | W185 obligations 命令实现（IP-185 / CS-192） | CS-187/CS-192：`model/obligations.mbt` `ObligationsReport` + `build_obligations_report` + `obligations_summary_line`；`cli_args` `Command::Obligations` + 白名单 + 帮助、`is_reserved_command` 移除；`cmd_obligations(parsed, path_roots)` | `obligations_test.mbt` 2 则、`cli_args_test.mbt` 扩展（命令数 21/保留 4 个/白名单）；CLI 实测 hello 人读与 JSON exit 1、`--bogus` 2；`moon test` js 470/470、native 490/490；`trace --check` 全零；远端 CI 未运行 |
 | W186 ADR-0019 prove 构建证据归属（IP-186 / CS-188） | CS-188：`docs/adr/0019-obligations-proof-boundary.md`（方案 A：声明端口包时复用 `gate_build_test` 作为 `build` 义务；否则固定 `not_proven`；`proof@1` 增 `build` 字段）；`cli-surface.md` CS-188 改写与 §3.1 prove 行、extending §7、architecture 注记同步 | 文档-only（无代码/测试变更）；`trace --check` exit 0（docs=62）；`moon test` 不变 js 470/470、native 490/490；`prove` 实测 exit 2；远端 CI 未运行 |
+| W187 prove 命令实现（IP-187 / CS-193 / ADR-0019） | CS-188/CS-193：`model/proof.mbt` `ProofReport` + `build_proof_report`；`model/obligations.mbt` `BuildEvidence` + `build?` 第 13 条义务 + `unproven_lines`；`cli_args` `Command::Prove` + 白名单 + 帮助、`is_reserved_command` 移除；`commands_evidence.mbt` `cmd_prove(parsed, path_roots)` | `proof_test.mbt` 3 则、`cli_args_test.mbt` 扩展（命令数 22/保留 3 个/白名单）；CLI 实测 hello 人读/JSON exit 1；`moon test` js 473/473、native 493/493；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**470 个共享测试**（js 470/470、native 490/490；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 470/470、native 490/490；静态统计（`trace`）tests=473 files=81、rules=551、mentioned=356、untraced=195、dangling_rules=0、dangling_test_files=0、docs=62（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**473 个共享测试**（js 473/473、native 493/493；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 473/473、native 493/493；静态统计（`trace`）tests=476 files=82、rules=552、mentioned=357、untraced=195、dangling_rules=0、dangling_test_files=0、docs=62（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

@@ -285,6 +285,23 @@ moonbit-anything obligations <unit> [--dir <dir>] [--root <dir>] [--target <js|n
 
 > 实现状态（2026-12-25，W185 / CS-192）：12 条义务固定顺序：`observed`、`error-branches`、`dimension:argv|stdin|env`、`surface:files|http|exit|stdout|stderr`、`new-input`、`contract`；无动作时维度/错误分支为 `excluded`，无 `observed.jsonl` 时 `observed` 与错误分支不得 `proven`；fuzz 未跑或 `mismatches>0` 为 `unproven`；契约未签名/缺文件为 `unproven`（校验不匹配仍 `Contract` 4）；人读输出摘要行 `obligations: unit=… target=… proven=… unproven=… excluded=…` + 逐条 `  <status> <id> (<surface>): <evidence>` 行。
 
+### `prove`
+```
+moonbit-anything prove <unit> [--dir <dir>] [--root <dir>] [--target <js|native>] [--port <port-dir>] [--strict] [--float-tolerance <n>] [--accept-known-diffs <n>] [--report <path>] [--json]
+```
+证明汇总裁决（CS-188 / CS-193 / ADR-0019，W187 从预留列表实现）：不隐式回放端口程序、不发网络；声明端口包（`--port`/`manifest.port`）时执行与 `gate` 同源的构建/测试（`build` 义务，失败 → `fail`），未声明端口包固定 `not_proven`。硬条件：契约已签名且校验通过 + 评估非 `fail`/`error` + `obligations` 无 `unproven`（含 `build`）。`verdict=proven` 退出 0；`not_proven`/`fail` 退出 1。`--report <path>` 写 `proof@1` 文件；`--json` 输出 `proof@1`：
+
+```json
+{ "schema": "moonbit-anything/proof@1", "unit": "my-node-cli", "target": "js", "verdict": "not_proven",
+  "not_proven": ["new-input：fuzz 未运行", "build：端口构建/测试：未执行（未声明端口包；--port 或 manifest.port 可提供）"],
+  "obligations": { "proven": 10, "unproven": 3, "excluded": 0 },
+  "build": { "checked": false, "ok": false, "target": "js" },
+  "evidence_refs": ["manifest.json", "recording.jsonl", "observed.jsonl", "contract.json"],
+  "toolchain": { "moon": "0.x.y", "mbt_any": "0.1.0" } }
+```
+
+> 实现状态（2026-12-25，W187 / CS-193 / ADR-0019）：`commands_evidence.mbt` 的 `cmd_prove(parsed, path_roots)`；`model/proof.mbt` `ProofReport`/`build_proof_report`；`model/obligations.mbt` 增 `BuildEvidence` 与可选 `build?` 义务（第 13 条，仅 `prove` 传入）；`cli_args` 新增 `Command::Prove`；人读输出 `prove: unit=… target=… verdict=…` + 未证明逐条 + `obligations:`/`build:` 摘要行；契约校验不匹配仍 `Contract` 4。
+
 ### `info`
 ```
 moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
@@ -300,11 +317,11 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 
 ## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
 
-`setup`、`go`、`app *`、`prove`。
+`setup`、`go`、`app *`。
 
-> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项；`obligations` 已在 §2 实现（W185 / CS-192），不再属于保留项。
+> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项；`obligations` 已在 §2 实现（W185 / CS-192），不再属于保留项；`prove` 已在 §2 实现（W187 / CS-193 / ADR-0019），不再属于保留项。
 
-### 3.1 预留能力族规格草案（v0.2+；`obligations` 已实现，见 §2；其余尚未实现；W181 / CS-186…CS-188）
+### 3.1 预留能力族规格草案（v0.2+；`obligations`/`prove` 已实现，见 §2；其余尚未实现；W181 / CS-186…CS-188）
 
 对齐 rust-anything 的"全项目转换"能力（`setup` / `go` / 整应用 / 义务→证明链），记录**预留命令的实现前契约**：当前 CLI 仍按 §3 返回 `Usage`（2）；本表的形态/输入/输出/退出码为草案，解除保留须先在本节落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并移出 §3 列表，再改代码（CS-186）。接口草案与扩展纪律见 `docs/02-architecture/extending.md` §7；`prove` 的构建证据归属与 `proof@1` 的 `build` 字段见 ADR-0019。
 
@@ -313,13 +330,12 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | `setup` | 本地初始化：探测工具链（复用 `doctor` 口径，ADR-0012）并生成 unit 模板/manifest 骨架；**不构建、不回放、不给裁决** | 目标目录、样例/语言选择 | 写入的模板文件清单（人读或 `--json`） | 0 成功；1 必需项缺失（同 `doctor`）；2 Usage；3 Io/Toolchain；4 InvalidFormat | `doctor`/`info` 口径、ADR-0012、ADR-0005（本地优先） |
 | `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 20 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010 |
 | `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | 新 ADR（整应用录制格式与边界）、DR 扩展、ADR-0018 平台策略、`proc_capture` 复用 |
-| `prove` | 汇总裁决：把 `gate` 评估 + 覆盖/置信 + 契约 + fuzz + `obligations` 合成单一"已证明/未证明"结论；不隐式回放端口程序、不发网络，构建/测试证据归属见 ADR-0019；缺任一硬条件必须 `not_proven`（CS-188） | unit、`--dir`/`--root`、`--target <js\|native>`、`--port <port-dir>`、`--strict`/`--float-tolerance`/`--accept-known-diffs`（同 gate 透传）、`--report`、`--json` | `proof@1`（草案）：`{schema, unit, target, verdict, not_proven, obligations, evidence_refs, toolchain}` | 0 `proven`；1 `not_proven` 或 `fail`；2 Usage；3 Io/Toolchain；4 InvalidFormat | `obligations`、`gate` 全部证据面、`contract`（CT-03/CT-05/CT-07）、selftest 16 类纪律 |
 
 | 规则 | 内容 |
 | --- | --- |
-| CS-186 | 保留命令当前契约与解除条件：`setup`/`go`/`app *`/`prove` 调用必须返回 `Usage`（2）且 stderr 含"未实现的子命令"与命令名（由 `is_reserved_command` 识别，区别于拼写错误的"未知子命令"）；不得写文件、不得启动子进程、不得发起网络；解除保留必须"先规格后代码"——先在 `cli-surface.md` §3.1 落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并把该命令移出 §3 保留列表，再改代码与测试 |
+| CS-186 | 保留命令当前契约与解除条件：`setup`/`go`/`app *` 调用必须返回 `Usage`（2）且 stderr 含"未实现的子命令"与命令名（由 `is_reserved_command` 识别，区别于拼写错误的"未知子命令"）；不得写文件、不得启动子进程、不得发起网络；解除保留必须"先规格后代码"——先在 `cli-surface.md` §3.1 落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并把该命令移出 §3 保留列表，再改代码与测试 |
 | CS-187 | `obligations` 口径（W185 / CS-192 实现）：每条义务含 `id`/`surface`/`status`/`evidence`；`status` 封闭集为 `proven`/`unproven`/`excluded`；`proven` 必须能回指真实 `case_id` 或证据文件（同 CS-08 精神），无证据一律 `unproven`；只读取 unit 目录内已有产物（manifest/录制/observed/fuzz/contract/known-diffs），不对原程序/端口执行构建或回放、不发网络；`--json` schema 为 `moonbit-anything/obligations@1`（只增不改） |
-| CS-188 | `prove` 草案口径（ADR-0019 细化，尚未实现）：`prove <unit>` 不隐式回放端口程序、不发网络；可解析端口包（`--port`/`manifest.port`）时复用 `gate` 同源的 `moon build --release` + `moon test` 作为 `build` 义务（失败 → `fail`；未声明端口包 → 固定 `not_proven`「端口构建/测试：未执行…」）；仅当契约已签名且校验通过、评估非 `fail`（无硬失败差异、fuzz 无 `mismatches>0`、无疑似硬编码）、`obligations` 无 `unproven`（含 `build` 义务）才可 `verdict=proven`；任一硬条件不满足必须给 `not_proven`（硬失败差异给 `fail`）并在 `not_proven[]` 写明缺什么；`proof@1` 在草案字段上增 `build` 证据字段（`{checked, ok, target, detail?}`）；退出码 0=`proven`、1=`not_proven`/`fail`、2=Usage、3=Io/Toolchain、4=InvalidFormat |
+| CS-188 | `prove` 口径（W187 / CS-193 实现；ADR-0019）：`prove <unit> [--dir <dir>] [--root <dir>] [--target <js\|native>] [--port <port-dir>] [--strict] [--float-tolerance <n>] [--accept-known-diffs <n>] [--report <path>] [--json]`；声明端口包（`--port`/`manifest.port`）时复用 `gate_build_test`（`moon build --release` + `moon test`）作为 `build` 义务，未声明端口包固定 `not_proven`「端口构建/测试：未执行…」；不隐式回放端口程序、不发网络；`verdict=proven` 仅当契约已签名且校验通过、评估非 `fail`/`error`、`obligations` 无 `unproven`（含 `build`）且构建测试通过；否则 `not_proven`（硬失败/构建失败 `fail`）并在 `not_proven[]` 逐条列缺口；`proof@1` 在草案字段上增 `build:{checked,ok,target,detail?}`；退出码 0=`proven`、1=`not_proven`/`fail`、2=Usage、3=Io/Toolchain、4=InvalidFormat |
 
 ## 4. 环境变量
 
@@ -369,6 +385,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | schema | 产出 | 关键字段 / 备注 |
 | --- | --- | --- |
 | `moonbit-anything/obligations@1` | `obligations --json` | `{schema,unit,target,observed,summary{proven,unproven,excluded},obligations[{id,surface,status,evidence}]}`（CS-187 / CS-192） |
+| `moonbit-anything/proof@1` | `prove --json` / `--report` | `{schema,unit,target,verdict,not_proven,obligations{proven,unproven,excluded},build{checked,ok,target,detail?},evidence_refs,toolchain}`（CS-188 / CS-193） |
 | `moonbit-anything/coverage@1` | `coverage` / `confidence` | `{unit,target,observed,error_branches,dimensions,surfaces,evidence,fuzz}`；`confidence` 叠加 `verdict`/`not_proven`（CS-09） |
 | `moonbit-anything/next@1` | `next --json` | `{unit,target,verdict,fuzz,steps:[{id,reason,command}]}`（CS-39） |
 | `moonbit-anything/drift@1` | `drift --json` | `{unit,target,cases,drifted,drifted_cases}`（CS-40） |
@@ -568,6 +585,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-190 | W183：`fuzz`/`replay` 必填项与选项组合校验下沉 model——新增 `model/fuzz_options.mbt`（`FuzzOptions`（`plan_path`/`entries`/`json_output`）+ `resolve_fuzz_options(parsed)`：`--plan` 缺省 → `Usage` 2「fuzz 需要 --plan <输出路径>」，`--original`/`--port` 只给一个 → `Usage` 2「fuzz 的 --original 与 --port 必须同时提供」，`--json` 未同时提供回放对 → `Usage` 2「fuzz 的 --json 需要 --original 与 --port」）与 `model/replay_options.mbt`（`ReplayOptions`（`recording_path`/`entry`/`out_path`）+ `resolve_replay_options(parsed)`：缺录制路径/`--entry`/`--out` → `Usage` 2 同旧消息；`validate_replay_trace(parsed)`：`--trace` 与 `--plan` 互斥 → `Usage` 2 同旧消息）；`commands_runtime.mbt` 的 `cmd_fuzz`/`cmd_replay` 改用这些纯函数（校验顺序与消息不变）；`fuzz_options_test`/`replay_options_test` 各 2 则 |
 | CS-191 | W184：`reduce`/`bench`/`drift`/`inputs` 必填项与数值选项统一收口——新增 `model/command_options.mbt`（`ReduceOptions`（original/port/out_path/budget/per_input）+ `resolve_reduce_options`（校验顺序 `--original`→`--port`→`--out`→`--budget`→`--per-input`）；`BenchOptions`（original/port/repeat）+ `resolve_bench_options`；`DriftOptions`（original/timeout_ms）+ `resolve_drift_options`；`InputsOptions`（seed/unit/out_path）+ `resolve_inputs_options`（空白值视为缺失））；`commands_quality.mbt`（reduce/bench）、`commands_evidence.mbt`（drift）、`commands_utility.mbt`（inputs）改用这些纯函数（校验顺序与消息不变）；`command_options_test` 4 则 |
 | CS-192 | W185：`obligations` 从预留列表实现（CS-186 流程）——`obligations <unit> [--dir <dir>] [--root <dir>] [--target <js\|native>] [--strict] [--json]`；`model/obligations.mbt`（`ObligationsReport` + `build_obligations_report` + `obligations_summary_line`）从 `Coverage`/证据/fuzz/契约校验推导 12 条义务（`observed`、`error-branches`、`dimension:argv\|stdin\|env`、`surface:files\|http\|exit\|stdout\|stderr`、`new-input`、`contract`；无动作 → `excluded`；无观测不得 `proven`；fuzz 未跑或 `mismatches>0` → `unproven`；契约未签名 → `unproven`）；存在 `unproven` → 退出码 1，否则 0；`cli_args` 新增 `Command::Obligations`（白名单 dir/root/json/target/strict，`is_reserved_command` 移除 obligations）；`commands_evidence.mbt` `cmd_obligations(parsed, path_roots)`；`obligations_test` 2 则、`cli_args_test` 扩展（命令数 21） |
+| CS-193 | W187：`prove` 从预留列表实现（CS-186 流程 / ADR-0019）——`model/proof.mbt`（`ProofReport` + `build_proof_report`：硬条件=契约已签通过 + 评估非 fail/error + `obligations` 无 `unproven`（含 `build`）；`proof@1` 字段 schema/unit/target/verdict/not_proven/obligations/build/evidence_refs/toolchain）；`model/obligations.mbt` 新增 `BuildEvidence`（checked/ok/target/detail）与 `build_obligations_report(build?)` 第 13 条 `build` 义务 + `ObligationsReport::unproven_lines`；`commands_evidence.mbt` `cmd_prove(parsed, path_roots)`（`--port`/`manifest.port` 时 `gate_build_test`，`--report` 写盘，`--json` 输出 proof@1）；`cli_args` 新增 `Command::Prove`（白名单 dir/root/json/target/port/strict/float-tolerance/accept-known-diffs/report）并从 `is_reserved_command` 移除；`proof_test` 3 则、`cli_args_test` 扩展（命令数 22、保留 3 个） |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

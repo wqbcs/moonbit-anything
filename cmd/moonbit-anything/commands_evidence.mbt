@@ -554,3 +554,181 @@ fn cmd_obligations(
   }
   exit_with(0)
 }
+
+///|
+/// W187 / CS-188 / ADR-0019：`prove <unit>` —— 证明汇总裁决（契约 + 评估 + 义务 + 构建证据）。
+/// 声明端口包时复用 `gate_build_test` 作为 `build` 义务；不隐式回放端口程序、不发网络。
+/// `verdict=proven` 退出 0，否则 1。
+async fn cmd_prove(
+  parsed : @model.ParsedArgs,
+  path_roots : @model.PathRoots,
+) -> Unit {
+  let ctx = unit_context(parsed)
+  let ctx = ctx.with_target(parsed, "prove")
+  let unit = ctx.unit
+  let dir = ctx.dir
+  let fs = ctx.fs
+  let target_opt = ctx.target
+  let accepted = @model.resolve_accepted_count(
+    parsed.flag("accept-known-diffs"),
+  ) catch {
+    err => die_engine(err)
+  }
+  let float_tolerance = @model.resolve_float_tolerance(
+    parsed.flag("float-tolerance"),
+  ) catch {
+    err => die_engine(err)
+  }
+  let target_name = match target_opt {
+    Some(t) => t
+    None => recording_header_target(fs, dir) catch { err => die_engine(err) }
+  }
+  note_error_target(target_name)
+  let fuzz_scoped = @model.load_fuzz_summary(fs, dir, unit, target=target_name) catch {
+    err => die_engine(err)
+  }
+  let manifest = load_manifest_checked(fs, dir, unit) catch {
+    err => die_engine(err)
+  }
+  let contract_signed = gate_verify_contract(fs, dir, unit, manifest) catch {
+    err => die_engine(err)
+  }
+  let port_dir = @model.resolve_port_dir(parsed.flag("port"), manifest.port())
+  let port_source = resolve_port_source(port_dir, None, fs)
+  let moon_version = resolve_moon_version_now()
+  let evaluation = @model.run_unit(
+    fs,
+    dir,
+    unit,
+    true,
+    true,
+    moon_version~,
+    mbt_any_version=@model.mbt_any_version(),
+    accepted_count=accepted,
+    allow_fallback=false,
+    target?=target_opt,
+    tolerance=float_tolerance,
+    roots=path_roots,
+    strict=parsed.has_flag("strict"),
+    port_source?,
+    fuzz=fuzz_scoped,
+  ) catch {
+    err => die_engine(err)
+  }
+  let build_evidence : @model.BuildEvidence = match port_dir {
+    None => @model.BuildEvidence::new(false, false, target_name, "")
+    Some(_) => {
+      let build_target = @model.resolve_port_target(
+        manifest.port_target(),
+        target_name,
+      )
+      let (build_ok, tests_ok, detail) = gate_build_test(port_dir, build_target)
+      @model.BuildEvidence::new(
+        true,
+        build_ok && tests_ok,
+        build_target,
+        detail,
+      )
+    }
+  }
+  let (analysis, rec_unit, rec_target, observed_present) = analyze_unit_coverage(
+    fs,
+    dir,
+    unit,
+    path_roots,
+    target?=target_opt,
+    strict=parsed.has_flag("strict"),
+  ) catch {
+    err => die_engine(err)
+  }
+  let obligations = @model.build_obligations_report(
+    unit=rec_unit,
+    target=rec_target,
+    coverage=analysis.coverage(),
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=observed_present,
+    fuzz=fuzz_scoped,
+    contract_signed~,
+    build=build_evidence,
+  )
+  let (proof_rec_path, proof_obs_path) = resolve_unit_paths(
+    fs, dir, unit, target_opt,
+  )
+  let evidence_refs : Array[String] = [@model.manifest_file()]
+  if fs.exists(proof_rec_path) {
+    evidence_refs.push(proof_rec_path)
+  }
+  if fs.exists(proof_obs_path) {
+    evidence_refs.push(proof_obs_path)
+  }
+  if fs.exists(dir + "/contract.json") {
+    evidence_refs.push(dir + "/contract.json")
+  }
+  let kd_path = dir + "/" + @model.known_diffs_file()
+  if fs.exists(kd_path) {
+    evidence_refs.push(kd_path)
+  }
+  for name in @model.fuzz_evidence_files(fs, dir, manifest.targets()) {
+    evidence_refs.push(dir + "/" + name)
+  }
+  let proof = @model.build_proof_report(
+    unit=rec_unit,
+    target=rec_target,
+    evaluation~,
+    obligations~,
+    contract_signed~,
+    build=build_evidence,
+    evidence_refs~,
+    moon_version~,
+    mbt_any_version=@model.mbt_any_version(),
+  )
+  match parsed.flag("report") {
+    Some(path) =>
+      @model.write_text_file(path, proof.json().stringify(indent=2) + "\n") catch {
+        err => die_io("无法写入 " + path + ": " + err.message())
+      }
+    None => ()
+  }
+  if parsed.has_flag("json") {
+    println(proof.json().stringify(indent=2))
+  } else {
+    println(
+      "prove: unit=" +
+      rec_unit +
+      " target=" +
+      rec_target +
+      " verdict=" +
+      proof.verdict(),
+    )
+    if proof.not_proven().length() > 0 {
+      println("未证明：")
+      for line in proof.not_proven() {
+        println("  - " + line)
+      }
+    }
+    println(
+      "obligations: proven=" +
+      obligations.proven().to_string() +
+      " unproven=" +
+      obligations.unproven().to_string() +
+      " excluded=" +
+      obligations.excluded().to_string(),
+    )
+    let build_line = if build_evidence.checked() {
+      if build_evidence.ok() {
+        "proven"
+      } else {
+        "fail"
+      }
+    } else {
+      "unproven"
+    }
+    println("build: " + build_line + " target=" + build_evidence.target())
+  }
+  if proof.verdict() == "proven" {
+    exit_with(0)
+  } else {
+    exit_with(1)
+  }
+}

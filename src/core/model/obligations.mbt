@@ -45,8 +45,51 @@ fn first_error_case(evidence : Array[(String, String)]) -> String? {
 }
 
 ///|
-/// 义务清单报告：字段顺序 json, proven, unproven, excluded, lines。
-pub struct ObligationsReport(Json, Int32, Int32, Int32, Array[String])
+/// W187 / CS-188 / ADR-0019：构建/测试证据（`prove` 的 `build` 义务输入）。
+/// 字段顺序：checked（是否声明端口包并执行了构建/测试）、ok（构建与测试是否通过）、
+/// target（构建 target）、detail（失败详情，空串表示无）。
+pub struct BuildEvidence(Bool, Bool, String, String)
+
+///|
+pub fn BuildEvidence::new(
+  checked : Bool,
+  ok : Bool,
+  target : String,
+  detail : String,
+) -> BuildEvidence {
+  BuildEvidence(checked, ok, target, detail)
+}
+
+///|
+pub fn BuildEvidence::checked(self : BuildEvidence) -> Bool {
+  self.0
+}
+
+///|
+pub fn BuildEvidence::ok(self : BuildEvidence) -> Bool {
+  self.1
+}
+
+///|
+pub fn BuildEvidence::target(self : BuildEvidence) -> String {
+  self.2
+}
+
+///|
+pub fn BuildEvidence::detail(self : BuildEvidence) -> String {
+  self.3
+}
+
+///|
+/// 义务清单报告：字段顺序 json, proven, unproven, excluded, lines, unproven_lines。
+pub struct ObligationsReport(
+  Json,
+  Int32,
+  Int32,
+  Int32,
+  Array[String],
+  Array[String],
+)
 
 ///|
 pub fn ObligationsReport::json(self : ObligationsReport) -> Json {
@@ -75,6 +118,14 @@ pub fn ObligationsReport::lines(self : ObligationsReport) -> Array[String] {
 }
 
 ///|
+/// 未证明义务清单（`id：evidence`），供 `prove` 的 `not_proven[]` 直接引用。
+pub fn ObligationsReport::unproven_lines(
+  self : ObligationsReport,
+) -> Array[String] {
+  self.5
+}
+
+///|
 /// 由已有证据推导义务清单：
 /// - `observed`：观测文件是否存在（无观测不得声称覆盖）；
 /// - `error-branches`：带 `error` 的录制动作（无 → `excluded`，全盖 → `proven`）；
@@ -91,6 +142,7 @@ pub fn build_obligations_report(
   observed~ : Bool,
   fuzz~ : FuzzSummary,
   contract_signed~ : Bool,
+  build? : BuildEvidence,
 ) -> ObligationsReport {
   let entries : Array[(String, String, String, String)] = []
   if observed {
@@ -211,16 +263,45 @@ pub fn build_obligations_report(
       ("contract", "contract", "unproven", "未签名或缺少 contract.json"),
     )
   }
+  match build {
+    Some(be) =>
+      if be.checked() && be.ok() {
+        entries.push(
+          (
+            "build",
+            "build",
+            "proven",
+            "moon build/test 通过（target=" + be.target() + "）",
+          ),
+        )
+      } else if be.checked() {
+        let detail = if be.detail() == "" {
+          "构建/测试失败"
+        } else {
+          be.detail()
+        }
+        entries.push(("build", "build", "unproven", detail))
+      } else {
+        entries.push(
+          (
+            "build", "build", "unproven", "端口构建/测试：未执行（未声明端口包；--port 或 manifest.port 可提供）",
+          ),
+        )
+      }
+    None => ()
+  }
   let mut proven = 0
   let mut unproven = 0
   let mut excluded = 0
   let items : Array[Json] = []
   let lines : Array[String] = []
+  let unproven_lines : Array[String] = []
   for entry in entries {
     if entry.2 == "proven" {
       proven += 1
     } else if entry.2 == "unproven" {
       unproven += 1
+      unproven_lines.push(entry.0 + "：" + entry.3)
     } else {
       excluded += 1
     }
@@ -240,7 +321,14 @@ pub fn build_obligations_report(
   root["observed"] = Json::boolean(observed)
   root["summary"] = Json::object(summary)
   root["obligations"] = Json::array(items)
-  ObligationsReport(Json::object(root), proven, unproven, excluded, lines)
+  ObligationsReport(
+    Json::object(root),
+    proven,
+    unproven,
+    excluded,
+    lines,
+    unproven_lines,
+  )
 }
 
 ///|

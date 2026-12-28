@@ -843,6 +843,9 @@ async fn main {
   if command == "obligations" {
     cmd_obligations(parsed, path_roots)
   }
+  if command == "prove" {
+    cmd_prove(parsed, path_roots)
+  }
   if command == "confidence" {
     cmd_confidence(parsed, path_roots)
   }

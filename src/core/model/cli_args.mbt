@@ -9,6 +9,7 @@ pub(all) enum Command {
   Bridge
   Coverage
   Obligations
+  Prove
   Confidence
   Fuzz
   Scan
@@ -36,6 +37,7 @@ pub fn Command::to_string(self : Command) -> String {
     Bridge => "bridge"
     Coverage => "coverage"
     Obligations => "obligations"
+    Prove => "prove"
     Confidence => "confidence"
     Fuzz => "fuzz"
     Scan => "scan"
@@ -64,6 +66,7 @@ pub fn Command::parse(raw : String) -> Command {
     "bridge" => Bridge
     "coverage" => Coverage
     "obligations" => Obligations
+    "prove" => Prove
     "confidence" => Confidence
     "fuzz" => Fuzz
     "scan" => Scan
@@ -115,12 +118,12 @@ pub fn ParsedArgs::positionals(self : ParsedArgs) -> Array[String] {
 }
 
 ///|
-/// W181 / CS-186：v0.2+ 预留命令（`setup`/`go`/`app *`/`prove`，见 `cli-surface.md` §3；
-/// `obligations` 已在 W185 / CS-192 实现，不再属于保留命令）。
+/// W181 / CS-186：v0.2+ 预留命令（`setup`/`go`/`app *`，见 `cli-surface.md` §3；
+/// `obligations`（W185）与 `prove`（W187）已实现，不再属于保留命令）。
 /// 保留命令与拼写错误分开提示：仍为 `Usage`（退出码 2），但消息为“未实现的子命令”。
 pub fn is_reserved_command(name : String) -> Bool {
   match name {
-    "setup" | "go" | "app" | "prove" => true
+    "setup" | "go" | "app" => true
     _ => false
   }
 }
@@ -251,6 +254,16 @@ fn command_specs() -> Array[CommandSpec] {
       flags: ["dir", "root", "json", "target", "strict"],
       help: [
         "  obligations <unit> 行为义务清单（只读已有证据；--json 输出 obligations@1；--target <js|native>；--strict）",
+      ],
+    },
+    {
+      command: Command::Prove,
+      flags: [
+        "dir", "root", "json", "target", "port", "strict", "float-tolerance", "accept-known-diffs",
+        "report",
+      ],
+      help: [
+        "  prove <unit>       证明汇总裁决（契约+评估+义务+构建证据；--json 输出 proof@1；--target <js|native>；--port <port-dir>；--strict；--float-tolerance <n>；--accept-known-diffs <n>；--report <path>）",
       ],
     },
     {
