@@ -1523,6 +1523,34 @@ jobs:
           grep -q '"cases": 0' .ci-drift/diagnostics.json
           grep -q '"recent_cases": \[\]' .ci-drift/diagnostics.json
 
+      - name: diagnose pack for confidence and next (W160 / CS-165)
+        run: |
+          rm -rf .ci-diag-cn && mkdir -p .ci-diag-cn
+          cp examples/hello/manifest.json examples/hello/recording.jsonl examples/hello/observed.jsonl .ci-diag-cn/
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-diag-cn --diagnose --json > .ci-diag-cn/conf.json
+          grep -q '"schema": "moonbit-anything/coverage@1"' .ci-diag-cn/conf.json
+          test -s .ci-diag-cn/diagnostics.json
+          grep -q '"schema": "moonbit-anything/diagnostics@1"' .ci-diag-cn/diagnostics.json
+          grep -q '"cases": 1' .ci-diag-cn/diagnostics.json
+          grep -q '"matched": 1' .ci-diag-cn/diagnostics.json
+          grep -q '"case_id": "c0001"' .ci-diag-cn/diagnostics.json
+          moon run --target native cmd/moonbit-anything -- next hello --dir .ci-diag-cn --diagnose --json > .ci-diag-cn/next.json
+          grep -q '"schema": "moonbit-anything/next@1"' .ci-diag-cn/next.json
+          grep -q '"matched": 1' .ci-diag-cn/diagnostics.json
+          # 错误退出路径（坏录制 4）也写诊断包（counts 全 0）
+          rm -rf .ci-diag-cn-err && mkdir -p .ci-diag-cn-err
+          cp examples/hello/manifest.json examples/hello/observed.jsonl .ci-diag-cn-err/
+          printf '{"t":"header","schema":"moonbit-anything/recording@1","unit":"hello","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}\n{not json}\n' > .ci-diag-cn-err/recording.jsonl
+          set +e
+          moon run --target native cmd/moonbit-anything -- confidence hello --dir .ci-diag-cn-err --diagnose --json > .ci-diag-cn-err/out.json 2> .ci-diag-cn-err/err.txt
+          code=$?
+          set -e
+          test "$code" -eq 4
+          test ! -s .ci-diag-cn-err/err.txt
+          test -s .ci-diag-cn-err/diagnostics.json
+          grep -q '"cases": 0' .ci-diag-cn-err/diagnostics.json
+          grep -q '"recent_cases": \[\]' .ci-diag-cn-err/diagnostics.json
+
       - name: gate --target all uses manifest recordings (CS-22 / W54)
         run: |
           rm -rf .ci-all && mkdir -p .ci-all

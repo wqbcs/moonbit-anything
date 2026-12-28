@@ -185,7 +185,7 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Confidence =>
       [
         "dir", "root", "json", "accept-known-diffs", "float-tolerance", "target",
-        "strict",
+        "strict", "diagnose",
       ]
     Fuzz =>
       [
@@ -205,7 +205,9 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Contract => ["dir", "root", "write", "json"]
     Trace => ["root", "json", "check"]
     Next =>
-      ["dir", "root", "json", "port", "float-tolerance", "target", "strict"]
+      [
+        "dir", "root", "json", "port", "float-tolerance", "target", "strict", "diagnose",
+      ]
     Drift =>
       [
         "dir", "root", "original", "json", "timeout", "target", "strict", "float-tolerance",
@@ -272,14 +274,14 @@ pub fn help_text() -> String {
     "  selftest           植入造假端口并验证工具会拒绝（16 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
     "  info [unit]        打印工具链版本与支持的 target（--json；给 unit 时附 manifest 摘要）",
     "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>；--strict）",
-    "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict）",
+    "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
     "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>；--json 输出 bridge@1）",
     "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json（--json 输出 fuzz@1）；--target <js|native>；--strict",
     "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
     "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict；--json 输出 reduction@1）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
-    "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict）",
+    "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
     "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict；--float-tolerance <n>；--trace；--diagnose 写 diagnostics.json）",
     "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict；--float-tolerance <n>）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",

@@ -451,3 +451,21 @@ test "W159 / CS-164：drift 白名单接受 --trace 与 --diagnose" {
   }
   assert_true(message.contains("--diagnose"))
 }
+
+///|
+test "W160 / CS-165：confidence/next 白名单接受 --diagnose" {
+  let cases : Array[Array[String]] = [
+    ["confidence", "u", "--dir", "d", "--diagnose"],
+    ["next", "u", "--dir", "d", "--diagnose"],
+  ]
+  for args in cases {
+    let parsed = @model.parse_args(args) catch {
+      _ => fail("parse_args failed")
+    }
+    @model.validate_flags(parsed) catch {
+      _ => fail("validate_flags failed")
+    }
+    assert_true(parsed.has_flag("diagnose"))
+  }
+  assert_true(@model.help_text().contains("--diagnose 写 diagnostics.json"))
+}

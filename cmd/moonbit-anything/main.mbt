@@ -231,6 +231,29 @@ fn write_diagnostics_success(
 }
 
 ///|
+/// W160 / CS-165：读取单 target 评估的 observed 文本（供 `--diagnose` 的 recent_cases；尽力而为，失败返回空串）。
+fn diagnose_observed_text(
+  fs : @model.FileSystem,
+  dir : String,
+  unit : String,
+  target_opt : String?,
+) -> String {
+  let paths = match target_opt {
+    Some(t) =>
+      @model.target_recording_paths(fs, dir, unit, t) catch {
+        _ => ("", "")
+      }
+    None => default_recording_paths(fs, dir) catch { _ => ("", "") }
+  }
+  if paths.1.is_empty() {
+    return ""
+  }
+  fs.read(paths.1) catch {
+    _ => ""
+  }
+}
+
+///|
 /// W155 / CS-160：ER-12 错误退出（2/3/4）也尽力写出 `<unit>/diagnostics.json`：
 /// counts 全 0、recent_cases 为空（未完成评估）；manifest 尽力读取（缺失/损坏 → null）；
 /// 同一 `diagnostics@1` schema 与环境白名单；写盘失败静默（不掩盖原错误/退出码）。
@@ -2500,6 +2523,9 @@ async fn main {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
+    if parsed.has_flag("diagnose") {
+      diagnose_begin(unit, dir)
+    }
     let accepted = @model.resolve_accepted_count(
       parsed.flag("accept-known-diffs"),
     ) catch {
@@ -2632,6 +2658,24 @@ async fn main {
         fuzz_scoped,
       )
     }
+    // W160 / CS-165：confidence --diagnose 成功写诊断包（counts 来自 evaluation）
+    if parsed.has_flag("diagnose") {
+      let diag_manifest_json : Json? = Some(
+        @model.manifest_summary_of(conf_manifest),
+      )
+      let recent = @model.diagnostics_recent_cases(
+        diagnose_observed_text(fs, dir, unit, target_opt),
+        evaluation.cases(),
+      )
+      write_diagnostics_success(
+        unit=rec_header.unit(),
+        target=rec_header.target(),
+        dir~,
+        manifest_summary=diag_manifest_json,
+        counts=evaluation.counts(),
+        recent_cases=recent,
+      )
+    }
     exit_with(exit_code_for(evaluation.verdict()))
   }
   if command == "next" {
@@ -2644,6 +2688,9 @@ async fn main {
     let dir = match parsed.flag("dir") {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
+    }
+    if parsed.has_flag("diagnose") {
+      diagnose_begin(unit, dir)
     }
     let fs = @model.default_filesystem()
     let target_opt = optional_single_target(parsed, "next")
@@ -2756,6 +2803,24 @@ async fn main {
         println("   run: " + step.command())
         index = index + 1
       }
+    }
+    // W160 / CS-165：next --diagnose 成功写诊断包（counts 来自 evaluation）
+    if parsed.has_flag("diagnose") {
+      let diag_manifest_json : Json? = Some(
+        @model.manifest_summary_of(manifest),
+      )
+      let recent = @model.diagnostics_recent_cases(
+        diagnose_observed_text(fs, dir, unit, target_opt),
+        evaluation.cases(),
+      )
+      write_diagnostics_success(
+        unit~,
+        target~,
+        dir~,
+        manifest_summary=diag_manifest_json,
+        counts=evaluation.counts(),
+        recent_cases=recent,
+      )
     }
     exit_with(0)
   }
