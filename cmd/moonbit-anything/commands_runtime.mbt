@@ -229,22 +229,12 @@ async fn cmd_fuzz(
   ) catch {
     err => die_engine(err)
   }
-  let plan_path = match parsed.flag("plan") {
-    Some(path) => path
-    None => die(2, "fuzz 需要 --plan <输出路径>")
+  let fuzz_options = @model.resolve_fuzz_options(parsed) catch {
+    err => die_engine(err)
   }
-  let run_entries : (String, String)? = match
-    (parsed.flag("original"), parsed.flag("port")) {
-    (Some(original_entry), Some(port_entry)) =>
-      Some((original_entry, port_entry))
-    (None, None) => None
-    _ => die(2, "fuzz 的 --original 与 --port 必须同时提供")
-  }
-  let json_output = parsed.has_flag("json")
-  match (json_output, run_entries) {
-    (true, None) => die(2, "fuzz 的 --json 需要 --original 与 --port")
-    _ => ()
-  }
+  let plan_path = fuzz_options.plan_path()
+  let run_entries = fuzz_options.entries()
+  let json_output = fuzz_options.json_output()
   let ctx = ctx.with_target(parsed, "fuzz")
   let fs = ctx.fs
   let target_opt = ctx.target
@@ -375,27 +365,18 @@ async fn cmd_replay(
   parsed : @model.ParsedArgs,
   path_roots : @model.PathRoots,
 ) -> Unit {
-  let positionals = parsed.positionals()
-  if positionals.length() == 0 {
-    die(2, "replay 需要 <recording.jsonl> 路径")
+  let replay_options = @model.resolve_replay_options(parsed) catch {
+    err => die_engine(err)
   }
-  let recording_path = positionals[0]
-  let entry = match parsed.flag("entry") {
-    Some(path) => path
-    None => die(2, "replay 需要 --entry <path>")
-  }
-  let out_path = match parsed.flag("out") {
-    Some(path) => path
-    None => die(2, "replay 需要 --out <observed.jsonl>")
-  }
+  let recording_path = replay_options.recording_path()
+  let entry = replay_options.entry()
+  let out_path = replay_options.out_path()
   let timeout_ms = @model.resolve_timeout(parsed.flag("timeout")) catch {
     err => die_engine(err)
   }
   // W157 / CS-162：replay --trace 仅支持录制驱动回放（计划项无录制期望可比）
-  if parsed.has_flag("trace") && parsed.flag("plan") is Some(_) {
-    die(
-      2, "replay --trace 仅支持录制驱动回放（与 --plan 互斥；计划回放无录制期望可比）",
-    )
+  @model.validate_replay_trace(parsed) catch {
+    err => die_engine(err)
   }
   let fs = @model.default_filesystem()
   let watch_files : Array[String]? = match parsed.flag("watch-files") {

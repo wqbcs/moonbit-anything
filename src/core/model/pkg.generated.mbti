@@ -406,6 +406,8 @@ pub fn resolve_budget(String?) -> Int32 raise EngineError
 
 pub fn resolve_float_tolerance(String?) -> Double raise EngineError
 
+pub fn resolve_fuzz_options(ParsedArgs) -> FuzzOptions raise EngineError
+
 pub fn resolve_max_report(String?) -> Int32 raise EngineError
 
 pub fn resolve_moon_version(String?, String) -> String
@@ -425,6 +427,8 @@ pub fn resolve_record_options(ParsedArgs, Manifest?) -> RecordOptions raise Engi
 pub fn resolve_record_plan(ParsedArgs) -> RecordPlan raise EngineError
 
 pub fn resolve_repeat(String?) -> Int32 raise EngineError
+
+pub fn resolve_replay_options(ParsedArgs) -> ReplayOptions raise EngineError
 
 pub fn resolve_target_mode(ParsedArgs) -> TargetMode raise EngineError
 
@@ -533,6 +537,8 @@ pub fn validate_flags(ParsedArgs) -> Unit raise EngineError
 pub fn validate_pin_clock(String) -> String raise EngineError
 
 pub fn validate_recording_lines(Array[String], String, validate_handles? : Bool) -> Unit raise EngineError
+
+pub fn validate_replay_trace(ParsedArgs) -> Unit raise EngineError
 
 pub fn validate_save_cases(Bool, Bool) -> Unit raise EngineError
 
@@ -714,6 +720,11 @@ pub fn FileSystem::new((String) -> String raise EngineError, (String) -> Bool) -
 pub fn FileSystem::read(Self, String) -> String raise EngineError
 pub fn FileSystem::with_override(Self, String, String) -> Self
 
+pub struct FuzzOptions(String, (String, String)?, Bool)
+pub fn FuzzOptions::entries(Self) -> (String, String)?
+pub fn FuzzOptions::json_output(Self) -> Bool
+pub fn FuzzOptions::plan_path(Self) -> String
+
 pub struct FuzzSummary(Bool, Int32, Int32, String)
 pub fn FuzzSummary::cases(Self) -> Int32
 pub fn FuzzSummary::for_target(Self, String) -> Self
@@ -868,6 +879,11 @@ pub fn ReplayCall::env(Self) -> Map[String, String]
 pub fn ReplayCall::id(Self) -> String
 pub fn ReplayCall::input(Self) -> @json.Json
 pub fn ReplayCall::stdin_text(Self) -> String
+
+pub struct ReplayOptions(String, String, String)
+pub fn ReplayOptions::entry(Self) -> String
+pub fn ReplayOptions::out_path(Self) -> String
+pub fn ReplayOptions::recording_path(Self) -> String
 
 pub struct ScanFinding(String, String, String)
 pub fn ScanFinding::new(String, String, String) -> Self
