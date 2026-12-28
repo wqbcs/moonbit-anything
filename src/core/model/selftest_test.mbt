@@ -32,16 +32,16 @@ test "VR-19 hardcode 可执行并被拒（含干净源码不误报）" {
 }
 
 ///|
-test "VR-21 selftest 全量结果：15 类全部 rejected，all_green=true" {
+test "VR-21 selftest 全量结果：16 类全部 rejected，all_green=true" {
   let results = @model.run_all() catch { _ => [] }
-  assert_eq(results.length(), 15)
+  assert_eq(results.length(), 16)
   let mut rejected = 0
   for result in results {
     if result.status().to_string() == "rejected" {
       rejected = rejected + 1
     }
   }
-  assert_eq(rejected, 15)
+  assert_eq(rejected, 16)
   assert_true(@model.all_green(results))
   let report = @model.selftest_report_json(results)
   let report_text = report.stringify()
@@ -87,7 +87,7 @@ test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
   let ids : Array[String] = [
     "hardcode", "ignore-error", "loose-exit", "truncate", "skip-sideeffect", "fallback",
     "tamper-record", "loose-http", "extra-sideeffect", "swapped-cases", "missing-case",
-    "extra-case", "unaccepted-exemption", "tamper-fuzz", "tamper-known-diffs",
+    "extra-case", "unaccepted-exemption", "tamper-fuzz", "tamper-known-diffs", "cross-target",
   ]
   for id in ids {
     match @model.Tactic::parse(id) {
@@ -213,4 +213,19 @@ test "W143 / CS-148 tamper-known-diffs：伪造豁免条目必须被拒" {
   }
   assert_eq(result.status().to_string(), "rejected")
   assert_true(result.detail().contains("reviewer"))
+}
+
+///|
+/// W151 / CS-156 cross-target：跨 target 比较必须被拒（VR-25），同 target 对照必须 pass。
+test "W151 / CS-156 cross-target：跨 target 比较必须被拒" {
+  let result = @model.run_tactic(@model.CrossTarget) catch {
+    _ =>
+      @model.TacticResult::new(
+        @model.CrossTarget,
+        @model.TacticStatus::Accepted,
+        "error",
+      )
+  }
+  assert_eq(result.status().to_string(), "rejected")
+  assert_true(result.detail().contains("VR-25"))
 }

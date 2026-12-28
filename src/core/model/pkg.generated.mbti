@@ -820,6 +820,7 @@ pub(all) enum Tactic {
   UnacceptedExemption
   TamperFuzz
   TamperKnownDiffs
+  CrossTarget
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?

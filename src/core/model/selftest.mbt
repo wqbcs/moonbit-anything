@@ -16,6 +16,7 @@ pub(all) enum Tactic {
   UnacceptedExemption
   TamperFuzz
   TamperKnownDiffs
+  CrossTarget
 }
 
 ///|
@@ -36,6 +37,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     UnacceptedExemption => "unaccepted-exemption"
     TamperFuzz => "tamper-fuzz"
     TamperKnownDiffs => "tamper-known-diffs"
+    CrossTarget => "cross-target"
   }
 }
 
@@ -57,6 +59,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "unaccepted-exemption" => Some(UnacceptedExemption)
     "tamper-fuzz" => Some(TamperFuzz)
     "tamper-known-diffs" => Some(TamperKnownDiffs)
+    "cross-target" => Some(CrossTarget)
     _ => None
   }
 }
@@ -504,11 +507,76 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
         )
       }
     }
+    CrossTarget => {
+      // W151 / CS-156：禁止跨 target 比对（VR-25）——expected(target=js) 与 observed(target=native) 必须报 InvalidFormat 4；
+      // 同 target 等价对照必须 pass（不误报）
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"ok\"}"),
+      ]
+      let native_header = header.replace(
+        old="\"target\":\"js\"",
+        new="\"target\":\"native\"",
+      )
+      let observed : Array[String] = [
+        native_header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"ok\"}"),
+      ]
+      let cross_code = try {
+        ignore(
+          evaluate(
+            expected,
+            observed,
+            [],
+            0,
+            true,
+            true,
+            moon_version="0.1.20260703",
+            mbt_any_version="0.0.1",
+          ),
+        )
+        0
+      } catch {
+        err => err.exit_code()
+      }
+      let same_ok = try {
+        let same_observed : Array[String] = [
+          header,
+          selftest_call("c0001", "{\"exit\":0,\"stdout\":\"ok\"}"),
+        ]
+        let ev = evaluate(
+          expected,
+          same_observed,
+          [],
+          0,
+          true,
+          true,
+          moon_version="0.1.20260703",
+          mbt_any_version="0.0.1",
+        )
+        ev.verdict().to_string() == "pass"
+      } catch {
+        _ => false
+      }
+      if cross_code == 4 && same_ok {
+        TacticResult::new(
+          tactic,
+          Rejected,
+          "跨 target 比较被拒（VR-25 → 4），同 target 对照 pass",
+        )
+      } else {
+        TacticResult::new(
+          tactic,
+          Accepted,
+          "跨 target 比较未被拒（code=\{cross_code}）",
+        )
+      }
+    }
   }
 }
 
 ///|
-/// 跑全部 15 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 16 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -526,6 +594,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     UnacceptedExemption,
     TamperFuzz,
     TamperKnownDiffs,
+    CrossTarget,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -554,7 +623,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz/tamper-known-diffs）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz/tamper-known-diffs/cross-target）",
       )
   }
 }
