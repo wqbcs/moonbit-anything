@@ -67,7 +67,7 @@
 | `src/core/model/obligations.mbt` | CS-187 / CS-192 / CS-193：行为义务清单（ObligationsReport + build_obligations_report + BuildEvidence） | `obligations_test.mbt` 2 个 |
 | `src/core/model/proof.mbt` | CS-188 / CS-193：证明汇总裁决（ProofReport + build_proof_report） | `proof_test.mbt` 3 个 |
 | `src/core/model/setup.mbt` | CS-194 / RF-54：setup 初始化纯函数（resolve_setup_target + setup_manifest_text + setup_report_json + setup_session_text） | `setup_test.mbt` 3 个 |
-| `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names） | `session_test.mbt` 11 个 |
+| `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names/session_entry） | `session_test.mbt` 12 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -330,10 +330,11 @@
 | W205 CI 覆盖 setup --session（IP-205 / CS-195 / RF-54） | CS-195 / RF-54：`.github/workflows/ci.yml` 的 setup/obligations/prove 步骤改为 `setup ... --session` 并 grep `session.json`/`session@1` | 文档-only（YAML 仅编辑）；等价命令本地实测；`trace --check` 全零；`moon test` 不变 js 489/489、native 509/509；远端 CI 未运行 |
 | W206 status-audit §3 补 app 进度条目（IP-206 / ADR-0020） | ADR-0020 / RF-54 / RF-55 / DR-33…DR-35：`status-audit.md` §3 新增 app 录制/回放进度行（未实现、已备纯函数与规格、仍缺编排/CLI/会话口径） | 文档-only（无代码/测试变更）；`trace --check` exit 0；`moon test` 不变 js 489/489、native 509/509；`app` 实测 exit 2；远端 CI 未运行 |
 | W207 §3.1 模块测试数对齐（IP-207） | 校正过时计数：`session.mbt` 行测试列 2→11 并列出全部导出纯函数；`setup.mbt` 行补 `setup_session_text` 与测试 2→3（W204 后未回写） | 文档-only（无代码/测试变更）；`trace --check` exit 0；`moon test` 不变 js 489/489、native 509/509；远端 CI 未运行 |
+| W208 会话入口按名查找（IP-208 / RF-54） | RF-54：`model/session.mbt` `session_entry(manifest, name)`（按入口名查找，不存在 → `None`） | `session_test.mbt` +1 则（命中 kind/path、未知入口 → `None`）；`moon test` js 490/490、native 510/510；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**489 个共享测试**（js 489/489、native 509/509；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 489/489、native 509/509；静态统计（`trace`）tests=492 files=84、rules=561、mentioned=366、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**490 个共享测试**（js 490/490、native 510/510；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 490/490、native 510/510；静态统计（`trace`）tests=493 files=84、rules=561、mentioned=366、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

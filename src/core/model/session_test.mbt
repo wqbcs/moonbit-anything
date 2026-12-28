@@ -372,3 +372,19 @@ test "RF-54 session_entry_names 按 entries 顺序返回入口名" {
   )
   assert_eq(@model.session_entry_names(multi), ["api", "cli"])
 }
+
+///|
+test "RF-54 session_entry 按入口名查找" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  match @model.session_entry(multi, "cli") {
+    Some(entry) => {
+      assert_eq(entry.kind(), "exec")
+      assert_eq(entry.path(), "c")
+    }
+    None => assert_true(false)
+  }
+  assert_true(@model.session_entry(multi, "ghost") is None)
+}

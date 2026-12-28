@@ -461,3 +461,17 @@ pub fn session_entry_names(manifest : SessionManifest) -> Array[String] {
   }
   out
 }
+
+///|
+/// W208 / RF-54：按入口名查找会话入口（不存在返回 `None`）。
+pub fn session_entry(
+  manifest : SessionManifest,
+  name : String,
+) -> SessionEntry? {
+  for entry in manifest.entries() {
+    if entry.name() == name {
+      return Some(entry)
+    }
+  }
+  None
+}
