@@ -662,9 +662,12 @@ fn analyze_unit_coverage(
   }
   let mut observed_present = false
   let mut error_diffs : Array[String] = []
+  let mut observed_text : String? = None
   if fs.exists(observed_path) {
     observed_present = true
-    let observed_lines = @model.split_text_lines(fs.read(observed_path))
+    let observed_raw = fs.read(observed_path)
+    observed_text = Some(observed_raw)
+    let observed_lines = @model.split_text_lines(observed_raw)
     let diffs = @model.diff_recordings(
       lines,
       observed_lines,
@@ -673,6 +676,14 @@ fn analyze_unit_coverage(
     )
     error_diffs = @model.error_diff_case_ids(diffs)
   }
+  // W214 / CS-203：存在 session.json 时校验会话录制/观测（coverage/obligations/prove/confidence/next 共用路径）
+  @model.validate_session_if_present(
+    fs,
+    dir,
+    unit,
+    recording_text,
+    observed_text?,
+  )
   let analysis = @model.analyze_coverage(
     lines,
     false,
