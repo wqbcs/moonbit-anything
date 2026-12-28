@@ -235,7 +235,7 @@ fn command_specs() -> Array[CommandSpec] {
       command: Command::Selftest,
       flags: ["only", "json"],
       help: [
-        "  selftest           植入造假端口并验证工具会拒绝（16 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
+        "  selftest           植入造假端口并验证工具会拒绝（17 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
       ],
     },
     {

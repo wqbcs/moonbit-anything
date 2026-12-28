@@ -994,6 +994,7 @@ pub(all) enum Tactic {
   TamperFuzz
   TamperKnownDiffs
   CrossTarget
+  FakeProven
 }
 pub fn Tactic::id(Self) -> String
 pub fn Tactic::parse(String) -> Self?

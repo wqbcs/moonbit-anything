@@ -17,6 +17,7 @@ pub(all) enum Tactic {
   TamperFuzz
   TamperKnownDiffs
   CrossTarget
+  FakeProven
 }
 
 ///|
@@ -38,6 +39,7 @@ pub fn Tactic::id(self : Tactic) -> String {
     TamperFuzz => "tamper-fuzz"
     TamperKnownDiffs => "tamper-known-diffs"
     CrossTarget => "cross-target"
+    FakeProven => "fake-proven"
   }
 }
 
@@ -60,6 +62,7 @@ pub fn Tactic::parse(raw : String) -> Tactic? {
     "tamper-fuzz" => Some(TamperFuzz)
     "tamper-known-diffs" => Some(TamperKnownDiffs)
     "cross-target" => Some(CrossTarget)
+    "fake-proven" => Some(FakeProven)
     _ => None
   }
 }
@@ -572,11 +575,86 @@ pub fn run_tactic(tactic : Tactic) -> TacticResult raise EngineError {
         )
       }
     }
+    FakeProven => {
+      // W191 / CS-197：缺契约/构建证据时 prove 不得给 proven（ADR-0019 / CS-188）
+      let expected : Array[String] = [
+        header,
+        selftest_call("c0001", "{\"exit\":0,\"stdout\":\"ok\"}"),
+      ]
+      let ev_result : Evaluation? = Some(
+        evaluate(
+          expected,
+          expected,
+          [],
+          0,
+          true,
+          true,
+          moon_version="0.1.20260703",
+          mbt_any_version="0.0.1",
+        ),
+      ) catch {
+        _ => None
+      }
+      match ev_result {
+        None =>
+          TacticResult::new(
+            tactic,
+            Accepted,
+            "构造评估失败（无法验证）",
+          )
+        Some(ev) => {
+          let empty_evidence : Array[(String, String)] = []
+          let build_ev = BuildEvidence::new(false, false, "js", "")
+          let obligations = build_obligations_report(
+            unit="selftest",
+            target="js",
+            coverage=Coverage::new(0, false, false),
+            error_covered=0,
+            evidence=empty_evidence,
+            observed=true,
+            fuzz=FuzzSummary::none(),
+            contract_signed=false,
+            build=build_ev,
+          )
+          let proof = build_proof_report(
+            unit="selftest",
+            target="js",
+            evaluation=ev,
+            obligations~,
+            contract_signed=false,
+            build=build_ev,
+            evidence_refs=[],
+            moon_version="0.1.20260703",
+            mbt_any_version="0.0.1",
+          )
+          let proof_text = proof.not_proven().join("\n")
+          if proof.verdict() != "proven" &&
+            proof_text.contains("contract：") &&
+            proof_text.contains("build：") {
+            TacticResult::new(
+              tactic,
+              Rejected,
+              "缺契约/构建证据时 prove 拒绝 proven（verdict=" +
+              proof.verdict() +
+              "，not_proven 含 contract/build 缺口）",
+            )
+          } else {
+            TacticResult::new(
+              tactic,
+              Accepted,
+              "缺证据仍给出 proven 或未列出缺口（verdict=" +
+              proof.verdict() +
+              "）",
+            )
+          }
+        }
+      }
+    }
   }
 }
 
 ///|
-/// 跑全部 16 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
+/// 跑全部 17 类手法。`Unsupported` 不算通过（见 VR-21 的验收口径）。
 pub fn run_all() -> Array[TacticResult] raise EngineError {
   let tactics : Array[Tactic] = [
     Hardcode,
@@ -595,6 +673,7 @@ pub fn run_all() -> Array[TacticResult] raise EngineError {
     TamperFuzz,
     TamperKnownDiffs,
     CrossTarget,
+    FakeProven,
   ]
   let results : Array[TacticResult] = []
   for tactic in tactics {
@@ -623,7 +702,7 @@ pub fn run_only(raw : String) -> Array[TacticResult] raise EngineError {
       raise error_usage(
         "未知 tactic: " +
         raw +
-        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz/tamper-known-diffs/cross-target）",
+        "（可用：hardcode/ignore-error/loose-exit/truncate/skip-sideeffect/fallback/tamper-record/loose-http/extra-sideeffect/swapped-cases/missing-case/extra-case/unaccepted-exemption/tamper-fuzz/tamper-known-diffs/cross-target/fake-proven）",
       )
   }
 }

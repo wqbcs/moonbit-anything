@@ -32,16 +32,16 @@ test "VR-19 hardcode 可执行并被拒（含干净源码不误报）" {
 }
 
 ///|
-test "VR-21 selftest 全量结果：16 类全部 rejected，all_green=true" {
+test "VR-21 selftest 全量结果：17 类全部 rejected，all_green=true" {
   let results = @model.run_all() catch { _ => [] }
-  assert_eq(results.length(), 16)
+  assert_eq(results.length(), 17)
   let mut rejected = 0
   for result in results {
     if result.status().to_string() == "rejected" {
       rejected = rejected + 1
     }
   }
-  assert_eq(rejected, 16)
+  assert_eq(rejected, 17)
   assert_true(@model.all_green(results))
   let report = @model.selftest_report_json(results)
   let report_text = report.stringify()
@@ -88,6 +88,7 @@ test "Tactic 解析与 cli-surface 的 tactic 枚举一致" {
     "hardcode", "ignore-error", "loose-exit", "truncate", "skip-sideeffect", "fallback",
     "tamper-record", "loose-http", "extra-sideeffect", "swapped-cases", "missing-case",
     "extra-case", "unaccepted-exemption", "tamper-fuzz", "tamper-known-diffs", "cross-target",
+    "fake-proven",
   ]
   for id in ids {
     match @model.Tactic::parse(id) {
@@ -228,4 +229,20 @@ test "W151 / CS-156 cross-target：跨 target 比较必须被拒" {
   }
   assert_eq(result.status().to_string(), "rejected")
   assert_true(result.detail().contains("VR-25"))
+}
+
+///|
+test "W191 / CS-197 fake-proven：缺契约/构建证据时 prove 不得给 proven" {
+  let result = @model.run_tactic(@model.FakeProven) catch {
+    _ =>
+      @model.TacticResult::new(
+        @model.FakeProven,
+        @model.TacticStatus::Accepted,
+        "error",
+      )
+  }
+  assert_eq(result.tactic().id(), "fake-proven")
+  assert_eq(result.status().to_string(), "rejected")
+  assert_true(result.detail().contains("contract"))
+  assert_true(result.detail().contains("build"))
 }
