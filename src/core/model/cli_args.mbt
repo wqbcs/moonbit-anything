@@ -112,6 +112,16 @@ pub fn ParsedArgs::positionals(self : ParsedArgs) -> Array[String] {
 }
 
 ///|
+/// W181 / CS-186：v0.2+ 预留命令（`setup`/`go`/`app *`/`obligations`/`prove`，见 `cli-surface.md` §3）。
+/// 保留命令与拼写错误分开提示：仍为 `Usage`（退出码 2），但消息为“未实现的子命令”。
+pub fn is_reserved_command(name : String) -> Bool {
+  match name {
+    "setup" | "go" | "app" | "obligations" | "prove" => true
+    _ => false
+  }
+}
+
+///|
 /// 纯参数解析（不做 IO、不读环境变量）。
 /// 规则：首个非选项是子命令；取值选项按 `flag_specs()` 取下一 token，布尔选项记为 `"true"`；
 /// 取值选项缺失值（末尾或下一 token 以 `--` 开头）→ `Usage`（退出码 2，CS-167）；
@@ -124,6 +134,11 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
   }
   let command = Command::parse(argv[0])
   if command.to_string() == "unknown" {
+    if is_reserved_command(argv[0]) {
+      raise error_usage(
+        "未实现的子命令: \{argv[0]}（v0.2+ 保留；见 cli-surface §3）",
+      )
+    }
     raise error_usage("未知子命令: \{argv[0]}")
   }
   let flags : Map[String, String] = Map([])

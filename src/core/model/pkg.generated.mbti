@@ -202,6 +202,8 @@ pub fn is_js_entry(String) -> Bool
 
 pub fn is_mbti_path(String) -> Bool
 
+pub fn is_reserved_command(String) -> Bool
+
 pub fn is_suspected_hardcode(String, Array[String]) -> Bool raise EngineError
 
 pub fn is_valid_action_id(String) -> Bool

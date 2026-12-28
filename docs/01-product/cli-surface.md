@@ -288,6 +288,24 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 
 > 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项。
 
+### 3.1 预留能力族规格草案（v0.2+，尚未实现；W181 / CS-186…CS-188）
+
+对齐 rust-anything 的"全项目转换"能力（`setup` / `go` / 整应用 / 义务→证明链），记录**预留命令的实现前契约**：当前 CLI 仍按 §3 返回 `Usage`（2）；本表的形态/输入/输出/退出码为草案，解除保留须先在本节落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并移出 §3 列表，再改代码（CS-186）。接口草案与扩展纪律见 `docs/02-architecture/extending.md` §7。
+
+| 命令 / 子命令 | 计划形态（草案） | 输入 | 输出 | 退出码（草案） | 前置依赖 |
+| --- | --- | --- | --- | --- | --- |
+| `setup` | 本地初始化：探测工具链（复用 `doctor` 口径，ADR-0012）并生成 unit 模板/manifest 骨架；**不构建、不回放、不给裁决** | 目标目录、样例/语言选择 | 写入的模板文件清单（人读或 `--json`） | 0 成功；1 必需项缺失（同 `doctor`）；2 Usage；3 Io/Toolchain；4 InvalidFormat | `doctor`/`info` 口径、ADR-0012、ADR-0005（本地优先） |
+| `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 20 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010 |
+| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | 新 ADR（整应用录制格式与边界）、DR 扩展、ADR-0018 平台策略、`proc_capture` 复用 |
+| `obligations` | 从**已有证据产物**枚举行为义务（`obligation_id`/`surface`/`status`/`evidence`）；只读，不构建/不回放/不发网络；无证据不得标 `proven`（CS-187） | unit（可选 `--dir`/`--root`/`--target`）、`--json` | 义务清单（人读或 `--json`；schema 实现时定为 `moonbit-anything/obligations@1`） | 0 成功；1 存在 `unproven` 义务（草案）；2 Usage；3 Io；4 InvalidFormat | `coverage`/`confidence`/`next`/`contract`/`fuzz` 证据、VR-26 四维度、CS-07…CS-09 |
+| `prove` | 汇总裁决：把 `gate` 评估 + 覆盖/置信 + 契约 + fuzz + `obligations` 合成单一"已证明/未证明"结论；只读（除 `--report`）；缺任一硬条件必须 `not_proven`（CS-188） | unit、`--dir`/`--root`、`--target <js\|native>`、`--strict`/`--float-tolerance`/`--accept-known-diffs`（同 gate 透传）、`--report`、`--json` | `proof@1`（草案）：`{schema, unit, target, verdict, not_proven, obligations, evidence_refs, toolchain}` | 0 `proven`；1 `not_proven` 或 `fail`；2 Usage；3 Io/Toolchain；4 InvalidFormat | `obligations`、`gate` 全部证据面、`contract`（CT-03/CT-05/CT-07）、selftest 16 类纪律 |
+
+| 规则 | 内容 |
+| --- | --- |
+| CS-186 | 保留命令当前契约与解除条件：`setup`/`go`/`app *`/`obligations`/`prove` 调用必须返回 `Usage`（2）且 stderr 含"未实现的子命令"与命令名（由 `is_reserved_command` 识别，区别于拼写错误的"未知子命令"）；不得写文件、不得启动子进程、不得发起网络；解除保留必须"先规格后代码"——先在 `cli-surface.md` §3.1 落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并把该命令移出 §3 保留列表，再改代码与测试 |
+| CS-187 | `obligations` 草案口径：每条义务含 `obligation_id`/`surface`/`status`/`evidence`；`status` 封闭集为 `proven`/`unproven`/`excluded`；`proven` 必须能回指真实 `case_id` 或证据文件（同 CS-08 精神），无证据一律 `unproven`；只读取 unit 目录内已有产物（manifest/录制/observed/fuzz/contract/known-diffs），不对原程序/端口执行构建或回放、不发网络；`--json` schema 实现时定为 `moonbit-anything/obligations@1`（只增不改） |
+| CS-188 | `prove` 草案口径：`prove <unit>` 只汇总既有证据，不在内部隐式构建/回放（需要构建证据时复用 `gate` 的评估结果或要求先跑 `gate`）；仅当所有硬条件满足（契约校验通过且 `contract.json` 已签名、无硬失败差异、fuzz 无 `mismatches>0`、错误分支/维度/观测面缺口均已在 `not_proven` 中逐条列明且为空）才可 `verdict=proven`；任一硬条件不满足必须给 `not_proven`（硬失败差异给 `fail`）并在 `not_proven[]` 写明缺什么；**禁止**在缺 `contract.json`、端口构建/测试未执行、错误分支未覆盖、存在未接受豁免时给出 `proven`；退出码 0=`proven`、1=`not_proven`/`fail`、2=Usage、3=Io/Toolchain、4=InvalidFormat |
+
 ## 4. 环境变量
 
 | 变量 | 作用 |

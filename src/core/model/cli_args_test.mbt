@@ -565,3 +565,37 @@ test "CS-182 confidence/next 接受 --trace 且帮助列出（未接命令仍拒
   assert_eq(rejected, 2)
   assert_true(@model.help_text().contains("--trace"))
 }
+
+///|
+test "CS-186 保留命令返回 Usage 2 并提示未实现（区别于拼写错误）" {
+  assert_true(@model.is_reserved_command("obligations"))
+  assert_true(@model.is_reserved_command("app"))
+  assert_true(!@model.is_reserved_command("diff"))
+  let reserved : Array[Array[String]] = [
+    ["setup"],
+    ["go"],
+    ["app", "record"],
+    ["obligations"],
+    ["prove"],
+  ]
+  for argv in reserved {
+    let (code, message) = try {
+      let _ = @model.parse_args(argv)
+      (0, "")
+    } catch {
+      err => (err.exit_code(), err.message())
+    }
+    assert_eq(code, 2)
+    assert_true(message.contains("未实现的子命令"))
+    assert_true(message.contains(argv[0]))
+  }
+  let (typo_code, typo_message) = try {
+    let _ = @model.parse_args(["panik"])
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(typo_code, 2)
+  assert_true(typo_message.contains("未知子命令"))
+  assert_true(!typo_message.contains("未实现的子命令"))
+}
