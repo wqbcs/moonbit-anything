@@ -12,6 +12,14 @@ pub fn allowed_flag_names(Command) -> Array[String]
 
 pub fn analyze_coverage(Array[String], Bool, Array[String], observed~ : Bool) -> CoverageAnalysis raise EngineError
 
+pub fn app_replay_entry_line(name~ : String, kind~ : String, cases~ : Int32) -> String
+
+pub fn app_replay_output_path(String, String?) -> String raise EngineError
+
+pub fn app_replay_report_json(unit~ : String, target~ : String, verdict~ : Verdict, counts~ : Counts, entries~ : Array[(String, String, String, Int32)], observed~ : String, not_proven~ : Array[String]) -> @json.Json
+
+pub fn app_replay_summary_line(unit~ : String, target~ : String, verdict~ : Verdict, entries~ : Int32, cases~ : Int32) -> String
+
 pub fn apply_exemptions(Array[CaseDiff], Array[Exemption], Int32) -> ExemptionResult raise EngineError
 
 pub fn bench_report_json(unit~ : String, target~ : String, cases~ : Int32, repeat~ : Int32, original~ : BenchStats, port~ : BenchStats, matched~ : Bool) -> @json.Json
@@ -408,6 +416,8 @@ pub fn report_string_field(@json.Json, String) -> String
 
 pub fn resolve_accepted_count(String?) -> Int32 raise EngineError
 
+pub fn resolve_app_subcommand(Array[String]) -> Int32 raise EngineError
+
 pub fn resolve_bench_options(ParsedArgs) -> BenchOptions raise EngineError
 
 pub fn resolve_bridge_lang(String?) -> String raise EngineError
@@ -671,6 +681,7 @@ pub(all) enum Command {
   Obligations
   Prove
   Setup
+  App
   Confidence
   Fuzz
   Scan

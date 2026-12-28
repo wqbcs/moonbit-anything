@@ -882,6 +882,9 @@ async fn main {
   if command == "replay" {
     cmd_replay(parsed, path_roots)
   }
+  if command == "app" {
+    cmd_app(parsed, path_roots)
+  }
   println("moonbit-anything: 未实现的子命令: " + command)
   exit_with(2)
 }

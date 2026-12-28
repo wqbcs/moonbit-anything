@@ -11,6 +11,7 @@ pub(all) enum Command {
   Obligations
   Prove
   Setup
+  App
   Confidence
   Fuzz
   Scan
@@ -40,6 +41,7 @@ pub fn Command::to_string(self : Command) -> String {
     Obligations => "obligations"
     Prove => "prove"
     Setup => "setup"
+    App => "app"
     Confidence => "confidence"
     Fuzz => "fuzz"
     Scan => "scan"
@@ -70,6 +72,7 @@ pub fn Command::parse(raw : String) -> Command {
     "obligations" => Obligations
     "prove" => Prove
     "setup" => Setup
+    "app" => App
     "confidence" => Confidence
     "fuzz" => Fuzz
     "scan" => Scan
@@ -124,9 +127,10 @@ pub fn ParsedArgs::positionals(self : ParsedArgs) -> Array[String] {
 /// W181 / CS-186：v0.2+ 预留命令（`go`/`app *`，见 `cli-surface.md` §3；
 /// `obligations`（W185）、`prove`（W187）与 `setup`（W188）已实现，不再属于保留命令）。
 /// 保留命令与拼写错误分开提示：仍为 `Usage`（退出码 2），但消息为“未实现的子命令”。
+/// W210 / CS-198：`app replay` 已实现（`Command::App`），保留命令仅剩 `go` 与 `app record` 子命令。
 pub fn is_reserved_command(name : String) -> Bool {
   match name {
-    "go" | "app" => true
+    "go" => true
     _ => false
   }
 }
@@ -153,7 +157,11 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
   }
   let flags : Map[String, String] = Map([])
   let positionals : Array[String] = []
-  let mut index = 1
+  // W210 / CS-198：`app` 需要子命令（`app replay` 已实现；`app record` 仍保留）
+  let mut index = match command {
+    App => resolve_app_subcommand(argv)
+    _ => 1
+  }
   while index < argv.length() {
     let item = argv[index]
     // W154 / CS-159：短选项 `-v`（ER-10 进度级别）等价 --verbose
@@ -274,6 +282,13 @@ fn command_specs() -> Array[CommandSpec] {
       flags: ["dir", "root", "entry", "target", "force", "session", "json"],
       help: [
         "  setup <unit>       初始化 unit 模板（--dir <已存在目录>；--entry <path>；--target <js|native>；--force；--session 同写 session.json；--json 输出 setup@1）",
+      ],
+    },
+    {
+      command: Command::App,
+      flags: ["dir", "root", "out", "timeout", "json"],
+      help: [
+        "  app replay <unit>  会话级回放（session@1 + 动作 entry；--dir/--root；--out <observed.jsonl>；--timeout <ms>；--json 输出 app-replay@1；app record 仍保留）",
       ],
     },
     {

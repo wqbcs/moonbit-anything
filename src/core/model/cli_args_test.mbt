@@ -482,7 +482,7 @@ test "W160 / CS-165：confidence/next 白名单接受 --diagnose" {
 test "W161 / CS-166：help_text 覆盖全部白名单选项与全部已实现子命令" {
   let help = @model.help_text()
   let commands = @model.Command::all()
-  assert_eq(commands.length(), 23)
+  assert_eq(commands.length(), 24)
   for cmd in commands {
     let name = cmd.to_string()
     assert_true(name != "unknown")
@@ -579,11 +579,12 @@ test "CS-186 保留命令返回 Usage 2 并提示未实现（区别于拼写错�
   assert_true(!@model.is_reserved_command("obligations"))
   assert_true(!@model.is_reserved_command("prove"))
   assert_true(!@model.is_reserved_command("setup"))
-  assert_true(@model.is_reserved_command("app"))
+  assert_true(!@model.is_reserved_command("app"))
   assert_true(!@model.is_reserved_command("diff"))
   assert_eq(@model.Command::parse("obligations").to_string(), "obligations")
   assert_eq(@model.Command::parse("prove").to_string(), "prove")
   assert_eq(@model.Command::parse("setup").to_string(), "setup")
+  assert_eq(@model.Command::parse("app").to_string(), "app")
   let reserved : Array[Array[String]] = [["go"], ["app", "record"]]
   for argv in reserved {
     let (code, message) = try {
