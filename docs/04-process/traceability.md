@@ -327,6 +327,7 @@
 | W202 会话清单读取（IP-202 / RF-54） | RF-54：`model/session.mbt` `load_session_manifest(fs, dir, unit)` 读取 `<dir>/session.json` 并校验（错误带 file 上下文、缺失走 IO） | `session_test.mbt` +1 则（读取成功、unit 不一致 → 4 含文件路径、缺失非 0）；`moon test` js 487/487、native 507/507；`trace --check` 全零；远端 CI 未运行 |
 | W203 会话入口名助手与路由收口（IP-203 / RF-54） | RF-54：`model/session.mbt` `session_entry_names`（按 entries 顺序返回入口名）并供 `session_route_actions` 复用；`session_replay_inputs` 清理重复分支 | `session_test.mbt` +1 则（入口名顺序）；既有 `session_test` 全部保持通过；`moon test` js 488/488、native 508/508；`trace --check` 全零；远端 CI 未运行 |
 | W204 setup --session 生成会话清单模板（IP-204 / RF-54 / ADR-0020） | RF-54 / CS-194：`model/setup.mbt` `setup_session_text`（单入口 session@1 模板）；`cli_args` Setup 白名单加 `session`；`cmd_setup` 同写 `session.json`（无 --force 已存在 → 2；files 计入） | `setup_test.mbt` +1 则（模板可被 parse_session_manifest 接受）；`cli_args_test` 白名单含 `--session`；`moon test` js 489/489、native 509/509；`trace --check` 全零；远端 CI 未运行 |
+| W205 CI 覆盖 setup --session（IP-205 / CS-195 / RF-54） | CS-195 / RF-54：`.github/workflows/ci.yml` 的 setup/obligations/prove 步骤改为 `setup ... --session` 并 grep `session.json`/`session@1` | 文档-only（YAML 仅编辑）；等价命令本地实测；`trace --check` 全零；`moon test` 不变 js 489/489、native 509/509；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 

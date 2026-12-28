@@ -1694,11 +1694,13 @@ jobs:
       - name: setup / obligations / prove evidence (CS-194 / CS-192 / CS-193)
         run: |
           rm -rf .ci-setup && mkdir -p .ci-setup/demo
-          moon run --target native cmd/moonbit-anything -- setup demo --dir .ci-setup/demo --entry dist/demo.js --json > .ci-setup/setup.json
+          moon run --target native cmd/moonbit-anything -- setup demo --dir .ci-setup/demo --entry dist/demo.js --session --json > .ci-setup/setup.json
           grep -q '"schema": "moonbit-anything/setup@1"' .ci-setup/setup.json
           grep -q '"target": "js"' .ci-setup/setup.json
           test -s .ci-setup/demo/manifest.json
           grep -q '"schema":"moonbit-anything/manifest@1"' .ci-setup/demo/manifest.json
+          test -s .ci-setup/demo/session.json
+          grep -q '"schema":"moonbit-anything/session@1"' .ci-setup/demo/session.json
           moon run --target native cmd/moonbit-anything -- info demo --dir .ci-setup/demo --json > .ci-setup/info.json
           grep -q '"unit": "demo"' .ci-setup/info.json
           set +e
