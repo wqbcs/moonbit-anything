@@ -374,15 +374,8 @@ async fn cmd_drift(
     Some(path) => path
     None => die(2, "drift 需要 --original <entry>")
   }
-  let timeout_ms = match parsed.flag("timeout") {
-    Some(raw) =>
-      @string.parse_int(raw) catch {
-        _ => die(2, "--timeout 需要正整数（毫秒）")
-      }
-    None => 30000
-  }
-  if timeout_ms <= 0 {
-    die(2, "--timeout 需要正整数（毫秒）")
+  let timeout_ms = @model.resolve_timeout(parsed.flag("timeout")) catch {
+    err => die_engine(err)
   }
   // W158 / CS-163：数值比较容差（同 CS-42）
   let float_tolerance = @model.resolve_float_tolerance(

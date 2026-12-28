@@ -142,19 +142,12 @@ async fn cmd_reduce(
     Some(path) => path
     None => die(2, "reduce 需要 --out <reduction.json>")
   }
-  let budget = match parsed.flag("budget") {
-    Some(raw) => {
-      let value : Int32 = @string.parse_int(raw) catch {
-        _ => die(2, "--budget 需要正整数")
-      }
-      if value <= 0 {
-        die(2, "--budget 需要正整数")
-      }
-      value
-    }
-    None => 50
+  let budget = @model.resolve_budget(parsed.flag("budget")) catch {
+    err => die_engine(err)
   }
-  let per_input = fuzz_per_input(parsed)
+  let per_input = @model.resolve_per_input(parsed.flag("per-input")) catch {
+    err => die_engine(err)
+  }
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),
   ) catch {
@@ -463,17 +456,8 @@ async fn cmd_bench(
     Some(path) => path
     None => die(2, "bench 需要 --port <entry>")
   }
-  let repeat = match parsed.flag("repeat") {
-    Some(raw) => {
-      let value : Int32 = @string.parse_int(raw) catch {
-        _ => die(2, "--repeat 需要正整数（1..100）")
-      }
-      if value <= 0 || value > 100 {
-        die(2, "--repeat 需要正整数（1..100）")
-      }
-      value
-    }
-    None => 3
+  let repeat = @model.resolve_repeat(parsed.flag("repeat")) catch {
+    err => die_engine(err)
   }
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),

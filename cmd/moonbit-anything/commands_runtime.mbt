@@ -221,7 +221,9 @@ async fn cmd_fuzz(
   let ctx = unit_context(parsed)
   let unit = ctx.unit
   let dir = ctx.dir
-  let per_input = fuzz_per_input(parsed)
+  let per_input = @model.resolve_per_input(parsed.flag("per-input")) catch {
+    err => die_engine(err)
+  }
   let float_tolerance = @model.resolve_float_tolerance(
     parsed.flag("float-tolerance"),
   ) catch {
@@ -386,15 +388,8 @@ async fn cmd_replay(
     Some(path) => path
     None => die(2, "replay 需要 --out <observed.jsonl>")
   }
-  let timeout_ms = match parsed.flag("timeout") {
-    Some(raw) =>
-      @string.parse_int(raw) catch {
-        _ => die(2, "--timeout 需要正整数（毫秒）")
-      }
-    None => 30000
-  }
-  if timeout_ms <= 0 {
-    die(2, "--timeout 需要正整数（毫秒）")
+  let timeout_ms = @model.resolve_timeout(parsed.flag("timeout")) catch {
+    err => die_engine(err)
   }
   // W157 / CS-162：replay --trace 仅支持录制驱动回放（计划项无录制期望可比）
   if parsed.has_flag("trace") && parsed.flag("plan") is Some(_) {

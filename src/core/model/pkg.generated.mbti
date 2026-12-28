@@ -402,11 +402,15 @@ pub fn resolve_bridge_lang(String?) -> String raise EngineError
 
 pub fn resolve_bridge_target(String?) -> String raise EngineError
 
+pub fn resolve_budget(String?) -> Int32 raise EngineError
+
 pub fn resolve_float_tolerance(String?) -> Double raise EngineError
 
 pub fn resolve_max_report(String?) -> Int32 raise EngineError
 
 pub fn resolve_moon_version(String?, String) -> String
+
+pub fn resolve_per_input(String?) -> Int32 raise EngineError
 
 pub fn resolve_port_dir(String?, String?) -> String?
 
@@ -420,7 +424,11 @@ pub fn resolve_record_options(ParsedArgs, Manifest?) -> RecordOptions raise Engi
 
 pub fn resolve_record_plan(ParsedArgs) -> RecordPlan raise EngineError
 
+pub fn resolve_repeat(String?) -> Int32 raise EngineError
+
 pub fn resolve_target_mode(ParsedArgs) -> TargetMode raise EngineError
+
+pub fn resolve_timeout(String?) -> Int32 raise EngineError
 
 pub fn resolved_unit_dir(ParsedArgs, String?, String) -> String
 

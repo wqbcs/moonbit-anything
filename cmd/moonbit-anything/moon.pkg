@@ -3,7 +3,6 @@ import {
   "moonbit-anything/moonbit-anything/src/core/model",
   "moonbitlang/core/env",
   "moonbitlang/core/json",
-  "moonbitlang/core/string",
 }
 
 #cfg(target="native")
@@ -20,6 +19,7 @@ import {
 #cfg(target="js")
 import {
   "moonbitlang/core/async",
+  "moonbitlang/core/string",
 }
 
 pkgtype(kind: "executable")

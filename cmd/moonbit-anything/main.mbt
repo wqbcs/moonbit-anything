@@ -782,22 +782,6 @@ fn exit_code_for(verdict : @model.Verdict) -> Int32 {
 }
 
 ///|
-fn fuzz_per_input(parsed : @model.ParsedArgs) -> Int32 {
-  match parsed.flag("per-input") {
-    Some(raw) => {
-      let value : Int32 = @string.parse_int(raw) catch {
-        _ => die(2, "--per-input 需要正整数，实际: " + raw)
-      }
-      if value <= 0 {
-        die(2, "--per-input 需要正整数，实际: " + raw)
-      }
-      value
-    }
-    None => 3
-  }
-}
-
-///|
 async fn main {
   let raw = @env.args()
   // native: [exe, ...]；js: [node, script, ...]（实测），需按后端丢弃前缀

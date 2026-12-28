@@ -52,15 +52,8 @@ async fn cmd_diff_gate(
   let replay_timings : Array[Int64] = []
   let observed_override : Array[String]? = match parsed.flag("replay") {
     Some(entry) => {
-      let timeout_ms = match parsed.flag("timeout") {
-        Some(raw) =>
-          @string.parse_int(raw) catch {
-            _ => die(2, "--timeout 需要正整数（毫秒）")
-          }
-        None => 30000
-      }
-      if timeout_ms <= 0 {
-        die(2, "--timeout 需要正整数（毫秒）")
+      let timeout_ms = @model.resolve_timeout(parsed.flag("timeout")) catch {
+        err => die_engine(err)
       }
       let replay_fs = @model.default_filesystem()
       let (recording_path, observed_path) = match single_target {
