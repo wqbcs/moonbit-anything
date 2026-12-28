@@ -82,6 +82,7 @@ ls .mbt-anything/units/<unit>/   # 期望：manifest.json + recording.jsonl
 | 忽略错误分支（永远返回成功） | 录制里的 `error` 用例会以 `error-missing` 报出 |
 | 用 `known-diffs` 掩盖真实差异 | 每条豁免必须有人署名 + 理由；比例 >20% 会告警 |
 | 让端口回退到原程序 | 默认计入 `fail`；`--allow-fallback` 未接线（W42 / CS-53，传入即 `Usage` 2） |
+| 删改录制里的 `expect` 或删掉 `error` 用例来消除差异 | 录制必须来自原程序真实运行；删用例/改期望等于伪造证据（RF-35…RF-38；gate 契约校验也会命中） |
 
 ## 完成标准
 

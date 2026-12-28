@@ -58,13 +58,15 @@ description: 为一个待迁移的程序生成 mba 可用的合成录制（recor
 
 5. **声明非确定性**
 
-   如果录制里包含时间戳/随机值，在 header 写：
+   录制里包含时间戳/随机值时，在 `record` 时用 `--nondeterministic` 声明（不要手改 header：只改 header 不改 manifest，MF-13 会告警）：
 
-   ```json
-   "nondeterministic":["time"]
+   ```bash
+   mba record <unit> --observed observed-original.jsonl \
+     --entry <原程序入口> --dir .mbt-anything/units/<unit> \
+     --nondeterministic "time"
    ```
 
-   否则回放会报差异（第 6 步归一化只在声明后生效）。
+   同步写入 recording header 与 manifest `nondeterministic`（W41 / CS-52）；未声明时回放会报差异（第 6 步归一化只在声明后生效）。
 
 ## 常见错误
 

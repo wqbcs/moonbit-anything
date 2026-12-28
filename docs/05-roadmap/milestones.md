@@ -3,8 +3,8 @@
 > 状态：Approved · 2026-12-22
 > 每个里程碑的"完成"定义见 `AGENTS.md` §4 与 `04-process/ddr.md` 阶段门。
 
-> **当前状态（2026-12-25 复核）**：M0 / M1 / M1.5 / M2 已完成；M3 进行中（2 项验收未勾选）；M4 / M5 未开始。
-> 证据：`moon test --target js` 211/211、`--target native` 212/212；`diff hello` → 0、`diff hello-fail` → 1、`selftest` 6/6 `rejected`（native 与 js 实测）。
+> **当前状态（2026-12-25 复核）**：M0 / M1 / M1.5 / M2 已完成；M3 进行中（1 项验收未勾选）；M4 / M5 未开始。
+> 证据：`moon test --target js` 427/427、`--target native` 446/446；`diff hello` → 0、`diff hello-fail` → 1、`selftest` 16/16 `rejected`（native 与 js 实测）；追踪见 `docs/04-process/traceability.md`。
 
 ## M0 — 文档基础设施——已完成
 
@@ -88,14 +88,14 @@ CI 覆盖 11 条端到端链路。
 **目标**：让 AI agent 能在 gate 约束下干活。
 
 交付：
-- `bridge --lang js --target js` 生成端口骨架 + 回放驱动（`binding-strategy.md` §4）
+- `bridge --lang js --target js` 生成端口骨架（回放驱动由内建 `replay` 承担，ADR-0010；不再有 `driver.mjs`）
 - 3–5 个 migration skill（对标 rust-anything 的 52 个，先做高频场景）——**已完成 3 个**（`skills/`）
 - `scan --secrets`（RF-23）——**已完成**：`scan` 子命令 + 5 个测试
 
 **验收**：
 - [ ] 从零开始按 `README` 指引，agent 能在 30 分钟内完成一个样例端口并通过 gate
        （工具链部分已测 ≈0.6 s；实现环节未做真实 agent 计时）
-- [ ] skill 走查：不引导硬编码、不引导跳过错误分支
+- [x] skill 走查：不引导硬编码、不引导跳过错误分支（W152 / CS-157：3 个 skill + `skills/README.md` 逐条核对，修正命令约定与 `record-fixture` 非确定性指引、补「不得删改录制 `expect`/错误用例」禁止项；证据见 `status-audit.md` §3 skill 走查行 / §6 W152）
 
 ## M4 — 多后端与整应用（探索）
 

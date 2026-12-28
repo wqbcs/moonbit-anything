@@ -25,6 +25,6 @@ alias mba='moon run --target native cmd/moonbit-anything --'
 
 约定：
 
-- 命令一律用 `moonbit-anything`（二进制名）与内建子命令（`replay` / `reduce` / `contract`；不再有 `node driver.mjs`）；
+- 命令一律用 `mba`（= `moon run --target native cmd/moonbit-anything --`）或已安装的 `moonbit-anything` 二进制名，加内建子命令（`replay` / `reduce` / `contract`；不再有 `node driver.mjs`）；
 - 任何"提高通过率"的做法都必须先改规格（`docs/03-spec/`）再改实现；
 - 禁止引导硬编码、跳过错误分支、回退原程序（对应 VR-19/VR-14/VR-17）。
