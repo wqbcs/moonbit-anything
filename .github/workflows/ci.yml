@@ -1690,6 +1690,44 @@ jobs:
           # W138 / CS-143：next 的建议命令同样带 --accept-known-diffs N（按建议运行与 next 同语义）
           grep -q '"command": "moonbit-anything gate kd.*--accept-known-diffs 1' .ci-gate/next.json
 
+      - name: setup / obligations / prove evidence (CS-194 / CS-192 / CS-193)
+        run: |
+          rm -rf .ci-setup && mkdir -p .ci-setup/demo
+          moon run --target native cmd/moonbit-anything -- setup demo --dir .ci-setup/demo --entry dist/demo.js --json > .ci-setup/setup.json
+          grep -q '"schema": "moonbit-anything/setup@1"' .ci-setup/setup.json
+          grep -q '"target": "js"' .ci-setup/setup.json
+          test -s .ci-setup/demo/manifest.json
+          grep -q '"schema":"moonbit-anything/manifest@1"' .ci-setup/demo/manifest.json
+          moon run --target native cmd/moonbit-anything -- info demo --dir .ci-setup/demo --json > .ci-setup/info.json
+          grep -q '"unit": "demo"' .ci-setup/info.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- setup demo --dir .ci-setup/demo --entry dist/demo.js
+          code=$?
+          set -e
+          test "$code" -eq 2
+          moon run --target native cmd/moonbit-anything -- setup demo --dir .ci-setup/demo --entry dist/demo.js --force
+          set +e
+          moon run --target native cmd/moonbit-anything -- obligations hello --dir examples/hello --json > .ci-setup/obligations.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"schema": "moonbit-anything/obligations@1"' .ci-setup/obligations.json
+          grep -q '"unproven":' .ci-setup/obligations.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- prove hello --dir examples/hello --json > .ci-setup/proof.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"schema": "moonbit-anything/proof@1"' .ci-setup/proof.json
+          grep -q '"verdict": "not_proven"' .ci-setup/proof.json
+          grep -q '"checked": false' .ci-setup/proof.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- prove hello --dir examples/hello --report .ci-setup/proof-report.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"schema": "moonbit-anything/proof@1"' .ci-setup/proof-report.json
+
       - name: trace self-check (docs consistency)
         run: moon run --target native cmd/moonbit-anything -- trace --root . --check
 
