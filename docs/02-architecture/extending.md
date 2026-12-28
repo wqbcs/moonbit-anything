@@ -8,7 +8,7 @@
 最终目标与 rust-anything 对齐：把任意可录制行为的项目**可验证地**移植到 MoonBit（`record → port → replay → diff → gate` 闭环）。因此每个扩展点都按"未来会有更多命令 / 语言 / 动作种类 / 后端 / schema"设计：
 
 1. **文档先行**：先写规格（PRD/CS/RF/DR/ER…），再改代码。
-2. **单一来源**：命令/选项元数据集中在 `cli_args.mbt` 的 `command_specs()`（W161 / CS-166）；版本号集中在 `model/version.mbt` 的 `mbt_any_version()`；公共路径解析用 `cmd/moonbit-anything/support.mbt` 的 `resolve_unit_paths`；诊断/轨迹/进度助手复用而非复制。
+2. **单一来源**：命令/选项元数据集中在 `cli_args.mbt` 的 `command_specs()`（W161 / CS-166）与 `flag_specs()`（W162 / CS-167）；版本号集中在 `model/version.mbt` 的 `mbt_any_version()`；公共路径/目标解析用 `cmd/moonbit-anything/support.mbt` 的 `resolve_dir_for` / `resolve_unit_paths` / `optional_single_target`；诊断/轨迹/进度助手集中在 `cmd/moonbit-anything/observability.mbt`（W163 / CS-168），新命令一律复用而非复制。
 3. **白名单 fail-fast**：未实现选项绝不静默忽略（CS-17 / ER-14）。
 4. **编译期穷尽与封闭集**：枚举 match 必须穷尽；新增封闭集成员必须同步所有 match 点与测试。
 5. **schema 版本化**：`@1` 只增不改；破坏性变化走新版本 + ADR + `compatibility-and-versioning.md`。
@@ -22,11 +22,11 @@
 2. **枚举**：`cli_args.mbt` 的 `Command`、`Command::to_string`、`Command::parse`。
 3. **元数据**：`command_specs()` 加一项（flags 白名单 + 帮助行）——`allowed_flag_names`/`Command::all`/`help_text` 自动生效；`cli_args_test` 的 help 覆盖守卫会检查每个 flag 出现在 `help_text` 中。
 4. **分派**：`cmd/moonbit-anything/main.mbt` 命令分支；优先复用：
-   - 路径：`support.mbt` 的 `resolve_unit_paths(fs, dir, unit, target_opt)`
+   - 路径/目标：`support.mbt` 的 `resolve_dir_for`、`resolve_unit_paths(fs, dir, unit, target_opt)`、`optional_single_target`
    - 错误：`die_engine*` + `context_file_line`（ER-08 白名单 context）
-   - 诊断：`diagnose_begin` / `write_diagnostics_success` / `write_diagnostics_on_error`（`--diagnose`）
+   - 诊断：`observability.mbt` 的 `diagnose_begin` / `write_diagnostics_success` / `write_diagnostics_on_error`（`--diagnose`）
    - 轨迹：`trace_lines`（`--trace`，经 `timings?` 逐动作耗时）
-   - 进度：`progress_begin` / `progress_end`（`-v/--verbose`）
+   - 进度：`observability.mbt` 的 `progress_begin` / `progress_end`（`-v/--verbose`）
    - 版本：`@model.mbt_any_version()`
 5. **测试**：`cli_args_test`（白名单/非法选项）+ 逻辑单测（model 或 cmd 纯函数）；CI 增加端到端断言。
 6. **文档/追踪**：`traceability.md` W 行、`status-audit.md` §6、`improvement-plan.md` IP + §7、`README.md` 测试数、`milestones.md` 状态（如适用）。
