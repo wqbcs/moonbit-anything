@@ -158,6 +158,10 @@ async fn cmd_reduce(
     }
     note_error_target(reduce_header.target())
   }
+  // W215 / CS-204：存在 session.json 时校验会话录制（header/entry 归属）
+  @model.validate_session_if_present(fs, dir, unit, recording_text) catch {
+    err => die_engine_recording(err, fuzz_rec_path)
+  }
   let plan_text = @model.build_fuzz_plan(lines, per_input~) catch {
     err => die_engine_recording(err, fuzz_rec_path)
   }
@@ -298,6 +302,16 @@ fn cmd_mutate(
     )
   }
   let header = @model.parse_header(recording_lines[0]) catch {
+    err => die_engine_recording(err, mutate_rec_path)
+  }
+  // W215 / CS-204：存在 session.json 时校验会话录制与观测（header/entry 归属）
+  @model.validate_session_if_present(
+    fs,
+    dir,
+    unit,
+    recording_text,
+    observed_text~,
+  ) catch {
     err => die_engine_recording(err, mutate_rec_path)
   }
   note_error_target(header.target())
@@ -467,6 +481,10 @@ async fn cmd_bench(
     )
   }
   let header = @model.parse_header(lines[0]) catch {
+    err => die_engine_recording(err, bench_rec_path)
+  }
+  // W215 / CS-204：存在 session.json 时校验会话录制（header/entry 归属）
+  @model.validate_session_if_present(fs, dir, unit, recording_text) catch {
     err => die_engine_recording(err, bench_rec_path)
   }
   note_error_target(header.target())

@@ -418,6 +418,10 @@ async fn cmd_drift(
   let header = @model.parse_header(recording_lines[0]) catch {
     err => die_engine_recording(err, drift_rec_path)
   }
+  // W215 / CS-204：存在 session.json 时校验会话录制（header/entry 归属）
+  @model.validate_session_if_present(fs, dir, unit, recording_text) catch {
+    err => die_engine_recording(err, drift_rec_path)
+  }
   note_error_target(header.target())
   let drift_timings : Array[Int64] = []
   let observed_lines = @harness.replay_to_observed_native(
