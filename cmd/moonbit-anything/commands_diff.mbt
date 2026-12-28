@@ -18,56 +18,11 @@ async fn cmd_diff_gate(
   let unit = positionals[0]
   g_error_mode.unit = unit
   let is_gate = command == "gate"
-  let mut all_targets = false
-  let mut single_target : String? = None
-  match parsed.flag("target") {
-    None => ()
-    Some(value) =>
-      if value == "all" {
-        if parsed.has_flag("replay") {
-          die(
-            2, "--target all 不能与 --replay 同用（请按单个 target 各跑一次）",
-          )
-        }
-        for
-          projection in [
-            "report-junit", "report-tap", "report-sarif", "report-ctrf",
-          ] {
-          if parsed.has_flag(projection) {
-            die(
-              2,
-              "--target all 暂不支持 --" +
-              projection +
-              " 投影（请按单个 target 各跑一次）",
-            )
-          }
-        }
-        if parsed.has_flag("diagnose") {
-          die(
-            2, "--target all 暂不支持 --diagnose（请按单个 target 各跑一次）",
-          )
-        }
-        if parsed.has_flag("trace") {
-          die(
-            2, "--target all 暂不支持 --trace（请按单个 target 各跑一次）",
-          )
-        }
-        all_targets = true
-      } else if value == "js" || value == "native" {
-        single_target = Some(value)
-      } else if value == "wasm-gc" {
-        die(
-          2, "--target wasm-gc 为 v0.2 实验（PM-02）；v0.1 支持 js/native（diff/gate 另支持 all）",
-        )
-      } else {
-        die(
-          2,
-          "未知的 --target: " +
-          value +
-          "（可用: js/native，diff/gate 另支持 all）",
-        )
-      }
+  let target_mode = @model.resolve_target_mode(parsed) catch {
+    err => die_engine(err)
   }
+  let all_targets = target_mode.is_all()
+  let single_target = target_mode.single()
   let dir = resolve_dir_for(parsed, unit)
   // W110 / CS-115：ER-15 错误报告 target 回填（显式 --target 优先；未指定时取录制 header）
   if all_targets {

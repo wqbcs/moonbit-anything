@@ -410,6 +410,8 @@ pub fn resolve_port_target(String?, String) -> String
 
 pub fn resolve_proxy_target(String?) -> String raise EngineError
 
+pub fn resolve_target_mode(ParsedArgs) -> TargetMode raise EngineError
+
 pub fn resolved_unit_dir(ParsedArgs, String?, String) -> String
 
 pub fn restore_path_placeholders(String, PathRoots) -> String
@@ -885,6 +887,10 @@ pub(all) enum TacticStatus {
   Unsupported
 }
 pub fn TacticStatus::to_string(Self) -> String
+
+pub struct TargetMode(Bool, String?)
+pub fn TargetMode::is_all(Self) -> Bool
+pub fn TargetMode::single(Self) -> String?
 
 pub struct TestOutcome(Int32, Int32, Int32)
 pub fn TestOutcome::failed(Self) -> Int32
