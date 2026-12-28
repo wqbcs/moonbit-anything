@@ -66,8 +66,8 @@
 | `src/core/model/command_options.mbt` | CS-191：reduce/bench/drift/inputs 必填项与数值选项（ReduceOptions/BenchOptions/DriftOptions/InputsOptions + resolve_*） | `command_options_test.mbt` 4 个 |
 | `src/core/model/obligations.mbt` | CS-187 / CS-192 / CS-193：行为义务清单（ObligationsReport + build_obligations_report + BuildEvidence） | `obligations_test.mbt` 2 个 |
 | `src/core/model/proof.mbt` | CS-188 / CS-193：证明汇总裁决（ProofReport + build_proof_report） | `proof_test.mbt` 3 个 |
-| `src/core/model/setup.mbt` | CS-194：setup 初始化纯函数（resolve_setup_target + setup_manifest_text + setup_report_json） | `setup_test.mbt` 2 个 |
-| `src/core/model/session.mbt` | RF-54 / RF-55 / ADR-0020：会话清单 session@1 解析与动作 entry 校验（SessionManifest/SessionEntry） | `session_test.mbt` 2 个 |
+| `src/core/model/setup.mbt` | CS-194 / RF-54：setup 初始化纯函数（resolve_setup_target + setup_manifest_text + setup_report_json + setup_session_text） | `setup_test.mbt` 3 个 |
+| `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names） | `session_test.mbt` 11 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -329,6 +329,7 @@
 | W204 setup --session 生成会话清单模板（IP-204 / RF-54 / ADR-0020） | RF-54 / CS-194：`model/setup.mbt` `setup_session_text`（单入口 session@1 模板）；`cli_args` Setup 白名单加 `session`；`cmd_setup` 同写 `session.json`（无 --force 已存在 → 2；files 计入） | `setup_test.mbt` +1 则（模板可被 parse_session_manifest 接受）；`cli_args_test` 白名单含 `--session`；`moon test` js 489/489、native 509/509；`trace --check` 全零；远端 CI 未运行 |
 | W205 CI 覆盖 setup --session（IP-205 / CS-195 / RF-54） | CS-195 / RF-54：`.github/workflows/ci.yml` 的 setup/obligations/prove 步骤改为 `setup ... --session` 并 grep `session.json`/`session@1` | 文档-only（YAML 仅编辑）；等价命令本地实测；`trace --check` 全零；`moon test` 不变 js 489/489、native 509/509；远端 CI 未运行 |
 | W206 status-audit §3 补 app 进度条目（IP-206 / ADR-0020） | ADR-0020 / RF-54 / RF-55 / DR-33…DR-35：`status-audit.md` §3 新增 app 录制/回放进度行（未实现、已备纯函数与规格、仍缺编排/CLI/会话口径） | 文档-only（无代码/测试变更）；`trace --check` exit 0；`moon test` 不变 js 489/489、native 509/509；`app` 实测 exit 2；远端 CI 未运行 |
+| W207 §3.1 模块测试数对齐（IP-207） | 校正过时计数：`session.mbt` 行测试列 2→11 并列出全部导出纯函数；`setup.mbt` 行补 `setup_session_text` 与测试 2→3（W204 后未回写） | 文档-only（无代码/测试变更）；`trace --check` exit 0；`moon test` 不变 js 489/489、native 509/509；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
