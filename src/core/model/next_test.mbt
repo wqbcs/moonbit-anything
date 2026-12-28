@@ -486,3 +486,45 @@ test "W138 / CS-143 plan_next_steps accepted-known-diffs 透传" {
   )
   assert_true(errored[0].command().contains("--accept-known-diffs 3 --json"))
 }
+
+///|
+test "W190 / CS-196 plan_next_steps 在存在未证明义务时给出 close-obligations" {
+  let with_gaps = @model.plan_next_steps(
+    unit="demo",
+    verdict="pass",
+    not_proven=[],
+    fuzz=@model.FuzzSummary::new(true, 2, 0, target="js"),
+    port_declared=true,
+    dir="units/demo",
+    kind=@model.RecordingKind::RecordingCall,
+    target="js",
+    strict=false,
+    contract_signed=true,
+    unproven_obligations=3,
+  )
+  let mut found = false
+  for step in with_gaps {
+    if step.id() == "close-obligations" {
+      found = true
+      assert_true(step.reason().contains("3 条未证明"))
+      assert_true(step.command().contains("moonbit-anything obligations demo"))
+      assert_true(step.command().contains("--json"))
+    }
+  }
+  assert_true(found)
+  let without_gaps = @model.plan_next_steps(
+    unit="demo",
+    verdict="pass",
+    not_proven=[],
+    fuzz=@model.FuzzSummary::new(true, 2, 0, target="js"),
+    port_declared=true,
+    dir="units/demo",
+    kind=@model.RecordingKind::RecordingCall,
+    target="js",
+    strict=false,
+    contract_signed=true,
+    unproven_obligations=0,
+  )
+  assert_eq(without_gaps.length(), 1)
+  assert_eq(without_gaps[0].id(), "confirm-gate")
+}

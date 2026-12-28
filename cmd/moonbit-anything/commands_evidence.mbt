@@ -287,6 +287,29 @@ async fn cmd_next(
   let recording_kind = @model.recording_kind_enum_of(recording_text) catch {
     err => die_engine_recording(err, next_rec_path)
   }
+  let next_contract_signed = gate_verify_contract(fs, dir, unit, manifest) catch {
+    _ => false
+  }
+  let (next_ob_analysis, next_ob_unit, next_ob_target, next_ob_observed) = analyze_unit_coverage(
+    fs,
+    dir,
+    unit,
+    path_roots,
+    target?=target_opt,
+    strict=parsed.has_flag("strict"),
+  ) catch {
+    err => die_engine(err)
+  }
+  let next_obligations = @model.build_obligations_report(
+    unit=next_ob_unit,
+    target=next_ob_target,
+    coverage=next_ob_analysis.coverage(),
+    error_covered=next_ob_analysis.error_covered(),
+    evidence=next_ob_analysis.evidence(),
+    observed=next_ob_observed,
+    fuzz=fuzz_scoped,
+    contract_signed=next_contract_signed,
+  )
   let steps = @model.plan_next_steps(
     unit~,
     verdict=verdict_text,
@@ -299,10 +322,9 @@ async fn cmd_next(
     strict=parsed.has_flag("strict"),
     float_tolerance?=parsed.flag("float-tolerance"),
     port?=parsed.flag("port"),
-    contract_signed=gate_verify_contract(fs, dir, unit, manifest) catch {
-      _ => false
-    },
+    contract_signed=next_contract_signed,
     accepted_known_diffs=next_accepted,
+    unproven_obligations=next_obligations.unproven(),
   )
   // W177 / CS-182：next --trace（ER-11）：逐 action 轨迹行写 stderr（无逐动作计时，ms=na）
   if parsed.has_flag("trace") {

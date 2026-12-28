@@ -36,6 +36,7 @@ pub fn plan_next_steps(
   port? : String,
   contract_signed? : Bool,
   accepted_known_diffs? : Int32,
+  unproven_obligations? : Int32,
 ) -> Array[NextStep] {
   let steps : Array[NextStep] = []
   let dir_arg = if dir == "" { "" } else { " --dir " + dir }
@@ -249,6 +250,27 @@ pub fn plan_next_steps(
         ),
       )
     _ => ()
+  }
+  // W190 / CS-196：仍有未证明行为义务时，给出只读查看缺口并补齐的建议（与 prove 硬条件对齐）
+  match unproven_obligations {
+    Some(count) =>
+      if count > 0 {
+        steps.push(
+          NextStep(
+            "close-obligations",
+            "行为义务仍有 " +
+            count.to_string() +
+            " 条未证明：先运行 obligations 查看逐条缺口（维度/观测面/fuzz/契约/构建），补齐后再 prove",
+            "moonbit-anything obligations " +
+            unit +
+            dir_arg +
+            target_arg +
+            strict_arg +
+            " --json",
+          ),
+        )
+      }
+    None => ()
   }
   if steps.length() == 0 {
     steps.push(
