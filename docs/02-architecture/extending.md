@@ -36,8 +36,8 @@
 
 ## 2. 新增 / 扩展选项
 
-- **值形式**：布尔（`"true"`）或取值（下一 token 作为值）；短选项只允许显式别名（见 `parse_args` 对 `-v` 的处理）。
-- **集中登记**：只改 `command_specs()` 的对应命令 `flags`（以及必要时 `global_flag_names()`）。
+- **值形式**：布尔（`"true"`）或取值（下一 token 作为值）；类型登记在 `flag_specs()`（W162 / CS-167）。布尔选项不吞后续位置参数（`diff --strict hello` 可正确解析 unit）；取值选项缺值或下一 token 以 `--` 开头 → `Usage` 2（`选项 --<name> 需要取值`）。短选项只允许显式别名（见 `parse_args` 对 `-v` 的处理）。
+- **集中登记**：新选项必须同时登记 `command_specs()` 的对应命令 `flags`（以及必要时 `global_flag_names()`）与 `flag_specs()` 的布尔/取值类型（测试会检查所有白名单/全局选项均有类型）。
 - **帮助**：在对应帮助行或通用选项区写出该选项（`help_text` 测试会检查 `--<flag>` 出现）。
 - **解析与 fail-fast**：非法值在 main 用 `die(2, ...)` 或 `@model.resolve_*`（如 `resolve_float_tolerance` / `resolve_max_report` / `resolve_accepted_count`）。
 - **跨命令透传**：涉及比较/探测语义的选项（`--target`、`--strict`、`--float-tolerance`、`--trace`、`--diagnose`、`--verbose`）必须逐个命令审计是否有意义并接线；无意义的命令不要加入白名单（fail-fast）。

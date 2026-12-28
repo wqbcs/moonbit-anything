@@ -130,6 +130,8 @@ pub fn fixture_test_fail() -> String
 
 pub fn fixture_test_ok() -> String
 
+pub fn flag_kind_name(String) -> String
+
 pub fn fuzz_evidence_files(FileSystem, String, Array[String]) -> Array[String]
 
 pub fn fuzz_file() -> String

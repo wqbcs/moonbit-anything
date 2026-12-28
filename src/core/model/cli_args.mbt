@@ -113,7 +113,8 @@ pub fn ParsedArgs::positionals(self : ParsedArgs) -> Array[String] {
 
 ///|
 /// 纯参数解析（不做 IO、不读环境变量）。
-/// 规则：首个非选项是子命令；`--key value` 收集为标志；`--flag` 记为 `"true"`；
+/// 规则：首个非选项是子命令；取值选项按 `flag_specs()` 取下一 token，布尔选项记为 `"true"`；
+/// 取值选项缺失值（末尾或下一 token 以 `--` 开头）→ `Usage`（退出码 2，CS-167）；
 /// 空 argv 或未知子命令返回 `Usage`（退出码 2）。
 pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
   if argv.length() == 0 {
@@ -139,12 +140,18 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
       if name.is_empty() {
         raise error_usage("非法的空选项")
       }
-      if index + 1 < argv.length() && !argv[index + 1].has_prefix("--") {
-        flags[name] = argv[index + 1]
-        index = index + 2
-      } else {
-        flags[name] = "true"
-        index = index + 1
+      match flag_kind(name) {
+        Some(ValueFlag) => {
+          if index + 1 >= argv.length() || argv[index + 1].has_prefix("--") {
+            raise error_usage("选项 --" + name + " 需要取值")
+          }
+          flags[name] = argv[index + 1]
+          index = index + 2
+        }
+        _ => {
+          flags[name] = "true"
+          index = index + 1
+        }
       }
     } else {
       positionals.push(item)
@@ -351,6 +358,89 @@ pub fn Command::all() -> Array[Command] {
     out.push(spec.command)
   }
   out
+}
+
+///|
+/// W162 / CS-167：选项取值类型（布尔 vs 取值）。新增选项必须在 `flag_specs()` 登记类型。
+priv enum FlagKind {
+  BoolFlag
+  ValueFlag
+}
+
+///|
+priv struct FlagSpec {
+  name : String
+  kind : FlagKind
+}
+
+///|
+/// W162 / CS-167：全部已实现选项的类型表（唯一来源；新增选项/全局选项必须在此登记）。
+fn flag_specs() -> Array[FlagSpec] {
+  [
+    { name: "observed", kind: ValueFlag, },
+    { name: "entry", kind: ValueFlag, },
+    { name: "dir", kind: ValueFlag, },
+    { name: "root", kind: ValueFlag, },
+    { name: "http-proxy", kind: BoolFlag, },
+    { name: "save-cases", kind: BoolFlag, },
+    { name: "synthetic", kind: BoolFlag, },
+    { name: "target", kind: ValueFlag, },
+    { name: "pin-clock", kind: ValueFlag, },
+    { name: "inputs", kind: ValueFlag, },
+    { name: "nondeterministic", kind: ValueFlag, },
+    { name: "watch-files", kind: ValueFlag, },
+    { name: "json", kind: BoolFlag, },
+    { name: "verbose", kind: BoolFlag, },
+    { name: "accept-known-diffs", kind: ValueFlag, },
+    { name: "strict", kind: BoolFlag, },
+    { name: "max-report", kind: ValueFlag, },
+    { name: "replay", kind: ValueFlag, },
+    { name: "timeout", kind: ValueFlag, },
+    { name: "float-tolerance", kind: ValueFlag, },
+    { name: "report-junit", kind: ValueFlag, },
+    { name: "report-tap", kind: ValueFlag, },
+    { name: "report-sarif", kind: ValueFlag, },
+    { name: "report-ctrf", kind: ValueFlag, },
+    { name: "report", kind: ValueFlag, },
+    { name: "diagnose", kind: BoolFlag, },
+    { name: "trace", kind: BoolFlag, },
+    { name: "only", kind: ValueFlag, },
+    { name: "out", kind: ValueFlag, },
+    { name: "ir", kind: ValueFlag, },
+    { name: "force", kind: BoolFlag, },
+    { name: "lang", kind: ValueFlag, },
+    { name: "plan", kind: ValueFlag, },
+    { name: "per-input", kind: ValueFlag, },
+    { name: "original", kind: ValueFlag, },
+    { name: "port", kind: ValueFlag, },
+    { name: "budget", kind: ValueFlag, },
+    { name: "write", kind: BoolFlag, },
+    { name: "check", kind: BoolFlag, },
+    { name: "seed", kind: ValueFlag, },
+    { name: "unit", kind: ValueFlag, },
+    { name: "repeat", kind: ValueFlag, },
+    { name: "no-color", kind: BoolFlag, },
+  ]
+}
+
+///|
+fn flag_kind(name : String) -> FlagKind? {
+  for spec in flag_specs() {
+    if spec.name == name {
+      return Some(spec.kind)
+    }
+  }
+  None
+}
+
+///|
+/// W162 / CS-167：选项类型名（`"bool"` / `"value"` / `"unknown"`），供测试/文档/工具校验。
+pub fn flag_kind_name(name : String) -> String {
+  match flag_kind(name) {
+    Some(BoolFlag) => "bool"
+    Some(ValueFlag) => "value"
+    None => "unknown"
+  }
 }
 
 ///|

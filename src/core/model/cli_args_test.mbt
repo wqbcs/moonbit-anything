@@ -490,3 +490,53 @@ test "W161 / CS-166：help_text 覆盖全部白名单选项与全部已实现子
     assert_true(help.contains("--" + flag))
   }
 }
+
+///|
+test "W162 / CS-167：选项类型化解析（布尔不吞位置参数、取值缺失 fail-fast、全选项已登记）" {
+  // 布尔选项在前不吞掉后面的位置参数
+  let p1 = @model.parse_args(["diff", "--strict", "hello"])
+  assert_true(p1.has_flag("strict"))
+  assert_eq(p1.positionals().length(), 1)
+  assert_eq(p1.positionals()[0], "hello")
+  let p2 = @model.parse_args([
+    "record", "--json", "hello", "--observed", "o.jsonl", "--entry", "p.js",
+  ])
+  assert_true(p2.has_flag("json"))
+  assert_eq(p2.positionals(), ["hello"])
+  assert_eq(p2.flag("observed"), Some("o.jsonl"))
+  assert_eq(p2.flag("entry"), Some("p.js"))
+  // 取值选项正常取下一 token（不受后面位置参数干扰）
+  let p3 = @model.parse_args(["diff", "--max-report", "5", "hello"])
+  assert_eq(p3.flag("max-report"), Some("5"))
+  assert_eq(p3.positionals(), ["hello"])
+  // 缺失值 / 值以 -- 开头 → Usage 2 且消息含选项名
+  let cases : Array[Array[String]] = [
+    ["diff", "hello", "--max-report"],
+    ["diff", "--dir", "--json", "hello"],
+    ["record", "u", "--observed"],
+  ]
+  for args in cases {
+    let message = try {
+      ignore(@model.parse_args(args))
+      "<no-error>"
+    } catch {
+      err => {
+        assert_eq(err.exit_code(), 2)
+        err.message()
+      }
+    }
+    assert_true(message.contains("需要取值"))
+  }
+  // 所有白名单/全局选项必须在类型表登记
+  for cmd in @model.Command::all() {
+    for flag in @model.allowed_flag_names(cmd) {
+      assert_true(@model.flag_kind_name(flag) != "unknown")
+    }
+  }
+  for flag in @model.global_flag_names() {
+    assert_true(@model.flag_kind_name(flag) != "unknown")
+  }
+  assert_eq(@model.flag_kind_name("strict"), "bool")
+  assert_eq(@model.flag_kind_name("dir"), "value")
+  assert_eq(@model.flag_kind_name("no-such"), "unknown")
+}
