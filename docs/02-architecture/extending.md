@@ -86,7 +86,7 @@
   - `go`：编排入口 `record →（可选 bridge）→ gate`；任一步非零即停并透传退出码；最终裁决只来自 `gate`，禁止自造 pass。
   - `app record` / `app replay`：整应用（多入口/多进程/多文件）会话级录制与回放；在现有 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器上扩展会话级元数据（需新 ADR 与 RF/DR 扩展）；平台能力遵守 ADR-0018（业务纯函数不得新增 `#cfg`）。
   - `obligations`：**已实现（W185 / CS-192）**——从已有证据产物枚举 12 条行为义务（只读；`status` 封闭集 `proven`/`unproven`/`excluded`；无证据不得 `proven`，CS-187；`commands_evidence.mbt` `cmd_obligations`）。
-  - `prove`：汇总 `gate` + 覆盖/置信 + 契约 + fuzz + `obligations` 合成证明结论；缺任一硬条件必须 `not_proven`/`fail`（CS-188）。
+  - `prove`：汇总 `gate` + 覆盖/置信 + 契约 + fuzz + `obligations` 合成证明结论；缺任一硬条件必须 `not_proven`/`fail`（CS-188）；构建证据归属见 ADR-0019（声明端口包时复用 `gate_build_test` 作为 `build` 义务，否则固定 `not_proven`；不回放端口程序、不发网络）。
   - 共同纪律：沿用 `not_proven` 四维度与证据诚实（VR-26）；实现仍走 §1 检查单（model 纯函数 + `commands_*.mbt` + `command_specs()`/`flag_specs()` 单源 + `--json` 的 `@1` schema）；解除保留列表须先写实现规格后改代码（CS-186）。
 - 其它预留：多文件/整应用录制；更多输入维度；多目标语言（ADR-0002 目前限定 MoonBit，变更须新 ADR）；远程/增量回放（需新 ADR）。
 - 架构预留：命令元数据表（已完成 W161）→ 按命令拆分 main 文件（W164 起：`commands_utility.mbt` 承载 6 个只读/工具命令；W165：`commands_evidence.mbt` 承载 coverage/confidence/next/drift；W166：`commands_quality.mbt` 承载 contract/reduce/mutate/bench；W167：`commands_runtime.mbt` 承载 bridge/fuzz/replay；W168：`commands_record.mbt` 承载 record；W169：`commands_diff.mbt` 承载 diff/gate；全部 20 个子命令实现已迁出 main；W170：`UnitContext` 收敛 10 个命令的命令头解析；main 仅保留启动/分派与共享助手）→ 动作种类 `ActionKind`（W171–W172）、录制类型 `RecordingKind`（W174）、输入集 kind `InputKind`（W175）三类封闭集均已枚举化 → 平台抽象（再做多后端前必须完成，见 ADR-0018）→ 预留能力族实现前规格草案（W181 / CS-186：`setup`/`go`/`app`/`obligations`/`prove` 的形态/输入/输出/退出码与接口草案，见 `cli-surface.md` §3.1 与本文 §7）→ `obligations` 激活（W185 / CS-192，预留族首个命令实现，CS-186 解除流程）。

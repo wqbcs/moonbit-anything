@@ -86,6 +86,7 @@
 | [0016](adr/0016-contract-protects-manifest.md) | 录制完整性契约纳入 `manifest.json`（扩展 CT-05 保护范围） | Accepted |
 | [0017](adr/0017-info-json-schema-field.md) | `info --json` 增加 `schema` 字段 | Accepted |
 | [0018](adr/0018-platform-boundary-strategy.md) | 平台边界策略：`#cfg` 维持到第三后端前，先立规则再做 `virtual` spike | Accepted |
+| [0019](adr/0019-obligations-proof-boundary.md) | `obligations`/`prove` 证据边界与构建证据归属 | Accepted |
 
 ## 06 生态（贡献）
 
