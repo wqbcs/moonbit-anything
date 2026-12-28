@@ -12,6 +12,8 @@ type HttpReduceState
 
 type MoonRun
 
+type ProgressMode
+
 type ProxyCaptureOutcome
 
 type ReduceResult

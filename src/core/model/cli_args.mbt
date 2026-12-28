@@ -130,7 +130,11 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
   let mut index = 1
   while index < argv.length() {
     let item = argv[index]
-    if item.has_prefix("--") {
+    // W154 / CS-159：短选项 `-v`（ER-10 进度级别）等价 --verbose
+    if item == "-v" {
+      flags["verbose"] = "true"
+      index = index + 1
+    } else if item.has_prefix("--") {
       let name = item[2:].to_owned()
       if name.is_empty() {
         raise error_usage("非法的空选项")
@@ -159,18 +163,19 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
       [
         "observed", "entry", "dir", "root", "http-proxy", "save-cases", "synthetic",
         "target", "pin-clock", "inputs", "nondeterministic", "watch-files", "json",
+        "verbose",
       ]
     Diff =>
       [
         "dir", "root", "accept-known-diffs", "json", "strict", "max-report", "replay",
         "timeout", "float-tolerance", "report-junit", "report-tap", "report-sarif",
-        "report-ctrf", "target", "report", "diagnose",
+        "report-ctrf", "target", "report", "diagnose", "verbose",
       ]
     Gate =>
       [
         "dir", "root", "accept-known-diffs", "json", "report", "replay", "timeout",
         "float-tolerance", "report-junit", "report-tap", "report-sarif", "report-ctrf",
-        "target", "port", "strict", "diagnose",
+        "target", "port", "strict", "diagnose", "verbose",
       ]
     Selftest => ["only", "json"]
     Info => ["json", "dir", "root"]
@@ -188,7 +193,8 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
         "target", "strict", "json",
       ]
     Scan => ["dir", "root", "json"]
-    Replay => ["entry", "plan", "out", "timeout", "watch-files", "json"]
+    Replay =>
+      ["entry", "plan", "out", "timeout", "watch-files", "json", "verbose"]
     Reduce =>
       [
         "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
@@ -278,6 +284,7 @@ pub fn help_text() -> String {
     "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --target <t|all>   diff/gate/coverage/confidence/next/drift/mutate/bench/fuzz/reduce 指定后端（diff/gate 另支持 all）",
     "  --port <dir>       gate 的端口 MoonBit 包目录（执行 moon build/test；优先于 manifest.port）",
     "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
+    "  -v, --verbose      进度级别（ER-10）：阶段 record/replay/build/test/compare/judge 的开始与耗时写 stderr（仅人读模式；--json 时静默）",
     "  --help, -h         显示帮助并退出 0", "", "退出码: 0 通过 / 1 差异或裁决失败 / 2 用法错误 / 3 环境或工具链错误 / 4 内部错误",
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
     "详见 docs/01-product/cli-surface.md。",

@@ -1334,6 +1334,27 @@ jobs:
           echo "$out" | grep -q '"line": "4"'
           echo "$out" | grep -q '第 4 行'
 
+      - name: verbose progress -v/--verbose (W154 / CS-159)
+        run: |
+          moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello -v > .ci-verbose.out 2> .ci-verbose.err
+          grep -q '进度\[compare\] 开始' .ci-verbose.err
+          grep -q '进度\[compare\] 完成' .ci-verbose.err
+          grep -q '进度\[judge\] 开始' .ci-verbose.err
+          grep -q '进度\[judge\] 完成' .ci-verbose.err
+          grep -q 'verdict=pass' .ci-verbose.out
+          # --json + -v：stdout 仍是单一 JSON，stderr 不出现进度行（ER-09/ER-15）
+          moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello -v --json > .ci-verbose.json 2> .ci-verbose-json.err
+          grep -q '"schema": "moonbit-anything/report@1"' .ci-verbose.json
+          test ! -s .ci-verbose-json.err
+          # 未接线命令传 -v → Usage 2（CS-17）
+          set +e
+          moon run --target native cmd/moonbit-anything -- coverage hello --dir examples/hello -v > .ci-verbose-usage.out 2> .ci-verbose-usage.err
+          code=$?
+          set -e
+          test "$code" -eq 2
+          grep -q -- '--verbose' .ci-verbose-usage.err
+          rm -f .ci-verbose.out .ci-verbose.err .ci-verbose.json .ci-verbose-json.err .ci-verbose-usage.out .ci-verbose-usage.err
+
       - name: diagnose pack (W153 / CS-158)
         run: |
           rm -rf .ci-diag && mkdir -p .ci-diag

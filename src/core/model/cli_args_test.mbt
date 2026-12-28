@@ -64,6 +64,7 @@ test "CS-17 未接线/未知选项一律 Usage（退出码 2）且报出选项�
       "--from-tests",
     ),
     (["selftest", "--bogus"], "--bogus"),
+    (["coverage", "u", "--dir", "d", "-v"], "--verbose"),
     (["info", "--no-such"], "--no-such"),
     (["bridge", "hello", "--no-such"], "--no-such"),
     (["fuzz", "u", "--dir", "d", "--plan", "p.json", "--no-such"], "--no-such"),
@@ -255,7 +256,7 @@ test "CS-18 help_text 覆盖所有命令与通用选项" {
   let tokens : Array[String] = [
     "record", "diff", "gate", "selftest", "info", "coverage", "confidence", "bridge",
     "fuzz", "scan", "reduce", "contract", "next", "drift", "mutate", "bench", "doctor",
-    "help", "--help", "--dir", "--root", "--json", "退出码",
+    "help", "--help", "--dir", "--root", "--json", "退出码", "--verbose", "-v",
   ]
   for token in tokens {
     assert_true(text.contains(token))
@@ -325,4 +326,42 @@ test "CS-43 inputs 子命令白名单与 help" {
     err => err.message()
   }
   assert_true(msg.contains("--dir"))
+}
+
+///|
+test "W154 / CS-159：-v 与 --verbose 等价解析且不进 positionals" {
+  let short = @model.parse_args(["diff", "hello", "-v"])
+  assert_true(short.has_flag("verbose"))
+  assert_eq(short.positionals().length(), 1)
+  assert_eq(short.positionals()[0], "hello")
+  let long = @model.parse_args(["diff", "hello", "--verbose"])
+  assert_true(long.has_flag("verbose"))
+  // 已接线命令白名单通过（diff/gate/record/replay）
+  let cases : Array[Array[String]] = [
+    ["diff", "u", "--dir", "d", "-v"],
+    ["gate", "u", "--dir", "d", "--verbose"],
+    ["record", "u", "--observed", "o.jsonl", "--entry", "p.js", "-v"],
+    ["replay", "r.jsonl", "--entry", "p.js", "--out", "o.jsonl", "--verbose"],
+  ]
+  for args in cases {
+    let parsed = @model.parse_args(args) catch {
+      _ => fail("parse_args failed")
+    }
+    @model.validate_flags(parsed) catch {
+      _ => fail("validate_flags failed")
+    }
+    assert_true(parsed.has_flag("verbose"))
+  }
+  // 未接线命令传入 -v → Usage 2，消息含 --verbose
+  let bad = @model.parse_args(["coverage", "u", "--dir", "d", "-v"])
+  let message = try {
+    @model.validate_flags(bad)
+    "<no-error>"
+  } catch {
+    err => {
+      assert_eq(err.exit_code(), 2)
+      err.message()
+    }
+  }
+  assert_true(message.contains("--verbose"))
 }

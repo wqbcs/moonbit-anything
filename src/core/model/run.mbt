@@ -60,6 +60,7 @@ pub fn run_unit(
   build_detail? : String,
   fuzz? : FuzzSummary,
   port_source? : String,
+  stage_hook? : (String, String) -> Unit,
 ) -> Evaluation raise EngineError {
   let dir = if unit_dir.has_suffix("/") {
     unit_dir[:unit_dir.length() - 1].to_owned()
@@ -171,6 +172,7 @@ pub fn run_unit(
     build_detail?,
     fuzz?,
     port_source?,
+    stage_hook?,
   )
 }
 

@@ -66,6 +66,61 @@ struct ErrorMode {
 let g_error_mode : ErrorMode = { json: false, unit: "", target: "", moon: "", }
 
 ///|
+/// W154 / CS-159：ER-10 进度级别（`-v` / `--verbose`）开关。
+/// 进度行只在显式开关且人读模式（非 `--json`）下写 stderr（ER-09 / ER-15）。
+struct ProgressMode {
+  mut enabled : Bool
+}
+
+///|
+let g_progress : ProgressMode = { enabled: false, }
+
+///|
+fn progress_enabled() -> Bool {
+  g_progress.enabled && !g_error_mode.json
+}
+
+///|
+fn progress_begin(stage : String) -> Unit {
+  if progress_enabled() {
+    eprint_line("moonbit-anything: 进度[" + stage + "] 开始")
+  }
+}
+
+///|
+fn progress_end(stage : String, started_ms : Int64) -> Unit {
+  if progress_enabled() {
+    eprint_line(
+      "moonbit-anything: 进度[" +
+      stage +
+      "] 完成 " +
+      (@async.now() - started_ms).to_string() +
+      "ms",
+    )
+  }
+}
+
+///|
+/// W154 / CS-159：模型阶段事件（`compare` / `judge`）的 begin/end 记时与输出。
+let g_stage_starts : Map[String, Int64] = Map([])
+
+///|
+fn stage_progress_event(stage : String, phase : String) -> Unit {
+  if !progress_enabled() {
+    return
+  }
+  if phase == "begin" {
+    g_stage_starts[stage] = @async.now()
+    progress_begin(stage)
+  } else {
+    match g_stage_starts.get(stage) {
+      Some(started) => progress_end(stage, started)
+      None => ()
+    }
+  }
+}
+
+///|
 /// W110 / CS-115：ER-15 错误报告的 target 回填——显式 `--target` 优先，
 /// 否则采用命令从录制 header / manifest 解析出的 target（空串不覆盖，
 /// 规则由 `@model.error_target_merged` 承载）。
@@ -369,12 +424,15 @@ async fn gate_build_test(
       let timeout_ms = 300000
       let build_args = ["build", "--target", target, "--release"]
       let build_cmd = "moon " + build_args.join(" ")
+      let build_started = @async.now()
+      progress_begin("build")
       let (build_code, build_text) = match
         run_moon_command(dir, build_args, timeout_ms) {
         MoonRan(code, text) => (code, text)
         MoonError(detail) =>
           die_with(3, "toolchain", detail, context=[("command", build_cmd)])
       }
+      progress_end("build", build_started)
       let build_parsed = @model.parse_build_output(build_text)
       if build_code != 0 || !build_parsed.ok() {
         let detail = if build_parsed.first_error() != "" {
@@ -386,12 +444,15 @@ async fn gate_build_test(
       }
       let test_args = ["test", "--target", target]
       let test_cmd = "moon " + test_args.join(" ")
+      let test_started = @async.now()
+      progress_begin("test")
       let (test_code, test_text) = match
         run_moon_command(dir, test_args, timeout_ms) {
         MoonRan(code, text) => (code, text)
         MoonError(detail) =>
           die_with(3, "toolchain", detail, context=[("command", test_cmd)])
       }
+      progress_end("test", test_started)
       let test_parsed = @model.parse_test_output(test_text)
       if test_code == 0 && test_parsed.ok() {
         (true, true, "")
@@ -845,6 +906,7 @@ async fn main {
     err => die_engine(err)
   }
   let command = parsed.command().to_string()
+  g_progress.enabled = parsed.has_flag("verbose")
   let path_roots = detect_path_roots()
   if parsed.has_flag("json") {
     g_error_mode.json = true
@@ -1059,17 +1121,19 @@ async fn main {
           err => die_engine(err)
         }
         replay_observed_path = observed_path
-        Some(
-          @harness.replay_to_observed_native(
-            recording_text,
-            entry,
-            timeout_ms,
-            watch_files=replay_watch_files,
-            roots=path_roots,
-          ) catch {
-            err => die_engine_recording(err, recording_path)
-          },
-        )
+        let replay_started = @async.now()
+        progress_begin("replay")
+        let replayed = @harness.replay_to_observed_native(
+          recording_text,
+          entry,
+          timeout_ms,
+          watch_files=replay_watch_files,
+          roots=path_roots,
+        ) catch {
+          err => die_engine_recording(err, recording_path)
+        }
+        progress_end("replay", replay_started)
+        Some(replayed)
       }
       None => None
     }
@@ -1214,6 +1278,7 @@ async fn main {
           tolerance=float_tolerance,
           roots=path_roots,
           port_source?,
+          stage_hook=stage_progress_event,
         ) catch {
           err => die_engine(err)
         }
@@ -1315,6 +1380,7 @@ async fn main {
           tolerance=float_tolerance,
           roots=path_roots,
           port_source?,
+          stage_hook=stage_progress_event,
         ) catch {
           err => die_engine(err)
         }
@@ -1335,6 +1401,7 @@ async fn main {
           tolerance=float_tolerance,
           roots=path_roots,
           port_source?,
+          stage_hook=stage_progress_event,
         ) catch {
           err => die_engine(err)
         }
@@ -1516,6 +1583,8 @@ async fn main {
     }
     let unit = positionals[0]
     g_error_mode.unit = unit
+    let record_started = @async.now()
+    progress_begin("record")
     let proxy_mode = parsed.has_flag("http-proxy")
     let inputs_path_opt = parsed.flag("inputs")
     let inputs_mode = inputs_path_opt is Some(_)
@@ -1814,6 +1883,7 @@ async fn main {
     @model.write_text_file(contract_path, @model.contract_text(unit, signed)) catch {
       err => die_io("无法写入 " + contract_path + ": " + err.message())
     }
+    progress_end("record", record_started)
     if parsed.has_flag("json") {
       let record_mode = if proxy_mode {
         "http-proxy"
@@ -3529,6 +3599,8 @@ async fn main {
     let recording_text = fs.read(recording_path) catch {
       err => die_engine(err)
     }
+    let replay_started = @async.now()
+    progress_begin("replay")
     let observed_lines = match parsed.flag("plan") {
       Some(plan_path) => {
         let raw_plan = fs.read(plan_path) catch { err => die_engine(err) }
@@ -3562,6 +3634,7 @@ async fn main {
           err => die_engine_recording(err, recording_path)
         }
     }
+    progress_end("replay", replay_started)
     @harness.write_replay_output(out_path, observed_lines.join("\n") + "\n") catch {
       err => die_engine(err)
     }

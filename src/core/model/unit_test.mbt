@@ -139,3 +139,27 @@ test "VR-10 unit 入口：显式接受后豁免生效" {
   }
   assert_eq(evaluation.verdict().to_string(), "pass")
 }
+
+///|
+test "W154 / CS-159：evaluate_unit 阶段钩子按 compare→judge 顺序发出 begin/end" {
+  let lines = unit_lines()
+  let events : Array[String] = []
+  let hook = fn(stage : String, phase : String) -> Unit {
+    events.push(stage + ":" + phase)
+  }
+  let _ = @model.evaluate_unit(
+    unit_manifest(),
+    "hello",
+    lines,
+    lines,
+    "",
+    true,
+    true,
+    moon_version="0.1.20260703",
+    mbt_any_version="0.0.1",
+    stage_hook=hook,
+  ) catch {
+    _ => fail("unexpected engine error")
+  }
+  assert_eq(events, ["compare:begin", "compare:end", "judge:begin", "judge:end"])
+}

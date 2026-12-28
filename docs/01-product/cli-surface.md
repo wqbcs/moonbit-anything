@@ -9,7 +9,7 @@
 | --- | --- |
 | 退出码 | `0` 通过；`1` 存在差异/裁决失败；`2` 用法错误；`3` 环境/工具链错误；`4` 内部错误 |
 | 输出 | 默认人读；`--json` 输出机器可读（schema 见 §5） |
-| 日志 | 一律 stderr；stdout 只放结果（便于管道） |
+| 日志 | 一律 stderr；stdout 只放结果（便于管道）；W154 / CS-159：`-v`/`--verbose` 进度行也只写 stderr（`--json` 时静默） |
 | 工作目录 | `.mbt-anything/`，可用 `--root <dir>` 覆盖 |
 | 网络 | 工具本体不发起网络请求（离线）；`MBT_ANY_OFFLINE=0` 仅把 `info --json` 的 `offline` 置 `false`（预留）；`--allow-network` 尚未实现（保留） |
 | 遥测 | 无（ADR-0005） |
@@ -42,6 +42,7 @@ moonbit-anything record <unit> --inputs <input-set.json> --entry <path> --observ
 | `--http-proxy` | 启动本地显式 HTTP 代理（`127.0.0.1` 临时端口），以 `HTTP_PROXY`/`http_proxy` 指向它运行 `--entry` 程序并捕获 HTTP 往返（CS-28 / RF-39…RF-44；仅 native 后端） |
 | `--save-cases` | 保存明文请求/响应（body）；**仅允许合成数据**，缺 `--synthetic` 时 `Usage` 2 |
 | `--synthetic` | 声明数据为合成数据（与 `--save-cases` 联动的安全闸）；缺 `--save-cases` 时 `Usage` 2 |
+| `-v`, `--verbose` | 进度级别（ER-10；W154 / CS-159）：`record` 阶段开始与耗时写 stderr；仅显式开启且人读模式生效（`--json` 时静默，ER-09/ER-15） |
 
 产出：`.mbt-anything/units/<unit>/recording.jsonl`、`manifest.json`、`contract.json`（`--dir` 可改目录）；`--http-proxy` 模式另外写出 `--observed` 指定的 `observed.jsonl`。W132 / CS-137：`--json` 时 stdout 输出美化 `record@1`：`{schema, unit, target, mode:"observed"|"http-proxy"|"inputs", actions, recording, manifest, contract}`（不再打印人读 `record: wrote…`/`captured…` 行）；写盘与退出码不变。
 
@@ -76,6 +77,7 @@ moonbit-anything diff [OPTIONS] <unit>
 | `--timeout <ms>` | `--replay` 的单条子进程超时（默认 30000；正整数，否则 Usage 2） |
 | `--float-tolerance <n>` | 数值比较容差（CS-42 / VR-34）：非 strict 下两侧绝对值都 <1 用绝对容差、否则相对容差（基准取两者绝对值较大者）；缺省 `1e-9`；必须有限正数（如 `1e-9`/`0.01`，非法 → Usage 2）；`--strict` 下忽略容差按值精确比较；`gate`/`next`/`confidence`/`fuzz`/`reduce` 同样接受并透传（W33） |
 | `--target <js\|native\|all>` | 指定比对后端（W73 / CS-78；all：W78 / CS-83）：`js`/`native` 只读 `manifest.recordings[T]` 与 `observed.<T>.jsonl`（缺失回退 `observed.jsonl`）；未提供时按 CS-65 默认解析；配合 `--replay` 时按 T 的录制回放（`all` 与 `--replay` 互斥 → `Usage` 2）；`all` 遍历 `manifest.targets`，输出分组报告（见 CS-83 / VR-29）；`wasm-gc` 为 v0.2 实验 → `Usage` 2 |
+| `-v`, `--verbose` | 进度级别（ER-10；W154 / CS-159）：`compare`/`judge`（及 `--replay` 时的 `replay`）阶段开始与耗时写 stderr；仅人读模式（`--json` 时静默） |
 
 ### `gate`
 ```
@@ -98,6 +100,7 @@ moonbit-anything gate [OPTIONS] <unit>
 | `--report <path>` | 写出完整报告（JSON），**与 §5 `report@1` 同一 schema**；W85 / CS-90 起 `diff` 也支持（单 target 写单份，`--target all` 写分组 JSON） |
 | `--report-junit <path>` / `--report-tap <path>` / `--report-sarif <path>` / `--report-ctrf <path>` | 报告投影（规则见 `06-ecosystem/interop-and-formats.md` IO-02…IO-05，M2 起逐个交付） |
 | `--diagnose` | diff/gate：写出 `<unit>/diagnostics.json` 诊断包（ER-12/ER-13：manifest 摘要、counts、toolchain、`moon version --all`、平台 os/arch、最近 20 条 case_id/状态、env 仅 `TZ`/`LANG`/`NODE_ENV` 存在性布尔；W153 / CS-158）；与 `--target all` 互斥（Usage 2） |
+| `-v`, `--verbose` | 进度级别（ER-10；W154 / CS-159）：`build`/`test`/`compare`/`judge`（及 `--replay` 时的 `replay`）阶段开始与耗时写 stderr；仅人读模式（`--json` 时静默） |
 
 ### `replay`
 ```
@@ -113,6 +116,7 @@ moonbit-anything replay <recording.jsonl> [--plan <input-set.json>] --entry <ent
 | `--plan <input-set.json>` | fuzz 计划或输入集模式（DR-16…DR-19 / DR-31）：逐条执行 `items[]`，不用录制的动作列表；支持 `kind=argv`/`kind=stateful` 计划与全 `kind=http` 计划（`kind=http` 走 HTTP 端口服务回放）；W119 / CS-124：文件为 `input-set@1`（`schema` 匹配）时自动按 `input_set_to_plan_text` 转计划（id 重编号 `c0001…`，支持 argv/stateful/http 三类输入集），否则按原计划文本解析；W127 / CS-132：计划驱动的 HTTP observed 行保留 `input`（method/url/headers/body，同录制形状），录制驱动的 HTTP observed 仍只含 `t/id/expect` |
 | `--timeout <ms>` | 单条子进程超时（默认 30000；正整数，否则 `Usage` 2） |
 | `--watch-files <csv>` | 文件副作用采集白名单（W61 / CS-66 / RF-16）：逗号分隔非空 glob（同 `record --watch-files` 语义；非法/空 → `Usage` 2）；每个 one-shot call / 计划项结束后快照命中的受监视文件（相对 `call.cwd`），写入 observed `expect.files`；未提供时不采集；W76 / CS-81：HTTP 回放同样在每个动作后快照（基目录 CLI cwd，写入 `expect.files`）；W77 / CS-82：stateful 回放（录制与 `kind=stateful` 计划）同样采集（基目录 CLI cwd）。W64 / CS-69：未提供时若录制同目录存在 `manifest.json` 则自动读取其 `watch_files`（显式 `--watch-files` 覆盖；manifest 损坏 → 4） |
+| `-v`, `--verbose` | 进度级别（ER-10；W154 / CS-159）：`replay` 阶段开始与耗时写 stderr；仅人读模式（`--json` 时静默） |
 
 自动分流：录制含 `t=http` 动作时走 HTTP 回放（DR-26…DR-30 / CS-33：以 `PORT` 启动 `--entry` 作为 HTTP 端口服务，`$PORT` 改写为新端口并逐条重放请求）；首条动作是 `ctor`/`method` 时走有状态 JSON 行协议（DR-20…DR-24）；否则按 one-shot `call` 逐条子进程（DR-04…DR-12）。成功时 stdout 打印 `replay: wrote N action(s) -> <out>`，退出码 0。W130 / CS-135：`--json` 时 stdout 输出美化 `replay@1`（`{schema:"moonbit-anything/replay@1", wrote, out}`），不再打印人读行；输出文件与退出码不变。
 
@@ -496,6 +500,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-156 | W151 / VR-21：`selftest` 增第 16 类 `cross-target`——expected（`target=js`）与 observed（`target=native`）调 `evaluate` 必须报 `InvalidFormat` 4（VR-25 禁止跨 target 比对），同 target 等价对照必须 `pass`；`Tactic` 枚举/`id`/`parse`/`run_all`/`run_only`/帮助/CI 行数同步为 16 类；`selftest_test` 全量断言更新 + 专项 +1 则；CI selftest 步骤 16 行 + grep/JSON `cross-target` |
 | CS-157 | W152 / M3 验收：skill 走查——逐条核对 `skills/port-unit`、`skills/review-diff`、`skills/record-fixture`、`skills/README.md`：无引导硬编码、跳过错误分支或回退原程序；修正 `skills/README.md` 命令约定（统一 `mba` 别名）与 `record-fixture` 非确定性改用 `record --nondeterministic`（避免手改 header 与 manifest 失配，MF-13）；补 2 条禁止项（port-unit：「删改录制 `expect`/删 `error` 用例」；review-diff 常见误判：「删报错用例」）；`milestones.md` 顶部状态与 M3「skill 走查」勾选同步（agent 30 分钟试用仍未勾选） |
 | CS-158 | W153 / ER-12 / ER-13：`--diagnose` 诊断包——`model/diagnostics.mbt` 新增 `diagnostics_json`（`moonbit-anything/diagnostics@1`：schema/unit/target/manifest/counts/toolchain/moon_version_all/platform{os,arch}/recent_cases/env）、`diagnostics_recent_cases`（从 observed 与差异生成最近 20 条 case_id+状态，无差异 `matched`）与 `diagnostics_file()`；`env` 只保留 `TZ`/`LANG`/`NODE_ENV` 的存在性布尔，其它键丢弃（ER-13）；`cli_args` Diff/Gate 白名单加 `diagnose` + 帮助；`main` diff/gate 单 target 路径先写诊断包再退出（`--target all` + `--diagnose` → Usage 2）；`version_probe` 新增 `probe_moon_version_all_now`/`probe_platform_os_now`/`probe_platform_arch_now`；`diagnostics_test` +2 则；CI 新增 `diagnose pack` 步骤 |
+| CS-159 | W154 / ER-10：进度级别 `-v` / `--verbose`——`parse_args` 识别短选项 `-v`（等价 `--verbose=true`，不进 positionals），`cli_args` 白名单仅 `diff`/`gate`/`record`/`replay` 接受 `verbose`（其它命令按 CS-17 `Usage` 2 并报 `--verbose`）+ 帮助；`main` 新增进度行助手（`progress_begin`/`progress_end`/`stage_progress_event`，格式 `moonbit-anything: 进度[<stage>] 开始` / `完成 <n>ms`，仅显式开启且非 `--json` 时写 stderr，ER-09/ER-15）；阶段接线：`record`、`replay`（`replay` 命令与 `diff`/`gate --replay`）、`build`/`test`（`gate_build_test`）、`compare`/`judge`（`model/evaluate` 新增 `stage_hook? : (String, String) -> Unit` 纯事件回调，`run_unit`/`evaluate_unit` 透传）；`cli_args_test` +1 则、`unit_test` +1 则（阶段事件顺序）；CI 新增 `verbose progress -v/--verbose` 步骤；`--trace` 轨迹级别仍未接线（ER-11，后续波次） |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

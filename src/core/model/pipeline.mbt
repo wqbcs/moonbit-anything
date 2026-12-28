@@ -307,6 +307,7 @@ pub fn evaluate(
   build_detail? : String,
   manifest_nondeterministic? : Array[String],
   manifest_moon_version? : String,
+  stage_hook? : (String, String) -> Unit,
 ) -> Evaluation raise EngineError {
   let is_strict = match strict {
     Some(flag) => flag
@@ -332,6 +333,11 @@ pub fn evaluate(
     Some(value) => value
     None => 1.0e-9
   }
+  // W154 / CS-159：ER-10 进度阶段事件（模型保持纯函数：只发事件，不取时间、不写终端）
+  match stage_hook {
+    Some(hook) => hook("compare", "begin")
+    None => ()
+  }
   let diffs = diff_recordings(
     expected,
     observed,
@@ -339,6 +345,10 @@ pub fn evaluate(
     strict=is_strict,
     tolerance=tol,
   )
+  match stage_hook {
+    Some(hook) => hook("compare", "end")
+    None => ()
+  }
   // VR-30：构建/测试失败必须在差异列表里可见（kind=build，附首条错误/摘要）
   if !build_ok || !tests_ok {
     let fields : Array[FieldDiff] = []
@@ -395,9 +405,17 @@ pub fn evaluate(
     }
   }
   // W44 / CS-56：skipped 用例不计入裁决（先剔除再 judge，避免 verdict=fail 但 diffs=[] 矛盾）
+  match stage_hook {
+    Some(hook) => hook("judge", "begin")
+    None => ()
+  }
   let outcome = judge(
     effective_diffs, exemptions, accepted_count, build_ok, tests_ok, true,
   )
+  match stage_hook {
+    Some(hook) => hook("judge", "end")
+    None => ()
+  }
   // VR-12：豁免面 >20% 必须在报告与 not_proven 中可见
   let exemption_warning = outcome.warning()
   let diff_cases = unique_case_count(expected_ids, effective_diffs)
