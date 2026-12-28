@@ -330,3 +330,8 @@ test "RF-55 / DR-33 session_replay_inputs 按入口拆分单入口录制文本" 
   assert_eq(code, 4)
   assert_true(message.contains("session unit 不一致"))
 }
+
+///|
+test "RF-54 session_file 固定会话清单文件名" {
+  assert_eq(@model.session_file(), "session.json")
+}

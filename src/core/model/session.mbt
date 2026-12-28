@@ -433,3 +433,9 @@ pub fn session_replay_inputs(
   }
   out
 }
+
+///|
+/// W201 / RF-54：会话清单固定文件名 `session.json`（位于 unit 目录内，与 `manifest.json` 同目录）。
+pub fn session_file() -> String {
+  "session.json"
+}

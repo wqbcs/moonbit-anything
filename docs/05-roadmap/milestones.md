@@ -4,7 +4,7 @@
 > 每个里程碑的"完成"定义见 `AGENTS.md` §4 与 `04-process/ddr.md` 阶段门。
 
 > **当前状态（2026-12-25 复核）**：M0 / M1 / M1.5 / M2 已完成；M3 进行中（1 项验收未勾选）；M4 / M5 未开始。
-> 证据：`moon test --target js` 485/485、`--target native` 505/505；`diff hello` → 0、`diff hello-fail` → 1、`selftest` 17/17 `rejected`（native 与 js 实测）；追踪见 `docs/04-process/traceability.md`。
+> 证据：`moon test --target js` 486/486、`--target native` 506/506；`diff hello` → 0、`diff hello-fail` → 1、`selftest` 17/17 `rejected`（native 与 js 实测）；追踪见 `docs/04-process/traceability.md`。
 
 ## M0 — 文档基础设施——已完成
 
