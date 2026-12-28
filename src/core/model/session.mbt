@@ -183,3 +183,72 @@ pub fn validate_session_action_entry(
     }
   }
 }
+
+///|
+/// W195 / RF-55 / DR-33：按会话入口路由动作行。
+/// - 动作行可选 `entry`：给出时必须出现在 `entries[].name`；
+/// - 缺省 `entry` 仅允许单入口会话（归该入口）；多入口会话缺省 → `InvalidFormat` 4；
+/// - `expected[0]` 视为 header 跳过；返回按 `entries` 顺序排列的 `(入口名, 动作行列表)`；
+/// - 动作行非 JSON / 非对象 / `entry` 非字符串 → `InvalidFormat` 4。
+pub fn session_route_actions(
+  expected : Array[String],
+  manifest : SessionManifest,
+) -> Array[(String, Array[String])] raise EngineError {
+  let entries = manifest.entries()
+  let buckets : Array[Array[String]] = []
+  let names : Array[String] = []
+  for entry in entries {
+    names.push(entry.name())
+    buckets.push([])
+  }
+  let mut index = 1
+  while index < expected.length() {
+    let line = expected[index]
+    let value = @json.parse(line.clamped_view()) catch {
+      _ => raise error_invalid_format("action", "不是合法 JSON")
+    }
+    match value {
+      Object(fields) => {
+        let entry_name : String = match fields.get("entry") {
+          Some(String(name)) =>
+            validate_session_action_entry(Some(name), manifest)
+          Some(_) =>
+            raise error_invalid_format(
+              "action", "entry 字段必须是字符串（RF-55）",
+            )
+          None =>
+            if entries.length() == 1 {
+              entries[0].name()
+            } else {
+              raise error_invalid_format(
+                "action", "多入口会话的动作必须声明 entry（RF-55/DR-33）",
+              )
+            }
+        }
+        let mut slot = -1
+        let mut i = 0
+        while i < names.length() {
+          if names[i] == entry_name {
+            slot = i
+          }
+          i = i + 1
+        }
+        if slot >= 0 {
+          buckets[slot].push(line)
+        }
+      }
+      _ =>
+        raise error_invalid_format(
+          "action", "动作行必须是 JSON 对象（RF-55）",
+        )
+    }
+    index = index + 1
+  }
+  let out : Array[(String, Array[String])] = []
+  let mut i = 0
+  while i < names.length() {
+    out.push((names[i], buckets[i]))
+    i = i + 1
+  }
+  out
+}

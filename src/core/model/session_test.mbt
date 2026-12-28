@@ -72,3 +72,59 @@ test "RF-54 / RF-55 session@1 非法输入与动作 entry 校验" {
   assert_eq(code, 4)
   assert_true(message.contains("entry 未在 session entries 中声明"))
 }
+
+///|
+test "RF-55 / DR-33 session_route_actions 按入口路由动作并保留顺序" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  let lines : Array[String] = [
+    "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"api\"}",
+    "{\"t\":\"call\",\"id\":\"c0002\",\"entry\":\"cli\"}", "{\"t\":\"call\",\"id\":\"c0003\",\"entry\":\"api\"}",
+  ]
+  let routed = @model.session_route_actions(lines, multi)
+  assert_eq(routed.length(), 2)
+  assert_eq(routed[0].0, "api")
+  assert_eq(routed[0].1.length(), 2)
+  assert_true(routed[0].1[0].contains("c0001"))
+  assert_true(routed[0].1[1].contains("c0003"))
+  assert_eq(routed[1].0, "cli")
+  assert_eq(routed[1].1.length(), 1)
+  assert_true(routed[1].1[0].contains("c0002"))
+  let single = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"only\",\"kind\":\"exec\",\"path\":\"p\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  let default_routed = @model.session_route_actions(
+    ["{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\"}"],
+    single,
+  )
+  assert_eq(default_routed.length(), 1)
+  assert_eq(default_routed[0].0, "only")
+  assert_eq(default_routed[0].1.length(), 1)
+  let (code, message) = try {
+    let _ = @model.session_route_actions(
+      ["{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\"}"],
+      multi,
+    )
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code, 4)
+  assert_true(message.contains("必须声明 entry"))
+  let (code2, message2) = try {
+    let _ = @model.session_route_actions(
+      [
+        "{\"t\":\"header\"}", "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"ghost\"}",
+      ],
+      multi,
+    )
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code2, 4)
+  assert_true(message2.contains("entry 未在 session entries 中声明"))
+}
