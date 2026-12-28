@@ -33,6 +33,7 @@
 | [build-and-run.md](02-architecture/build-and-run.md) | Approved | 构建命令、产物路径与加载方式、宿主驱动协议、失败语义（BR-xx） |
 | [moonbit-api-notes.md](02-architecture/moonbit-api-notes.md) | Approved | 本仓库实测的 MoonBit 踩坑记录（可见性、API 弃用、Json 模型、包清单） |
 | [binding-strategy.md](02-architecture/binding-strategy.md) | Approved | bridge 绑定策略：为什么 JS/TS 先行 |
+| [extending.md](02-architecture/extending.md) | Approved | 扩展指南：新增子命令/选项/动作种类/`@1` schema/规则/后端与绑定语言的检查单及预留扩展点（W161） |
 
 ## 03 规格（可执行）
 

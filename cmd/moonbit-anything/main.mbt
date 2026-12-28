@@ -215,7 +215,7 @@ fn write_diagnostics_success(
     counts~,
     toolchain=@model.toolchain_json(
       moon_version=g_diagnose.moon,
-      mbt_any_version="0.0.1",
+      mbt_any_version=@model.mbt_any_version(),
     ),
     moon_version_all=g_diagnose.moon_version_all,
     os=g_diagnose.os,
@@ -284,7 +284,7 @@ fn write_diagnostics_on_error() -> Unit {
     counts=@model.Counts::new(0, 0, 0, 0, 0),
     toolchain=@model.toolchain_json(
       moon_version=g_diagnose.moon,
-      mbt_any_version="0.0.1",
+      mbt_any_version=@model.mbt_any_version(),
     ),
     moon_version_all=g_diagnose.moon_version_all,
     os=g_diagnose.os,
@@ -317,7 +317,7 @@ fn[T] die_with(
       not_proven=["未执行回放：" + message],
       toolchain=@model.toolchain_json(
         moon_version=g_error_mode.moon,
-        mbt_any_version="0.0.1",
+        mbt_any_version=@model.mbt_any_version(),
       ),
     )
     let report = @model.mark_experimental(
@@ -1103,7 +1103,7 @@ async fn main {
     if parsed.has_flag("json") {
       let info = @model.info_json(
         moon=moon_version,
-        mbt_any="0.0.1",
+        mbt_any=@model.mbt_any_version(),
         node=node_version,
         targets_supported=["js", "native"],
         manifest_json~,
@@ -1112,7 +1112,9 @@ async fn main {
       println(info.stringify(indent=2))
     } else {
       println(
-        "moonbit-anything 0.0.1 (moon " +
+        "moonbit-anything " +
+        @model.mbt_any_version() +
+        " (moon " +
         moon_version +
         ", " +
         current_target() +
@@ -1436,7 +1438,7 @@ async fn main {
           stage_build_ok,
           stage_tests_ok,
           moon_version~,
-          mbt_any_version="0.0.1",
+          mbt_any_version=@model.mbt_any_version(),
           accepted_count=accepted,
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
@@ -1538,7 +1540,7 @@ async fn main {
           stage_build_ok,
           stage_tests_ok,
           moon_version~,
-          mbt_any_version="0.0.1",
+          mbt_any_version=@model.mbt_any_version(),
           accepted_count=accepted,
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
@@ -1560,7 +1562,7 @@ async fn main {
           stage_build_ok,
           stage_tests_ok,
           moon_version~,
-          mbt_any_version="0.0.1",
+          mbt_any_version=@model.mbt_any_version(),
           accepted_count=accepted,
           allow_fallback=parsed.has_flag("allow-fallback"),
           strict=parsed.has_flag("strict"),
@@ -1599,16 +1601,9 @@ async fn main {
     }
     // W156 / CS-161：ER-11 轨迹级别（--trace）：每个 action 一行写 stderr，不打印 stdout/stderr 正文
     if parsed.has_flag("trace") {
-      let (trace_rec_path, trace_obs_path) = match single_target {
-        Some(t) =>
-          @model.target_recording_paths(fs, dir, unit, t) catch {
-            err => die_engine(err)
-          }
-        None =>
-          default_recording_paths(fs, dir) catch {
-            err => die_engine(err)
-          }
-      }
+      let (trace_rec_path, trace_obs_path) = resolve_unit_paths(
+        fs, dir, unit, single_target,
+      )
       let trace_recording = fs.read(trace_rec_path) catch {
         err => die_engine(err)
       }
@@ -1731,16 +1726,7 @@ async fn main {
         Some(m) => Some(@model.manifest_summary_of(m))
         None => None
       }
-      let (_, diag_obs_path) = match single_target {
-        Some(t) =>
-          @model.target_recording_paths(fs, dir, unit, t) catch {
-            err => die_engine(err)
-          }
-        None =>
-          default_recording_paths(fs, dir) catch {
-            err => die_engine(err)
-          }
-      }
+      let (_, diag_obs_path) = resolve_unit_paths(fs, dir, unit, single_target)
       let diag_observed = fs.read(diag_obs_path) catch { _ => "" }
       let diag_recent = @model.diagnostics_recent_cases(
         diag_observed,
@@ -2283,13 +2269,7 @@ async fn main {
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (fuzz_rec_path, _) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (fuzz_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
     let recording_text = fs.read(fuzz_rec_path) catch { err => die_engine(err) }
     let lines = @model.split_text_lines(recording_text)
     if lines.length() > 0 {
@@ -2571,7 +2551,7 @@ async fn main {
       true,
       true,
       moon_version~,
-      mbt_any_version="0.0.1",
+      mbt_any_version=@model.mbt_any_version(),
       accepted_count=accepted,
       allow_fallback=parsed.has_flag("allow-fallback"),
       target?=target_opt,
@@ -2588,13 +2568,7 @@ async fn main {
       evaluation, "端口构建/测试：未执行（confidence 不做构建/测试；需要构建证据请用 gate）",
     )
     // IP-14：confidence = 真实覆盖/证据 + evaluation 的 verdict/not_proven（CS-07…CS-09）
-    let (conf_rec_path, _) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (conf_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
     let rec_lines = @model.split_text_lines(
       fs.read(conf_rec_path) catch {
         err => die_engine(err)
@@ -2742,7 +2716,7 @@ async fn main {
       true,
       true,
       moon_version~,
-      mbt_any_version="0.0.1",
+      mbt_any_version=@model.mbt_any_version(),
       accepted_count=next_accepted,
       allow_fallback=false,
       target?=target_opt,
@@ -2755,13 +2729,7 @@ async fn main {
       err => die_engine(err)
     }
     let verdict_text = evaluation.verdict().to_string()
-    let (next_rec_path, _) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (next_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
     let recording_text = fs.read(next_rec_path) catch { err => die_engine(err) }
     let recording_kind = @model.recording_kind_of(recording_text) catch {
       err => die_engine_recording(err, next_rec_path)
@@ -2867,13 +2835,7 @@ async fn main {
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (drift_rec_path, _) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (drift_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
     let recording_text = fs.read(drift_rec_path) catch {
       err => die_engine(err)
     }
@@ -3003,13 +2965,9 @@ async fn main {
       Some(t) => g_error_mode.target = t
       None => ()
     }
-    let (mutate_rec_path, mutate_obs_path) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (mutate_rec_path, mutate_obs_path) = resolve_unit_paths(
+      fs, dir, unit, target_opt,
+    )
     let recording_text = fs.read(mutate_rec_path) catch {
       err => die_engine(err)
     }
@@ -3447,13 +3405,7 @@ async fn main {
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (fuzz_exec_rec_path, _) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (fuzz_exec_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
     let recording_text = fs.read(fuzz_exec_rec_path) catch {
       err => die_engine(err)
     }
@@ -3615,13 +3567,7 @@ async fn main {
     let watch_files = @model.manifest_watch_files(fs, dir, unit) catch {
       err => die_engine(err)
     }
-    let (bench_rec_path, _) = match target_opt {
-      Some(t) =>
-        @model.target_recording_paths(fs, dir, unit, t) catch {
-          err => die_engine(err)
-        }
-      None => default_recording_paths(fs, dir) catch { err => die_engine(err) }
-    }
+    let (bench_rec_path, _) = resolve_unit_paths(fs, dir, unit, target_opt)
     let recording_text = fs.read(bench_rec_path) catch {
       err => die_engine(err)
     }
@@ -3749,7 +3695,7 @@ async fn main {
       println(
         @model.doctor_json(
           moon=moon_version,
-          mbt_any="0.0.1",
+          mbt_any=@model.mbt_any_version(),
           node=node_version,
           targets_supported=targets,
           offline~,
@@ -3759,7 +3705,9 @@ async fn main {
       )
     } else {
       println(
-        "doctor: mbt-any 0.0.1 targets=" +
+        "doctor: mbt-any " +
+        @model.mbt_any_version() +
+        " targets=" +
         targets.join(",") +
         " offline=" +
         offline.to_string(),

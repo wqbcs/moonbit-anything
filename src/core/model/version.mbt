@@ -61,3 +61,9 @@ pub fn resolve_moon_version(env_override : String?, probed : String) -> String {
     probed
   }
 }
+
+///|
+/// W161 / CS-166：工具自身版本的唯一来源（报告/诊断/记录/doctor 等统一引用，避免散落字面量）。
+pub fn mbt_any_version() -> String {
+  "0.0.1"
+}

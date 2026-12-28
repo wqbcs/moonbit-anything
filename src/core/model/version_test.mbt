@@ -34,3 +34,8 @@ test "ADR-0012 环境变量覆盖优先于探测值，失败回落 unknown" {
   assert_eq(@model.resolve_moon_version(None, "0.1.1"), "0.1.1")
   assert_eq(@model.resolve_moon_version(None, ""), "unknown")
 }
+
+///|
+test "W161 / CS-166：mbt_any_version 为报告/诊断/doctor 的唯一版本来源" {
+  assert_eq(@model.mbt_any_version(), "0.0.1")
+}

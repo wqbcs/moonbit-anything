@@ -155,74 +155,214 @@ pub fn parse_args(argv : Array[String]) -> ParsedArgs raise EngineError {
 }
 
 ///|
-/// 已实现选项白名单（docs/01-product/cli-surface.md CS-17 / ADR-0011）
-/// 未接线选项必须 fail-fast，不得静默忽略。
-pub fn allowed_flag_names(command : Command) -> Array[String] {
-  match command {
-    Record =>
-      [
+/// W161 / CS-166：命令元数据单一来源（命令 → 选项白名单 + 帮助行）。
+/// 新增子命令/选项只需在这里登记；`allowed_flag_names`/`Command::all`/`help_text` 均由本表派生。
+priv struct CommandSpec {
+  command : Command
+  flags : Array[String]
+  help : Array[String]
+}
+
+///|
+fn command_specs() -> Array[CommandSpec] {
+  [
+    {
+      command: Command::Record,
+      flags: [
         "observed", "entry", "dir", "root", "http-proxy", "save-cases", "synthetic",
         "target", "pin-clock", "inputs", "nondeterministic", "watch-files", "json",
         "verbose",
-      ]
-    Diff =>
-      [
+      ],
+      help: [
+        "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟；--nondeterministic <csv> 声明非确定维度 time,elapsed,memory,unicode-normalization；--watch-files <csv> 声明副作用白名单；--json 输出 record@1）",
+      ],
+    },
+    {
+      command: Command::Diff,
+      flags: [
         "dir", "root", "accept-known-diffs", "json", "strict", "max-report", "replay",
         "timeout", "float-tolerance", "report-junit", "report-tap", "report-sarif",
         "report-ctrf", "target", "report", "diagnose", "verbose", "trace",
-      ]
-    Gate =>
-      [
+      ],
+      help: [
+        "  diff <unit>        回放录制并比对端口（--json 输出 report@1；--report <path> 写文件；--strict；--float-tolerance <n>；--target <js|native|all>；--diagnose 写 diagnostics.json）",
+      ],
+    },
+    {
+      command: Command::Gate,
+      flags: [
         "dir", "root", "accept-known-diffs", "json", "report", "replay", "timeout",
         "float-tolerance", "report-junit", "report-tap", "report-sarif", "report-ctrf",
         "target", "port", "strict", "diagnose", "verbose", "trace",
-      ]
-    Selftest => ["only", "json"]
-    Info => ["json", "dir", "root"]
-    Bridge =>
-      ["dir", "root", "out", "ir", "entry", "force", "lang", "target", "json"]
-    Coverage => ["dir", "root", "json", "target", "strict"]
-    Confidence =>
-      [
+      ],
+      help: [
+        "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>；--strict；--diagnose 写 diagnostics.json）",
+      ],
+    },
+    {
+      command: Command::Selftest,
+      flags: ["only", "json"],
+      help: [
+        "  selftest           植入造假端口并验证工具会拒绝（16 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
+      ],
+    },
+    {
+      command: Command::Info,
+      flags: ["json", "dir", "root"],
+      help: [
+        "  info [unit]        打印工具链版本与支持的 target（--json；给 unit 时附 manifest 摘要）",
+      ],
+    },
+    {
+      command: Command::Coverage,
+      flags: ["dir", "root", "json", "target", "strict"],
+      help: [
+        "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>；--strict）",
+      ],
+    },
+    {
+      command: Command::Confidence,
+      flags: [
         "dir", "root", "json", "accept-known-diffs", "float-tolerance", "target",
         "strict", "diagnose",
-      ]
-    Fuzz =>
-      [
+      ],
+      help: [
+        "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
+      ],
+    },
+    {
+      command: Command::Bridge,
+      flags: [
+        "dir", "root", "out", "ir", "entry", "force", "lang", "target", "json",
+      ],
+      help: [
+        "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>；--json 输出 bridge@1）",
+      ],
+    },
+    {
+      command: Command::Fuzz,
+      flags: [
         "dir", "root", "plan", "per-input", "original", "port", "float-tolerance",
         "target", "strict", "json",
-      ]
-    Scan => ["dir", "root", "json"]
-    Replay =>
-      [
-        "entry", "plan", "out", "timeout", "watch-files", "json", "verbose", "trace",
-      ]
-    Reduce =>
-      [
+      ],
+      help: [
+        "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json（--json 输出 fuzz@1）；--target <js|native>；--strict",
+      ],
+    },
+    {
+      command: Command::Scan,
+      flags: ["dir", "root", "json"],
+      help: [
+        "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
+      ],
+    },
+    {
+      command: Command::Contract,
+      flags: ["dir", "root", "write", "json"],
+      help: [
+        "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
+      ],
+    },
+    {
+      command: Command::Reduce,
+      flags: [
         "dir", "root", "per-input", "original", "port", "out", "budget", "float-tolerance",
         "target", "strict", "json",
-      ]
-    Contract => ["dir", "root", "write", "json"]
-    Trace => ["root", "json", "check"]
-    Next =>
-      [
+      ],
+      help: [
+        "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict；--json 输出 reduction@1）",
+      ],
+    },
+    {
+      command: Command::Trace,
+      flags: ["root", "json", "check"],
+      help: [
+        "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
+      ],
+    },
+    {
+      command: Command::Next,
+      flags: [
         "dir", "root", "json", "port", "float-tolerance", "target", "strict", "diagnose",
-      ]
-    Drift =>
-      [
+      ],
+      help: [
+        "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
+      ],
+    },
+    {
+      command: Command::Drift,
+      flags: [
         "dir", "root", "original", "json", "timeout", "target", "strict", "float-tolerance",
         "trace", "diagnose",
-      ]
-    Mutate => ["dir", "root", "json", "target", "strict", "float-tolerance"]
-    Inputs => ["seed", "unit", "out", "json"]
-    Bench =>
-      [
+      ],
+      help: [
+        "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict；--float-tolerance <n>；--trace；--diagnose 写 diagnostics.json）",
+      ],
+    },
+    {
+      command: Command::Mutate,
+      flags: ["dir", "root", "json", "target", "strict", "float-tolerance"],
+      help: [
+        "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict；--float-tolerance <n>）",
+      ],
+    },
+    {
+      command: Command::Inputs,
+      flags: ["seed", "unit", "out", "json"],
+      help: [
+        "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
+      ],
+    },
+    {
+      command: Command::Bench,
+      flags: [
         "dir", "root", "original", "port", "repeat", "json", "target", "strict",
         "float-tolerance",
-      ]
-    Doctor => ["json"]
-    Unknown => []
+      ],
+      help: [
+        "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict；--float-tolerance <n>）",
+      ],
+    },
+    {
+      command: Command::Doctor,
+      flags: ["json"],
+      help: [
+        "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
+      ],
+    },
+    {
+      command: Command::Replay,
+      flags: [
+        "entry", "plan", "out", "timeout", "watch-files", "json", "verbose", "trace",
+      ],
+      help: [
+        "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>] [--trace] [--json]",
+        "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用；--json 输出 replay@1",
+      ],
+    },
+  ]
+}
+
+///|
+/// W161 / CS-166：全部已实现子命令（不含 Unknown）；供帮助/文档/测试遍历，新增命令必须入表。
+pub fn Command::all() -> Array[Command] {
+  let out : Array[Command] = []
+  for spec in command_specs() {
+    out.push(spec.command)
   }
+  out
+}
+
+///|
+/// 已实现选项白名单（docs/01-product/cli-surface.md CS-17 / CS-166）
+/// 未接线选项必须 fail-fast，不得静默忽略。
+pub fn allowed_flag_names(command : Command) -> Array[String] {
+  for spec in command_specs() {
+    if spec.command.to_string() == command.to_string() {
+      return spec.flags
+    }
+  }
+  []
 }
 
 ///|
@@ -263,37 +403,28 @@ pub fn validate_flags(parsed : ParsedArgs) -> Unit raise EngineError {
 }
 
 ///|
-/// 帮助文本（CS-18）：用法写 stdout、退出码 0；内容以 docs/01-product/cli-surface.md 为准。
+/// 帮助文本（CS-18 / CS-166）：用法写 stdout、退出码 0；命令帮助行由 `command_specs()` 表驱动，
+/// 全部白名单选项必须在帮助中出现（`cli_args_test` 守卫）。
 pub fn help_text() -> String {
   let lines : Array[String] = [
     "moonbit-anything — 把程序逐块移植到 MoonBit，并用录制回放证明行为一致",
     "", "用法:", "  moonbit-anything <命令> [选项] <unit>", "", "命令:",
-    "  record <unit>      生成 recording.jsonl + manifest.json（--observed 普通模式；--http-proxy 显式代理捕获；--inputs 输入集驱动，仅 native；--pin-clock 固定时钟；--nondeterministic <csv> 声明非确定维度 time,elapsed,memory,unicode-normalization；--watch-files <csv> 声明副作用白名单；--json 输出 record@1）",
-    "  diff <unit>        回放录制并比对端口（--json 输出 report@1；--report <path> 写文件；--strict；--float-tolerance <n>；--target <js|native|all>；--diagnose 写 diagnostics.json）",
-    "  gate <unit>        合成裁决（diff + 构建/测试 + 豁免/已知差异；--target <js|native|all>；--strict；--diagnose 写 diagnostics.json）",
-    "  selftest           植入造假端口并验证工具会拒绝（16 类；--only <tactic> 只跑一类；--json 输出 selftest@1）",
-    "  info [unit]        打印工具链版本与支持的 target（--json；给 unit 时附 manifest 摘要）",
-    "  coverage <unit>    录制覆盖的行为面（--json；--target <js|native>；--strict）",
-    "  confidence <unit>  覆盖 + 新输入验证证据（--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
-    "  bridge <unit>      生成端口骨架（--out / --ir / --force；--lang js --target <js|native>；--json 输出 bridge@1）",
-    "  fuzz <unit>        生成变异计划（--plan / --per-input）；--original/--port 执行并写 fuzz.json（--json 输出 fuzz@1）；--target <js|native>；--strict",
-    "  scan <unit>        扫描疑似密钥（命中即退出码 1；--json 输出 scan@1）",
-    "  contract <unit>    校验录制契约指纹（contract.json）；--write 重签；--json 输出 contract-report@1",
-    "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict；--json 输出 reduction@1）",
-    "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
-    "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict；--diagnose 写 diagnostics.json）",
-    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict；--float-tolerance <n>；--trace；--diagnose 写 diagnostics.json）",
-    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict；--float-tolerance <n>）",
-    "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
-    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict；--float-tolerance <n>）",
-    "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
-    "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>] [--trace] [--json]",
-    "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用；--json 输出 replay@1",
+  ]
+  for spec in command_specs() {
+    for line in spec.help {
+      lines.push(line)
+    }
+  }
+  let tail : Array[String] = [
     "  help               显示本帮助（同 --help / -h）", "", "通用选项:",
     "  --dir <path>       unit 目录（优先于 --root）", "  --root <path>      工作目录根（等价 MBT_ANY_ROOT；默认 .）",
     "  --json             机器可读输出（report@1）", "  --replay <entry>   diff/gate 前用内建回放器执行端口（native 后端）",
     "  --timeout <ms>     --replay 的子进程超时（默认 30000）", "  --target <t|all>   diff/gate/coverage/confidence/next/drift/mutate/bench/fuzz/reduce 指定后端（diff/gate 另支持 all）",
     "  --port <dir>       gate 的端口 MoonBit 包目录（执行 moon build/test；优先于 manifest.port）",
+    "  --accept-known-diffs <n>  接受已复核的已知差异条数（diff/gate/confidence/next）",
+    "  --max-report <n>          限制报告差异条目数（diff/gate，默认 50）",
+    "  --report-junit/--report-tap/--report-sarif/--report-ctrf <path>  报告投影（diff/gate）",
+    "  --save-cases / --synthetic  record --http-proxy 保存明文 body（仅合成数据，必须成对）",
     "  --no-color         关闭彩色（当前工具不输出 ANSI 彩色，保留开关）",
     "  -v, --verbose      进度级别（ER-10）：阶段 record/replay/build/test/compare/judge 的开始与耗时写 stderr（仅人读模式；--json 时静默）",
     "  --trace            轨迹级别（ER-11）：每个 action 一行（case_id/耗时/命中/输出长度与哈希前缀）写 stderr，不打印 stdout/stderr 正文（diff/gate/replay；replay 与 --plan 互斥）",
@@ -301,6 +432,9 @@ pub fn help_text() -> String {
     "未实现的选项会明确报错（退出码 2），不会静默忽略（CS-17）。",
     "详见 docs/01-product/cli-surface.md。",
   ]
+  for line in tail {
+    lines.push(line)
+  }
   lines.join("\n")
 }
 

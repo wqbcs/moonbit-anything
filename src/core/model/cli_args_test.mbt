@@ -469,3 +469,24 @@ test "W160 / CS-165：confidence/next 白名单接受 --diagnose" {
   }
   assert_true(@model.help_text().contains("--diagnose 写 diagnostics.json"))
 }
+
+///|
+test "W161 / CS-166：help_text 覆盖全部白名单选项与全部已实现子命令" {
+  let help = @model.help_text()
+  let commands = @model.Command::all()
+  assert_eq(commands.length(), 20)
+  for cmd in commands {
+    let name = cmd.to_string()
+    assert_true(name != "unknown")
+    assert_true(help.contains("  " + name))
+    assert_eq(@model.Command::parse(name).to_string(), name)
+    let flags = @model.allowed_flag_names(cmd)
+    assert_true(flags.length() > 0)
+    for flag in flags {
+      assert_true(help.contains("--" + flag))
+    }
+  }
+  for flag in @model.global_flag_names() {
+    assert_true(help.contains("--" + flag))
+  }
+}

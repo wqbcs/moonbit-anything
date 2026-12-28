@@ -1,0 +1,85 @@
+# 扩展指南（Extending）
+
+> 状态：Approved · 2026-12-25
+> 关联：`architecture.md`、`project-layout.md`、`../01-product/cli-surface.md`、`../03-spec/`、`../04-process/traceability.md`
+
+## 0. 目标与原则
+
+最终目标与 rust-anything 对齐：把任意可录制行为的项目**可验证地**移植到 MoonBit（`record → port → replay → diff → gate` 闭环）。因此每个扩展点都按"未来会有更多命令 / 语言 / 动作种类 / 后端 / schema"设计：
+
+1. **文档先行**：先写规格（PRD/CS/RF/DR/ER…），再改代码。
+2. **单一来源**：命令/选项元数据集中在 `cli_args.mbt` 的 `command_specs()`（W161 / CS-166）；版本号集中在 `model/version.mbt` 的 `mbt_any_version()`；公共路径解析用 `cmd/moonbit-anything/support.mbt` 的 `resolve_unit_paths`；诊断/轨迹/进度助手复用而非复制。
+3. **白名单 fail-fast**：未实现选项绝不静默忽略（CS-17 / ER-14）。
+4. **编译期穷尽与封闭集**：枚举 match 必须穷尽；新增封闭集成员必须同步所有 match 点与测试。
+5. **schema 版本化**：`@1` 只增不改；破坏性变化走新版本 + ADR + `compatibility-and-versioning.md`。
+6. **诚实边界**：未验证/未实现写"未验证"或进 `not_proven`，不写成事实。
+
+## 1. 新增子命令
+
+检查单：
+
+1. **规格**：`cli-surface.md` §2 小节 + CS 行（选项/退出码/输出/schema）；影响判定/录制时同步更新 `03-spec/`。
+2. **枚举**：`cli_args.mbt` 的 `Command`、`Command::to_string`、`Command::parse`。
+3. **元数据**：`command_specs()` 加一项（flags 白名单 + 帮助行）——`allowed_flag_names`/`Command::all`/`help_text` 自动生效；`cli_args_test` 的 help 覆盖守卫会检查每个 flag 出现在 `help_text` 中。
+4. **分派**：`cmd/moonbit-anything/main.mbt` 命令分支；优先复用：
+   - 路径：`support.mbt` 的 `resolve_unit_paths(fs, dir, unit, target_opt)`
+   - 错误：`die_engine*` + `context_file_line`（ER-08 白名单 context）
+   - 诊断：`diagnose_begin` / `write_diagnostics_success` / `write_diagnostics_on_error`（`--diagnose`）
+   - 轨迹：`trace_lines`（`--trace`，经 `timings?` 逐动作耗时）
+   - 进度：`progress_begin` / `progress_end`（`-v/--verbose`）
+   - 版本：`@model.mbt_any_version()`
+5. **测试**：`cli_args_test`（白名单/非法选项）+ 逻辑单测（model 或 cmd 纯函数）；CI 增加端到端断言。
+6. **文档/追踪**：`traceability.md` W 行、`status-audit.md` §6、`improvement-plan.md` IP + §7、`README.md` 测试数、`milestones.md` 状态（如适用）。
+7. **校验**：`moon fmt`、`moon check --target js/native --deny-warn`、`moon test --target js/native`、`trace --root . --check`。
+
+> 预留命令（v0.2+）：`setup`、`go`、`app *`、`obligations`、`prove`（当前保留，调用返回 2）。实现前先对照本清单并在 `cli-surface.md` 变更保留列表。
+
+## 2. 新增 / 扩展选项
+
+- **值形式**：布尔（`"true"`）或取值（下一 token 作为值）；短选项只允许显式别名（见 `parse_args` 对 `-v` 的处理）。
+- **集中登记**：只改 `command_specs()` 的对应命令 `flags`（以及必要时 `global_flag_names()`）。
+- **帮助**：在对应帮助行或通用选项区写出该选项（`help_text` 测试会检查 `--<flag>` 出现）。
+- **解析与 fail-fast**：非法值在 main 用 `die(2, ...)` 或 `@model.resolve_*`（如 `resolve_float_tolerance` / `resolve_max_report` / `resolve_accepted_count`）。
+- **跨命令透传**：涉及比较/探测语义的选项（`--target`、`--strict`、`--float-tolerance`、`--trace`、`--diagnose`、`--verbose`）必须逐个命令审计是否有意义并接线；无意义的命令不要加入白名单（fail-fast）。
+- **与 `--target all` 的互斥/限制**（如投影、`--diagnose`、`--trace`、`--replay`）在 main 的 target 解析处显式校验并写 Usage 消息。
+- **测试**：`cli_args_test` 正反例（白名单通过 / 其它命令拒绝并含选项名）+ CI 行为断言。
+
+## 3. 新增动作种类 / 输入种类
+
+当前动作 `t`：`call`、`ctor`、`method`（stateful）、`http`；输入集 kind 同集合。新增种类（例如未来 websocket 或文件系统会话）需同时覆盖七件事：
+
+1. **解析与校验**：`action.mbt` / `http_replay.mbt` / `stateful_plan.mbt` / `input_set.mbt` / `input_seed.mbt`（闭合集与错误带行号）。
+2. **比较**：`compare.mbt` / `compare_json.mbt` / `diff_kind.mbt`（差异归类，保持 VR-04 封闭集）。
+3. **回放**：`harness/replay.mbt`（native）与 `replay_js.mbt`（js 桩）——签名保持对称。
+4. **录制**：`record.mbt`（observed → recording，占位符/行号/多 target）。
+5. **变异/归约**：`fuzz.mbt` / `mutation.mbt` / `reduction*.mbt`（至少显式拒绝或给出配方，不得静默生成无效变体）。
+6. **契约/诊断/轨迹**：`contract.mbt`（保护文件范围）、`diagnostics.mbt`、`action_trace.mbt`。
+7. **文档/测试/样例**：`recording-format.md`（RF）、`driver-contract.md`（DR）、`verdict-rules.md`（VR）、示例 + CI。
+
+> 预留方向：将"按种类分发"逐步收敛为显式枚举分发函数（避免散落字符串比较）；新增种类前先评估是否可复用现有 `call` 的 argv/stdin/env 抽象。
+
+## 4. 新增 `@1` schema / JSON 字段
+
+- 只增不改（`compatibility-and-versioning.md` VC-*）；新 schema 名 `moonbit-anything/<name>@1`。
+- 在 `cli-surface.md` §5 schema 索引表登记；对应 `model/<name>.mbt` 构造 + 字段测试；`--json` 只输出单一 JSON 文档（ER-09/ER-15）。
+- 错误路径保持 ER-07/ER-08（仅白名单 context 键：`file`/`line`/`case_id`/`command`）。
+- 涉及判定字段必须同步 `report@1` 与各投影（JUnit/TAP/SARIF/CTRF）与 `mark_experimental`。
+
+## 5. 新增规则 / 测试 / 文档
+
+- 规则 ID 前缀由 `model/trace.mbt` 白名单约束；新前缀需先更新该白名单 + 本文档/规格表。
+- 每条新规则在规格表定义并在 `traceability.md` 登记测试/CI 证据；`trace --check` 必须全零（dangling_rules / dangling_test_files / docs 清单）。
+- 新增文档必须有状态行并在 `docs/INDEX.md` 登记。
+
+## 6. 新增目标后端 / 绑定语言 / 平台能力
+
+- **现状**：平台 IO 实际以 `#cfg(target="native"/"js")` 的 `platform_native.mbt` / `platform_js.mbt` 与 `cmd`/`harness` 内 `#cfg` 分支落地（约 115 处）；architecture.md §1.5 的 `virtual` 平台包方案尚未迁移。
+- 因此当前新增第三后端（wasm-gc / llvm）前必须先做平台策略决定：迁移 virtual 包，或至少为每个 native 能力提供 js 同签名 stub 并有脚本/测试比对。
+- **绑定语言/前端**：`ir_extract.mbt`（JS/TS 文本级）与 `mbti_extract.mbt`（MoonBit 接口）是独立提取器；新增源语言应新增独立提取器包/模块并走 `bridge` 的 IR 规则（BI-*），不要往 CLI 大分支里堆语言判断。
+- **录制/回放适配**：新增运行时（如自定义协议）应作为 `harness` 的适配分支 + `proc_capture` 复用，保持"录制格式与执行器解耦"。
+
+## 7. 面向"全项目转换"的扩展空间（与 rust-anything 对齐）
+
+- 价值闭环不变：可信裁决 > 真跨语言 > 语言原生 > 本地优先；新能力不得削弱 `not_proven`/证据诚实。
+- 预留能力族：`setup` / `go` / `app record` / `app replay` / `obligations` / `prove`（v0.2+）；多文件/整应用录制；更多输入维度；多目标语言（ADR-0002 目前限定 MoonBit，变更须新 ADR）；远程/增量回放（需新 ADR）。
+- 架构预留：命令元数据表（已完成 W161）→ `UnitContext` 与按命令拆分 main 文件（下一步）→ 动作种类分发表 / 平台抽象（再做多后端前必须完成）。

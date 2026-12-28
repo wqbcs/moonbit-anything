@@ -224,6 +224,8 @@ pub fn manifest_with_bridge(String, String, String) -> String raise EngineError
 
 pub fn mark_experimental(@json.Json, Bool) -> @json.Json
 
+pub fn mbt_any_version() -> String
+
 pub fn merge_http_plan_inputs(String, Array[String]) -> Array[String] raise EngineError
 
 pub fn mutate(String, Int32) -> String
@@ -577,6 +579,7 @@ pub(all) enum Command {
   Doctor
   Unknown
 }
+pub fn Command::all() -> Array[Self]
 pub fn Command::parse(String) -> Self
 pub fn Command::to_string(Self) -> String
 
