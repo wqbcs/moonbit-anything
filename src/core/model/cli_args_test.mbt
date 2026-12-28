@@ -395,3 +395,37 @@ test "W156 / W157：--trace 仅 diff/gate/replay 白名单，其它命令 Usage 
   assert_true(message.contains("--trace"))
   assert_true(@model.help_text().contains("--trace"))
 }
+
+///|
+test "W158 / CS-163：drift/mutate/bench 白名单接受 --float-tolerance" {
+  let cases : Array[Array[String]] = [
+    [
+      "drift", "u", "--dir", "d", "--original", "x.js", "--float-tolerance", "0.01",
+    ],
+    ["mutate", "u", "--dir", "d", "--float-tolerance", "0.01"],
+    [
+      "bench", "u", "--dir", "d", "--original", "a.js", "--port", "b.js", "--float-tolerance",
+      "0.01",
+    ],
+  ]
+  for args in cases {
+    let parsed = @model.parse_args(args) catch {
+      _ => fail("parse_args failed")
+    }
+    @model.validate_flags(parsed) catch {
+      _ => fail("validate_flags failed")
+    }
+    assert_eq(parsed.flag("float-tolerance"), Some("0.01"))
+  }
+  // coverage 不做值比较，仍拒绝（CS-42 口径不变）
+  let coverage = @model.parse_args([
+    "coverage", "u", "--dir", "d", "--float-tolerance", "0.01",
+  ])
+  let message = try {
+    @model.validate_flags(coverage)
+    "<no-error>"
+  } catch {
+    err => err.message()
+  }
+  assert_true(message.contains("--float-tolerance"))
+}

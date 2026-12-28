@@ -1024,7 +1024,7 @@ jobs:
             --out .ci-reduce-invalid.json --per-input 0
           test "$code" -eq 2
           test ! -f .ci-reduce-invalid.json
-          # --float-tolerance 非法（非正/非数）→ 2（diff/gate/fuzz/reduce/next/confidence 均拒绝，不写产物）
+          # --float-tolerance 非法（非正/非数）→ 2（diff/gate/fuzz/reduce/next/confidence/drift/mutate/bench 均拒绝，不写产物）
           rec diff hello --dir examples/hello --float-tolerance 0
           test "$code" -eq 2
           rec gate hello --dir examples/hello --float-tolerance abc
@@ -1038,6 +1038,12 @@ jobs:
           rec next hello --dir examples/hello --float-tolerance 0
           test "$code" -eq 2
           rec confidence hello --dir examples/hello --float-tolerance abc
+          test "$code" -eq 2
+          rec drift hello --dir examples/hello --original examples/hello/port.js --float-tolerance 0
+          test "$code" -eq 2
+          rec mutate hello --dir examples/hello --float-tolerance abc
+          test "$code" -eq 2
+          rec bench hello --dir examples/hello --original examples/hello/port.js --port examples/hello/port.js --float-tolerance 0
           test "$code" -eq 2
           # record --inputs：混用 argv/stateful → 4 invalid-format
           printf '{"schema":"moonbit-anything/input-set@1","unit":"hello","items":[{"id":"i0001","kind":"argv","argv":[]},{"id":"i0002","kind":"stateful","op":"ctor","class":"T"}]}\n' > .ci-bad-rec/mixed-input.json
@@ -1092,6 +1098,34 @@ jobs:
           test -z "$out"
           grep -q "bridge 录制模式仅支持 call 录制" .ci-err.txt
           test ! -f .ci-bridge-http/src/port.mbt
+
+      - name: float tolerance for drift/mutate/bench (W158 / CS-163)
+        run: |
+          rm -rf .ci-tol && mkdir -p .ci-tol
+          cat > .ci-tol/manifest.json <<'JSON'
+          {"schema":"moonbit-anything/manifest@1","unit":"toldemo","entry":{"kind":"exec","path":"x"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+          JSON
+          cat > .ci-tol/recording.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"toldemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"","stderr":"","n":1.0}}
+          JSONL
+          cat > .ci-tol/observed.jsonl <<'JSONL'
+          {"t":"header","schema":"moonbit-anything/recording@1","unit":"toldemo","target":"js","entry":{},"pins":{"clock":"2026-01-01T00:00:00Z"}}
+          {"t":"call","id":"c0001","input":{},"expect":{"exit":0,"stdout":"","stderr":"","n":1.01}}
+          JSONL
+          set +e
+          moon run --target native cmd/moonbit-anything -- mutate toldemo --dir .ci-tol --json > .ci-tol/mut-default.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"baseline_ok": false' .ci-tol/mut-default.json
+          moon run --target native cmd/moonbit-anything -- mutate toldemo --dir .ci-tol --json --float-tolerance 0.05 > .ci-tol/mut-tol.json
+          grep -q '"baseline_ok": true' .ci-tol/mut-tol.json
+          # drift/bench 也接受 --float-tolerance
+          moon run --target native cmd/moonbit-anything -- drift hello --dir examples/hello --original examples/hello/port.js --float-tolerance 0.05 --json > .ci-tol/drift.json
+          grep -q '"drifted": 0' .ci-tol/drift.json
+          moon run --target native cmd/moonbit-anything -- bench hello --dir examples/hello --original examples/hello/port.js --port examples/hello/port.js --repeat 1 --float-tolerance 0.05 --json > .ci-tol/bench.json
+          grep -q '"matched": true' .ci-tol/bench.json
 
       - name: bench smoke (advisory timings; exit 0, matched flag)
         run: |

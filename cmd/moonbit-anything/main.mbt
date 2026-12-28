@@ -2755,6 +2755,12 @@ async fn main {
     if timeout_ms <= 0 {
       die(2, "--timeout 需要正整数（毫秒）")
     }
+    // W158 / CS-163：数值比较容差（同 CS-42）
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let fs = @model.default_filesystem()
     let target_opt = optional_single_target(parsed, "drift")
     match target_opt {
@@ -2796,6 +2802,7 @@ async fn main {
       observed_lines,
       roots=path_roots,
       strict=parsed.has_flag("strict"),
+      tolerance=float_tolerance,
     ) catch {
       err => die_engine(err)
     }
@@ -2840,6 +2847,11 @@ async fn main {
       Some(custom) => custom
       None => resolve_root_dir(parsed, unit)
     }
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let fs = @model.default_filesystem()
     let target_opt = optional_single_target(parsed, "mutate")
     match target_opt {
@@ -2875,6 +2887,7 @@ async fn main {
       observed_lines,
       roots=path_roots,
       strict=parsed.has_flag("strict"),
+      tolerance=float_tolerance,
     ) catch {
       err => die_engine(err)
     }
@@ -2918,6 +2931,7 @@ async fn main {
             mutated_obs,
             roots=path_roots,
             strict=parsed.has_flag("strict"),
+            tolerance=float_tolerance,
           ) catch {
             err => die_engine(err)
           }
@@ -2948,6 +2962,7 @@ async fn main {
           dropped_obs,
           roots=path_roots,
           strict=parsed.has_flag("strict"),
+          tolerance=float_tolerance,
         ) catch {
           err => die_engine(err)
         }
@@ -3441,6 +3456,11 @@ async fn main {
       }
       None => 3
     }
+    let float_tolerance = @model.resolve_float_tolerance(
+      parsed.flag("float-tolerance"),
+    ) catch {
+      err => die_engine(err)
+    }
     let fs = @model.default_filesystem()
     let target_opt = optional_single_target(parsed, "bench")
     match target_opt {
@@ -3514,6 +3534,7 @@ async fn main {
       port_lines,
       roots=path_roots,
       strict=parsed.has_flag("strict"),
+      tolerance=float_tolerance,
     ) catch {
       err => die_engine(err)
     }

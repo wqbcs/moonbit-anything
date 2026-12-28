@@ -206,11 +206,17 @@ pub fn allowed_flag_names(command : Command) -> Array[String] {
     Trace => ["root", "json", "check"]
     Next =>
       ["dir", "root", "json", "port", "float-tolerance", "target", "strict"]
-    Drift => ["dir", "root", "original", "json", "timeout", "target", "strict"]
-    Mutate => ["dir", "root", "json", "target", "strict"]
+    Drift =>
+      [
+        "dir", "root", "original", "json", "timeout", "target", "strict", "float-tolerance",
+      ]
+    Mutate => ["dir", "root", "json", "target", "strict", "float-tolerance"]
     Inputs => ["seed", "unit", "out", "json"]
     Bench =>
-      ["dir", "root", "original", "port", "repeat", "json", "target", "strict"]
+      [
+        "dir", "root", "original", "port", "repeat", "json", "target", "strict",
+        "float-tolerance",
+      ]
     Doctor => ["json"]
     Unknown => []
   }
@@ -273,10 +279,10 @@ pub fn help_text() -> String {
     "  reduce <unit>      对 fuzz 发现的分歧输入做归约（--original / --port / --out / --budget / --target / --strict；--json 输出 reduction@1）",
     "  trace              仓库自检：规则/测试/traceability 统计（--root / --json / --check）",
     "  next <unit>        根据当前证据给出下一步命令（不执行；--json；--target <js|native>；--strict）",
-    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict）",
-    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict）",
+    "  drift <unit>       检查原程序是否已漂移（重放 --original 与原录制比对；--json；--target <js|native>；--strict；--float-tolerance <n>）",
+    "  mutate <unit>      观测变异存活检查（改动 observed 期望看录制集能否拒；--json；--target <js|native>；--strict；--float-tolerance <n>）",
     "  inputs --seed <seed.jsonl> --unit <unit> --out <input-set.json>", "                    外部输入种子（JSONL）→ input-set@1（--json 输出 inputs@1 摘要）",
-    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict）",
+    "  bench <unit>      对比原程序与端口的回放耗时（--original/--port/--repeat/--json；--target <js|native>；--strict；--float-tolerance <n>）",
     "  doctor            环境自检：moon/node/目标/环境变量/当前目录（--json 输出 doctor@1；必需项失败 exit 1）",
     "  replay <recording.jsonl> --entry <port> --out <observed.jsonl> [--plan <input-set.json>] [--timeout ms] [--watch-files <csv>] [--trace] [--json]",
     "                     用内建回放器执行录制（含 stateful / --plan），不依赖 driver.mjs；--watch-files 采集文件副作用；--json 输出 replay@1",
