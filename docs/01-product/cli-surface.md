@@ -342,7 +342,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | 命令 / 子命令 | 计划形态（草案） | 输入 | 输出 | 退出码（草案） | 前置依赖 |
 | --- | --- | --- | --- | --- | --- |
 | `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 23 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010 |
-| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | 新 ADR（整应用录制格式与边界）、DR 扩展、ADR-0018 平台策略、`proc_capture` 复用 |
+| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | ADR-0020（session@1 + 动作 `entry` 字段；复用 harness/`proc_capture`；不做系统调用追踪/GUI/远程）、DR 扩展、ADR-0018 平台策略 |
 
 | 规则 | 内容 |
 | --- | --- |
