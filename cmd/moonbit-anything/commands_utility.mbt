@@ -310,3 +310,49 @@ async fn cmd_scan(parsed : @model.ParsedArgs) -> Unit {
   println("scan: 发现 " + total.to_string() + " 处疑似密钥")
   exit_with(1)
 }
+
+///|
+/// W188 / CS-194：`setup <unit>` —— 本地初始化：在已存在的目标目录生成最小 manifest 骨架。
+/// 不构建、不回放、不给裁决；已有 manifest 且无 `--force` → `Usage` 2。
+async fn cmd_setup(parsed : @model.ParsedArgs) -> Unit {
+  let positionals = parsed.positionals()
+  if positionals.length() == 0 {
+    die(2, "缺少 unit 名")
+  }
+  let unit = positionals[0]
+  g_error_mode.unit = unit
+  let dir = resolve_dir_for(parsed, unit)
+  let fs = @model.default_filesystem()
+  let entry = match parsed.flag("entry") {
+    Some(path) if !path.trim().is_empty() => path
+    _ => die(2, "setup 需要 --entry <path>")
+  }
+  let target = @model.resolve_setup_target(parsed.flag("target")) catch {
+    err => die_engine(err)
+  }
+  let manifest_path = dir + "/" + @model.manifest_file()
+  if fs.exists(manifest_path) && !parsed.has_flag("force") {
+    die(2, "目标已存在: " + manifest_path + "（用 --force 覆盖）")
+  }
+  let manifest_text = @model.setup_manifest_text(
+    unit~,
+    target~,
+    entry~,
+    moon_version=resolve_moon_version_now(),
+  )
+  @model.write_text_file(manifest_path, manifest_text + "\n") catch {
+    err => die_io("无法写入 " + manifest_path + ": " + err.message())
+  }
+  let written : Array[String] = [manifest_path]
+  if parsed.has_flag("json") {
+    println(
+      @model.setup_report_json(unit~, dir~, target~, entry~, written~).stringify(
+        indent=2,
+      ),
+    )
+  } else {
+    println("setup: unit=" + unit + " dir=" + dir + " target=" + target)
+    println("wrote: " + manifest_path)
+  }
+  exit_with(0)
+}

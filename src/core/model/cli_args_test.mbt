@@ -158,6 +158,9 @@ test "CS-17 已实现选项白名单通过校验" {
     ["coverage", "u", "--dir", "d", "--json", "--strict"],
     ["obligations", "u", "--dir", "d", "--json", "--strict", "--target", "js"],
     [
+      "setup", "u", "--dir", "d", "--entry", "dist/u.js", "--target", "js", "--force",
+    ],
+    [
       "prove", "u", "--dir", "d", "--json", "--target", "js", "--port", "p", "--strict",
       "--float-tolerance", "1e-9", "--accept-known-diffs", "1", "--report", "r.json",
     ],
@@ -479,7 +482,7 @@ test "W160 / CS-165：confidence/next 白名单接受 --diagnose" {
 test "W161 / CS-166：help_text 覆盖全部白名单选项与全部已实现子命令" {
   let help = @model.help_text()
   let commands = @model.Command::all()
-  assert_eq(commands.length(), 22)
+  assert_eq(commands.length(), 23)
   for cmd in commands {
     let name = cmd.to_string()
     assert_true(name != "unknown")
@@ -575,11 +578,13 @@ test "CS-182 confidence/next 接受 --trace 且帮助列出（未接命令仍拒
 test "CS-186 保留命令返回 Usage 2 并提示未实现（区别于拼写错误）" {
   assert_true(!@model.is_reserved_command("obligations"))
   assert_true(!@model.is_reserved_command("prove"))
+  assert_true(!@model.is_reserved_command("setup"))
   assert_true(@model.is_reserved_command("app"))
   assert_true(!@model.is_reserved_command("diff"))
   assert_eq(@model.Command::parse("obligations").to_string(), "obligations")
   assert_eq(@model.Command::parse("prove").to_string(), "prove")
-  let reserved : Array[Array[String]] = [["setup"], ["go"], ["app", "record"]]
+  assert_eq(@model.Command::parse("setup").to_string(), "setup")
+  let reserved : Array[Array[String]] = [["go"], ["app", "record"]]
   for argv in reserved {
     let (code, message) = try {
       let _ = @model.parse_args(argv)
