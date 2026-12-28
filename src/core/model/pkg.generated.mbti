@@ -480,6 +480,8 @@ pub fn selftest_report_json(Array[TacticResult]) -> @json.Json
 
 pub fn session_action_entry(String, SessionManifest) -> String raise EngineError
 
+pub fn session_entry_names(SessionManifest) -> Array[String]
+
 pub fn session_file() -> String
 
 pub fn session_merge_observed(String, Array[(String, Array[String])], SessionManifest) -> String raise EngineError

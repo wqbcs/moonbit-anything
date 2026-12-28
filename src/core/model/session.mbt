@@ -196,10 +196,11 @@ pub fn session_route_actions(
 ) -> Array[(String, Array[String])] raise EngineError {
   let entries = manifest.entries()
   let buckets : Array[Array[String]] = []
-  let names : Array[String] = []
-  for entry in entries {
-    names.push(entry.name())
+  let names = session_entry_names(manifest)
+  let mut bucket_index = 0
+  while bucket_index < entries.length() {
     buckets.push([])
+    bucket_index = bucket_index + 1
   }
   let mut index = 1
   while index < expected.length() {
@@ -424,11 +425,7 @@ pub fn session_replay_inputs(
     for line in actions {
       sub = sub + "\n" + line
     }
-    if actions.length() > 0 {
-      sub = sub + "\n"
-    } else {
-      sub = sub + "\n"
-    }
+    sub = sub + "\n"
     out.push((entry.name(), entry.path(), sub))
   }
   out
@@ -453,4 +450,14 @@ pub fn load_session_manifest(
   parse_session_manifest(text, unit) catch {
     err => raise error_with_file(err, path)
   }
+}
+
+///|
+/// W203 / RF-54：按 `entries` 顺序返回会话入口名（去重由解析保证）。
+pub fn session_entry_names(manifest : SessionManifest) -> Array[String] {
+  let out : Array[String] = []
+  for entry in manifest.entries() {
+    out.push(entry.name())
+  }
+  out
 }

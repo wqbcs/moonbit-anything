@@ -363,3 +363,12 @@ test "RF-54 load_session_manifest 从 unit 目录读取 session.json" {
   }
   assert_true(missing_code != 0)
 }
+
+///|
+test "RF-54 session_entry_names 按 entries 顺序返回入口名" {
+  let multi = @model.parse_session_manifest(
+    "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"},{\"name\":\"cli\",\"kind\":\"exec\",\"path\":\"c\"}],\"clock\":\"c\"}",
+    "demo",
+  )
+  assert_eq(@model.session_entry_names(multi), ["api", "cli"])
+}
