@@ -598,6 +598,8 @@ pub fn validate_save_cases(Bool, Bool) -> Unit raise EngineError
 
 pub fn validate_session_action_entry(String?, SessionManifest) -> String raise EngineError
 
+pub fn validate_session_if_present(FileSystem, String, String, String, observed_text? : String) -> Unit raise EngineError
+
 pub fn verdict_of_report(@json.Json) -> Verdict
 
 pub fn verify_contract(String, String, Array[(String, String)]) -> Array[String] raise EngineError

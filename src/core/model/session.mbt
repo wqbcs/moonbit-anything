@@ -475,3 +475,27 @@ pub fn session_entry(
   }
   None
 }
+
+///|
+/// W213 / CS-202 / DR-34：unit 目录存在 `session.json` 时校验会话录制与观测
+/// （header unit/target 与动作 `entry` 归属）；不存在时为无操作（向后兼容单入口 unit）。
+pub fn validate_session_if_present(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+  recording_text : String,
+  observed_text? : String,
+) -> Unit raise EngineError {
+  let session_path = dir + "/" + session_file()
+  if !fs.exists(session_path) {
+    return
+  }
+  let manifest = load_session_manifest(fs, dir, unit)
+  let _ = session_validate_recording(recording_text, manifest)
+  match observed_text {
+    Some(text) => {
+      let _ = session_validate_recording(text, manifest)
+    }
+    None => ()
+  }
+}

@@ -388,3 +388,69 @@ test "RF-54 session_entry 按入口名查找" {
   }
   assert_true(@model.session_entry(multi, "ghost") is None)
 }
+
+///|
+test "W213 / CS-202 validate_session_if_present 校验会话录制与观测" {
+  let session_text = "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"web\",\"kind\":\"node\",\"path\":\"w.js\"},{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"}],\"clock\":\"c\"}"
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"demo\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let act_web = "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"web\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let act_api = "{\"t\":\"call\",\"id\":\"c0002\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let no_entry = "{\"t\":\"call\",\"id\":\"c0001\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let files : Map[String, String] = Map([])
+  files["demo/session.json"] = session_text
+  let fs = @model.FileSystem::memory(files)
+  let recording = header + "\n" + act_web + "\n" + act_api + "\n"
+  let observed = header + "\n" + act_web + "\n" + act_api + "\n"
+  @model.validate_session_if_present(
+    fs,
+    "demo",
+    "demo",
+    recording,
+    observed_text=observed,
+  )
+  let empty : Map[String, String] = Map([])
+  @model.validate_session_if_present(
+    @model.FileSystem::memory(empty),
+    "demo",
+    "demo",
+    header + "\n" + no_entry + "\n",
+  )
+  let (code1, _) = try {
+    @model.validate_session_if_present(
+      fs,
+      "demo",
+      "demo",
+      header + "\n" + no_entry + "\n",
+    )
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code1, 4)
+  let (code2, _) = try {
+    @model.validate_session_if_present(
+      fs,
+      "demo",
+      "demo",
+      recording,
+      observed_text=header + "\n" + no_entry + "\n",
+    )
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code2, 4)
+  let bad_entry = "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"ghost\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let (code3, _) = try {
+    @model.validate_session_if_present(
+      fs,
+      "demo",
+      "demo",
+      header + "\n" + bad_entry + "\n",
+    )
+    (0, "")
+  } catch {
+    err => (err.exit_code(), err.message())
+  }
+  assert_eq(code3, 4)
+}

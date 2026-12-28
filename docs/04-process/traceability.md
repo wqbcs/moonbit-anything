@@ -67,7 +67,7 @@
 | `src/core/model/obligations.mbt` | CS-187 / CS-192 / CS-193：行为义务清单（ObligationsReport + build_obligations_report + BuildEvidence） | `obligations_test.mbt` 2 个 |
 | `src/core/model/proof.mbt` | CS-188 / CS-193：证明汇总裁决（ProofReport + build_proof_report） | `proof_test.mbt` 3 个 |
 | `src/core/model/setup.mbt` | CS-194 / RF-54：setup 初始化纯函数（resolve_setup_target + setup_manifest_text + setup_report_json + setup_session_text） | `setup_test.mbt` 3 个 |
-| `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names/session_entry） | `session_test.mbt` 12 个 |
+| `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names/session_entry/validate_session_if_present） | `session_test.mbt` 13 个 |
 | `src/core/model/app_replay.mbt` | CS-198 / CS-199 / ADR-0020：`app replay` 纯函数（resolve_app_subcommand/app_replay_output_path/app_replay_report_json/app_replay_summary_line/app_replay_entry_line） | `app_replay_test.mbt` 3 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
@@ -95,7 +95,7 @@
 | `src/core/model/mutation.mbt` | VR-26 ④ 的前置件：确定性变异与批量生成 | `mutation_test.mbt` 3 个 |
 | `src/core/model/cli_args.mbt` | CLI 参数解析：子命令、`--flag value`、空/未知 → Usage | `cli_args_test.mbt` 4 个 |
 | `src/core/model/platform.mbt` | `FileSystem` 抽象与内存实现（C11 接口草案） | `run_test.mbt` 间接覆盖 |
-| `src/core/model/run.mbt` | `run_unit` 端到端（内存文件系统）：pass/fail/missing-observed/尾斜杠 | `run_test.mbt` 4 个 |
+| `src/core/model/run.mbt` | `run_unit` 端到端（内存文件系统）：pass/fail/missing-observed/尾斜杠；W213 / CS-202 调用 `validate_session_if_present` 校验会话证据 | `run_test.mbt` 4 个 |
 | `src/core/model/platform_native.mbt` | FS-03/04/09：native 读写往返、缺失文件→Io、空文件→"" | `platform_native_test.mbt` 2 个（native only） |
 | `src/core/model/platform_js.mbt` | FS-03/04/09：js 读真实文件、缺失文件→Io | `platform_js_test.mbt` 1 个（js only） |
 | `cmd/moonbit-anything` | CLI 接线：退出码、`--dir`、`--json`、`not_proven` 首行 | `examples/hello`（0）与 `examples/hello-fail`（1）由 CI `cli-e2e` job 断言 |
@@ -336,10 +336,11 @@
 | W210 `app replay` 命令实现（IP-210 / CS-199 / CS-198 / ADR-0020） | CS-198 / CS-199：`model/app_replay.mbt`（子命令解析/输出路径/报告 JSON/人读行）；`cli_args` `Command::App` + 子命令解析（`app record` 仍保留）+ `is_reserved_command` 仅 `go`；`commands_app.mbt` `cmd_app`（session/录制 → `session_replay_inputs` 逐入口回放 → `session_merge_observed` → 原子写 `--out` → `evaluate`） | `app_replay_test.mbt` 3 则、`cli_args_test.mbt` 扩展（命令数 24、保留命令）；CLI 实测单/多入口 pass、失配 fail、`app record`/`app`/`app bogus`/`--out session.json` exit 2；`moon test` js 493/493、native 513/513；`trace --check` 全零；远端 CI 未运行 |
 | W211 CI 固化 `app replay` 证据（IP-211 / CS-200 / CS-199） | CS-200：`.github/workflows/ci.yml` 新增 `app replay session evidence` 步骤（pass + `app-replay@1`/observed 含 entry；错误入口 fail exit 1；`app record` exit 2；`--out session.json` exit 2） | YAML 仅编辑；等价命令本地实测通过（4 类断言）；`trace --check` 全零；`moon test` 不变 js 493/493、native 513/513；远端 CI 未运行 |
 | W212 `examples/app-session/` 多入口会话样例（IP-212 / CS-201） | CS-201：`examples/app-session/`（session@1 多入口 + entry 动作 + app replay 生成 observed + contract 签名）+ `examples/README.md` 索引 + CI `app-session example` 步骤（app replay/diff/contract 断言） | 等价命令本地实测通过（app replay exit 0、diff/contract exit 0、observed 含 entry）；`trace --check` 全零；`moon test` 不变 js 493/493、native 513/513；远端 CI 未运行 |
+| W213 会话证据一致性守卫（IP-213 / CS-202 / DR-34） | CS-202：`model/session.mbt` `validate_session_if_present`（存在 session.json 时校验录制与 observed）；`model/run.mbt` `run_unit` 调用（覆盖 diff/gate/confidence/next） | `session_test.mbt` +1 则（合法/无 session 无操作/录制缺 entry/observed 缺 entry/未知 entry → 4）；CLI 实测 examples/app-session diff 仍 pass；`moon test` js 494/494、native 514/514；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**493 个共享测试**（js 493/493、native 513/513；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 493/493、native 513/513；静态统计（`trace`）tests=496 files=85、rules=565、mentioned=370、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**494 个共享测试**（js 494/494、native 514/514；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 494/494、native 514/514；静态统计（`trace`）tests=497 files=85、rules=566、mentioned=371、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

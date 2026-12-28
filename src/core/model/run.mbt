@@ -126,6 +126,19 @@ pub fn run_unit(
   if observed.length() > 0 {
     validate_recording_lines(observed, observed_path, validate_handles=false)
   }
+  // W213 / CS-202：存在 session.json 时校验会话录制与观测（header 与 entry 归属）
+  let observed_text : String? = if observed.length() > 0 {
+    Some(observed.join("\n") + "\n")
+  } else {
+    None
+  }
+  validate_session_if_present(
+    fs,
+    dir,
+    unit_name,
+    expected.join("\n") + "\n",
+    observed_text?,
+  )
   let roots_unwrapped = match roots {
     Some(value) => value
     None => PathRoots::none()
