@@ -73,8 +73,8 @@
 
 ## 6. 新增目标后端 / 绑定语言 / 平台能力
 
-- **现状**：平台 IO 实际以 `#cfg(target="native"/"js")` 的 `platform_native.mbt` / `platform_js.mbt` 与 `cmd`/`harness` 内 `#cfg` 分支落地（约 115 处）；architecture.md §1.5 的 `virtual` 平台包方案尚未迁移。
-- 因此当前新增第三后端（wasm-gc / llvm）前必须先做平台策略决定：迁移 virtual 包，或至少为每个 native 能力提供 js 同签名 stub 并有脚本/测试比对。
+- **现状（ADR-0018，W173 复核）**：平台 IO 以 `#cfg(target="native"/"js")` 的 `platform_native.mbt` / `platform_js.mbt` 与 `cmd`/`harness` 内 `#cfg` 分支落地（`src`+`cmd` 共 121 处，预算只减不增；业务纯函数不得新增）；`virtual` 平台包尚未迁移且未在本仓库实测（未验证）。
+- 因此新增第三后端（wasm-gc / llvm）或 fake 测试替身前必须先做 `virtual` spike 并另立 ADR（见 ADR-0018 触发条件）；日常新增平台能力必须同签名成对（native/js）并附测试或跨后端 CI。
 - **绑定语言/前端**：`ir_extract.mbt`（JS/TS 文本级）与 `mbti_extract.mbt`（MoonBit 接口）是独立提取器；新增源语言应新增独立提取器包/模块并走 `bridge` 的 IR 规则（BI-*），不要往 CLI 大分支里堆语言判断。
 - **录制/回放适配**：新增运行时（如自定义协议）应作为 `harness` 的适配分支 + `proc_capture` 复用，保持"录制格式与执行器解耦"。
 

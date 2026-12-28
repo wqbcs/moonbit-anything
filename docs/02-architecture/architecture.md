@@ -72,7 +72,7 @@ virtual(implement: "moonbit-anything/platform")
 - 测试：fake 实现（内存管道、假 HTTP），使 harness 自身可在 CI 无网络跑通
 - 覆盖方式：`options(overrides: ["moonbit-anything/platform_test"])`
 
-> **实现现状（W161 / CS-166 复核）**：当前代码以 `platform.mbt` + `platform_native.mbt`/`platform_js.mbt` 及 `#cfg` 分支落地（约 115 处），尚未迁到 `virtual` 包；新增后端/平台能力前先按 `extending.md` §6 评估平台策略。
+> **实现现状（W173 / CS-178，ADR-0018）**：仍以 `platform.mbt` + `platform_native.mbt`/`platform_js.mbt` 及 `#cfg` 分支落地（`src`+`cmd` 共 121 处，W173 实测）；`virtual` 机制按 [S-19] 存在但尚未在本仓库验证（未验证）。策略：`#cfg` 只减不增、业务纯函数不得新增；声明第三后端或需要 fake override 前必须先做 `virtual` spike 再决定迁移（ADR-0018）。
 
 ## 1.6 实现进度（2026-12-22 快照；2026-12-25 复核无变化）
 
