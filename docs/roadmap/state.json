@@ -1,9 +1,9 @@
 {
   "signal": "CONTINUE",
-  "session": 2,
-  "completed": 6,
-  "last_good": "44381db",
-  "updated": "2026-12-25T15:00:00Z",
+  "session": 3,
+  "completed": 8,
+  "last_good": "335e6df",
+  "updated": "2026-12-25T16:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "增量规划完成：新增 CORE-008、CORE-009（待做 2 条）；配置模式改增量；信号 CONTINUE"
+  "note": "session 2 完成 CORE-008、CORE-009；新登记 CORE-010（P1/S）待做；CORE-006 冻结"
 }
