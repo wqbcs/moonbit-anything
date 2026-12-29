@@ -73,3 +73,5 @@
 - 待远程验证：无新增
 - 新登记：CORE-007
 - 信号：CONTINUE
+
+- 2026-12-25 · CORE-005 · 完成：docs/04-process/traceability.md §3 补充 2026-12-25 trace 权威统计（tests=509/files=89/rules=586/mentioned=394/untraced=192/docs=78）并保留手工基线说明；docs/INDEX.md 第 5 行改为以 trace 静态统计为权威口径。
