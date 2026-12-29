@@ -896,6 +896,9 @@ async fn main {
   if command == "app" {
     cmd_app(parsed, path_roots)
   }
+  if command == "go" {
+    cmd_go(parsed)
+  }
   println("moonbit-anything: 未实现的子命令: " + command)
   exit_with(2)
 }

@@ -148,6 +148,20 @@ moonbit-anything app record <unit> [--dir <dir>] [--root <dir>] --observed <obse
 
 > 实现状态（2026-12-25，W210 / CS-199 / CS-198）：`model/app_replay.mbt`（`resolve_app_subcommand`/`app_replay_output_path`/`app_replay_report_json`/`app_replay_summary_line`/`app_replay_entry_line`）+ `commands_app.mbt` `cmd_app(parsed, path_roots)`；`cli_args` 新增 `Command::App`（`app` 后子命令解析）；W211 / CS-200 CI 步骤固化 pass/失配/保留子命令/防覆盖四类断言；多入口样例见 `examples/app-session/`（W212 / CS-201）；W213 / CS-202：存在 `session.json` 的 unit 在 `diff`/`gate`/`confidence`/`next`（`run_unit`）读取录制与 observed 时自动校验 session 一致性（非法 → 4）；W214 / CS-203：`analyze_unit_coverage`（coverage/obligations/prove）同样校验；W215 / CS-204：`drift`/`mutate`/`reduce`/`bench` 也校验；W216 / CS-205 落 `app record` 实现前规格；W217 / CS-206 实现 `app record`（`cmd_app_record`，`app-record@1`；`app replay` 拒绝 `--observed`）；人读输出 `app replay: unit=… target=… verdict=… entries=… cases=…` + 逐入口 `  entry <name> (<kind>) cases=<n>` 行 + `not_proven: …` 行。
 
+### `go`
+```
+moonbit-anything go <unit> --dir <dir> --entry <path> (--observed <observed.jsonl> | --inputs <input-set.json>) [--root <dir>] [--target <js|native>] [--watch-files <csv>] [--nondeterministic <csv>] [--pin-clock <iso>] [--port <port-dir>] [--strict] [--float-tolerance <n>] [--accept-known-diffs <n>] [--bridge] [--bridge-out <dir>] [--json]
+```
+编排入口（CS-209 / CS-210 / ADR-0009 / ADR-0010，W221 从预留列表实现；**仅 native**，js 后端报 `Toolchain` 3）：按 `record →（--bridge 时）bridge → gate` 顺序调用同一 CLI 二进制（参数数组直传、无 shell）；任一步非 0 即停并原样透传退出码。`record` 透传 `--entry`/`--observed` 或 `--inputs`/`--watch-files`/`--nondeterministic`/`--pin-clock`/`--dir`/`--root`；`--bridge` 时先确保 `--bridge-out`（缺省 `moonbit-anything/port`）及 `src/` 存在再调用 `bridge --out <dir> --force`；`gate` 恒带 `--json`（+ `--dir`/`--root`/`--target`/`--port`/`--strict`/`--float-tolerance`/`--accept-known-diffs`），其 `verdict` 必来自可解析的 gate `report@1`（解析失败/缺 verdict → InvalidFormat 4，不得自造 pass）。`--observed`/`--inputs` 缺失或同时给出 → Usage 2；缺 `--entry` → Usage 2。`--json` 输出 `go@1`：
+
+```json
+{ "schema": "moonbit-anything/go@1", "unit": "shop", "target": "js", "verdict": "pass",
+  "steps": [ { "name": "record", "exit": 0, "ok": true }, { "name": "gate", "exit": 0, "ok": true } ],
+  "gate": { "schema": "moonbit-anything/report@1", "verdict": "pass", "counts": { "cases": 2, "matched": 2, "diff": 0, "skipped": 0, "fallback": 0 } } }
+```
+
+> 实现状态（2026-12-25，W221 / CS-210）：`model/go_plan.mbt`（`resolve_go_mode`/`go_record_args`/`go_bridge_args`/`go_gate_args`/`go_gate_report`/`go_report_field_string`/`go_report_json`）+ `commands_go.mbt` `cmd_go` + `go_runner.mbt`（native `@proc_capture.run` 调用自身；`--bridge` 自动建 `out/src`）；`cli_args` 新增 `Command::Go`、`bridge`/`bridge-out` 选项登记；保留命令清零；人读输出 `go: <step> exit=<n>` + `go: verdict=<v>`（未执行 gate 时 `go: stopped before gate（无 verdict；CS-209）`）。
+
 ### `contract`
 ```
 moonbit-anything contract <unit> [--dir <dir>] [--root <dir>] [--write] [--json]
@@ -356,17 +370,17 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 
 ## 3. 明确保留（v0.2+，v0.1 调用返回退出码 2 并提示"未实现"）
 
-`go`。
+（当前无保留命令；`go` 已在 §2 实现（W221 / CS-210），§3.1 其余能力族亦已实现。）
 
-> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项；`obligations` 已在 §2 实现（W185 / CS-192），不再属于保留项；`prove` 已在 §2 实现（W187 / CS-193 / ADR-0019），不再属于保留项；`setup` 已在 §2 实现（W188 / CS-194），不再属于保留项；`app replay` 已在 §2 实现（W210 / CS-199 / CS-198，ADR-0020）；`app record` 已在 §2 实现（W217 / CS-206 / CS-205，ADR-0020），保留列表仅剩 `go`。
+> 说明：`fuzz` 已在 §2 实现（计划生成 + 内建 `replay --plan` 执行链路），`contract` 已在 §2 实现（CT-01…CT-07），不再属于保留项；`bench` 已在 §2 实现（CS-47，回放耗时对比，W35），不再属于保留项；`obligations` 已在 §2 实现（W185 / CS-192），不再属于保留项；`prove` 已在 §2 实现（W187 / CS-193 / ADR-0019），不再属于保留项；`setup` 已在 §2 实现（W188 / CS-194），不再属于保留项；`app replay` 已在 §2 实现（W210 / CS-199 / CS-198，ADR-0020）；`app record` 已在 §2 实现（W217 / CS-206 / CS-205，ADR-0020）；`go` 已在 §2 实现（W221 / CS-210），保留命令清零。
 
-### 3.1 预留能力族规格草案（v0.2+；`obligations`/`prove`/`setup`/`app replay`/`app record` 已实现，见 §2；其余尚未实现；W181 / CS-186…CS-188）
+### 3.1 预留能力族规格草案（v0.2+；`obligations`/`prove`/`setup`/`app replay`/`app record`/`go` 全部已实现，见 §2；W181 / CS-186…CS-188）
 
 对齐 rust-anything 的"全项目转换"能力（`setup` / `go` / 整应用 / 义务→证明链），记录**预留命令的实现前契约**：当前 CLI 仍按 §3 返回 `Usage`（2）；本表的形态/输入/输出/退出码为草案，解除保留须先在本节落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并移出 §3 列表，再改代码（CS-186）。接口草案与扩展纪律见 `docs/02-architecture/extending.md` §7；`prove` 的构建证据归属与 `proof@1` 的 `build` 字段见 ADR-0019。
 
 | 命令 / 子命令 | 计划形态（草案） | 输入 | 输出 | 退出码（草案） | 前置依赖 |
 | --- | --- | --- | --- | --- | --- |
-| `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 24 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010；W220 / CS-209 落 `go` 实现前规格（仍保留） |
+| `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 24 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010；W220 / CS-209 落 `go` 实现前规格；W221 / CS-210 实现 `go` |
 | `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | ADR-0020（session@1 + 动作 `entry` 字段；复用 harness/`proc_capture`；不做系统调用追踪/GUI/远程）、DR 扩展、ADR-0018 平台策略；W209 / CS-198 已落 `app replay` 实现前规格、W210 / CS-199 已实现 `app replay`（`app record` 仍保留）；W211 / CS-200 CI 步骤固化；W216 / CS-205 落 `app record` 实现前规格；W217 / CS-206 实现 `app record` |
 
 | 规则 | 内容 |
@@ -641,6 +655,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-207 | W218：CI 固化 `app record` 证据——`.github/workflows/ci.yml` 新增步骤 `app record session evidence (CS-207 / CS-206 / ADR-0020)`：将 `examples/app-session/session.json` 与 `observed.jsonl` 复制到 `.ci-app-record/unit`，执行 `app record --observed ... --json` 断言 `app-record@1`/`actions: 2` 与生成 `recording.jsonl` 保留 `entry`（web/api）；`diff` pass；`contract` ok；缺 `--observed` → exit 2 |
 | CS-208 | W219：`record --observed` 会话守卫——unit 目录存在 `session.json` 时，`record --observed` 在生成录制前调用 `validate_session_if_present` 校验观测的 header unit/target 与动作 `entry` 归属（多入口缺省/未知 entry → `InvalidFormat` 4）；`--inputs`/`--http-proxy` 路径不改变；无 `session.json` 无操作 |
 | CS-209 | W220：`go` 实现前规格（CS-186 流程；ADR-0009 / ADR-0010）——`go <unit> --dir <dir> --entry <path> (--observed <observed.jsonl> \| --inputs <input-set.json>) [--root <dir>] [--target <js\|native>] [--watch-files <csv>] [--nondeterministic <csv>] [--pin-clock <iso>] [--port <port-dir>] [--strict] [--float-tolerance <n>] [--accept-known-diffs <n>] [--bridge] [--bridge-out <dir>] [--json]`；仅 native（js → Toolchain 3）；按 `record →（--bridge 时）bridge → gate` 顺序调用同 CLI 二进制（参数数组直传、无 shell）；任一步非 0 即停并原样透传退出码（后续不执行）；`record` 参数透传 `--entry`/`--observed` 或 `--inputs`/`--watch-files`/`--nondeterministic`/`--pin-clock`/`--dir`/`--root`；`bridge` 参数 `<unit> --dir --root? --out <bridge-out\|moonbit-anything/port> --force`；`gate` 恒带 `--json`（+ `--dir`/`--root`/`--target`/`--port`/`--strict`/`--float-tolerance`/`--accept-known-diffs`），其 `verdict` 必来自可解析的 gate `report@1`（解析失败/无 verdict → InvalidFormat 4，不得自造 pass）；`--json` 输出 `go@1`（`{schema,unit,target,verdict,steps:[{name,exit}],gate: report@1\|null}`，未执行 gate 时 `verdict=null`）；`--observed`/`--inputs` 缺失或同时给出 → Usage 2；缺 `--entry` → Usage 2；退出码：透传首个非零步骤（gate 0/1/2/3/4），spawn 失败 → Toolchain 3 |
+| CS-210 | W221：`go` 从预留列表实现（CS-186 / CS-209 / ADR-0009 / ADR-0010）——`cli_args` 新增 `Command::Go`（25 子命令）、`bridge`/`bridge-out` 选项登记、保留命令清零；`model/go_plan.mbt`（`resolve_go_mode`/`go_record_args`/`go_bridge_args`/`go_gate_args`/`go_gate_report`/`go_report_field_string`/`go_report_json`）；`commands_go.mbt` `cmd_go`（仅 native；`go_runner.mbt` 经 `@proc_capture.run` 顺序调用自身 record →（--bridge）bridge → gate；首错透传退出码；gate 恒带 `--json`，解析 report@1 取 verdict，不可解析 → 4；`--bridge` 自动建 `out/src`）；`go@1` 与人读输出；`go_plan_test` 3 则、`cli_args_test` +1 则 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

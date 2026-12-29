@@ -172,6 +172,18 @@ pub fn generate_variants(Array[String], Int32) -> Array[String]
 
 pub fn global_flag_names() -> Array[String]
 
+pub fn go_bridge_args(unit~ : String, dir~ : String, out~ : String, root? : String) -> Array[String]
+
+pub fn go_gate_args(unit~ : String, dir~ : String, root? : String, target? : String, port? : String, strict~ : Bool, float_tolerance? : String, accept_known_diffs? : String) -> Array[String]
+
+pub fn go_gate_report(String) -> @json.Json raise EngineError
+
+pub fn go_record_args(unit~ : String, dir~ : String, entry~ : String, mode~ : String, mode_path~ : String, root? : String, watch_files? : String, nondeterministic? : String, pin_clock? : String) -> Array[String]
+
+pub fn go_report_field_string(@json.Json, String) -> String?
+
+pub fn go_report_json(unit~ : String, target~ : String, verdict? : String, steps~ : Array[(String, Int32, String)], gate? : @json.Json) -> @json.Json
+
 pub fn group_target_reports(unit~ : String, targets~ : Array[(String, @json.Json)]) -> (Verdict, @json.Json)
 
 pub fn help_text() -> String
@@ -436,6 +448,8 @@ pub fn resolve_float_tolerance(String?) -> Double raise EngineError
 
 pub fn resolve_fuzz_options(ParsedArgs) -> FuzzOptions raise EngineError
 
+pub fn resolve_go_mode(String?, String?) -> (String, String) raise EngineError
+
 pub fn resolve_inputs_options(ParsedArgs) -> InputsOptions raise EngineError
 
 pub fn resolve_max_report(String?) -> Int32 raise EngineError
@@ -688,6 +702,7 @@ pub(all) enum Command {
   Prove
   Setup
   App
+  Go
   Confidence
   Fuzz
   Scan

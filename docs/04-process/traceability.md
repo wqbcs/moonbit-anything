@@ -69,6 +69,7 @@
 | `src/core/model/setup.mbt` | CS-194 / RF-54：setup 初始化纯函数（resolve_setup_target + setup_manifest_text + setup_report_json + setup_session_text） | `setup_test.mbt` 3 个 |
 | `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names/session_entry/validate_session_if_present） | `session_test.mbt` 13 个 |
 | `src/core/model/app_replay.mbt` | CS-198 / CS-199 / CS-205 / CS-206 / ADR-0020：`app replay`/`app record` 纯函数（resolve_app_subcommand/app_replay_output_path/app_replay_report_json/app_replay_summary_line/app_replay_entry_line/app_record_report_json/app_record_summary_line） | `app_replay_test.mbt` 4 个 |
+| `src/core/model/go_plan.mbt` | CS-209 / CS-210 / ADR-0009 / ADR-0010：`go` 编排纯函数（resolve_go_mode/go_record_args/go_bridge_args/go_gate_args/go_gate_report/go_report_field_string/go_report_json） | `go_plan_test.mbt` 3 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -93,7 +94,7 @@
 | `src/core/model/fixtures.mbt` | TS-13：真实 `moon` 输出夹具，作为解析器的 oracle | `fixtures_test.mbt` 4 个 |
 | `src/core/model/projections.mbt` | IO-03/IO-04/IO-10/IO-11：TAP、SARIF、CTRF 投影，多行文本压行、CTRF pass 兜底 | `projections_test.mbt` 6 个 |
 | `src/core/model/mutation.mbt` | VR-26 ④ 的前置件：确定性变异与批量生成 | `mutation_test.mbt` 3 个 |
-| `src/core/model/cli_args.mbt` | CLI 参数解析：子命令（含 `app` 子命令）、`--flag value`、空/未知 → Usage | `cli_args_test.mbt` 5 个 |
+| `src/core/model/cli_args.mbt` | CLI 参数解析：子命令（含 `app` 子命令）、`--flag value`、空/未知 → Usage | `cli_args_test.mbt` 6 个 |
 | `src/core/model/platform.mbt` | `FileSystem` 抽象与内存实现（C11 接口草案） | `run_test.mbt` 间接覆盖 |
 | `src/core/model/run.mbt` | `run_unit` 端到端（内存文件系统）：pass/fail/missing-observed/尾斜杠；W213 / CS-202 调用 `validate_session_if_present` 校验会话证据 | `run_test.mbt` 4 个 |
 | `src/core/model/platform_native.mbt` | FS-03/04/09：native 读写往返、缺失文件→Io、空文件→"" | `platform_native_test.mbt` 2 个（native only） |
@@ -344,10 +345,11 @@
 | W218 CI 固化 `app record` 证据（IP-218 / CS-207 / CS-206） | CS-207：`.github/workflows/ci.yml` 新增 `app record session evidence` 步骤（复制 session+observed → app record --json；断言 app-record@1/actions=2/recording entry；diff pass；contract ok；缺 --observed exit 2） | YAML 仅编辑；等价命令本地实测通过；`trace --check` 全零；`moon test` 不变 js 496/496、native 516/516；远端 CI 未运行 |
 | W219 `record --observed` 会话守卫（IP-219 / CS-208 / RF-55） | CS-208：`commands_record.mbt` observed 模式调用 `validate_session_if_present`（session.json 存在时校验观测 header/entry） | CLI 实测 good exit 0、bad observed exit 4；`moon test` 不变 js 496/496、native 516/516；`trace --check` 全零；远端 CI 未运行 |
 | W220 `go` 实现前规格（IP-220 / CS-209 / ADR-0009 / ADR-0010） | CS-209：`cli-surface.md` §5 落 `go` 完整契约（顺序调用 record/bridge/gate、透传退出码、gate verdict 同源、go@1、退出码/Usage 条件）；§3.1 go 行与 extending §7 同步 | 文档-only（无代码/测试变更）；`trace --check` exit 0；`moon test` 不变 js 496/496、native 516/516；`go` 实测 exit 2；远端 CI 未运行 |
+| W221 `go` 编排命令实现（IP-221 / CS-210 / CS-209 / ADR-0009 / ADR-0010） | CS-209 / CS-210：`Command::Go` + `bridge`/`bridge-out`；`model/go_plan.mbt`；`commands_go.mbt` `cmd_go` + `go_runner.mbt`（native 自身顺序调用 record/bridge/gate；gate report@1 解析 verdict） | `go_plan_test` 3 则、`cli_args_test` +1 则；CLI 实测 go@1 pass、human、NO-MODE/NO-ENTRY 2、BAD 首错停住 4、--bridge 三步；`moon test` js 500/500、native 520/520；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**496 个共享测试**（js 496/496、native 516/516；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 496/496、native 516/516；静态统计（`trace`）tests=499 files=85、rules=573、mentioned=378、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**500 个共享测试**（js 500/500、native 520/520；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 500/500、native 520/520；静态统计（`trace`）tests=503 files=86、rules=574、mentioned=379、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

@@ -12,6 +12,7 @@ pub(all) enum Command {
   Prove
   Setup
   App
+  Go
   Confidence
   Fuzz
   Scan
@@ -42,6 +43,7 @@ pub fn Command::to_string(self : Command) -> String {
     Prove => "prove"
     Setup => "setup"
     App => "app"
+    Go => "go"
     Confidence => "confidence"
     Fuzz => "fuzz"
     Scan => "scan"
@@ -73,6 +75,7 @@ pub fn Command::parse(raw : String) -> Command {
     "prove" => Prove
     "setup" => Setup
     "app" => App
+    "go" => Go
     "confidence" => Confidence
     "fuzz" => Fuzz
     "scan" => Scan
@@ -133,10 +136,10 @@ pub fn ParsedArgs::positionals(self : ParsedArgs) -> Array[String] {
 /// W181 / CS-186：v0.2+ 预留命令（`go`/`app *`，见 `cli-surface.md` §3；
 /// `obligations`（W185）、`prove`（W187）与 `setup`（W188）已实现，不再属于保留命令）。
 /// 保留命令与拼写错误分开提示：仍为 `Usage`（退出码 2），但消息为“未实现的子命令”。
-/// W210 / CS-198：`app replay` 已实现（`Command::App`），保留命令仅剩 `go` 与 `app record` 子命令。
+/// W210 / CS-198：`app replay` 已实现（`Command::App`）；W221 / CS-209：`go` 已实现（`Command::Go`）。
+/// 当前已无保留命令（函数保留以兼容旧调用与未来预留）。
 pub fn is_reserved_command(name : String) -> Bool {
   match name {
-    "go" => true
     _ => false
   }
 }
@@ -292,6 +295,17 @@ fn command_specs() -> Array[CommandSpec] {
       flags: ["dir", "root", "entry", "target", "force", "session", "json"],
       help: [
         "  setup <unit>       初始化 unit 模板（--dir <已存在目录>；--entry <path>；--target <js|native>；--force；--session 同写 session.json；--json 输出 setup@1）",
+      ],
+    },
+    {
+      command: Command::Go,
+      flags: [
+        "dir", "root", "entry", "observed", "inputs", "target", "watch-files", "nondeterministic",
+        "pin-clock", "port", "strict", "float-tolerance", "accept-known-diffs", "bridge",
+        "bridge-out", "json",
+      ],
+      help: [
+        "  go <unit>          编排 record →（--bridge）bridge → gate（仅 native；--dir/--root/--entry/--observed <observed.jsonl> 或 --inputs <input-set.json>；--target <js|native>；--watch-files <csv>；--nondeterministic <csv>；--pin-clock <iso>；--port <port-dir>；--strict；--float-tolerance <n>；--accept-known-diffs <n>；--bridge；--bridge-out <dir>；--json 输出 go@1）",
       ],
     },
     {
@@ -496,6 +510,8 @@ fn flag_specs() -> Array[FlagSpec] {
     { name: "unit", kind: ValueFlag, },
     { name: "repeat", kind: ValueFlag, },
     { name: "no-color", kind: BoolFlag, },
+    { name: "bridge", kind: BoolFlag, },
+    { name: "bridge-out", kind: ValueFlag, },
   ]
 }
 

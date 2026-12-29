@@ -24,6 +24,8 @@ type ReduceState
 
 type ReduceTarget
 
+type SelfRun
+
 type StatefulReduceState
 
 type TraceData

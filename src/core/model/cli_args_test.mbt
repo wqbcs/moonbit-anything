@@ -482,7 +482,7 @@ test "W160 / CS-165：confidence/next 白名单接受 --diagnose" {
 test "W161 / CS-166：help_text 覆盖全部白名单选项与全部已实现子命令" {
   let help = @model.help_text()
   let commands = @model.Command::all()
-  assert_eq(commands.length(), 24)
+  assert_eq(commands.length(), 25)
   for cmd in commands {
     let name = cmd.to_string()
     assert_true(name != "unknown")
@@ -575,28 +575,18 @@ test "CS-182 confidence/next 接受 --trace 且帮助列出（未接命令仍拒
 }
 
 ///|
-test "CS-186 保留命令返回 Usage 2 并提示未实现（区别于拼写错误）" {
+test "CS-186 保留命令清零（go 已实现）与拼写错误区分" {
   assert_true(!@model.is_reserved_command("obligations"))
   assert_true(!@model.is_reserved_command("prove"))
   assert_true(!@model.is_reserved_command("setup"))
   assert_true(!@model.is_reserved_command("app"))
+  assert_true(!@model.is_reserved_command("go"))
   assert_true(!@model.is_reserved_command("diff"))
   assert_eq(@model.Command::parse("obligations").to_string(), "obligations")
   assert_eq(@model.Command::parse("prove").to_string(), "prove")
   assert_eq(@model.Command::parse("setup").to_string(), "setup")
   assert_eq(@model.Command::parse("app").to_string(), "app")
-  let reserved : Array[Array[String]] = [["go"]]
-  for argv in reserved {
-    let (code, message) = try {
-      let _ = @model.parse_args(argv)
-      (0, "")
-    } catch {
-      err => (err.exit_code(), err.message())
-    }
-    assert_eq(code, 2)
-    assert_true(message.contains("未实现的子命令"))
-    assert_true(message.contains(argv[0]))
-  }
+  assert_eq(@model.Command::parse("go").to_string(), "go")
   let (typo_code, typo_message) = try {
     let _ = @model.parse_args(["panik"])
     (0, "")
@@ -627,6 +617,24 @@ test "W217 / CS-206 app record 子命令解析与白名单" {
   }
   assert_eq(replay.subcommand(), "replay")
   assert_true(@model.help_text().contains("--observed"))
-  assert_true(@model.is_reserved_command("go"))
+  assert_true(!@model.is_reserved_command("go"))
   assert_true(!@model.is_reserved_command("app"))
+}
+
+///|
+test "W221 / CS-209 go 子命令解析与白名单" {
+  let parsed = @model.parse_args([
+    "go", "shop", "--dir", "d", "--entry", "e.js", "--observed", "obs.jsonl", "--bridge",
+    "--bridge-out", "port", "--json",
+  ]) catch {
+    _ => fail("parse_args failed")
+  }
+  assert_eq(parsed.command().to_string(), "go")
+  assert_eq(parsed.positionals()[0], "shop")
+  assert_true(parsed.has_flag("bridge"))
+  assert_true(parsed.has_flag("bridge-out"))
+  @model.validate_flags(parsed) catch {
+    _ => fail("validate_flags failed")
+  }
+  assert_true(@model.help_text().contains("--bridge-out"))
 }
