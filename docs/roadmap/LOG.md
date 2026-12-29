@@ -143,3 +143,17 @@
 
 - 2026-12-25 · CORE-013 · 完成：`src/core/model/pipeline.mbt` 的 MF-11 分支新增 `moon_version == "unknown" || ""` 判断——探测失败时不再报 `toolchain-mismatch`，改报 `warnings[].code="toolchain-unknown"` 与 `not_proven`「当前工具链版本无法探测（current=unknown），未比较 manifest.toolchain.moon=…（只告警；MF-11）」；`src/core/model/pipeline_test.mbt` 既有 MF-11 用例扩展断言（测试总数不变）；`docs/03-spec/manifest-format.md` MF-11 与 `docs/01-product/cli-surface.md` CS-55 各追加 unknown 分支说明。验收：PATH 只剩 `C:\Windows\System32;C:\Windows` 时 `diff hello --dir examples/hello --json` 不含 `code="toolchain-mismatch"`、含 `toolchain-unknown` 与探测失败文案、verdict 仍 pass exit 0；`MBT_ANY_MOON_VERSION=0.1.20261218` 时 `warnings: []`；`MBT_ANY_MOON_VERSION=0.1.20261207` 时仍报原文案的 `toolchain-mismatch`；gate --affected 5 条全通过（含全套测试）。
 - 2026-12-25 · CORE-013 · 审查：改动落在判定高风险区 `pipeline.mbt`，但只动告警分支、不碰 verdict 计算；本环境子代理不可用（见 CONFIG“可用能力”），按同会话非独立评审核对 diff 与三条绝不可破，无阻断意见。另注：本轮门禁中“静态检查（快）”耗时 1311 秒（平时约 6.6 秒），机器负载异常，但 5 条均通过。
+
+### 2026-12-25 · 执行 · session 5
+
+- 完成：CORE-013
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 补给（本泳道待做 0 < 3，补了未用视角“数据完整性”，并顺带抽查 js 后端）：
+  - 数据完整性探针（scratch 夹具，未入库）：`bridge --out` 目标已有文件且无 `--force` → exit 2「目标已存在…（用 --force 覆盖）」，用户手写 `src/port.mbt` 与无关文件原样保留；`setup` 目标已有 manifest 且无 `--force` → exit 2 同款提示；损坏/截断的 `recording.jsonl` 与缺失 manifest → exit 4/3 并带文件/行号上下文；6 个样例 `contract.json` 保护 manifest 与 recording 的 sha256（CORE-011 重签后校验 ok）。均符合契约，没有发现通过价值测试的新任务。
+  - js 后端抽查（用仓库已有 `_build/js/release/.../moonbit-anything.js`）：`doctor`/`info`/`diff hello` 按契约行为，`trace` 返回 `Toolchain` 3 并说明“仅支持 native 后端”；该 js 产物是 CORE-013 之前的构建，属未提交的构建产物，不算缺陷。视角“多端一致性”仍未做完整扫描。
+  - 结论：补给后待做仍为 0 条 → 信号写 `REPLAN`，交规划侧重新规划（未用过的视角还剩：安全和隐私、多端一致性、看不见的内容）。
+- 审查：CORE-013 触及判定高风险区，按同会话非独立评审核对；无阻断意见。
+- 本机提示：本轮门禁中“静态检查（快）”耗时 1311 秒（平时约 6.6 秒），机器负载异常；5 条门禁仍全部通过。
+- 信号：REPLAN
