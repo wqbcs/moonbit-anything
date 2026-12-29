@@ -26,11 +26,13 @@
 > native 同理只产 `.core`/`.obj`，不产可执行文件。要得到 `.js`/可执行产物，必须是
 > 可执行包或 `foreign_library` 包 —— 而本机 `moon.pkg` **拒绝 `pkgtype` 与 `is_main` 键**（`Unexpected key`）。
 > 因此下表是"目标形态"，标注了本机验证状态。
+>
+> **W229 实测（2026-12-25）**：仓库根执行 `moon build --target js --release` 产出 `_build/js/release/build/cmd/moonbit-anything/moonbit-anything.js`（以及 `.d.ts`/`.mi`/`.core`；可执行包 `.d.ts` 无导出符号，仅 `import type * as MoonBit from "./moonbit.d.ts";`）；`moon build --target native --release` 产出 `_build/native/release/build/cmd/moonbit-anything/moonbit-anything.exe` 及 `examples/from-tests/port/port.exe`、`examples/http-crud/port/port.exe`、`examples/js-semantics/port/port.exe`；库包仍只产 `.core`/`.mi`。
 
 | 后端 | 目标产物（相对 `_build/`） | 本机状态 | 加载方式 |
 | --- | --- | --- | --- |
-| `js` | `js/release/build/<module>/<pkg>/<pkg>.js`（ESM/CJS 依 `link.js.format`） | **未验证**（库包只出 `.core`/`.mi`） | Node `import()` / `require()`；导出名由 `#export_name` 决定 [S-05] |
-| `native` | `native/release/build/<module>/<pkg>/<pkg>.exe`（Windows）或同名可执行 | **未验证**（库包只出 `.core`/`.obj`） | 作为子进程运行（ADR-0008：由宿主驱动脚本执行） |
+| `js` | `js/release/build/<cmd-path>/<pkg>.js`（ESM/CJS 依 `link.js.format`；库包只出 `.core`/`.mi`） | **已实测（W229：可执行包 `cmd/moonbit-anything` 产出 `.js`；`.d.ts` 无导出符号）** | Node `import()` / `require()`；导出名由 `#export_name` 决定 [S-05] |
+| `native` | `native/release/build/<cmd-path>/<pkg>.exe`（Windows）或同名可执行 | **已实测（W229：可执行包及 `examples/*/port` 均产出 `.exe`）** | 作为子进程运行（ADR-0008：由宿主驱动脚本执行） |
 | `wasm-gc` | `wasm-gc/release/build/<module>/<pkg>/<pkg>.wasm` | `moon runwasm <pkg>` 或 Node + WebAssembly（v0.2 实验） |
 
 | 规则 | 内容 |
@@ -92,5 +94,5 @@ replay:  端口产物 ──replay 子命令──> observed-port.jsonl    ─�
 
 ## 6. 待补（M1 第一个 PR 前）
 
-- [ ] 用真实包名跑一次 `moon build --target js --release`，把产物路径与导出名写进本文件（当前 BR-04 只给规则）
+- [x] 已用真实包名实测（W229）：`moon build --target js --release` 的 `Artifacts:` 给出 `_build/js/release/build/cmd/moonbit-anything/moonbit-anything.js`（可执行包无 JS 导出符号，`.d.ts` 仅 `import type`）；`--target native --release` 给出 `_build/native/release/build/cmd/moonbit-anything/moonbit-anything.exe` 及 `examples/*/port/port.exe`；库包只出 `.core`/`.mi`（见 §2 实测注记）
 - [x] ~~`driver.mjs` 的最小模板~~ → 已由内建 `replay` 子命令取代（ADR-0010 / IP-06）

@@ -90,5 +90,5 @@
 - [x] `kind=timeout` 已补进 `verdict-rules.md` §2（VR-14 直接 fail）
 - [x] `examples/hello` 与 `examples/hello-fail`（合成数据，含 README）已完成；`stateful`/`http-crud`/`error-paths`/`files-sideeffect` 待补
 - [ ] `mooniface` 多包输出的汇总行取"最后一条"是否符合 `moon test` 实际语义（当前实现取最后一条；需用多包工程实测，未验证）
-- [ ] CI 文件落地（`.github/workflows/ci.yml`）
+- [x] CI 文件落地（`.github/workflows/ci.yml`；W229 复核：含 check/test/fmt、cli-e2e、platform-matrix、setup/obligations/prove、app replay/record、go、selftest、trace 等步骤）
 - [ ] `platform_test` 的 fake HTTP/进程实现边界（能覆盖哪些规格条目）

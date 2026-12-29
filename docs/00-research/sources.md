@@ -73,10 +73,10 @@
 - [x] `moon test -h` / `moon info -h` / `moon coverage -h` / `moon bundle -h` 本机实测（S-27）
 - [x] `moonbitlang/core/async` 本机可用性 → 2026-12-22 判"不可用"（`ls ~/.moon/lib/core` 无 async）；**2026-12-25 复核：有效工具链 `0.1.20261207` 的 `lib/core` 已含 `async` / `diff`，native/wasm 可用（S-34）**
 - [ ] `moonbitlang/async` 能否在 registry 可达时安装成功（本环境超时，未验证）
-- [ ] `moonbit-community/piediff` / `bobzhang/difflib` 的实际 API 与许可证（M1 降级方案依赖）
-- [ ] `moonbitstack/moontest` 的实际 API 面（需读其 guide/api 站点，判断互操作成本）
-- [ ] `moonbit-community/tree-sitter-javascript` 的真实可用度（能否给出 TS 类型信息，见 ADR-0006）
-- [ ] `tiye/recollect` 的 PatchOp 语义是否满足 `body-field` 路径定位
-- [ ] `moonbitlang/core/async` 的包清单与迁移说明（MIGRATION.md）
+- [x] ~~`moonbit-community/piediff` / `bobzhang/difflib` 的实际 API 与许可证~~ → 有效工具链已含 `core/diff`（S-34），M1 不再需要第三方 diff 降级方案；不引入
+- [x] `moonbitstack/moontest` 的实际 API 面：已读指南页（S-46）——语言内统一测试（fixture DI/属性收缩/四维差分/报告格式）；结论：分层边界清晰（语言内归 moontest），不集成、只借鉴报告约定
+- [x] ~~`moonbit-community/tree-sitter-javascript` 的真实可用度~~ → ADR-0006 已决策：不做宿主 IR/类型推断，采用 MoonBit 文本级提取（BI-06）；不依赖 tree-sitter
+- [x] `tiye/recollect` 的 PatchOp 语义：不采用（S-25：PatchOp 面向状态同步，非人读路径定位）；`body-field` 路径定位用自有 JSON path（VR-33）
+- [x] `moonbitlang/core/async` 的包清单与迁移说明（MIGRATION.md）：已读（S-18）；有效工具链已含 `core/async`（S-34）
 - [ ] wasm-gc 在 Node / Python(wasmtime) 宿主的可加载性实测
 - [ ] OpenSSL 依赖在 Windows 上的分发方式

@@ -354,6 +354,7 @@
 | W226 文档准确性审计：预留能力族状态口径（IP-226） | 校正 cli-surface §3.1 导语、go 行子命令数、app 行旧语、CS-186 保留命令清零注记 | 文档-only（无代码/测试变更）；`trace --check` 全零；`moon test` 不变 js 502/502、native 522/522；远端 CI 未运行 |
 | W227 `unicode-normalization` 实现（IP-227 / CS-214 / VR-24） | CS-214 / VR-24 / [S-52]：`unicode_norm.mbt` + 生成数据 `unicode_norm_data.mbt`；`recording_header` 维度集纳入；`compare.mbt` 声明时 `unicode_nfc_json` 归一 expect JSON；`unicode_norm_test` 2 则；CI failure path 更新 | 单测：分解/组合/排序/Hangul/组合排除/声明与未声明 compare 对照/维度解析；`moon test` js 504/504、native 524/524；`trace --check` 全零；远端 CI 未运行 |
 | W228 Unicode NFC 符合性抽样测试（IP-228 / CS-215 / VR-24） | CS-215 / [S-53]：`unicode_norm_conformance_test.mbt` 抽样 1004 行官方 NormalizationTest，断言 NFC 三条等式 | 单测全部通过；`moon test` js 505/505、native 525/525；`trace --check` 全零；远端 CI 未运行 |
+| W229 待补项对账：构建产物实测与已解决来源项（IP-229） | `build-and-run.md` 记录 js/native release 实际产物与 `.d.ts` 无导出符号；`testing-strategy.md` CI 项勾选；`sources.md` 以 S-18/S-25/S-34/S-46/ADR-0006 关闭 5 项待补来源，剩 3 项如实未验证 | 文档-only；`moon build --target js/native --release` exit 0 并产出记录路径；`trace --check` 全零；`moon test` 不变 js 505/505、native 525/525；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
