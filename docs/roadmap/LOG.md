@@ -140,3 +140,6 @@
 - 每完成 10 项的三行对照（累计 done 11）：① 服务定位：CORE-011/012 让仓库自带样例与架构文档和当前工具链、实现一致，服务“可复核证据”这一定位；② 未触碰三条绝不可破：只改样例数据、契约指纹与文档，CORE-013 也只动告警分支不碰 verdict；③ 最近完成的不是 P3（CORE-010 为 P1 修复，CORE-011/012 为 P2 收尾），未见收益递减。
 - 本机环境提示：moon 进程启动很慢（`moon version` 1.2–6.8 秒，单次 CLI 8–25 秒），diff/gate 的 5 秒版本探测多次超时；要确定性版本时用 `MBT_ANY_MOON_VERSION=<版本>`（ADR-0012），已记入 LESSONS。
 - 信号：CONTINUE（待做 1 条：CORE-013）
+
+- 2026-12-25 · CORE-013 · 完成：`src/core/model/pipeline.mbt` 的 MF-11 分支新增 `moon_version == "unknown" || ""` 判断——探测失败时不再报 `toolchain-mismatch`，改报 `warnings[].code="toolchain-unknown"` 与 `not_proven`「当前工具链版本无法探测（current=unknown），未比较 manifest.toolchain.moon=…（只告警；MF-11）」；`src/core/model/pipeline_test.mbt` 既有 MF-11 用例扩展断言（测试总数不变）；`docs/03-spec/manifest-format.md` MF-11 与 `docs/01-product/cli-surface.md` CS-55 各追加 unknown 分支说明。验收：PATH 只剩 `C:\Windows\System32;C:\Windows` 时 `diff hello --dir examples/hello --json` 不含 `code="toolchain-mismatch"`、含 `toolchain-unknown` 与探测失败文案、verdict 仍 pass exit 0；`MBT_ANY_MOON_VERSION=0.1.20261218` 时 `warnings: []`；`MBT_ANY_MOON_VERSION=0.1.20261207` 时仍报原文案的 `toolchain-mismatch`；gate --affected 5 条全通过（含全套测试）。
+- 2026-12-25 · CORE-013 · 审查：改动落在判定高风险区 `pipeline.mbt`，但只动告警分支、不碰 verdict 计算；本环境子代理不可用（见 CONFIG“可用能力”），按同会话非独立评审核对 diff 与三条绝不可破，无阻断意见。另注：本轮门禁中“静态检查（快）”耗时 1311 秒（平时约 6.6 秒），机器负载异常，但 5 条均通过。
