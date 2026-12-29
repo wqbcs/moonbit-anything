@@ -62,17 +62,16 @@
 | S-49 | `gmlewis/sha256` MoonBit 包（0.18.4，Apache-2.0，传递依赖 `gmlewis/base64@0.16.16`） | https://mooncakes.io/docs/gmlewis/sha256 、https://github.com/gmlewis/moonbit-sha256 | 2026-12-25 | IP-11 契约指纹的 SHA-256 实现（`Digest::new`/`write`/`check_sum` 返回小写 hex）；本机 js/native 双后端以已知向量 `abc` 验证通过（probe-sha 探针）；`moon.mod` 钉 `0.18.4` |
 | S-50 | 本机 MoonBit 语义探针（0.1.20261218 / moonc v1.0.0-rc3+59b6157b9） | 本地实测（`moon ide doc String`、mbtx 探针、`examples/js-semantics/port/port_wbtest.mbt`） | 2026-12-25 | `Double::to_string` 为最短往返表示（0.1+0.2=`0.30000000000000004`、1e21=`1e+21`、1e-7=`1e-7`、5e-324=`5e-324`、MAX_VALUE=`1.7976931348623157e+308`，与 Node 24.18.0 一致）；`String::length()` 为 UTF-16 码元数、`char_length()` 为码点数；`String::compare` 为 ShortLex（"z" < "aa"）；`"ß".to_upper()` 仍为 "ß"（不做全大写展开）；`Json::object` 保留插入序；主包只能用白盒 `_wbtest.mbt` 测试（`_test.mbt` 黑盒测试不适用，`moon check` 报 4021/警告） |
 | S-51 | Node 内置测试运行器 `node --test`（Node.js v24.18.0，本机实测） | 本地实测（`node --version`、`node --test examples/from-tests/node/external.test.mjs`） | 2026-12-25 | 零依赖运行 `node:test` 文件：5 tests / 5 pass / 0 fail，`execFileSync(process.execPath, [original.js, ...argv], { input })` 驱动原程序；用例顺序确定性写出 5 行种子 JSONL（IP-28 / IX-05 参考适配） |
-
 | S-52 | Unicode 15.1.0 UCD `UnicodeData.txt` 与 `CompositionExclusions.txt` | https://www.unicode.org/Public/15.1.0/ucd/UnicodeData.txt 、https://www.unicode.org/Public/15.1.0/ucd/CompositionExclusions.txt | 2026-12-25 | Unicode NFC 规范化数据表生成（W227 / CS-214 / VR-24）：canonical combining class（922 项）、canonical decomposition（2061 项）、composition pairs（944 项，已排 CompositionExclusions）；运行时二分查找 |
-
 | S-53 | Unicode 15.1.0 `NormalizationTest.txt` | https://www.unicode.org/Public/15.1.0/ucd/NormalizationTest.txt | 2026-12-25 | W228 / CS-215：NFC 实现符合性验证（19074 行官方向量；每 19 行抽样 1004 行写入 `unicode_norm_conformance_test.mbt`） |
+| S-54 | 本机 registry 安装探针 `moon add moonbitlang/async` | 本地实测（scratch 模块 `probe/asyncprobe`；`moon add moonbitlang/async` 输出 `Registry index updated successfully` + `Downloading moonbitlang/async@0.22.11`，exit 0） | 2026-12-25 | W230 / CS-216：关闭来源待补项“`moonbitlang/async` registry 安装” |
 
 ## 待补来源（Phase 1 前完成）
 
 - [x] `moon version` / `moon build -h` 本机实测（S-15）
 - [x] `moon test -h` / `moon info -h` / `moon coverage -h` / `moon bundle -h` 本机实测（S-27）
 - [x] `moonbitlang/core/async` 本机可用性 → 2026-12-22 判"不可用"（`ls ~/.moon/lib/core` 无 async）；**2026-12-25 复核：有效工具链 `0.1.20261207` 的 `lib/core` 已含 `async` / `diff`，native/wasm 可用（S-34）**
-- [ ] `moonbitlang/async` 能否在 registry 可达时安装成功（本环境超时，未验证）
+- [x] `moonbitlang/async` registry 安装：已实测（S-54）——scratch 模块执行 `moon add moonbitlang/async` exit 0，下载 `moonbitlang/async@0.22.11`（仅关闭安装可达性；工具本体仍不依赖它，优先 `core/async`）
 - [x] ~~`moonbit-community/piediff` / `bobzhang/difflib` 的实际 API 与许可证~~ → 有效工具链已含 `core/diff`（S-34），M1 不再需要第三方 diff 降级方案；不引入
 - [x] `moonbitstack/moontest` 的实际 API 面：已读指南页（S-46）——语言内统一测试（fixture DI/属性收缩/四维差分/报告格式）；结论：分层边界清晰（语言内归 moontest），不集成、只借鉴报告约定
 - [x] ~~`moonbit-community/tree-sitter-javascript` 的真实可用度~~ → ADR-0006 已决策：不做宿主 IR/类型推断，采用 MoonBit 文本级提取（BI-06）；不依赖 tree-sitter

@@ -89,6 +89,6 @@
 
 - [x] `kind=timeout` 已补进 `verdict-rules.md` §2（VR-14 直接 fail）
 - [x] `examples/hello` 与 `examples/hello-fail`（合成数据，含 README）已完成；`stateful`/`http-crud`/`error-paths`/`files-sideeffect` 待补
-- [ ] `mooniface` 多包输出的汇总行取"最后一条"是否符合 `moon test` 实际语义（当前实现取最后一条；需用多包工程实测，未验证）
+- [x] `mooniface` 多包输出汇总行语义：W230 在仓库（多包工程）实测 `moon test --target js` 输出仅 1 条汇总行（`Total tests: 505, passed: 505, failed: 0.`，位于末尾）；解析器取各自汇总最后一条与当前工具链一致
 - [x] CI 文件落地（`.github/workflows/ci.yml`；W229 复核：含 check/test/fmt、cli-e2e、platform-matrix、setup/obligations/prove、app replay/record、go、selftest、trace 等步骤）
-- [ ] `platform_test` 的 fake HTTP/进程实现边界（能覆盖哪些规格条目）
+- [x] 平台层 fake 边界（W230 对账）：`model/platform.mbt` 只抽象 `FileSystem`（内存 fake 供 `run_test`/`run_unit` 等纯函数测试）；进程/HTTP 不走该 fake，分别由 `harness/replay_js.mbt`（js 桩报 Toolchain）、`proc_capture_test`/`harness/replay_test`（native 真实进程，无 node 则跳过）与 `http_replay_test`/`http_proxy_test` 覆盖
