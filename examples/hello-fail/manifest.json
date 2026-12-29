@@ -1,1 +1,1 @@
-{"schema":"moonbit-anything/manifest@1","unit":"hello","entry":{"kind":"exec","path":"dist/hello.js"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261207"}}
+{"schema":"moonbit-anything/manifest@1","unit":"hello","entry":{"kind":"exec","path":"dist/hello.js"},"targets":["js"],"recordings":{"js":"recording.jsonl"},"watch_files":[],"toolchain":{"moon":"0.1.20261218"}}
