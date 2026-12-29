@@ -349,6 +349,7 @@
 | W222 CI 固化 `go` 编排证据（IP-222 / CS-211 / CS-210） | CS-211：`.github/workflows/ci.yml` 新增 `go orchestration evidence` 步骤（go --observed --bridge --bridge-out --json 断言 go@1/steps/verdict/port.mbt；缺模式 exit 2） | YAML 仅编辑；等价命令本地实测通过；`trace --check` 全零；`moon test` 不变 js 500/500、native 520/520；远端 CI 未运行 |
 | W223 会话义务口径（IP-223 / CS-212 / RF-54） | CS-212：`load_session_entry_counts` + `obligations.mbt` 可选 `session_entries?` 生成 `session:entries` 义务；`cmd_next`/`cmd_obligations`/`cmd_prove` 传入 | `obligations_test`/`session_test` 各 +1 则；CLI 实测 examples/app-session obligations 含 `session:entries` proven；`moon test` js 502/502、native 522/522；`trace --check` 全零；远端 CI 未运行 |
 | W224 CI 断言会话义务（IP-224 / CS-213 / CS-212） | CS-213：CI `app-session example` 步骤追加 `obligations` 断言（exit 1、`session:entries`、`entries=2 全部有动作`） | YAML 仅编辑；等价命令本地实测通过；`trace --check` 全零；`moon test` 不变 js 502/502、native 522/522；远端 CI 未运行 |
+| W225 status-audit §3 对账 DR-25 修订（IP-225） | DR-25 修订（W32）：MoonBit native 端口无需 JS 包装；修正 status-audit §3 陈旧行 | 文档-only（无代码/测试变更）；`trace --check` 全零；`moon test` 不变 js 502/502、native 522/522；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
