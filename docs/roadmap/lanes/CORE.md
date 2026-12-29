@@ -1,0 +1,73 @@
+# 泳道 CORE · 核心收尾与验证
+
+> 状态：Approved · 2026-12-25
+
+> 一个泳道一个文件，放在 `R/lanes/前缀.md`。这里只写任务卡的正文。
+> 元数据和状态只存在 `R/BACKLOG.json` 里，不要在这里重复。
+
+## 任务卡
+
+### CORE-001 把根 LICENSE 短声明替换为 Apache-2.0 全文
+
+- 证据：`LICENSE` 仅 1146 字节，是 Apache-2.0 短声明（开头 “Licensed under the Apache License, Version 2.0”）；`docs/05-roadmap/contest-fit.md` §6 行 2 注明“LICENSE 为短声明，发布前替换为全文”；`docs/06-ecosystem/contribution-charter.md:86` 许可项未勾选 [V]
+- 假设：无
+- 预期收益：仓库具备 Apache-2.0 分发的完整法律文本，发布与赛事提交不再因许可证不完整被退回
+- 做法：用 Apache License 2.0 官方全文（含 APPENDIX）替换根 `LICENSE`，保留首行版权声明 `Copyright 2026 the moonbit-anything contributors`；不改 NOTICE 上游列表与 moon.mod 的 license 字段
+- 涉及文件：LICENSE
+- 验收：当 `LICENSE` 字节数 ≥ 11000 且包含 `Apache License`、`Version 2.0, January 2004`、`TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION` 时；`moon test --target js && moon test --target native` 全通过且 `moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
+- 不做什么：不改许可证类型，不改 NOTICE 内容，不新增版权人
+- 风险和回滚：只改一个文本文件，回滚对应合并提交即可
+
+### CORE-002 同步 README/action.yml 的 MoonBit 工具链版本基线到 0.1.20261218
+
+- 证据：`moon version --all` 实测 moon 0.1.20261218 / moonc v1.0.0-rc3 / moonrun 0.1.20261218；`README.md:75` 仍写 moon 0.1.20261207 / moonc v1.0.0-rc2；`action.yml` 的 setup-moonbit 输入 version 为 0.1.20261207 [V]
+- 假设：远端 CI 与 action 可获取 0.1.20261218；若不可用则保留原 pin 并在日志说明 [U]
+- 预期收益：README 事实基线、action 钉版本与本机验证版本一致，新人复现不再对不上版本号
+- 做法：更新 README.md 事实基线行的版本与日期；更新 action.yml 的 setup-moonbit version；引用 docs/00-research/sources.md 已有 S-34/S-62 证据，不改历史 S 记录
+- 涉及文件：README.md、action.yml
+- 验收：当 `README.md` 与 `action.yml` 中写出的 moon 版本均为 0.1.20261218，且 `moon version --all` 输出以 `moon 0.1.20261218` 开头时；`moon test --target js && moon test --target native` 通过、`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
+- 不做什么：不改变工具链实际安装方式，不改 `moon.mod` 依赖版本，不引入新依赖
+- 不能变的行为：既有测试数 js 506/506、native 526/526 与全部通过状态保持不变；`docs/00-research/sources.md` 历史记录不修改
+- 风险和回滚：action.yml 远端未运行（见 HUMAN-QUEUE H-02）；回滚单文件修改即可
+
+### CORE-003 补齐 M3 验收：README 从零端口教程与实测计时
+
+- 证据：`docs/05-roadmap/milestones.md:96` M3 验收项未勾选，注明“工具链部分已测 ≈0.6 s；实现环节未做真实 agent 计时”；`README.md` 快速开始只有 diff/contract 示例，没有从 JS 原程序创建录制的教程；`docs/00-research/deep-dive-rounds.md` R77 同注 [V]
+- 假设：在临时目录按教程可在 30 分钟内完成并 gate 通过；若发现文档缺口，按实际补教程 [U]
+- 预期收益：新用户按 README 能在 30 分钟内从零完成一个样例端口并让 gate 通过；北极星全链路指标有实测值
+- 做法：在 README.md 增加“从零创建最小端口”一节，引用 skills/record-fixture 与 skills/port-unit 的命令（写小 JS 原程序 → input-set → record → bridge → 实现 MoonBit 端口 → replay → diff → gate --port）；在临时目录（不复制 examples/ 代码）按教程走通并记录耗时；在 docs/05-roadmap/milestones.md:96 勾选 [x] 并补用时与证据
+- 涉及文件：README.md、docs/05-roadmap/milestones.md
+- 验收：按 README 新增小节在临时目录从零执行，`diff` verdict=pass 且 `gate <unit> --dir <dir> --port <port-dir>` 退出码 0（not_proven 不含“端口构建/测试：未执行”）；README 写入命令与实测用时；`moon test --target js && moon test --target native` 全绿；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
+- 不做什么：不复制 examples/ 代码充当从零结果；不硬编码录制值或删除错误用例；不改 gate 判定规则；不修改既有样例录制
+- 风险和回滚：只改 README 与里程碑文档；回滚合并提交即可
+
+### CORE-004 为 proc_capture 和 harness 组件补 README 与 CHANGELOG
+
+- 证据：`src/core/proc_capture/` 只有 moon.pkg、pkg.generated.mbti、proc_capture.mbt、proc_capture_test.mbt 4 个文件；`src/core/harness/` 只有 moon.pkg、pkg.generated.mbti、replay.mbt、replay_js.mbt、replay_test.mbt 5 个文件，均无 README.md 与 CHANGELOG.md；`docs/06-ecosystem/contribution-charter.md:80-86` 质量门槛未勾选 [V]
+- 假设：无
+- 预期收益：C1/C4 组件具备贡献章程要求的 Sandbox 入口文档，外部使用者能看懂 API、后端支持和边界，减少接入成本
+- 做法：为两个包各写 README.md（用途、公开 API 摘要、支持后端、不做什么、阶段 Sandbox、最小示例）与 CHANGELOG.md（0.1.0 初始条目，遵循语义化版本）；内容以现有 `pkg.generated.mbti` 与测试为准
+- 涉及文件：src/core/proc_capture/README.md、src/core/proc_capture/CHANGELOG.md、src/core/harness/README.md、src/core/harness/CHANGELOG.md
+- 验收：四个文件存在；两份 README 均包含非空的“支持后端”“不做什么”“Sandbox”小节，API 名称与现有 `pkg.generated.mbti` 一致（如 captured_stream_info、minimal_env、replay_to_observed_native、replay_plan_native）；两份 CHANGELOG 含 0.1.0 条目；`moon test --target js && moon test --target native` 全绿且 `moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
+- 不做什么：不改组件 API 或行为，不改 moon.pkg 依赖，不把组件发布到注册表
+- 风险和回滚：只新增文档文件；回滚合并提交即可
+
+### CORE-005 对齐 traceability 覆盖统计与 INDEX 状态口径
+
+- 证据：`docs/04-process/traceability.md` §3 表格仍标注 2026-12-22 手工基线（如 RF 33/已测 13/TODO 20），与当前 `trace --root . --check` 输出的静态统计（tests=509、files=89、rules/mentioned/untraced 见当次输出）不一致；`docs/INDEX.md:5` 写“各前缀目前仍有 TODO（见 traceability §3）”容易让新人误判大量条目未实现 [V]
+- 假设：无
+- 预期收益：文档覆盖统计与机器自检同源，读者能一眼区分“规格条目总数 / 已测 / 剩余”与 trace 静态统计，减少重复核对
+- 做法：更新 `docs/04-process/traceability.md` §3 的说明与表格，写明统计日期、口径（`trace --root . --check` 为准）并同步当前数字，保留“手工基线”说明或改为自动统计引用；更新 `docs/INDEX.md` 第 5 行为当前口径（引用 trace 输出与日期）
+- 涉及文件：docs/04-process/traceability.md、docs/INDEX.md
+- 验收：`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；traceability §3 注明的日期/数字与当次 trace 输出一致（tests/files/rules/mentioned/untraced）；INDEX 第 5 行不再用含混的“仍有 TODO”表述（当 `docs/INDEX.md` 同时登记本轮新增的 docs/roadmap 文档时保持 missing_from_index=0）
+- 不做什么：不删除旧统计说明，不修改规格条目本身，不放宽 trace 检查规则
+- 风险和回滚：只改两份文档；回滚合并提交即可
+
+### CORE-006 评估 bridge 生成物切换到 foreign_library ESM 导出
+
+- 证据：`docs/02-architecture/build-and-run.md` W235 注记与 `docs/03-spec/bridge-output.md` 明确 `bridge` 生成物仍按普通库包输出（未写 pkgtype）；S-62 已实测 `pkgtype(kind: "foreign_library")` + `#export_name` 在 js 后端产出 ESM 导出并可在 Node 加载 [V]
+- 验收：当评估结论（切换或不切换、备选与退出条件、需要的生成物与测试变更）写入 `R/reports/` 或 `R/adr/` 后，若决定切换则 `moon build --target js --release` 生成的端口模块可被 Node import 且 `moon test --target js && moon test --target native` 全绿；若不切换则记录理由并保持现行为不变
+
+## 新问题登记
+
+执行者在工作中发现的新问题写在这里。取本泳道的下一个编号，同时在台账里加一条。每条都要过价值测试：对应谁的什么任务或哪个失败模式；不做的代价；能被一条命令或一个看得见的现象验证。

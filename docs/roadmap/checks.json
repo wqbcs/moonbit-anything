@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "commit-format",
+      "type": "commit-message",
+      "pattern": "^(docs|spec|feat|fix|chore|test|refactor|style|perf|ci|build|revert)(\\(.+\\))?!?: .+|^merge: .+",
+      "message": "提交说明用仓库约定（docs/spec/feat/fix/chore；合并提交 merge:）",
+      "standard": "CONVENTIONS"
+    }
+  ]
+}

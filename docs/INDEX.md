@@ -109,3 +109,25 @@
 ## 追踪矩阵（规格 ↔ 测试）
 
 见 [04-process/traceability.md](04-process/traceability.md)：列语义、登记规则、覆盖统计。
+
+## dev-loop 规划（docs/roadmap）
+
+> 由 dev-loop 3.15.0 规划侧生成；执行侧入口见 [EXECUTOR-PROMPT.md](roadmap/EXECUTOR-PROMPT.md)。文档状态行与索引同时满足仓库 trace 自检。
+
+| 文档 | 状态 | 说明 |
+| --- | --- | --- |
+| [CONFIG.md](roadmap/CONFIG.md) | Approved | 项目配置、门禁与基线、决策分级 |
+| [NORTH-STAR.md](roadmap/NORTH-STAR.md) | Approved | 定位、三条绝不可破、危险假设与成功指标 |
+| [EXECUTOR-PROMPT.md](roadmap/EXECUTOR-PROMPT.md) | Approved | 执行者提示词（循环入口） |
+| [CONVENTIONS.md](roadmap/CONVENTIONS.md) | Approved | 项目规范必读层与领域索引 |
+| [MATRIX.md](roadmap/MATRIX.md) | Approved | 对象覆盖矩阵与饱和情况 |
+| [LOG.md](roadmap/LOG.md) | Approved | 规划与执行日志、待定/未验证/待远程验证 |
+| [SWEEPS.md](roadmap/SWEEPS.md) | Approved | 视角轮换记录 |
+| [LESSONS.md](roadmap/LESSONS.md) | Approved | 执行者经验记录 |
+| [HUMAN-QUEUE.md](roadmap/HUMAN-QUEUE.md) | Approved | 人工队列（D2 与外部确认） |
+| [SKILL-FEEDBACK.md](roadmap/SKILL-FEEDBACK.md) | Approved | dev-loop 使用反馈 |
+| [self.md](roadmap/research/self.md) | 已评审 | 自我调研（现状、基线、技术债） |
+| [claims.md](roadmap/research/claims.md) | 已评审 | 结论台账（外部事实来源） |
+| [CORE.md](roadmap/lanes/CORE.md) | Approved | CORE 泳道任务卡 |
+| [2026-12-25-review.md](roadmap/reports/2026-12-25-review.md) | Approved | 对抗审查记录（非独立降级） |
+| [review.prompt.md](roadmap/reports/review.prompt.md) | Approved | 审查提示词备份（供新会话重跑） |

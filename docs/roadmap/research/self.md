@@ -1,0 +1,67 @@
+# 自我调研 · moonbit-anything
+
+> 状态：已评审 · 2026-12-25
+
+- 日期：2026-12-25
+- 基于提交：60b5bbe
+
+> 项目现在是什么样，不是想要它是什么样。每条发现都要有证据：文件和行号、命令和它的输出。没有证据的不写。
+
+## 一句话现状
+
+核心闭环可本地端到端跑通：25 个子命令、9 个样例、js 506/506 与 native 526/526 测试全绿、文档自检 0 dangling；技术债集中在发布物与文档收尾（LICENSE 短声明、工具链版本文字过时、M3 验收未做真实计时、组件缺 README/CHANGELOG、traceability 手工统计过期）。
+
+## 结构
+
+| 模块或目录 | 做什么 | 规模（文件数、行数） | 有没有测试 |
+|---|---|---|---|
+| `src/core/model` | 纯函数判定/录制/规格模型 | 169 文件、35,301 行（167 个 .mbt） | 有，92 个测试/白盒文件含在 totals 中；`moon test` 覆盖 |
+| `src/core/proc_capture` | C4 子进程捕获组件（native） | 4 文件、413 行 | 有 `proc_capture_test.mbt` |
+| `src/core/harness` | C1 回放共享层 | 5 文件、1,749 行 | 有 `replay_test.mbt` |
+| `cmd/moonbit-anything` | CLI 接线与命令实现（25 子命令） | 19 文件、6,481 行 | 黑盒测试在 model/CI；CLI 本地实测 |
+| `examples/` | 9 个端到端样例（hello、hello-fail、text、stateful、http-crud、fuzz、js-semantics、from-tests、app-session） | 76 文件、2,375 行 | 样例回放与 CI 步骤 |
+| `skills/` | 3 个 agent 迁移流程 skill | 4 文件、272 行 | 人工走查（W152） |
+| `docs/` | 63 篇文档（规划接入前）+ 规格/ADR/来源台账 | 78 文件、7,000+ 行 | `trace --root . --check` 文档自检 |
+
+依赖方向和分层的实际情况：`cmd/moonbit-anything` 调用 `@model` 与 `@harness`/`@proc_capture`；`src/core/model` 不依赖 CLI；平台差异集中在 `platform_native.mbt`/`platform_js.mbt` 与 `#cfg(target="...")` 分支（`docs/02-architecture/extending.md` §6 记 121 处预算只减不增）。`trace` 在 js 后端返回 Toolchain 3，native 才可执行（`cmd/moonbit-anything/trace_runner.mbt`）。
+
+## 质量基线
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 格式化 | `moon fmt --check` | exit 0，无差异（2026-12-25） |
+| 类型检查 js | `moon check --target js --deny-warn` | exit 0，0 warning（2026-12-25） |
+| 类型检查 native | `moon check --target native --deny-warn` | exit 0，0 warning（2026-12-25） |
+| 测试 js | `moon test --target js` | 506/506 通过（2026-12-25） |
+| 测试 native | `moon test --target native` | 526/526 通过（2026-12-25） |
+| 文档/测试自检 | `moon run --target native cmd/moonbit-anything -- trace --root . --check` | exit 0；接入 dev-loop 前 docs=63、tests=509、files=89、rules=586、mentioned=394、untraced=192、各 dangling=0（2026-12-25） |
+| 依赖构建 | `moon.mod` 锁定 `gmlewis/sha256@0.18.4` | 本地缓存可用，离线门禁可跑（S-49） |
+
+## 能留下的
+
+- 纯函数核心与 CLI 分层清晰，规则可在 model 层单测（`docs/02-architecture/extending.md` §1）。
+- 录制/契约/裁决规格完整（`docs/03-spec/`），有 `selftest` 8/8 反造假夹具与 `not_proven` 强制输出。
+- 平台差异集中 `#cfg` 成对实现，js/native 双后端 CI 已存在（`action.yml`、`docs/02-architecture/build-and-run.md`）。
+- 文档来源台账与 trace 自检机制成熟，可发现索引缺失/规则悬空（`src/core/model/trace.mbt`）。
+- 样例覆盖宽：call/stateful/http/fuzz/reduce/contract/gate 均有可运行样例（`examples/`）。
+
+## 技术债
+
+| 问题 | 证据 | 影响 | 建议 |
+|---|---|---|---|
+| 根 LICENSE 仍是 1146 字节短声明，未替换为 Apache-2.0 全文 | `LICENSE` 全长 1146 B；`docs/05-roadmap/contest-fit.md` §6 行 2 写“发布前替换为全文”；`docs/06-ecosystem/contribution-charter.md:86` 未勾选 | 发布/赛事合规不完整 | CORE-001 |
+| README 与 action.yml 的工具链版本基线停在 0.1.20261207 | `README.md:75` 写 moon 0.1.20261207 / moonc v1.0.0-rc2；`action.yml` setup-moonbit version 0.1.20261207；本机 `moon version --all` 为 0.1.20261218 / moonc v1.0.0-rc3 | 复现基线漂移，新人按 README 对不上当前工具链 | CORE-002 |
+| M3 验收未做真实从零计时，README 也缺从零创建端口的步骤 | `docs/05-roadmap/milestones.md:96` 未勾选且注明“实现环节未做真实 agent 计时”；README 只有 diff/contract 快速开始 | 北极星全链路指标无法度量 | CORE-003 |
+| C1/C4 组件缺 README 与 CHANGELOG，贡献轨道质量门槛未满足 | `src/core/proc_capture/` 4 文件（仅 moon.pkg/pkg.generated.mbti/proc_capture.mbt/测试）、`src/core/harness/` 5 文件无 README/CHANGELOG；`docs/06-ecosystem/contribution-charter.md:80-86` 未勾选 | 组件无法按章程进入 Sandbox 发布 | CORE-004 |
+| traceability §3 覆盖统计仍是 2026-12-22 手工基线，INDEX 口径含混 | `docs/04-process/traceability.md` §3 表格（RF 33/已测 13/TODO 20 等）与 `trace --check` 当前静态统计不一致；`docs/INDEX.md:5` 写“各前缀目前仍有 TODO” | 新人/评审误判还有大量未实现条目 | CORE-005 |
+| bridge 生成物仍按普通库包输出，未利用已可用的 foreign_library/#export_name | `docs/02-architecture/build-and-run.md` W235 注记：工具链已支持但 `bridge` 生成物未切换；S-62 | 路线 A 的 Node 直接 import 尚未贯通 | CORE-006（P3 冻结，按触发条件解冻） |
+
+## 和北极星的差距
+
+| 北极星或业务目标里的要求 | 现在 | 差距 |
+|---|---|---|
+| 全链路快速跑通（从零端口 < 30 分钟） | 工具链部分约 0.6s（R77），实现环节与教程未计时 | CORE-003 |
+| 可信通过（反造假 + not_proven） | selftest 8/8、not_proven 恒输出，测试全绿 | 无基线差距，保持门禁 |
+| 语言原生 / 本地优先 | 25 子命令 + 9 样例 js/native 本地离线可跑；发布物缺完整许可证与组件文档 | CORE-001、CORE-004 |
+| 文档与实现可追溯 | 文档自检 0 dangling；traceability §3 手工统计过期 | CORE-005 |
+| 生态回馈（组件独立发布） | proc_capture/harness 独立包已有测试，但无 README/CHANGELOG 与发布记录 | CORE-004 + HUMAN-QUEUE H-01（发布 D2） |

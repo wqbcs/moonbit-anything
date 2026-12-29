@@ -1,0 +1,9 @@
+{
+  "signal": "CONTINUE",
+  "session": 0,
+  "completed": 0,
+  "last_good": "60b5bbe",
+  "updated": "2026-12-25T12:00:00Z",
+  "_updated的格式": "ISO 8601 的 UTC 时间",
+  "note": "dev-loop 初始化与完整规划完成，等待执行者"
+}

@@ -63,3 +63,5 @@ chore: <what>
 ```
 
 提交信息用祈使句，一次提交一个意图。
+
+本仓库用 dev-loop 管理开发任务。要推进项目时，读 docs/roadmap/EXECUTOR-PROMPT.md 并照做。
