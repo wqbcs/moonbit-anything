@@ -174,7 +174,7 @@
 - 证据：`src/core/proc_capture/proc_capture_test.mbt:37-53` 的 `#cfg(target="native") async test` spawn `moon version`（`timeout_ms=30000`），任何非 `CaptureCompleted` 的结果都走 `_ => assert_true(false)`，没有诊断信息；本轮 session 7 的 `gate --affected` 里「测试（全）」失败于 `proc_capture_test.mbt:52`（`Total tests: 528, passed: 527, failed: 1`），而当时工作区只有 README 一行改动、不可能影响它；单独跑 `moon test --target native -p src/core/proc_capture` 为 5/5 通过；本机 `moon version` 在负载下 1.2–6.8 秒、极端时更久（此前静态检查曾耗时 1311 秒）[V]
 - 假设：无
 - 预期收益：门禁不再因机器负载抖动出现与改动无关的假红；即便真的超时，失败信息也能指出是超时还是启动失败，不靠重跑碰运气
-- 做法（任选其一，执行者定）：① 把被测进程换成启动开销小、各平台都有把握的程序（如 Windows 用 `cmd /C echo`、类 Unix 用 `sh -c echo`，或优先 `node -e`，不可用时按现有“无 node 则跳过”惯例跳过）；② 或保留 `moon version` 但把 `timeout_ms` 提到 ≥120000，并在 `_` 分支输出实际捕获变体（`CaptureTimeout`/`CaptureSpawnFailed`/`exit_code`、耗时）而不是裸 `assert_true(false)`；无论哪种，失败断言都要带诊断，不得改成无条件跳过或删掉对真实进程捕获的覆盖
+- 做法：任选其一（执行者定）。① 把被测进程换成启动开销小、各平台都有把握的程序（如 Windows 用 `cmd /C echo`、类 Unix 用 `sh -c echo`，或优先 `node -e`，不可用时按现有“无 node 则跳过”惯例跳过）；② 或保留 `moon version` 但把 `timeout_ms` 提到 ≥120000，并在 `_` 分支输出实际捕获变体（`CaptureTimeout`/`CaptureSpawnFailed`/`exit_code`、耗时）而不是裸 `assert_true(false)`；无论哪种，失败断言都要带诊断，不得改成无条件跳过或删掉对真实进程捕获的覆盖
 - 涉及文件：src/core/proc_capture/proc_capture_test.mbt
 - 验收：当 `moon test --target native -p src/core/proc_capture` 连续跑 3 次都全过；测试里不再有裸 `assert_true(false)`（失败路径要带捕获变体/耗时信息）；`moon test --target js && moon test --target native` 全绿且计数不少于 508/528；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
 - 不做什么：不删除“真实进程 stdout 捕获”与“启动失败（不存在的程序）”两个场景的覆盖；不把测试改成无条件跳过；不改 `@proc_capture` 产品代码语义或超时策略；不放宽门禁
