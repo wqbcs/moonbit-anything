@@ -60,3 +60,5 @@
 - 2026-12-25 · 收尾校验：`node docs/roadmap/tools/validate.mjs docs/roadmap` 结果 0 问题（执行 22 项、跳过 11 项）；`node docs/roadmap/tools/gate.mjs docs/roadmap --retry` 5 条门禁全通过；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0（docs=78，dangling=0）；已记 skill 反馈 SF-001。
 
 - 2026-12-25 · CORE-001 · 完成：根 LICENSE 替换为 Apache-2.0 全文（11408 字节，保留版权行与许可声明）；验收命令：gate.mjs 5 条全通过；分支 task/CORE-001 合并后删除。
+
+- 2026-12-25 · CORE-003 · 完成：README 增加「从零创建最小端口」小节（record→bridge 可选→端口→replay→diff→gate）；在临时目录 m3-trial 按教程实测约 1.7 分钟 diff 3/3 pass、gate --port exit 0；docs/05-roadmap/milestones.md M3 验收项勾选。
