@@ -10,6 +10,7 @@
     { "id": "CORE-006", "lane": "CORE", "title": "评估 bridge 生成物切换到 foreign_library ESM 导出", "type": "新增", "p": "P3", "size": "S", "decision": "D0", "deps": [], "status": "frozen", "trigger": "binding-strategy 路线 A 进入下一轮规划，或用户需要 Node 直接 import MoonBit 端口模块时", "result": null },
     { "id": "CORE-007", "lane": "CORE", "title": "同步 CI workflow 的 MoonBit 工具链 pin 到 0.1.20261218", "type": "修复", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "done", "trigger": null, "result": ".github/workflows/ci.yml 10 处 pin（setup-moonbit version 4 处与缓存 key 6 处）更新为 0.1.20261218；11 处 manifest fixture 的旧 toolchain 字段保持原样；gate 5 条全通过；trace exit 0" },
     { "id": "CORE-008", "lane": "CORE", "title": "验证 bridge --entry 对真实风格 JS/TS 导出的签名覆盖率", "type": "验证", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null },
-    { "id": "CORE-009", "lane": "CORE", "title": "CI 校验 dev-loop 规划产物", "type": "收尾", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null }
+    { "id": "CORE-009", "lane": "CORE", "title": "CI 校验 dev-loop 规划产物", "type": "收尾", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null },
+    { "id": "CORE-010", "lane": "CORE", "title": "修复 bridge 类型推断把 union 当 string 且箭头参数名未清洗", "type": "修复", "p": "P1", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null }
   ]
 }

@@ -90,6 +90,18 @@
 - 不做什么：不在 CI 重复执行 gate/全套测试（已有步骤），不修改 validate 脚本，不删减现有 CI 步骤
 - 风险和回滚：YAML 改动仅新增一个 step；远端未运行（H-02），回滚合并提交即可
 
+### CORE-010 修复 bridge 类型推断把 union 当 string 且箭头参数名未清洗
+
+- 证据：CORE-008 报告 `R/reports/2026-12-25-bridge-coverage.md`：`unionArg(value: string | number)` 在 counter.ts 生成 `pub fn union_arg(value : String)`（未落 Json 也未进 UNTYPED.md）；`toUpper = (text: string) =>` 生成参数名 `text__string` 且类型 Json；`src/core/model/ir_extract.mbt` 的 `ir_infer_type` 以 `has_prefix("string")` 先命中联合类型，`ir_parse_params` 的 `names_only=true` 分支直接 sanitize 原始参数文本 [V]
+- 假设：无
+- 预期收益：unknown/union/交叉/泛型类型不再被错误标成 String/Double/Bool，bridge 生成的签名不误导用户且 UNTYPED.md 如实登记未推断类型；箭头参数名正常
+- 做法：在 `ir_infer_type` 中先排除包含 `|`、`&`、`<`、`>` 等复合类型（返回 unknown 并登记 untyped）再匹配标量/数组；在 `names_only` 分支先取参数名再 sanitize；补 `ir_extract_test` 回归测试覆盖 union、箭头带类型注解、泛型/交叉类型；必要时同步 `docs/03-spec/bridge-output.md`
+- 涉及文件：src/core/model/ir_extract.mbt、src/core/model/ir_extract_test.mbt、docs/03-spec/bridge-output.md（如需）
+- 验收：构造含 `value: string | number` 与箭头 `(text: string) =>` 的 TS 源，`bridge --entry` 后 `value` 生成为 `Json`、`UNTYPED.md` 含该参数且原因 type-unknown，箭头参数名不含 `__` 且类型 Json/untyped；`moon test --target js && moon test --target native` 全绿；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 不做什么：不改录制/回放/判定规则；不猜测联合类型的具体成员；不动 CORE-008 的报告
+- 不能变的行为：既有 `string`/`number`/`boolean`/`T[]`/class/重载/默认导出忽略等行为与既有测试断言保持不变；`bridge` 输出文件集合与 schema 不变
+- 风险和回滚：提取器纯函数局部修改，回滚合并提交即可
+
 ## 新问题登记
 
 执行者在工作中发现的新问题写在这里。取本泳道的下一个编号，同时在台账里加一条。每条都要过价值测试：对应谁的什么任务或哪个失败模式；不做的代价；能被一条命令或一个看得见的现象验证。
