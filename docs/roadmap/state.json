@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 3,
-  "completed": 8,
-  "last_good": "335e6df",
-  "updated": "2026-12-25T16:00:00Z",
+  "signal": "REPLAN",
+  "session": 4,
+  "completed": 9,
+  "last_good": "f1ffecb",
+  "updated": "2026-12-25T17:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 2 完成 CORE-008、CORE-009；新登记 CORE-010（P1/S）待做；CORE-006 冻结"
+  "note": "session 3 完成 CORE-010（bridge 类型推断拒绝 union/交叉/泛型，箭头参数名清洗）；至此 BACKLOG 全部任务 done 或 frozen（CORE-006），无待做条目 → 交规划侧重新规划"
 }
