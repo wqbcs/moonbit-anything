@@ -48,8 +48,8 @@
 
 | 项目 | ★ | 关系 |
 | --- | --- | --- |
-| `erkamyaman/rust-anything` | 17,962 | 主对标 |
-| `morluto/rea` | 507,234¹ | 逆向工程一切（逆向方向，方法论同源） |
+| `erkamyaman/rust-anything` | 18,665 | 主对标 |
+| `morluto/rea` | 514,197¹ | 逆向工程一切（逆向方向，方法论同源） |
 | `EL4CTEO/fast-anything` | 8,160 | 性能方向 |
 | `erkamyaman/unslop-anything` | 5,029 | 修复 "AI 味" 界面 |
 | `erkamyaman/safe-anything` | 1,337 | 安全审计方向 |
@@ -57,7 +57,7 @@
 | `erkamyaman/angular-anything` | 29 | 同方法论换 Angular |
 | `erkamyaman/rattle-anything` | 1 | **第三方**把 rust-anything 移植到 Rattle 语言，并加了"证明契约"第三段 |
 
-¹ 星级取自 GitHub Search API（`sort=stars`），抓取于 2026-12-22；该数值量级异常，引用前应重新核对（见 `sources.md` 待补项）。
+¹ 星级取自 GitHub Search API（`sort=stars`），抓取于 2026-12-22；W236 于 2026-12-25 以 GitHub REST API 复核：`morluto/rea`=514,197★、`erkamyaman/rust-anything`=18,665★（数值量级确为 API 返回，S-65）；其余行未复核。
 
 **关键结论**：这套方法论已被反复复制到其他语言（Angular、Rattle），说明"换目标语言"是被验证的扩张路径；
 而 **MoonBit 方向上 0 命中**（GitHub / Gitee / AtomGit / mooncakes.io 全查，见 [S-04]），赛道为空。

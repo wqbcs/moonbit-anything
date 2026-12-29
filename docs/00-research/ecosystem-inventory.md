@@ -36,7 +36,7 @@
 | `Xu107-hhh/moonbit-jsonpatch` | 71 | RFC 6902 + RFC 7386 | 差异的可回放补丁表达 |
 | `Omochice/schema` | 2.7k | 类型派生 JSON Schema + 解码器 | 报告 schema 与录制 schema 的校验 |
 | `tonyfettes/tree_sitter_javascript` | 198 | tree-sitter JS 语法（MoonBit 绑定） | bridge 在 MoonBit 内解析 JS 的可选路径 |
-| `moonbit-community/tree-sitter-javascript` | 52 | 同上（社区维护版，v0.25.0） | **候选（可用度未验证）**；ADR-0006 仍以宿主侧 IR 为主路径 |
+| `moonbit-community/tree-sitter-javascript` | 52 | 同上（社区维护版，v0.25.0） | **候选不可用（W236 复核：GitHub API 404，S-65）**；ADR-0006 仍以文本级提取为主路径，不依赖 tree-sitter |
 | `dowdiness/js_engine` | 6.2k | 纯 MoonBit 跨后端 JS 引擎 | JS 语义 oracle 参考实现；可用于"端口 vs 原程序的第三解释器" |
 | `moonbit-community/js-ffi` | — | 从 MoonBit 操作 JS 构造 | js 后端驱动的胶水 |
 | `moonbit-community/evol-minifier` | 4.8k | JS 压缩/混淆器 | 参考其 JS 词法/AST 处理路径 |

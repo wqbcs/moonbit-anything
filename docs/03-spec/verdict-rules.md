@@ -42,6 +42,7 @@
 | `error-missing` | 录制有错误、端口正常返回 |
 | `suspected-hardcode` | 端口源码中出现 ≥3 个录制值字面量（VR-19），属**可疑**而非确定差异 |
 | `timeout` | 单个 action 超过 `--timeout`（默认 30s），见 `project-layout.md` PL-20 |
+| `build` | `moon build` / `moon test` 失败（VR-30 / VR-35），`fields` 含 `$.build` |
 
 | 规则 | 内容 |
 | --- | --- |

@@ -11,7 +11,7 @@
 | [prior-art.md](00-research/prior-art.md) | Approved | rust-anything 家族对标分析，决定抄什么、不抄什么 |
 | [moonbit-capability-audit.md](00-research/moonbit-capability-audit.md) | Approved（§4 为 Review） | MoonBit 工具链/后端/FFI 能力盘点；**含本机实测纠错**（随附 core 无 async/diff） |
 | [ecosystem-inventory.md](00-research/ecosystem-inventory.md) | Approved | 生态可复用件（core + 生态包）与缺口清单 |
-| [deep-dive-rounds.md](00-research/deep-dive-rounds.md) | Approved | R1–R12 深度调研轮次日志（含自我纠错） |
+| [deep-dive-rounds.md](00-research/deep-dive-rounds.md) | Approved | R1–R81 深度调研轮次日志（含自我纠错） |
 | [differential-testing-method.md](00-research/differential-testing-method.md) | Approved | 差分验证方法论：能证明什么、不能证明什么 |
 | [blockers-and-risks.md](00-research/blockers-and-risks.md) | Approved | 卡点与风险登记册（R-xx） |
 | [sources.md](00-research/sources.md) | Approved | 来源台账 [S-xx]，含抓取日期 |

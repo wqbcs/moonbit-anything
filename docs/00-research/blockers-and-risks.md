@@ -33,7 +33,7 @@
 
 ### R-04 工具本体只能 native
 - **现象**：第三方 `moonbitlang/async` 声明全功能仅 Wasm1/native、JS 后端为受限浏览器子集 [S-07]；
-  **本机随附 core 无 async，`moon add` 超时** [S-23]，故该限制尚未在本项目环境实测。
+  **本机随附 core 无 async，`moon add` 超时** [S-23]，故该限制尚未在本项目环境实测。**W236 对账（2026-12-25）**：有效工具链已含 `core/async`/`diff` [S-34]，CLI 的 js 后端可运行文件型命令（README 的 `moon run --target js ... -- diff hello`）；回放/端口构建仍需 native 子进程能力（js 报 `Toolchain` 3），native 仍是主分发形态。
 - **影响**：工具无法自举到 wasm/js；必须为每个 OS 出原生二进制。
 - **缓解**：明确支持矩阵（Linux x64 / macOS arm64+x64 / Windows x64）；用 `moon install` + 各平台二进制分发。
 - **相关**：ADR-0004
@@ -103,6 +103,7 @@
 ### R-17 依赖可得性（本机实测暴露，最高优先级之一）
 - **现象**：随附 core **不含** `async` / `diff` / `net`（import 直接失败）；`moon search` 子命令不存在；
   `moon add moonbitlang/async` 因 registry 更新失败超时 [S-23]。
+- **现状（2026-12-25 对账，W236）**：有效工具链 `0.1.20261218` 已随附 `core/async`/`diff`（S-34）；冒烟 `moon add moonbitlang/async` 已成功下载 0.22.11（S-54）；本风险降级为"旧工具链/受限网络历史问题"。
 - **影响**：任何"直接 import core/async"的架构假设在用户的 stable 工具链上会崩；
   首次安装依赖在受限网络下会卡住。
 - **缓解**：
@@ -119,15 +120,16 @@
   1. 建 `platform` 虚拟包：native 用 C FFI（`extern "C"` + `#borrow`，本机已验证可编译 [S-33]）；js 用 `@js` 导入 Node `fs`；
   2. M1 的端到端验证先在**纯函数层**完成（已达成：`evaluate` 88/88），CLI 后置；
   3. 若 `moonbitlang/x` 可用，优先用它而非自写 FFI。
-- **未验证**：FFI 字符串需 NUL 结尾（`puts` 探针输出异常），读写文件前必须补验证。
+- **现状（2026-12-25 对账，W236）**：文件 IO 已由工具链 `@fs`/`core/async` 承担；CLI 自有 C FFI 仅 `main.mbt` 的 `_write`/`write`（显式长度 `#borrow(Bytes)+len`，无 C 字符串），不依赖 NUL 结尾的 `puts` 探针；该未验证项按已解除记录。
 
 ### R-18 Windows 进程语义差异
 - **现象**：`core/async/process` 的示例测试显式标注 `not(platform="windows")` [S-18]。
 - **影响**：record/replay 在 Windows 上可能缺少管道/信号/退出码细节。
 - **缓解**：M1 只在 Linux/macOS 声明支持；Windows 需单独验证后再进支持矩阵（`cli-surface.md` 已写平台）。
+- **现状（2026-12-25 对账，W236）**：Windows x64 上 `moon test --target native` 526/526、`--target js` 506/506；`proc_capture_test`/`harness/replay_test` 覆盖子进程管道与超时；CI 含跨 OS `platform-matrix` job（远端未运行）；Windows 已纳入支持矩阵。
 
 ### R-19 比赛规模与交付压力
 - **现象**：M0 时只有文档、0 行代码；比赛参考规模 4k–10k 有效行，且 ≤10 commits 属高风险 [S-24]。
-- **现状（2026-12-25）**：代码 ≈5.7k 源码行 + ≈3.4k 测试行、js 211/native 212 测试绿、CI 与 6 个样例已落；仍未 `git init`，提交数风险未解除。
+- **现状（2026-12-25 对账，W236）**：`.mbt` 源码 27,548 行 + 测试 15,066 行（S-60）、js 506/526、9 个样例、CI 落地、已 `git init` 且按意图提交（提交数远超 10，见 contest-fit §1/§2）；规模与提交历史风险已解除。
 - **影响**：若按比赛提交，当前状态不可交付。
 - **缓解**：M0.5 立即 `git init` + 许可 + CI；M1 拆成可提交小步；规模估算见 `05-roadmap/contest-fit.md` §3。

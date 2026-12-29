@@ -97,4 +97,4 @@ harness/deterministic/proc-capture ──> platform（仅此一条向上的边�
 | PL-11/PL-14 诊断与摘要 | `03-spec/verdict-rules.md` VR-13…VR-18 |
 | PL-15/PL-16 JSON | `03-spec/recording-format.md` RF-01…RF-05、`manifest-format.md` MF-02 |
 | PL-19 顺序 | `recording-format.md` RF-03、`verdict-rules.md` VR-05 |
-| PL-20 超时 | **待补**：`kind=timeout` 尚未进 `verdict-rules.md` §2 封闭集 |
+| PL-20 超时 | 已对齐（W236）：`verdict-rules.md` §2 封闭集含 `timeout`（VR-14 直接 fail）与 `build`（VR-30/VR-35） |
