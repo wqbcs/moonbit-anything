@@ -71,3 +71,11 @@
 - CORE-001~007 中 5 条已完成、CORE-006 冻结；LICENSE 替换为完整 Apache-2.0（11408 B）；README 增加从零端口教程并在临时目录 m3-trial 实测约 1.7 分钟 gate exit 0；proc_capture/harness 补 README/CHANGELOG；traceability §3 与 INDEX 口径更新；README/action.yml/CI 工具链 pin 对齐 0.1.20261218。
 - 基线仍为：fmt/check 0 warning；`moon test` js 506/506、native 526/526；`trace --root . --check` exit 0（docs=78，dangling=0）；`validate docs/roadmap` 0 问题。
 - 新的待验证项：真实风格 JS/TS 的 bridge --entry typed/untyped 覆盖率（NORTH-STAR 假设 5，仍 [U]）→ CORE-008；规划产物只在本地校验 → CORE-009。
+
+## 本轮更新（2026-12-25 增量规划 · session 4）
+
+- 视角“内容和文案”扫描（CORE-010 合并后所有任务已 done 或 frozen）：新增 2 条 P2/S 收尾任务。
+  - CORE-011：6 个 `examples/*/manifest.json`（hello、hello-fail、stateful、http-crud、fuzz、app-session）的 `toolchain.moon` 仍是 0.1.20261207，而 `js-semantics`、`from-tests` 与 README/action.yml/CI 已是 0.1.20261218；实测 `diff hello --dir examples/hello --json` 每次输出 `toolchain-mismatch` 告警并追加一条 `not_proven`。同一根因还包括 `docs/02-architecture/build-and-run.md:84` 与 `docs/06-ecosystem/toolchain-and-tools.md:3,77,78,118` 的当前工具链口径。改 manifest 需用 `contract --write` 重签（6 个 contract.json 都保护 manifest 的 sha256）。
+  - CORE-012：`docs/02-architecture/testing-strategy.md` 的 L2 fixture 表列 `examples/hello-cli/`、`examples/error-paths/`、`examples/files-sideeffect/` 三个不存在的目录（实际 9 个样例）；第 50 行写 selftest 8 个 tactic 实为 17 个；§3 CI 矩阵 job 名与 `.github/workflows/ci.yml`（check-test、fmt、cli-e2e、platform-matrix）不符；第 91 行把已存在的 stateful/http-crud 写成待补。
+- 基线未变：fmt/check 0 warning；`moon test` js 506/506、native 526/526；`trace --root . --check` exit 0（docs=79，dangling=0）；`validate docs/roadmap` 0 问题（台账 12 条）；`validate --drift` 没有要处理的。
+- 本轮明确不改：`docs/00-research/*`、`docs/adr/*`、`docs/04-process/status-audit.md`、`docs/05-roadmap/improvement-plan.md`、`docs/04-process/traceability.md` 中带日期的 0.1.20261207 记录是历史快照，保留原样。

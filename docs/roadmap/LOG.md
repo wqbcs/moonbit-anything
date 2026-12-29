@@ -108,3 +108,19 @@
 - 待远程验证：无新增
 - 新登记：无
 - 信号：REPLAN
+
+### 2026-12-25 · 增量规划 · session 4
+
+- 触发：执行侧 session 3 结束后信号 `REPLAN`（CORE-001~010 全部 done，CORE-006 冻结，待做 0 条）。
+- 体检：`validate --drift` → “文档体检：没有要处理的”。配置模式=增量，跑道目标=饱和为止，冻结窗口=无；边界不变（规划侧只改 R 与 `docs/INDEX.md`/self.md 等既有文档，不改产品代码）。
+- 本轮扫的视角：“内容和文案”（SWEEPS 里未用过）；四个核心镜头（减法/收尾/评分/增量）同时过了一遍，没找到其他可单独成条的问题。
+- 扫描证据：
+  - `examples/{hello,hello-fail,stateful,http-crud,fuzz,app-session}/manifest.json` 的 `toolchain.moon=0.1.20261207`（`js-semantics`、`from-tests` 已是 0.1.20261218）；实测 `moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello --json` 返回 `warnings[0].code=toolchain-mismatch（manifest=0.1.20261207, current=0.1.20261218）` 并在 `not_proven` 多一行；`docs/02-architecture/build-and-run.md:84` 与 `docs/06-ecosystem/toolchain-and-tools.md:3,77,78,118` 仍以 0.1.20261207 为当前工具链；README/action.yml/CI 已钉 0.1.20261218。
+  - `docs/02-architecture/testing-strategy.md:38,41,42` 列了不存在的 `examples/hello-cli/`、`examples/error-paths/`、`examples/files-sideeffect/`（`examples/` 实际 9 个）；第 50 行写 selftest 8 个 tactic，实测 `selftest --only bogus` 列出 17 个；§3 CI 矩阵 job 名（check/test-fast/test-native/cli-e2e/matrix-os/release）与 `ci.yml` 顶层 job（check-test/fmt/cli-e2e/platform-matrix）不符；第 91 行把已存在的 stateful/http-crud 写成待补。
+- 新增任务：CORE-011（P2/S/收尾/D0，同步 examples manifest 与两份工具链文档的当前口径到 0.1.20261218，含 6 个 contract 重签）、CORE-012（P2/S/收尾/D0，对齐 testing-strategy.md 的 fixture/selftest/CI 矩阵表）；更新 SWEEPS（内容和文案→2026-12-25，2 条）、MATRIX（+2 对象，共 21）、NORTH-STAR 假设 5（写入 CORE-008 的 73.7% 数据，仍 [U]）、research/self.md 末尾追加本轮更新。
+- 六个问题（增量模式本轮只答一遍）：① 定位不变（把程序行为搬到 MoonBit 端口并用 gate 证明未变）；② 核心价值与三条绝不可破不变（不伪造证据 / 不为通过放宽规则 / 不泄露数据），本轮两条任务都不碰判定与规则；③ 当前方向的问题：仓库自带的样例数据与架构文档与自身当前工具链、目录、CI job 对不上，用户第一眼就撞见自相矛盾 → CORE-011、CORE-012；④ 低价值打磨陷阱：不新增子命令、不扩样例数量、不重写带日期的历史快照、不为“好看”重排文档；⑤ 过度设计：不新增检查脚本或依赖，验收用现成 CLI 与 rg；⑥ 漏了什么：本轮只扫了“内容和文案”，数据完整性、安全和隐私、可观测和运维、多端一致性、看不见的内容五个视角仍未用，已写进 MATRIX 饱和情况留待后续。
+- 反直觉想法：① 让 MF-11 只对样例静默 → 淘汰（根因是没同步，不该改规则）；② 用 `contract --write` 重签 6 个样例契约 → 采纳（写进 CORE-011 做法）；③ 把 testing-strategy.md 的漂移表整表删掉 → 淘汰（表有导航价值，应改成现状）；④ 在 CI 断言 examples 跑 diff 时 `warnings` 为空 → 暂不做（属 CI 契约改动，留给后续视角评估）。
+- 增量对抗审查（非独立，沿用同会话降级，环境说明见 CONFIG“可用能力”）：CORE-011 的验收补了“`rg -n "0\\.1\\.20261207" examples` 无输出”“6 个 contract 重签 ok”“recording/observed 字节不变、契约保护文件集不变”；CORE-012 的验收补了“job 名与 ci.yml 顶层 job 一致、不再出现 test-fast/test-native/matrix-os”“tactic 计数与 `selftest --only bogus` 列出的 17 个一致”。无阻断意见。
+- 交规划侧事项：无（日志里没有未答复的“交给规划侧”条目）。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务：共 12 条；todo 2，done 9，blocked 0，frozen 1；可做：2 条；优先级：P0 0，P1 3，P2 8，P3 1；体量：S 11，M 1，L 0；S 占 92%；结果：0 问题。
+- 信号：CONTINUE（待做 2 条，下一次执行从 CORE-011 开始）。

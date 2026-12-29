@@ -110,3 +110,26 @@
 
 - 证据：`.github/workflows/ci.yml` 仍有 10 处 `0.1.20261207` pin（setup-moonbit 的 version 与缓存 key，行 22/31/33/54/71/77/79/1920/1926/1928）；另有 11 处 manifest fixture 的 `toolchain` 字段含旧版本，这是测试数据不是 pin [V]
 - 验收：当 `.github/workflows/ci.yml` 的 setup-moonbit version 与缓存 key 的 moon 版本字符串均为 `0.1.20261218`，且 manifest fixture 的历史 `toolchain` 字段保持原样时；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
+
+### CORE-011 同步仓库内仍写 0.1.20261207 的当前工具链口径到 0.1.20261218
+
+- 证据：`examples/{hello,hello-fail,stateful,http-crud,fuzz,app-session}/manifest.json` 的 `toolchain.moon` 仍是 `0.1.20261207`（`examples/js-semantics`、`examples/from-tests` 已是 `0.1.20261218`）；实测 `moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello --json` 输出 `warnings[0].code="toolchain-mismatch"`（manifest=0.1.20261207, current=0.1.20261218）且在 `not_proven` 追加一行；`docs/02-architecture/build-and-run.md:84` 写“2026-12-25 复核 `0.1.20261207`”；`docs/06-ecosystem/toolchain-and-tools.md:3,77,78,118` 仍把 `0.1.20261207` 当本机/当前工具链（第 118 行还写 action.yml 用 0.1.20261207）；而 `README.md:112`、`action.yml`、`.github/workflows/ci.yml` 已钉 `0.1.20261218`（CORE-002、CORE-007），本机 `moon version --all` 为 0.1.20261218 / moonc v1.0.0-rc3 [V]
+- 假设：无
+- 预期收益：新用户按 README 快速开始跑样例时不再看到仓库自带样例与当前工具链矛盾的 `toolchain-mismatch` 告警，`not_proven` 首行只保留真实的未证明项；按 build-and-run / toolchain-and-tools 判断所需 moon 版本时得到当前基线而不是落后 11 天的版本
+- 做法：把 6 个 `examples/*/manifest.json` 的 `toolchain.moon` 改为 `0.1.20261218`（只改这个字段）；这 6 个样例的 `contract.json` 都保护 `manifest.json` 的 sha256，改完必须用 `moon run --target native cmd/moonbit-anything -- contract <unit> --dir examples/<name> --write` 重签；更新 `docs/02-architecture/build-and-run.md` 依赖表的 moon 行与 `docs/06-ecosystem/toolchain-and-tools.md` 的快照/复核行、实测补充第 1–2 条和 action.yml 行，写成 `0.1.20261218` 并保留 `0.1.20260703`、`0.1.20261207` 作为历史节点，沿用已有来源编号（[S-34]/[S-50]/[S-62] 等），不新增来源台账条目
+- 涉及文件：examples/{hello,hello-fail,stateful,http-crud,fuzz,app-session}/manifest.json 与对应 contract.json；docs/02-architecture/build-and-run.md；docs/06-ecosystem/toolchain-and-tools.md
+- 验收：当 `moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello --json` 的 `warnings` 为空数组且 `not_proven` 不含 `toolchain-mismatch` 时；`rg -n "0\\.1\\.20261207" examples` 无输出；对 6 个 unit 各跑 `moon run --target native cmd/moonbit-anything -- contract <unit> --dir examples/<name>` 输出 `contract: ok` 且 exit 0；`rg -n "0\\.1\\.20261207" docs/02-architecture/build-and-run.md docs/06-ecosystem/toolchain-and-tools.md` 的每一处都只出现在标明“最初/历史”的句中，当前口径行均写 `0.1.20261218`；`moon test --target js && moon test --target native` 全绿；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 不做什么：不改任何 `recording.jsonl`/`observed.jsonl`，不重跑 `record`；不改 `docs/00-research/*`、`docs/adr/*`、`docs/04-process/status-audit.md`、`docs/05-roadmap/improvement-plan.md`、`docs/04-process/traceability.md` 等历史快照/记录；不改 `.github/workflows/ci.yml` 内联 fixture 与单元测试里的 `0.1.20261207` 字面量；不放宽 MF-11 的告警规则
+- 不能变的行为：6 个样例的 `recording.jsonl` 与 `observed.jsonl` 字节不变；它们的 `diff`/`gate` 裁决仍为 pass、cases/matched 计数不变；每个 `contract.json` 仍保护同一组文件（只更新 sha256 与 bytes）；`moon test` js 506/native 526 计数不变
+- 风险和回滚：manifest 改动会让 contract 失配，必须同一次提交内重签；回滚合并提交即可（只涉及数据与文档文件）
+
+### CORE-012 把 testing-strategy.md 的 fixture、selftest 与 CI 矩阵表对齐现状
+
+- 证据：`docs/02-architecture/testing-strategy.md:38,41,42` 的 L2 fixture 表列 `examples/hello-cli/`、`examples/error-paths/`、`examples/files-sideeffect/`，而 `examples/` 实际只有 fuzz/text/hello/stateful/http-crud/from-tests/hello-fail/app-session/js-semantics 共 9 个（无这三个）；第 50 行写 `selftest` 只有“8 个 tactic”，实测 `moon run --target native cmd/moonbit-anything -- selftest --only bogus` 报错列出 17 个（hardcode…fake-proven），`--help` 也写“17 类”；第 66–71 行 CI 矩阵表列 job `check`/`test-fast`/`test-native`/`cli-e2e`/`matrix-os`/`release`，`.github/workflows/ci.yml` 顶层 job 实际只有 `check-test`/`fmt`/`cli-e2e`/`platform-matrix`；第 91 行仍写 `stateful`/`http-crud` 待补而两者已存在并进 CI [V]
+- 假设：无
+- 预期收益：新人按架构文档找样例 fixture、selftest tactic 列表和 CI job 名时能直接对上仓库现状，不会照着不存在的目录或 job 名操作；文档与实现矛盾时不再需要逐个翻 ci.yml 核实
+- 做法：把 L2 fixture 表改为 `examples/` 实际存在的 9 个样例并写清各自覆盖点；L3 的 tactic 列表按 `selftest --only` 报错里的 17 个更新；§3 CI 矩阵表按 `.github/workflows/ci.yml` 实际 job 名（check-test、fmt、cli-e2e、platform-matrix）与各 job 内容更新；第 91 行把已完成的样例标为完成；保留 TS-xx 规则编号与内容
+- 涉及文件：docs/02-architecture/testing-strategy.md
+- 验收：当 `rg -n "hello-cli|error-paths|files-sideeffect" docs/02-architecture/testing-strategy.md` 无输出；文档 §3 表里列出的 job 名与 `.github/workflows/ci.yml` 顶层 job 名（check-test、fmt、cli-e2e、platform-matrix）一致，不再出现 `test-fast`/`test-native`/`matrix-os`；文档里的 selftest tactic 计数与 `moon run --target native cmd/moonbit-anything -- selftest --only bogus` 报错列出的 17 个一致；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 不做什么：不改 `docs/01-product/cli-surface.md`、`docs/03-spec/`、`docs/adr/`、`docs/04-process/status-audit.md` 等其他文档；不改 `.github/workflows/ci.yml`；不改任何测试或产品代码；不删除 TS-xx 规则
+- 风险和回滚：只改一份文档；回滚合并提交即可
