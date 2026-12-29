@@ -186,6 +186,7 @@ recording.jsonl ┘                                   │
 ## 6. 待验证 / 已知空白
 
 - [ ] 端口包内 `moon test` 的超时/资源上限（当前固定 300s）与并行构建的交互（未验证）
-- [ ] wasm-gc 产物在 Node 中的加载方式与启动开销（未验证）
+- [x] wasm-gc 产物构建与工具链执行（W231 探针）：`moon build --target wasm-gc --release` 产出 `_build/wasm-gc/release/build/wasmprobe.wasm`（exit 0）；`moon run --target wasm-gc .` exit 0 输出 `wasm-gc-ok`
+- [ ] wasm-gc 产物在 Node / wasmtime 宿主直接加载与启动开销（仍未验证）
 - [ ] `async` 在 Windows 上 OpenSSL 依赖的分发方式（未验证）
-- [ ] 大录制（>10k 用例）下的内存与流式处理（待压测）
+- [x] 大录制（>10k 用例）性能回归测试（W231 / CS-217）：`perf_large_test.mbt` 10000 条动作解析+比对+裁决 < 30s；整测试套件实测 js 3.6s / native 5.7s（流式处理仍未实现，当前为全量内存处理）

@@ -77,5 +77,6 @@
 - [x] ~~`moonbit-community/tree-sitter-javascript` 的真实可用度~~ → ADR-0006 已决策：不做宿主 IR/类型推断，采用 MoonBit 文本级提取（BI-06）；不依赖 tree-sitter
 - [x] `tiye/recollect` 的 PatchOp 语义：不采用（S-25：PatchOp 面向状态同步，非人读路径定位）；`body-field` 路径定位用自有 JSON path（VR-33）
 - [x] `moonbitlang/core/async` 的包清单与迁移说明（MIGRATION.md）：已读（S-18）；有效工具链已含 `core/async`（S-34）
-- [ ] wasm-gc 在 Node / Python(wasmtime) 宿主的可加载性实测
+- [x] wasm-gc 产物构建与工具链执行（W231）：scratch 模块 `moon build --target wasm-gc --release` 产出 `_build/wasm-gc/release/build/wasmprobe.wasm`（exit 0）；`moon run --target wasm-gc .` exit 0 输出 `wasm-gc-ok`
+- [ ] wasm-gc 产物在 Node / Python(wasmtime) 宿主直接加载与启动开销实测
 - [ ] OpenSSL 依赖在 Windows 上的分发方式
