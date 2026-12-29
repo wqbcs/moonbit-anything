@@ -26,6 +26,10 @@
 
 ## 3. 覆盖统计（M1 起自动生成）
 
+> 当前口径（2026-12-25 复核，以 `moon run --target native cmd/moonbit-anything -- trace --root . --check` 为准）：`tests=509`、`files=89`、`rules=586`、`mentioned=394`、`untraced=192`、`docs=78`；`dangling_rules=0`、`dangling_test_files=0`、`missing_from_index=0`、`missing_status=0`、`index_dangling_links=0`。
+>
+> 下表是 2026-12-22 的前缀维度手工基线（尚未自动化），保留用于对照；逐条实现↔测试映射见 §3.1 与 `status-audit.md`。
+
 | 前缀 | 条目数 | 已测 | TODO |
 | --- | --- | --- | --- |
 | RF | 33 | 13 | 20 |
@@ -41,7 +45,7 @@
 | TS | 12 | 0 | 12 |
 | IO | 9 | 0 | 9 |
 
-> 数字由脚本统计（M1 实现 `tools/trace.py`），此处为 **2026-12-22 手工基线**（S-30 脚手架）。
+> 数字由脚本统计（M1 实现 `tools/trace.py`），此处为 **2026-12-22 手工基线**（S-30 脚手架）；2026-12-25 复核：前缀维度表尚未自动化，当前权威数字见本节开头引用的 `trace --root . --check` 输出与 §3.1。
 
 ## 3.1 已实现清单（代码 ↔ 规格）
 
