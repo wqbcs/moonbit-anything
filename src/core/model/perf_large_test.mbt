@@ -49,4 +49,22 @@ test "W231 / CS-217 大录制性能基线：10000 条动作解析+比对+裁决 
   assert_eq(evaluation.counts().cases(), 10000)
   let elapsed = @async.now() - start
   assert_true(elapsed < 30000)
+  // W235 / CS-221：同一 10000 条体量下单独测量 JSON 序列化（stringify）耗时，
+  // 与端到端总耗时对比耗时占比（binding-strategy §6）。
+  let values : Array[Json] = []
+  for line in lines {
+    let parsed = @json.parse(line.clamped_view()) catch { _ => Json::null() }
+    values.push(parsed)
+  }
+  let serialize_start = @async.now()
+  let mut serialized_chars = 0
+  for value in values {
+    serialized_chars += value.stringify().length()
+  }
+  let serialize_elapsed = @async.now() - serialize_start
+  assert_true(serialized_chars > 0)
+  assert_true(serialize_elapsed < 30000)
+  println(
+    "W235 perf share: total_ms=\{elapsed} serialize_ms=\{serialize_elapsed} share_pct=\{if elapsed > 0 { serialize_elapsed * 100 / elapsed } else { 0 }}",
+  )
 }

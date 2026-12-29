@@ -22,7 +22,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | 文件 | 要求 |
 | --- | --- |
 | `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target` 缺省 `"js"`（`bridge --target <js\|native>` 可覆盖，BG-17）；`license = "Apache-2.0"` |
-| `src/moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（本机不支持，见 S-30，故默认不写） |
+| `src/moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（S-30 当时不支持故默认不写；W235 复核 0.1.20261218 已支持 `foreign_library` + `#export_name` 导出 [S-62]，生成物仍默认不写，待后续切换） |
 | `src/port.mbt` | 每个 action 一个桩函数 `pub fn <case_id>(input : Json) -> Json raise EngineError`，函数体 `raise error_io("TODO: 实现 <case_id>")` |
 | `README.md` | 打印三步说明：填桩（`src/port.mbt`）、补可执行入口（如 `cmd/main.mbt`）、用内建 `replay` 产出 observed 后跑 `diff`（W122 / CS-127 校正过期 driver 指引） |
 
@@ -44,7 +44,7 @@ moonbit-anything bridge text --entry src/text.ts --out port
 | 规则 | 内容 |
 | --- | --- |
 | BG-10 | 提供 `--ir` 时**不需要录制**；函数名与参数来自 IR 的 `exports[]` |
-| BG-11 | 类型映射：`string→String`、`number→Double`、`boolean→Bool`、`array→Array[Json]`、其余→`Json` |
+| BG-11 | 类型映射：`string→String`、`number→Double`、`boolean→Bool`、`array→Array[Json]`、其余→`Json`（W235 / CS-221：提取器先判 `[]` 后缀再判前缀，`string[]`/`number[]`/`boolean[]` 归 `array`；此前被前缀误归 `String`/`Double`/`Bool` 已修） |
 | BG-12 | 函数名转 snake_case（MoonBit 命名要求）；`untyped[]` 中的项必须落 `Json` 而不是猜测 |
 
 > 提取器已迁入 MoonBit（`core/model/ir_extract.mbt`，`bridge --entry`；文本级扫描，**不做类型推断**，复杂导出落 `untyped[]`，见 BI-06）；旧 `bridge/extract-ir.mjs` 已删除。

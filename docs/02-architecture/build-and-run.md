@@ -27,11 +27,11 @@
 > 可执行包或 `foreign_library` 包 —— 而本机 `moon.pkg` **拒绝 `pkgtype` 与 `is_main` 键**（`Unexpected key`）。
 > 因此下表是"目标形态"，标注了本机验证状态。
 >
-> **W229 实测（2026-12-25）**：仓库根执行 `moon build --target js --release` 产出 `_build/js/release/build/cmd/moonbit-anything/moonbit-anything.js`（以及 `.d.ts`/`.mi`/`.core`；可执行包 `.d.ts` 无导出符号，仅 `import type * as MoonBit from "./moonbit.d.ts";`）；`moon build --target native --release` 产出 `_build/native/release/build/cmd/moonbit-anything/moonbit-anything.exe` 及 `examples/from-tests/port/port.exe`、`examples/http-crud/port/port.exe`、`examples/js-semantics/port/port.exe`；库包仍只产 `.core`/`.mi`。
+> **W229 实测（2026-12-25）**：仓库根执行 `moon build --target js --release` 产出 `_build/js/release/build/cmd/moonbit-anything/moonbit-anything.js`（以及 `.d.ts`/`.mi`/`.core`；可执行包 `.d.ts` 无导出符号，仅 `import type * as MoonBit from "./moonbit.d.ts";`）；`moon build --target native --release` 产出 `_build/native/release/build/cmd/moonbit-anything/moonbit-anything.exe` 及 `examples/from-tests/port/port.exe`、`examples/http-crud/port/port.exe`、`examples/js-semantics/port/port.exe`；普通库包仍只产 `.core`/`.mi`。**W235 复核（2026-12-25，`moon 0.1.20261218`）**：`pkgtype(kind: "foreign_library")` 本机已可用，配合 `#export_name` 的 `moon build --target js --release` 产出 `<pkg>.js`（ESM `export { … as add }`）与带签名 `<pkg>.d.ts`（S-62）；`bridge` 生成物暂仍按普通库包输出（未切换）[CS-221]。
 
 | 后端 | 目标产物（相对 `_build/`） | 本机状态 | 加载方式 |
 | --- | --- | --- | --- |
-| `js` | `js/release/build/<cmd-path>/<pkg>.js`（ESM/CJS 依 `link.js.format`；库包只出 `.core`/`.mi`） | **已实测（W229：可执行包 `cmd/moonbit-anything` 产出 `.js`；`.d.ts` 无导出符号）** | Node `import()` / `require()`；导出名由 `#export_name` 决定 [S-05] |
+| `js` | `js/release/build/<cmd-path>/<pkg>.js`（ESM/CJS 依 `link.js.format`；库包只出 `.core`/`.mi`） | **已实测（W229：可执行包 `cmd/moonbit-anything` 产出 `.js`；`.d.ts` 无导出符号；W235：`foreign_library` + `#export_name` 产出 ESM `src.js` 与带签名 `.d.ts`，S-62）** | Node `import()` / `require()`；导出名由 `#export_name` 决定 [S-05] |
 | `native` | `native/release/build/<cmd-path>/<pkg>.exe`（Windows）或同名可执行 | **已实测（W229：可执行包及 `examples/*/port` 均产出 `.exe`）** | 作为子进程运行（ADR-0008：由宿主驱动脚本执行） |
 | `wasm-gc` | `wasm-gc/release/build/<module>/<pkg>/<pkg>.wasm` | `moon runwasm <pkg>` 或 Node + WebAssembly（v0.2 实验） |
 
@@ -42,7 +42,7 @@
 | BR-06 | native 产物执行前必须校验文件存在与可执行位；不存在即 `Toolchain` 错误（退出码 3） |
 | BR-07 | wasm-gc 在 v0.1 返回"未实现"（退出码 2）；v0.2 起才允许 |
 | BR-18 | 在支持 `pkgtype` 的工具链上，端口包必须是 `foreign_library`（js）或可执行包（native）才能产出可加载文件；`gate` 发现产物缺失时按 BR-06 报 `Toolchain` |
-| BR-19 | 工具链若拒绝 `pkgtype`/`is_main`（本机如此），`bridge` 必须降级为"生成可执行 main 包"路线，并给出明确提示 |
+| BR-19 | 工具链若拒绝 `pkgtype`/`is_main`，`bridge` 必须降级为"生成可执行 main 包"路线，并给出明确提示；W235 复核（0.1.20261218）工具链已支持 `pkgtype(kind: "foreign_library")`，但 `bridge` 生成物仍按最小库包输出（未切换）[CS-221] |
 
 ## 3. 宿主驱动协议（ADR-0008）
 

@@ -86,9 +86,9 @@ src/
 
 ## 6. 待验证清单（进 M1）
 
-- [ ] js 后端 ESM 导出在 Node 22 上的加载与调用开销（目标：单次调用 < 1ms 额外开销）——W234 核对：仍未实测；wasm-gc 小模块启动 0.013 ms 仅作量级参考 [S-55]，不作为 js ESM 证据
-- [ ] 端口桩签名推导对"重载/动态类型"JS 代码的实际覆盖率——W234 核对：仍未量化；设计上只导出录制中出现的调用面，重载/动态类型 JS 样本仍缺
-- [ ] JSON 序列化在录制体量 10k 用例时的耗时占比——W234 核对：仅有端到端 10k 动作 < 30s 的总预算（CS-217），未单独测 JSON 序列化占比
+- [x] js 后端 ESM 导出加载与调用开销（目标：单次调用 < 1ms 额外开销）——W235 / CS-221 / S-62：`pkgtype(kind: "foreign_library")` + `#export_name` 在 0.1.20261218 产出 ESM `src.js`；Node 24.18.0 首次加载 3.04 ms、缓存后 0.003–0.012 ms，500k 次调用 1.05–6.96 ms（2.1–13.9 ns/次，与纯 JS 基线同量级）；本地无 Node 22（实测 Node 24.18.0，V8 可能内联）
+- [x] 端口桩签名推导对"重载/动态类型"JS 代码的覆盖率——W235 / CS-221 / S-63：合成混合夹具实测 14 个参数槽中 typed 8（57%）/Json 6（43%），`UNTYPED.md` 5 条，重载拍平 `parse/parse_2/parse_3`，默认导出被忽略；并修复 `string[]` 被前缀误归 `String`（现 `Array[Json]`，BG-11）；真实项目统计仍未做
+- [x] JSON 序列化在录制体量 10k 用例时的耗时占比——W235 / CS-221 / S-64：`perf_large_test` 扩展测 stringify 10000 个 Json；js 总 270 ms/序列化 19 ms（7%），native 总 806 ms/序列化 26 ms（3%）（debug 单次运行，`@async.now` 毫秒粒度），新增 `serialize_elapsed < 30000` 断言
 - [x] 进程协议（路径 B）在 Windows 上的管道行为——W234 核对：Windows 上 `moon test --target native` 526/526 通过，其中 `proc_capture_test`/`harness/replay_test` 覆盖子进程 stdin/stdout 管道捕获与超时；`diff`/`gate --replay` 在样例上经子进程协议回放
 
 ## 7. 失效条件

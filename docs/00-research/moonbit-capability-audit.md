@@ -27,7 +27,7 @@
 | 导入外部函数（C / JS / wasm） | 可用 | `#external` + `fn ... = "name"` 形式 |
 | 声明外部类型 | 可用 | `#external type T` |
 | 回调 | 可用 | 文档有 callbacks 章节 |
-| 导出函数给宿主 | **文档可用 / 本机未验证** | `#export_name("x")` 要求 `pkgtype(kind: "foreign_library")`；本机 `0.1.20260703` 的 `moon.pkg` 曾拒绝 `pkgtype` 与 `is_main` 键（`Unexpected key`）[S-30]；**2026-12-25 复核（`0.1.20261207`）：`pkgtype(kind: "executable")` 编译通过，`is-main: true` 报弃用警告，`foreign_library` 导出仍未验证** [S-34] |
+| 导出函数给宿主 | **js 已验证（native 静态库仍文档口径）** | `#export_name("x")` 要求 `pkgtype(kind: "foreign_library")`；`0.1.20260703` 曾拒绝 `pkgtype`/`is_main` [S-30]；`0.1.20261207` 起 `pkgtype(kind: "executable")` 可用 [S-34]；**W235 复核（`0.1.20261218`）：`pkgtype(kind: "foreign_library")` + `#export_name` 实测通过，js 产出 ESM `src.js`（`export { … as add }`）与带签名 `src.d.ts` [S-62]；native 静态库与 `moonbit_init` 仍未实测** |
 | 按后端定制导出 | 可用 | `link.options.<backend>.exports`，支持改名 |
 | native 产物形态 | **部分** | **只出静态库 `.a` / `.lib`，"does not produce a shared library such as a `.dll` or `.so`"** |
 | native 宿主初始化 | **部分** | 宿主必须先调 `moonbit_init()`；需 `MOON_HOME/include` + `-lm` |

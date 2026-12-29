@@ -1,6 +1,6 @@
 ///|
 test "BI-01…BI-06 MoonBit 提取器：typed 函数、箭头函数与 untyped 登记" {
-  let src = "// demo\nexport function slugify(input: string): string {\n  return input;\n}\nexport async function add(a: number, b: number): number {\n  return a + b;\n}\nexport const greet = (name) => name;\nexport function risky(x: Foo) { return x; }\n"
+  let src = "// demo\nexport function slugify(input: string): string {\n  return input;\n}\nexport async function add(a: number, b: number): number {\n  return a + b;\n}\nexport const greet = (name) => name;\nexport function list(items: string[]): array {\n  return items;\n}\nexport function risky(x: Foo) { return x; }\n"
   let ir_text = @model.extract_ir(
     unit="demo",
     entry="demo.ts",
@@ -24,7 +24,7 @@ test "BI-01…BI-06 MoonBit 提取器：typed 函数、箭头函数与 untyped �
   assert_eq(unit, "demo")
   assert_eq(lang, "ts")
   assert_eq(parser, "moonbit-text-extractor")
-  assert_eq(exports.length(), 4)
+  assert_eq(exports.length(), 5)
   guard exports[0] is { "name": String(n0), "params": Array(p0), .. } else {
     fail("missing export 0")
   }
@@ -40,6 +40,15 @@ test "BI-01…BI-06 MoonBit 提取器：typed 函数、箭头函数与 untyped �
   assert_eq(n1, "add")
   guard exports[2] is { "name": String(n2), .. } else { fail("missing arrow") }
   assert_eq(n2, "greet")
+  // W235 / BG-11：`string[]` 必须归 array（修复前被前缀误归 string）
+  guard exports[3] is { "name": String(n3), "params": Array(p3), .. } else {
+    fail("missing list export")
+  }
+  assert_eq(n3, "list")
+  guard p3[0] is { "ts_type": String(array_type), .. } else {
+    fail("missing list param")
+  }
+  assert_eq(array_type, "array")
   // untyped: arrow 一次 + risky 的未知参数一次
   let reasons : Array[String] = []
   for item in untyped {

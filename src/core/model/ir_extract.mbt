@@ -21,14 +21,15 @@ fn ir_infer_type(param : String) -> String {
   match param.find(":") {
     Some(index) => {
       let tail = param[index + 1:].trim().to_owned()
-      if tail.has_prefix("string") {
+      // 数组后缀必须先判断，否则 `string[]` / `number[]` / `boolean[]` 会被前缀误归类
+      if tail.has_suffix("[]") {
+        "array"
+      } else if tail.has_prefix("string") {
         "string"
       } else if tail.has_prefix("number") {
         "number"
       } else if tail.has_prefix("boolean") {
         "boolean"
-      } else if tail.has_suffix("[]") {
-        "array"
       } else {
         "unknown"
       }
