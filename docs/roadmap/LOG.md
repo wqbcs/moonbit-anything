@@ -214,3 +214,5 @@
 - 门禁与判定：CORE-015 的 `gate --affected` 里「测试（全）」在 `src/core/proc_capture/proc_capture_test.mbt:52` 失败（`528, passed: 527, failed: 1`）；该文件未改、单独重跑 `moon test --target native -p src/core/proc_capture` 5/5 通过，判定为负载相关不稳定（本机 `moon version` 负载下 1.2–6.8 秒），与 README 改动无关，按提示词 §4.6 可合并、按 §5 登记 CORE-016 并在 LESSONS 记一行；收尾整套门禁重跑以结果为准。
 - 视角用尽：10 个轮换视角都已在 2026-12-25 各扫过一轮（SWEEPS / MATRIX），本轮没有可选的未用视角，不凑数；CORE-016 是本轮门禁失败产生的任务，待做 1 条 → 信号 CONTINUE。
 - 信号：CONTINUE
+
+- 2026-12-25 · session 7 · 收尾整套门禁两次重跑才全过：第一次在 `src/core/harness/replay_test.mbt:322`（W176 stdin 占位符，spawn node，`timeout 20000`）假红，单独重跑 `moon test --target native -p src/core/harness` 6/6 通过；判定与 CORE-016 同根因，已把 CORE-016 的证据/涉及文件/验收扩到 harness 测试（标题保留原名以维持台账一致）。另修正 CORE-016 卡片字段名为“做法：”（第一版写成“做法（…）”，validate 报 P0/P1 卡缺“做法”）。整套门禁在 `7d37bd3` 5 条全通过。

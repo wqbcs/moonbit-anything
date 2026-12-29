@@ -1,9 +1,9 @@
 {
   "signal": "CONTINUE",
-  "session": 7,
-  "completed": 13,
-  "last_good": "7e0f2da",
-  "updated": "2026-12-25T23:55:00Z",
+  "session": 8,
+  "completed": 14,
+  "last_good": "7d37bd3",
+  "updated": "2026-12-26T00:30:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 7 增量规划（视角：看不见的内容，10 个轮换视角已各扫过一轮）：校基线 moon test js 508/508、native 528/528，selftest 17/17 rejected；规划侧更新 CONFIG/NORTH-STAR/MATRIX/self.md；新增 CORE-015（P2/S/收尾：README:10 的测试计数同步到 508/528）；待做 1 条"
+  "note": "session 7 完成 CORE-015（README 测试计数同步 508/528）；登记 CORE-016（P1/S/修复：proc_capture 与 harness 的原生测试 spawn 外部子进程固定短超时，高负载下假红，已扩到两处证据）；整套门禁在 7d37bd3 通过（两次重跑）；10 个视角均已扫过；待做 1 条 CORE-016"
 }
