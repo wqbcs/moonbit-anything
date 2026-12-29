@@ -129,3 +129,14 @@
 - 2026-12-25 · CORE-011 · 环境观察：本机此刻 moon 启动很慢（`moon version` 1.2–6.8 秒，单次 CLI 8–25 秒），diff/gate 内部的 5 秒版本探测会超时并回落 `current=unknown`，此时 MF-11 仍报 `toolchain-mismatch`（消息里写明 current=unknown）；已作为视角“可观测和运维”的发现登记新任务。
 
 - 2026-12-25 · CORE-012 · 完成：`docs/02-architecture/testing-strategy.md` 对齐现状——L2 fixture 表改为 `examples/` 实际 9 个目录（hello、hello-fail、stateful、http-crud、fuzz、text、js-semantics、from-tests、app-session）并写明覆盖点；L3 selftest 从“8 个 tactic”改为 `selftest --only` 实际列出的 17 个；§3 CI 矩阵表改为 `.github/workflows/ci.yml` 顶层 4 个 job（check-test、fmt、cli-e2e、platform-matrix）与各自内容；§5 第 91 行改为 9 个样例已完成。验收：`rg -n "hello-cli|error-paths|files-sideeffect" docs/02-architecture/testing-strategy.md` 与 `rg -n "test-fast|test-native|matrix-os" …` 均无输出；`trace --root . --check` exit 0（docs=79）；`validate docs/roadmap` 0 问题；gate --affected 5 条全通过（含全套测试）。观察（未改）：同文件 L5 的 `regress-<号>-<描述>` fixture 约定目前仓库里没有对应目录，属计划期表述，留待后续文档对齐时由规划侧决定取舍。
+
+### 2026-12-25 · 执行 · session 4
+
+- 完成：CORE-011、CORE-012
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：CORE-013（P1/S/修复，当前工具链探测失败时 MF-11 不应报“不一致”）
+- 补给：本泳道待做 < 3 → 用未用过的视角“可观测和运维”扫描（SWEEPS 已更新）。发现并登记 CORE-013，证据是 PATH 去掉 moon 时 `diff hello --json` 仍报 `toolchain-mismatch（manifest=0.1.20261218, current=unknown）`；本机负载下 12 次探测 8 次落 unknown 同样触发。同轮观察：testing-strategy.md L5 的 `regress-*` 约定目前没有对应目录，属计划期表述，未单独立任务。
+- 每完成 10 项的三行对照（累计 done 11）：① 服务定位：CORE-011/012 让仓库自带样例与架构文档和当前工具链、实现一致，服务“可复核证据”这一定位；② 未触碰三条绝不可破：只改样例数据、契约指纹与文档，CORE-013 也只动告警分支不碰 verdict；③ 最近完成的不是 P3（CORE-010 为 P1 修复，CORE-011/012 为 P2 收尾），未见收益递减。
+- 本机环境提示：moon 进程启动很慢（`moon version` 1.2–6.8 秒，单次 CLI 8–25 秒），diff/gate 的 5 秒版本探测多次超时；要确定性版本时用 `MBT_ANY_MOON_VERSION=<版本>`（ADR-0012），已记入 LESSONS。
+- 信号：CONTINUE（待做 1 条：CORE-013）

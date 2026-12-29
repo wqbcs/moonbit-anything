@@ -11,3 +11,4 @@
 - 2026-12-25 · 本环境 `moon run --target native cmd/moonbit-anything -- ...` 可直接运行 CLI；`node` 脚本需要沙箱升级执行 · 用 `moon` 调用 CLI，校验脚本直接 `node`。
 - 2026-12-25 · docs/roadmap 下新增 Markdown 会被 `trace --root . --check` 扫描 · 每个文件写“状态：”行并登记 docs/INDEX.md。
 - 2026-12-25 · `moon fmt --check` 会把格式不合的文件判红 · 提交前跑 `moon fmt`。
+- 2026-12-25 · 本机负载高时 `moon version` 要跑几秒，diff/gate 的 5 秒版本探测会超时回落 `current=unknown`；要确定性版本时用 `MBT_ANY_MOON_VERSION=<版本>` 覆盖（ADR-0012） · 验收版本相关现象先看 toolchain.moon 是不是 unknown。
