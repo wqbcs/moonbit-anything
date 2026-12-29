@@ -58,3 +58,5 @@
 - 2026-12-25 · 规划完成（完整模式，非独立审查）。6 条任务：CORE-001~006（P1×2、P2×3、P3 冻结×1）；对照矩阵 17 个对象，全部有任务或写明为何没有；未验证清单 4 条；人工队列 H-01~H-03。
 - 2026-12-25 · 集成 D0：docs/roadmap 下 Markdown 均补“状态：”行并登记到 docs/INDEX.md，保持仓库 trace --root . --check 为 0 dangling；同时在 docs/04-process/traceability.md 复核行更新 docs 统计。
 - 2026-12-25 · 收尾校验：`node docs/roadmap/tools/validate.mjs docs/roadmap` 结果 0 问题（执行 22 项、跳过 11 项）；`node docs/roadmap/tools/gate.mjs docs/roadmap --retry` 5 条门禁全通过；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0（docs=78，dangling=0）；已记 skill 反馈 SF-001。
+
+- 2026-12-25 · CORE-001 · 完成：根 LICENSE 替换为 Apache-2.0 全文（11408 字节，保留版权行与许可声明）；验收命令：gate.mjs 5 条全通过；分支 task/CORE-001 合并后删除。

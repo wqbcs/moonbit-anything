@@ -2,11 +2,11 @@
   "version": 1,
   "lanes": ["CORE"],
   "tasks": [
-    {"id": "CORE-001", "lane": "CORE", "title": "把根 LICENSE 短声明替换为 Apache-2.0 全文", "type": "收尾", "p": "P1", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null},
-    {"id": "CORE-002", "lane": "CORE", "title": "同步 README/action.yml 的 MoonBit 工具链版本基线到 0.1.20261218", "type": "修复", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null},
-    {"id": "CORE-003", "lane": "CORE", "title": "补齐 M3 验收：README 从零端口教程与实测计时", "type": "收尾", "p": "P1", "size": "M", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null},
-    {"id": "CORE-004", "lane": "CORE", "title": "为 proc_capture 和 harness 组件补 README 与 CHANGELOG", "type": "收尾", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null},
-    {"id": "CORE-005", "lane": "CORE", "title": "对齐 traceability 覆盖统计与 INDEX 状态口径", "type": "收尾", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null},
-    {"id": "CORE-006", "lane": "CORE", "title": "评估 bridge 生成物切换到 foreign_library ESM 导出", "type": "新增", "p": "P3", "size": "S", "decision": "D0", "deps": [], "status": "frozen", "trigger": "binding-strategy 路线 A 进入下一轮规划，或用户需要 Node 直接 import MoonBit 端口模块时", "result": null}
+    { "id": "CORE-001", "lane": "CORE", "title": "把根 LICENSE 短声明替换为 Apache-2.0 全文", "type": "收尾", "p": "P1", "size": "S", "decision": "D0", "deps": [], "status": "done", "trigger": null, "result": "LICENSE 11408 bytes 含 Apache License 与 Version 2.0 与 TERMS；gate.mjs 5 条全通过" },
+    { "id": "CORE-002", "lane": "CORE", "title": "同步 README/action.yml 的 MoonBit 工具链版本基线到 0.1.20261218", "type": "修复", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null },
+    { "id": "CORE-003", "lane": "CORE", "title": "补齐 M3 验收：README 从零端口教程与实测计时", "type": "收尾", "p": "P1", "size": "M", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null },
+    { "id": "CORE-004", "lane": "CORE", "title": "为 proc_capture 和 harness 组件补 README 与 CHANGELOG", "type": "收尾", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null },
+    { "id": "CORE-005", "lane": "CORE", "title": "对齐 traceability 覆盖统计与 INDEX 状态口径", "type": "收尾", "p": "P2", "size": "S", "decision": "D0", "deps": [], "status": "todo", "trigger": null, "result": null },
+    { "id": "CORE-006", "lane": "CORE", "title": "评估 bridge 生成物切换到 foreign_library ESM 导出", "type": "新增", "p": "P3", "size": "S", "decision": "D0", "deps": [], "status": "frozen", "trigger": "binding-strategy 路线 A 进入下一轮规划，或用户需要 Node 直接 import MoonBit 端口模块时", "result": null }
   ]
 }
