@@ -1817,6 +1817,13 @@ jobs:
           grep -q '"verdict": "pass"' .ci-app-session/diff.json
           moon run --target native cmd/moonbit-anything -- contract app-session --dir examples/app-session --json > .ci-app-session/contract.json
           grep -q '"ok": true' .ci-app-session/contract.json
+          set +e
+          moon run --target native cmd/moonbit-anything -- obligations app-session --dir examples/app-session --json > .ci-app-session/obligations.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q '"id": "session:entries"' .ci-app-session/obligations.json
+          grep -q 'entries=2 全部有动作' .ci-app-session/obligations.json
 
       - name: trace self-check (docs consistency)
         run: moon run --target native cmd/moonbit-anything -- trace --root . --check
