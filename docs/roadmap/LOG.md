@@ -202,3 +202,15 @@
 - 交规划侧事项：已在本轮处理（执行侧 session 6 的“需规划侧同步”）。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 15 条；todo 1，done 13，blocked 0，frozen 1；优先级 P0 1、P1 4、P2 9、P3 1；体量 S 14、M 1、L 0；结果：0 问题。
 - 信号：CONTINUE（待做 1 条：CORE-015）。
+
+- 2026-12-25 · CORE-015 · 完成：`README.md:10` 的测试计数从 506/506、526/526 改为 508/508、528/528（日期保持 2026-12-25）；验收：`rg -n "506/506|526/526|506/526" README.md` 无输出、`rg -n "508/508|528/528" README.md` 命中第 10 行；`trace --root . --check` exit 0（docs=79）；`validate docs/roadmap` 0 问题；gate --affected 其余 4 条通过，「测试（全）」的红是 proc_capture_test 的负载抖动（单独重跑通过，已登记 CORE-016）。
+
+### 2026-12-25 · 执行 · session 7
+
+- 完成：CORE-015
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：CORE-016（P1/S/修复，proc_capture 原生测试在负载高时因 moon 启动超时失败）
+- 门禁与判定：CORE-015 的 `gate --affected` 里「测试（全）」在 `src/core/proc_capture/proc_capture_test.mbt:52` 失败（`528, passed: 527, failed: 1`）；该文件未改、单独重跑 `moon test --target native -p src/core/proc_capture` 5/5 通过，判定为负载相关不稳定（本机 `moon version` 负载下 1.2–6.8 秒），与 README 改动无关，按提示词 §4.6 可合并、按 §5 登记 CORE-016 并在 LESSONS 记一行；收尾整套门禁重跑以结果为准。
+- 视角用尽：10 个轮换视角都已在 2026-12-25 各扫过一轮（SWEEPS / MATRIX），本轮没有可选的未用视角，不凑数；CORE-016 是本轮门禁失败产生的任务，待做 1 条 → 信号 CONTINUE。
+- 信号：CONTINUE
