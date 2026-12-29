@@ -93,8 +93,8 @@ CI 覆盖 11 条端到端链路。
 - `scan --secrets`（RF-23）——**已完成**：`scan` 子命令 + 5 个测试
 
 **验收**：
-- [ ] 从零开始按 `README` 指引，agent 能在 30 分钟内完成一个样例端口并通过 gate
-       （工具链部分已测 ≈0.6 s；实现环节未做真实 agent 计时）
+- [x] 从零开始按 `README` 指引，agent 能在 30 分钟内完成一个样例端口并通过 gate
+       （W237 / CORE-003：2026-12-25 按 README「从零创建最小端口」在临时目录 m3-trial 实测，从写原程序到 gate exit 0 约 1.7 分钟，diff pass 3/3，gate --port exit 0；工具链构建约 0.5 s）
 - [x] skill 走查：不引导硬编码、不引导跳过错误分支（W152 / CS-157：3 个 skill + `skills/README.md` 逐条核对，修正命令约定与 `record-fixture` 非确定性指引、补「不得删改录制 `expect`/错误用例」禁止项；证据见 `status-audit.md` §3 skill 走查行 / §6 W152）
 
 ## M4 — 多后端与整应用（探索）
