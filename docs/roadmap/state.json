@@ -1,9 +1,9 @@
 {
-  "signal": "REPLAN",
+  "signal": "CONTINUE",
   "session": 7,
   "completed": 13,
   "last_good": "7e0f2da",
-  "updated": "2026-12-25T23:40:00Z",
+  "updated": "2026-12-25T23:55:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 6 完成 CORE-014（scan 匹配任意 -----BEGIN … PRIVATE KEY----- 头并新增 github_pat_/gho_/ghu_/ghs_/ghr_ 前缀）；补给扫描（视角 多端一致性）无新任务；moon test 现为 js 508/508、native 528/528（新增 2 则测试），CONFIG 基线/NORTH-STAR 指标/self.md/traceability 的 506/526 待规划侧同步；全套门禁在 7e0f2da 通过；待做 0 条 → 交规划侧（未用视角只剩 看不见的内容）"
+  "note": "session 7 增量规划（视角：看不见的内容，10 个轮换视角已各扫过一轮）：校基线 moon test js 508/508、native 528/528，selftest 17/17 rejected；规划侧更新 CONFIG/NORTH-STAR/MATRIX/self.md；新增 CORE-015（P2/S/收尾：README:10 的测试计数同步到 508/528）；待做 1 条"
 }

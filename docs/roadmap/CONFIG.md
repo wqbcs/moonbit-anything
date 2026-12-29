@@ -54,7 +54,7 @@
 | 检查 | 命令 | 基线 | 目标 | 记录日期 |
 |---|---|---|---|---|
 | 静态检查（快） | `moon fmt --check && moon check --target js --deny-warn && moon check --target native --deny-warn` | fmt 无差异；js/native check 0 warning | 0 个问题 | 2026-12-25 |
-| 测试（全） | `moon test --target js && moon test --target native` | js 506/506、native 526/526 | 不少于 506/526 且全部通过 | 2026-12-25 |
+| 测试（全） | `moon test --target js && moon test --target native` | js 508/508、native 528/528 | 不少于 508/528 且全部通过 | 2026-12-25 |
 | 文档自检（快） | `moon run --target native cmd/moonbit-anything -- trace --root . --check` | exit 0；各 dangling=0 | exit 0 且各 dangling=0 | 2026-12-25 |
 | 规划校验（快） | `node docs/roadmap/tools/validate.mjs docs/roadmap` | 结果：0 问题 | 0 问题 | 2026-12-25 |
 | 规范规则（快） | `node docs/roadmap/tools/check.mjs docs/roadmap --base {base}` | 0 处违反 | 0 处违反 | 2026-12-25 |
@@ -69,9 +69,9 @@
 
 | 质量线 | 怎么量 | 当前 | 目标 | 对标 |
 |---|---|---|---|---|
-| 全链路真实跑通 | 按 README 从录制到 MoonBit 端口再到 gate 的命令退出码 | 9 个样例可本地跑通；从零端口教程未计时 | 新用户按 README 30 分钟内跑通样例端口并 gate 通过 | rust-anything 的 record → diff → gate 闭环 |
-| 可信通过 | selftest 造假夹具拒绝数与 not_proven 首行 | 8/8 rejected，报告恒有 not_proven | 保持 8/8 且不放宽任何判定规则 | rust-anything selftest 反硬编码 |
-| 测试基线 | moon test --target js/native 的通过数 | js 506/506、native 526/526 | 不低于基线且全通过 | MoonBit 生态库 CI 要求 |
+| 全链路真实跑通 | 按 README 从录制到 MoonBit 端口再到 gate 的命令退出码 | 9 个样例可本地跑通；从零端口教程实测约 1.7 分钟（CORE-003，diff 3/3 pass、gate exit 0） | 新用户按 README 30 分钟内跑通样例端口并 gate 通过 | rust-anything 的 record → diff → gate 闭环 |
+| 可信通过 | selftest 造假夹具拒绝数与 not_proven 首行 | 17/17 rejected（2026-12-25 实测，17 类 tactic，all_green=true），报告恒有 not_proven | 保持 17/17 且不放宽任何判定规则 | rust-anything selftest 反硬编码 |
+| 测试基线 | moon test --target js/native 的通过数 | js 508/508、native 528/528 | 不低于基线且全通过 | MoonBit 生态库 CI 要求 |
 | 文档自检 | trace --root . --check 的 dangling 计数 | 0 dangling | 保持 0 | 仓库既有 trace 规则 |
 | 可复现构建 | moon build --target js/native --release | 本地实测 exit 0（W229/W235） | 保持 exit 0 | MoonBit 官方构建文档 |
 

@@ -187,3 +187,18 @@
 - 需规划侧同步：新增 2 则测试后 `moon test` 总数 506/526 → 508/528，CONFIG 基线、NORTH-STAR 指标、research/self.md 与 traceability 里的 506/526 表述待同步。
 - 本机提示：本轮首次 `gate --affected` 被作业时限杀掉（CPU 负载 76%），重跑后 5 条全通过。
 - 信号：REPLAN
+
+### 2026-12-25 · 增量规划 · session 7
+
+- 触发：执行侧 session 6 结束后信号 `REPLAN`（待做 0 条；已扫视角 9 个，只剩“看不见的内容”）。
+- 体检：`validate --drift` → “文档体检：没有要处理的”；配置模式=增量，冻结窗口=无。
+- 本轮视角：“看不见的内容”——检查人为不可见的信息面：`warnings`/`loosened`/`skipped` 是否都出现在人读输出或 `--json` 里。实测（PATH 去掉 moon 的夹具）人读 `diff hello` 首行“未证明：…”里包含 `当前工具链版本无法探测（current=unknown），未比较 manifest.toolchain.moon=0.1.20261218（只告警；MF-11）`，`--json` 同字段一致；没有发现被藏起来的项。至此 10 个轮换视角全部至少扫过一次。
+- 同轮校基线（执行侧交接）：实测 `moon test` js 508/508、native 528/528（CORE-014 加 2 则测试）；`selftest --json` 17 类 tactic、17/17 rejected、`all_green=true`。规划侧已更新 `R/CONFIG.md`（门禁基线 508/528、质量线“全链路”补 1.7 分钟实测、“可信通过”改 17/17、测试基线 508/528）、`R/NORTH-STAR.md`（假设 2 的 8/8→17/17、假设 4 与指标行 506/526→508/528）、`R/MATRIX.md`、`R/research/self.md`。
+- 新增任务：**CORE-015**（P2/S/收尾）—— `README.md:10` 的 506/506、526/526 同步为 508/508、528/528（README 是产品文档，留给执行侧改）；待做 1 条 → 信号 CONTINUE。
+- SWEEPS：看不见的内容→2026-12-25，0 条；10 个视角全部用过一轮（MATRIX 已注明“未用过的视角：无”）。
+- 六个问题：① 定位不变（把程序行为搬到 MoonBit 端口并用 gate 证明未变）；② 核心价值与三条绝不可破不变；③ 当前方向的问题：仓库当前事实数字（测试总数、selftest 类数）在多处文档里仍是旧值，会让读者怀疑门禁是否真跑过 → 本轮校基线 + CORE-015；④ 低价值打磨：不新增命令、不扩样例、不重写带日期的历史记录（traceability W 行与 status-audit 保留旧数）；⑤ 过度设计：不引入自动同步脚本，只改数字并在验收里给 rg 命令；⑥ 漏了什么：10 个视角都已扫过，下一轮如仍无新证据，可按规划流程考虑写 `DONE`。
+- 反直觉想法：① 把 506/526 这类数字从文档里全部删掉只留“门禁为准”→ 淘汰（读者需要可核对的当前值）；② 让 `gate` 把测试总数写进报告并让文档引用它 → 实验（会扩 `report@1` schema，收益暂不明确，先记下）；③ 给 `selftest` 的 tactic 数写进 README 首屏 → 淘汰（README 已够长，`--help` 与 arch 文档已写 17 类）。
+- 增量对抗审查（非独立，沿用同会话降级）：CORE-015 验收同时给“旧数字零命中”和“新数字命中”两条 rg，避免只删不写；不做什么点名不改历史记录。CONFIG/NORTH-STAR 的数字以本轮实测命令输出为准（`Total tests: 508/528`、`17 rejected`）。无阻断意见。
+- 交规划侧事项：已在本轮处理（执行侧 session 6 的“需规划侧同步”）。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 15 条；todo 1，done 13，blocked 0，frozen 1；优先级 P0 1、P1 4、P2 9、P3 1；体量 S 14、M 1、L 0；结果：0 问题。
+- 信号：CONTINUE（待做 1 条：CORE-015）。

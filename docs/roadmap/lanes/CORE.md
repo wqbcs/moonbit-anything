@@ -157,3 +157,14 @@
 - 不做什么：不放宽或删除任何已有限定（词边界、hex-40 截断、`contract.json` 例外）；不改 `scan` 的退出码与 `scan@1` schema；不改 `scan_unit_paths` 的扫描范围；不改 `selftest`、`gate` 或判定规则
 - 不能变的行为：既有五类规则的 rule 名与 sample 文案不变（`private-key`/`openai-key`/`aws-access-key`/`github-token`/`hex-40`）；`secrets_test.mbt` 第 32 行的“普通录制文本不得误报”与第 46 行的“单词内部前缀不得误报”断言继续成立；`scan` 无命中 exit 0、有命中 exit 1 不变
 - 风险和回滚：只改纯函数扫描规则与规格一行；别把普通文本里出现的 `PRIVATE KEY-----` 字样误判（补一条反例测试）；回滚合并提交即可
+
+### CORE-015 README 的测试计数事实基线同步到 508/528
+
+- 证据：`README.md:10` 写「`moon test --target js` 506/506、`--target native` 526/526（2026-12-25 实测）」；CORE-014 新增 2 则测试后实测为 js 508/508、native 528/528（`moon test --target js` 与 `--target native` 的 `Total tests` 行，2026-12-25）[V]；规划侧已把 CONFIG 基线、NORTH-STAR 指标、MATRIX 与 research/self.md 的同一数字改成 508/528
+- 假设：无
+- 预期收益：新人按 README 首屏核对测试数时看到的是当前真实数字，不再与门禁基线矛盾
+- 做法：把 `README.md:10` 的数字改为 508/508、528/528（日期保持 2026-12-25）
+- 涉及文件：README.md
+- 验收：当 `rg -n "506/506|526/526|506/526" README.md` 无输出，且 `rg -n "508/508" README.md` 与 `rg -n "528/528" README.md` 都能命中时；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 不做什么：不改 README 其他段落；不改 `docs/04-process/traceability.md`、`status-audit.md` 等带日期的历史记录；不改测试或放宽门禁
+- 风险和回滚：只改一行文档；回滚合并提交即可

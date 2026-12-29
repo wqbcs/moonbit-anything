@@ -9,7 +9,7 @@
 
 ## 一句话现状
 
-核心闭环可本地端到端跑通：25 个子命令、9 个样例、js 506/506 与 native 526/526 测试全绿、文档自检 0 dangling；技术债集中在发布物与文档收尾（LICENSE 短声明、工具链版本文字过时、M3 验收未做真实计时、组件缺 README/CHANGELOG、traceability 手工统计过期）。
+核心闭环可本地端到端跑通：25 个子命令、9 个样例、js 508/508 与 native 528/528 测试全绿、文档自检 0 dangling；技术债集中在发布物与文档收尾（LICENSE 短声明、工具链版本文字过时、M3 验收未做真实计时、组件缺 README/CHANGELOG、traceability 手工统计过期）。
 
 ## 结构
 
@@ -32,15 +32,15 @@
 | 格式化 | `moon fmt --check` | exit 0，无差异（2026-12-25） |
 | 类型检查 js | `moon check --target js --deny-warn` | exit 0，0 warning（2026-12-25） |
 | 类型检查 native | `moon check --target native --deny-warn` | exit 0，0 warning（2026-12-25） |
-| 测试 js | `moon test --target js` | 506/506 通过（2026-12-25） |
-| 测试 native | `moon test --target native` | 526/526 通过（2026-12-25） |
+| 测试 js | `moon test --target js` | 508/508 通过（2026-12-25） |
+| 测试 native | `moon test --target native` | 528/528 通过（2026-12-25） |
 | 文档/测试自检 | `moon run --target native cmd/moonbit-anything -- trace --root . --check` | exit 0；接入 dev-loop 前 docs=63、tests=509、files=89、rules=586、mentioned=394、untraced=192、各 dangling=0（2026-12-25） |
 | 依赖构建 | `moon.mod` 锁定 `gmlewis/sha256@0.18.4` | 本地缓存可用，离线门禁可跑（S-49） |
 
 ## 能留下的
 
 - 纯函数核心与 CLI 分层清晰，规则可在 model 层单测（`docs/02-architecture/extending.md` §1）。
-- 录制/契约/裁决规格完整（`docs/03-spec/`），有 `selftest` 8/8 反造假夹具与 `not_proven` 强制输出。
+- 录制/契约/裁决规格完整（`docs/03-spec/`），有 `selftest` 17/17 反造假夹具与 `not_proven` 强制输出。
 - 平台差异集中 `#cfg` 成对实现，js/native 双后端 CI 已存在（`action.yml`、`docs/02-architecture/build-and-run.md`）。
 - 文档来源台账与 trace 自检机制成熟，可发现索引缺失/规则悬空（`src/core/model/trace.mbt`）。
 - 样例覆盖宽：call/stateful/http/fuzz/reduce/contract/gate 均有可运行样例（`examples/`）。
@@ -61,7 +61,7 @@
 | 北极星或业务目标里的要求 | 现在 | 差距 |
 |---|---|---|
 | 全链路快速跑通（从零端口 < 30 分钟） | 工具链部分约 0.6s（R77），实现环节与教程未计时 | CORE-003 |
-| 可信通过（反造假 + not_proven） | selftest 8/8、not_proven 恒输出，测试全绿 | 无基线差距，保持门禁 |
+| 可信通过（反造假 + not_proven） | selftest 17/17、not_proven 恒输出，测试全绿 | 无基线差距，保持门禁 |
 | 语言原生 / 本地优先 | 25 子命令 + 9 样例 js/native 本地离线可跑；发布物缺完整许可证与组件文档 | CORE-001、CORE-004 |
 | 文档与实现可追溯 | 文档自检 0 dangling；traceability §3 手工统计过期 | CORE-005 |
 | 生态回馈（组件独立发布） | proc_capture/harness 独立包已有测试，但无 README/CHANGELOG 与发布记录 | CORE-004 + HUMAN-QUEUE H-01（发布 D2） |
@@ -86,3 +86,9 @@
 - 同视角核对无问题的：HTTP 代理与端口回放只绑 `127.0.0.1`（`src/core/harness/replay.mbt:809-823`）；`--diagnose` 的环境字段只有存在性布尔；`scan` 不扫 `contract.json` 是有意的精度取舍（RF-23 / CS-80）。
 - 待做 1 条（CORE-014）→ 信号 CONTINUE；未用过的视角还剩：多端一致性、看不见的内容。
 - 基线未变：fmt/check 0 warning；`moon test` js 506/506、native 526/526；`trace --root . --check` exit 0（docs=79）；`validate docs/roadmap` 0 问题；`validate --drift` 没有要处理的。
+
+## 本轮更新（2026-12-25 增量规划 · session 7）
+
+- 视角“看不见的内容”：人读输出与 `--json` 都带着每条机器告警（实测 PATH 无 moon 时 `diff hello` 首行含「当前工具链版本无法探测（current=unknown）…」），没有被藏起来的项；10 个轮换视角至此全部扫过一轮。
+- 校基线（执行侧交接）：`moon test` js 508/508、native 528/528（CORE-014 新增 2 则测试）；`selftest --json` 17 类 tactic、17/17 rejected、`all_green=true`。已更新 CONFIG 门禁基线（508/528）与质量线（测试基线 508/528、可信通过 17/17、全链路补 1.7 分钟实测）、NORTH-STAR 假设 2/4 与指标行、MATRIX、本文件顶部的基线表。
+- 新增 CORE-015（P2/S/收尾）：`README.md:10` 的 506/506、526/526 同步为 508/508、528/528（README 属产品文档，交执行侧改）。待做 1 条 → 信号 CONTINUE。
