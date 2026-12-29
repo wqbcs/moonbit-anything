@@ -28,6 +28,43 @@
 >
 > `examples/hello/` 里的 `manifest.json` / `recording.jsonl` / `observed.jsonl` 都是合成数据。
 
+## 从零创建最小端口（约 2 分钟）
+
+以下示例在临时目录 `m3-trial/` 中完成（不要从 `examples/` 复制代码；完整步骤见 `skills/record-fixture` 与 `skills/port-unit`）：
+
+1. 写原程序 `m3-trial/original.mjs`（`hello <name>`、`add <a> <b>`、未知命令写 stderr 并 exit 2）和输入集 `m3-trial/input-set.json`（3 条 `kind=argv` 项）。
+2. 录原程序为 unit：
+   ```bash
+   moon run --target native cmd/moonbit-anything -- record m3-trial \
+     --dir m3-trial/unit --inputs m3-trial/input-set.json \
+     --entry m3-trial/original.mjs --observed m3-trial/original-observed.jsonl \
+     --target native --pin-clock 2026-01-01T00:00:00Z
+   ```
+3. （可选）生成端口骨架：先 `mkdir -p m3-trial/skeleton/src`，再
+   `moon run --target native cmd/moonbit-anything -- bridge m3-trial --dir m3-trial/unit --out m3-trial/skeleton --force`；
+   `call`/argv 录制也可直接写可执行端口。
+4. 写 MoonBit 端口 `m3-trial/port/`：`moon.pkg` 用 `pkgtype(kind: "executable")` 与 `supported_targets = "+native"`，`main.mbt` 读 `@env.args()` 实现三个分支，并加一个白盒测试 `main_wbtest.mbt`（gate 会跑 `moon test`，无用例视为失败）：
+   ```bash
+   (cd m3-trial/port && moon build --target native --release)
+   # 可执行路径见 moon build 的 Artifacts 行（如 _build/native/release/build/m3_trial_port.exe）
+   ```
+5. 用内建回放器产出端口观测并比对：
+   ```bash
+   moon run --target native cmd/moonbit-anything -- replay m3-trial/unit/recording.jsonl \
+     --entry m3-trial/port/_build/native/release/build/m3_trial_port.exe \
+     --out m3-trial/unit/observed.jsonl
+   moon run --target native cmd/moonbit-anything -- diff m3-trial --dir m3-trial/unit
+   # 期望：verdict=pass cases=3 matched=3 diff=0
+   ```
+6. 用 gate 把构建/测试证据一起裁决：
+   ```bash
+   moon run --target native cmd/moonbit-anything -- gate m3-trial --dir m3-trial/unit \
+     --port m3-trial/port
+   # 期望：verdict=pass，not_proven 不含“端口构建/测试：未执行”，退出码 0
+   ```
+
+实测记录（2026-12-25，Windows x64，moon 0.1.20261218）：从写原程序到 gate exit 0 共用时约 1.7 分钟（工具链构建约 0.5 s），diff 3/3 pass。
+
 实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md) → [ADR-0010](docs/adr/0010-driver-in-moonbit.md)）：纯函数判定链无 IO 依赖；回放驱动已迁入 MoonBit（`replay` 子命令，旧 `driver/driver.mjs`/`bridge/extract-ir.mjs` 已删）；共享组件已拆为独立包 `src/core/proc_capture`（C4，进程捕获）与 `src/core/harness`（C1，回放共享层），CLI 只做接线；`core/async` 只在 native/wasm 目标提供（[S-34]），js 后端回放/构建阶段经 Node 调用。
 首次引入 registry 依赖 `gmlewis/sha256@0.18.4`（契约指纹，[ADR-0013](docs/adr/0013-recording-integrity-contract.md)）。
 任何代码必须先在 `docs/` 里有对应规格，否则不写。
