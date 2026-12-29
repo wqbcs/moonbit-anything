@@ -1,1 +1,1 @@
-{"schema":"moonbit-anything/contract@1","unit":"fuzz","files":{"manifest.json":{"sha256":"5ba9d1e02d5990b6b2781821c5bdfd0a6077d772af30ec492b72c66662b57078","bytes":204},"recording.jsonl":{"sha256":"c1ef14f02ed120683e15aaac9094d65669f6d3588c48e9c8deaac98d5c762207","bytes":229}}}
+{"schema":"moonbit-anything/contract@1","unit":"fuzz","files":{"manifest.json":{"sha256":"200354deeff9c83f5f088837b5fddf11cebc40f9290259acf6b9aaf9c9274882","bytes":204},"recording.jsonl":{"sha256":"c1ef14f02ed120683e15aaac9094d65669f6d3588c48e9c8deaac98d5c762207","bytes":229}}}
