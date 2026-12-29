@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 1,
-  "completed": 4,
-  "last_good": "3dec5ba",
-  "updated": "2026-12-25T13:00:00Z",
+  "signal": "REPLAN",
+  "session": 2,
+  "completed": 6,
+  "last_good": "44381db",
+  "updated": "2026-12-25T14:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 0 完成 CORE-001、CORE-003、CORE-002、CORE-004（含新登记 CORE-007）；剩余 CORE-005、CORE-007 可做，CORE-006 冻结"
+  "note": "session 1 完成 CORE-005、CORE-007；全部 6 条任务中 5 条 done、CORE-006 冻结；待做 0 条，交规划侧重新规划"
 }
