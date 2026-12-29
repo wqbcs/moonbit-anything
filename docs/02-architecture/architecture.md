@@ -188,5 +188,5 @@ recording.jsonl ┘                                   │
 - [ ] 端口包内 `moon test` 的超时/资源上限（当前固定 300s）与并行构建的交互（未验证）
 - [x] wasm-gc 产物构建与工具链执行（W231 探针）：`moon build --target wasm-gc --release` 产出 `_build/wasm-gc/release/build/wasmprobe.wasm`（exit 0）；`moon run --target wasm-gc .` exit 0 输出 `wasm-gc-ok`
 - [x] wasm-gc 产物在 Node 宿主直接加载与启动开销（W232 / CS-218 / S-55）：`WebAssembly.Module` imports=`spectest.print_char`、exports=`_start`；以 `print_char` 桩实例化并调用 `_start` 输出 `wasm-gc-ok`；357 B 探针模块编译 0.286 ms、实例化+启动 0.013 ms（100 次均值，Node 24.18.0）；wasmtime 与大模块开销仍未验证
-- [ ] `async` 在 Windows 上 OpenSSL 依赖的分发方式（未验证）
+- [x] `async` 在 Windows 上 OpenSSL 依赖的分发方式（W233 / CS-219 / S-56）：不依赖 OpenSSL——`core/async/tls/openssl.mbt` 均 `#cfg(not(platform="windows"))`；Windows 走系统 Schannel（`schannel.mbt` 的 `extern "C" moonbit_rt_schannel_*`，工具链运行时提供）；wasm 走 `tls.wasm.mbt`
 - [x] 大录制（>10k 用例）性能回归测试（W231 / CS-217）：`perf_large_test.mbt` 10000 条动作解析+比对+裁决 < 30s；整测试套件实测 js 3.6s / native 5.7s（流式处理仍未实现，当前为全量内存处理）

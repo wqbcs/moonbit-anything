@@ -66,6 +66,7 @@
 | S-53 | Unicode 15.1.0 `NormalizationTest.txt` | https://www.unicode.org/Public/15.1.0/ucd/NormalizationTest.txt | 2026-12-25 | W228 / CS-215：NFC 实现符合性验证（19074 行官方向量；每 19 行抽样 1004 行写入 `unicode_norm_conformance_test.mbt`） |
 | S-54 | 本机 registry 安装探针 `moon add moonbitlang/async` | 本地实测（scratch 模块 `probe/asyncprobe`；`moon add moonbitlang/async` 输出 `Registry index updated successfully` + `Downloading moonbitlang/async@0.22.11`，exit 0） | 2026-12-25 | W230 / CS-216：关闭来源待补项“`moonbitlang/async` registry 安装” |
 | S-55 | 本机 wasm-gc 产物 Node 加载探针（Node 24.18.0） | 本地实测：scratch `probe/wasmprobe`（357 B `wasmprobe.wasm`）经 MoonBit js 探针 `probe/nodewasmprobe` 在 Node 中 `WebAssembly.Module` 加载；imports=`spectest.print_char`，exports=`_start`；以 `print_char` 桩实例化并调用 `_start` 输出 `wasm-gc-ok`；编译 0.286 ms、实例化+启动 0.013 ms（100 次均值，小模块仅作量级参考） | 2026-12-25 | W232 / CS-218：关闭“wasm-gc 产物在 Node 宿主加载方式与启动开销”待补项（wasmtime 未测） |
+| S-56 | 本机工具链 `core/async/tls` 源码（moon 0.1.20261218，`C:/Users/gwc/AppData/Local/SeekMoon/toolchains/moonbit/windows-x64/lib/core/async/tls`） | 本地文件：`moon.pkg`（`openssl.mbt`/`schannel.mbt` 均仅 native）、`openssl.mbt`（各定义 `#cfg(not(platform="windows"))`）、`schannel.mbt`（各定义 `#cfg(platform="windows")`，`extern "C"` 绑定 `moonbit_rt_schannel_*`） | 2026-12-25 | W233 / CS-219：关闭“OpenSSL 依赖在 Windows 分发”待补项——Windows 走系统 Schannel（工具链运行时提供 `moonbit_rt_schannel_*`），OpenSSL 仅非 Windows 路径；wasm 走 `tls.wasm.mbt` |
 
 ## 待补来源（Phase 1 前完成）
 
@@ -80,4 +81,4 @@
 - [x] `moonbitlang/core/async` 的包清单与迁移说明（MIGRATION.md）：已读（S-18）；有效工具链已含 `core/async`（S-34）
 - [x] wasm-gc 产物构建与工具链执行（W231）：scratch 模块 `moon build --target wasm-gc --release` 产出 `_build/wasm-gc/release/build/wasmprobe.wasm`（exit 0）；`moon run --target wasm-gc .` exit 0 输出 `wasm-gc-ok`
 - [x] wasm-gc 产物在 Node 宿主直接加载与启动开销：已实测（S-55）——`WebAssembly.Module` imports=`spectest.print_char`/exports=`_start`，桩实例化并运行输出 `wasm-gc-ok`；357 B 小模块编译 0.286 ms、实例化+启动 0.013 ms（Node 24.18.0，100 次均值）；Python(wasmtime) 未测
-- [ ] OpenSSL 依赖在 Windows 上的分发方式
+- [x] OpenSSL 依赖在 Windows 上的分发方式：不依赖 OpenSSL（S-56）——`core/async/tls` 的 `openssl.mbt` 全部定义 `#cfg(not(platform="windows"))`；Windows 使用系统 Schannel（`schannel.mbt` 的 `extern "C" moonbit_rt_schannel_*`，由工具链运行时提供）；wasm 使用 `tls.wasm.mbt`
