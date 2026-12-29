@@ -49,8 +49,7 @@ fn is_ident_char(ch : Char) -> Bool {
 /// - 连续 40 位小写十六进制（常见哈希/密钥）
 pub fn scan_secrets(text : String) -> Array[SecretFinding] {
   let findings : Array[SecretFinding] = []
-  if text.contains("BEGIN RSA PRIVATE KEY") ||
-    text.contains("BEGIN PRIVATE KEY") {
+  if text =~ re"-----BEGIN [A-Z ]*PRIVATE KEY-----" {
     findings.push(finding("private-key", "-----BEGIN ... PRIVATE KEY-----"))
   }
   let chars = text.to_array()
@@ -96,11 +95,21 @@ pub fn scan_secrets(text : String) -> Array[SecretFinding] {
       i = j
       continue
     }
-    // ghp_ 开头
-    if prefix_is(text, i, "ghp_") {
-      let mut j = i + 4
-      while j < n &&
-            (chars[j].is_ascii_alphabetic() || chars[j].is_ascii_digit()) {
+    // GitHub token 前缀：ghp_ / gho_ / ghu_ / ghs_ / ghr_（4 字符），github_pat_（11 字符）
+    let gh_prefix = if prefix_is(text, i, "github_pat_") {
+      11
+    } else if prefix_is(text, i, "ghp_") ||
+      prefix_is(text, i, "gho_") ||
+      prefix_is(text, i, "ghu_") ||
+      prefix_is(text, i, "ghs_") ||
+      prefix_is(text, i, "ghr_") {
+      4
+    } else {
+      0
+    }
+    if gh_prefix > 0 {
+      let mut j = i + gh_prefix
+      while j < n && is_ident_char(chars[j]) {
         j = j + 1
       }
       if j - i >= 40 {
