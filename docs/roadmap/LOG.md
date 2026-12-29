@@ -124,3 +124,6 @@
 - 交规划侧事项：无（日志里没有未答复的“交给规划侧”条目）。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务：共 12 条；todo 2，done 9，blocked 0，frozen 1；可做：2 条；优先级：P0 0，P1 3，P2 8，P3 1；体量：S 11，M 1，L 0；S 占 92%；结果：0 问题。
 - 信号：CONTINUE（待做 2 条，下一次执行从 CORE-011 开始）。
+
+- 2026-12-25 · CORE-011 · 完成：6 个 examples manifest（hello、hello-fail、stateful、http-crud、fuzz、app-session）的 `toolchain.moon` 升到 `0.1.20261218`，并用 `contract <unit> --dir examples/<name> --write` 重签（contract 里只有 manifest 的 sha256 变化，recording 的 sha 与 bytes 不变）；6 个 unit `contract` 校验 `contract: ok (2 file(s))` exit 0；`diff hello --dir examples/hello --json` 在 `MBT_ANY_MOON_VERSION=0.1.20261218` 下 `warnings: []`、`toolchain.moon=0.1.20261218`（6 个样例同测，hello-fail 仍按设计 exit 1、fuzz 无参数 exit 2，则正常）；`rg -n "0\.1\.20261207" examples` 无输出；`docs/02-architecture/build-and-run.md:84` 与 `docs/06-ecosystem/toolchain-and-tools.md:3/77/78/81/118` 的当前工具链口径改为 `0.1.20261218`（保留 0.1.20260703/0.1.20261207 历史节点，沿用 [S-34]/[S-50]/[S-62]）；gate --affected 5 条全通过（含全套测试）。
+- 2026-12-25 · CORE-011 · 环境观察：本机此刻 moon 启动很慢（`moon version` 1.2–6.8 秒，单次 CLI 8–25 秒），diff/gate 内部的 5 秒版本探测会超时并回落 `current=unknown`，此时 MF-11 仍报 `toolchain-mismatch`（消息里写明 current=unknown）；已作为视角“可观测和运维”的发现登记新任务。
