@@ -74,5 +74,5 @@ MoonBit 生态里的 `moontest` 已按其文档提供 `FakeClock` / `SimClock` /
 
 ## 8. 待补来源
 
-- [ ] 差分测试 / oracle problem 的学术出处（McKeeman 1998 一类）需补正式引用
-- [ ] DST 的工业实践出处（FoundationDB 模拟测试报告一类）需补正式引用
+- [x] 差分测试 / oracle problem 的学术出处：McKeeman, “Differential Testing for Software”, Digital Technical Journal 10(1):100–107 (1998) [S-57]
+- [x] DST 的工业实践出处：FoundationDB 确定性模拟测试（CACM 66(6) 2023；SIGMOD 2021 §4 Simulation Testing）[S-58]

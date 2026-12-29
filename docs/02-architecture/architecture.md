@@ -185,7 +185,7 @@ recording.jsonl ┘                                   │
 
 ## 6. 待验证 / 已知空白
 
-- [ ] 端口包内 `moon test` 的超时/资源上限（当前固定 300s）与并行构建的交互（未验证）
+- [x] 端口包内 `moon test` 的超时/资源上限与并行构建的交互（W234 / CS-220 / S-61）：`main.mbt` `gate_build_test` 对 `moon build --target T --release` 与 `moon test --target T` 各设固定 `timeout_ms = 300000`（两次命令分别计时，非总预算），无 CPU/内存等资源上限；单次 gate 内顺序执行、不做并行构建；scratch 探针：热 `_build` 下两个并发 `moon test --target native` 均 exit 0（1 passed），冷 `_build` 下两个并发阻塞于 `_build/.moon-lock`（约 2 分钟无输出，终止后单跑 exit 0）→ 同一端口目录的并发 gate/构建需外部串行化；跨平台锁语义仍未验证
 - [x] wasm-gc 产物构建与工具链执行（W231 探针）：`moon build --target wasm-gc --release` 产出 `_build/wasm-gc/release/build/wasmprobe.wasm`（exit 0）；`moon run --target wasm-gc .` exit 0 输出 `wasm-gc-ok`
 - [x] wasm-gc 产物在 Node 宿主直接加载与启动开销（W232 / CS-218 / S-55）：`WebAssembly.Module` imports=`spectest.print_char`、exports=`_start`；以 `print_char` 桩实例化并调用 `_start` 输出 `wasm-gc-ok`；357 B 探针模块编译 0.286 ms、实例化+启动 0.013 ms（100 次均值，Node 24.18.0）；wasmtime 与大模块开销仍未验证
 - [x] `async` 在 Windows 上 OpenSSL 依赖的分发方式（W233 / CS-219 / S-56）：不依赖 OpenSSL——`core/async/tls/openssl.mbt` 均 `#cfg(not(platform="windows"))`；Windows 走系统 Schannel（`schannel.mbt` 的 `extern "C" moonbit_rt_schannel_*`，工具链运行时提供）；wasm 走 `tls.wasm.mbt`
