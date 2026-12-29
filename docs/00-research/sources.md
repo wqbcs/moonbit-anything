@@ -63,6 +63,8 @@
 | S-50 | 本机 MoonBit 语义探针（0.1.20261218 / moonc v1.0.0-rc3+59b6157b9） | 本地实测（`moon ide doc String`、mbtx 探针、`examples/js-semantics/port/port_wbtest.mbt`） | 2026-12-25 | `Double::to_string` 为最短往返表示（0.1+0.2=`0.30000000000000004`、1e21=`1e+21`、1e-7=`1e-7`、5e-324=`5e-324`、MAX_VALUE=`1.7976931348623157e+308`，与 Node 24.18.0 一致）；`String::length()` 为 UTF-16 码元数、`char_length()` 为码点数；`String::compare` 为 ShortLex（"z" < "aa"）；`"ß".to_upper()` 仍为 "ß"（不做全大写展开）；`Json::object` 保留插入序；主包只能用白盒 `_wbtest.mbt` 测试（`_test.mbt` 黑盒测试不适用，`moon check` 报 4021/警告） |
 | S-51 | Node 内置测试运行器 `node --test`（Node.js v24.18.0，本机实测） | 本地实测（`node --version`、`node --test examples/from-tests/node/external.test.mjs`） | 2026-12-25 | 零依赖运行 `node:test` 文件：5 tests / 5 pass / 0 fail，`execFileSync(process.execPath, [original.js, ...argv], { input })` 驱动原程序；用例顺序确定性写出 5 行种子 JSONL（IP-28 / IX-05 参考适配） |
 
+| S-52 | Unicode 15.1.0 UCD `UnicodeData.txt` 与 `CompositionExclusions.txt` | https://www.unicode.org/Public/15.1.0/ucd/UnicodeData.txt 、https://www.unicode.org/Public/15.1.0/ucd/CompositionExclusions.txt | 2026-12-25 | Unicode NFC 规范化数据表生成（W227 / CS-214 / VR-24）：canonical combining class（922 项）、canonical decomposition（2061 项）、composition pairs（944 项，已排 CompositionExclusions）；运行时二分查找 |
+
 ## 待补来源（Phase 1 前完成）
 
 - [x] `moon version` / `moon build -h` 本机实测（S-15）

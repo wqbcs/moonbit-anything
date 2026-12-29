@@ -279,17 +279,49 @@ fn error_signature(value : Json, strict : Bool) -> String {
 }
 
 ///|
+
+///|
+/// W227 / CS-214 / VR-24：递归把 JSON 字符串叶子（含对象键）规范化为 NFC。
+fn unicode_nfc_json(value : Json) -> Json {
+  match value {
+    String(text) => Json::string(unicode_nfc(text))
+    Array(items) => {
+      let out : Array[Json] = []
+      for item in items {
+        out.push(unicode_nfc_json(item))
+      }
+      Json::array(out)
+    }
+    Object(map) => {
+      let out : Map[String, Json] = Map([])
+      for entry in map {
+        out[unicode_nfc(entry.0)] = unicode_nfc_json(entry.1)
+      }
+      Json::object(out)
+    }
+    _ => value
+  }
+}
+
+///|
 /// 比较一个 expect 对象，按 kind 聚合字段差异。
 fn compare_expect(
   expected : Json,
   actual : Json,
   strict : Bool,
   normalize_time : Bool,
+  normalize_unicode : Bool,
   normalize_elapsed : Bool,
   normalize_memory : Bool,
   roots : PathRoots,
   tolerance : Double,
 ) -> Array[CaseDiff] {
+  let expected = if normalize_unicode {
+    unicode_nfc_json(expected)
+  } else {
+    expected
+  }
+  let actual = if normalize_unicode { unicode_nfc_json(actual) } else { actual }
   let out : Array[CaseDiff] = []
   let expected_obj = match expected {
     Object(map) => map
@@ -475,6 +507,11 @@ pub fn diff_recordings(
   }
   let expected_header = parse_header(expected[0])
   let observed_header = parse_header(observed[0])
+  // W227 / CS-214 / VR-24：声明 unicode-normalization 时启用 NFC 归一化
+  let normalize_unicode = expected_header.has_nondeterminism(
+      "unicode-normalization",
+    ) ||
+    observed_header.has_nondeterminism("unicode-normalization")
   if expected_header.unit() != observed_header.unit() {
     raise error_invalid_format("recording", "unit 不一致")
   }
@@ -555,6 +592,7 @@ pub fn diff_recordings(
           is_strict,
           expected_header.has_nondeterminism("time") ||
           observed_header.has_nondeterminism("time"),
+          normalize_unicode,
           !is_strict &&
           (
             expected_header.has_nondeterminism("elapsed") ||

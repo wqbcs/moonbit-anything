@@ -1068,8 +1068,8 @@ jobs:
           test "$code" -eq 2
           rec gate hello --dir examples/hello --accept-known-diffs abc
           test "$code" -eq 2
-          # W42 / CS-53：--nondeterministic 拒绝未实现维度 unicode-normalization → 2
-          rec record hello --dir .ci-bad-rec --observed .ci-bad-rec/obs.jsonl --entry examples/hello/port.js --nondeterministic unicode-normalization
+          # W227 / CS-214：unicode-normalization 已实现（合法维度）；混入未知维度仍 → 2
+          rec record hello --dir .ci-bad-rec --observed .ci-bad-rec/obs.jsonl --entry examples/hello/port.js --nondeterministic unicode-normalization,bogus
           test "$code" -eq 2
           # W42 / CT-05 / CS-54：空契约与事后新增未签名文件 → 4 contract-mismatch
           rm -rf .ci-empty-contract && mkdir -p .ci-empty-contract

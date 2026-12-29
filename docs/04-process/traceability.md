@@ -70,6 +70,7 @@
 | `src/core/model/session.mbt` | RF-54 / RF-55 / DR-33 / DR-34 / ADR-0020：会话清单解析/校验、动作入口与路由、录制校验、observed 标 entry/合并、回放输入计划、文件读取与入口名（parse_session_manifest/session_route_actions/session_validate_recording/session_action_entry/session_tag_observed_line/session_merge_observed/session_replay_inputs/session_file/load_session_manifest/session_entry_names/session_entry/validate_session_if_present/load_session_entry_counts） | `session_test.mbt` 14 个 |
 | `src/core/model/app_replay.mbt` | CS-198 / CS-199 / CS-205 / CS-206 / ADR-0020：`app replay`/`app record` 纯函数（resolve_app_subcommand/app_replay_output_path/app_replay_report_json/app_replay_summary_line/app_replay_entry_line/app_record_report_json/app_record_summary_line） | `app_replay_test.mbt` 4 个 |
 | `src/core/model/go_plan.mbt` | CS-209 / CS-210 / ADR-0009 / ADR-0010：`go` 编排纯函数（resolve_go_mode/go_record_args/go_bridge_args/go_gate_args/go_gate_report/go_report_field_string/go_report_json） | `go_plan_test.mbt` 3 个 |
+| `src/core/model/unicode_norm.mbt`（+ `unicode_norm_data.mbt`） | CS-214 / VR-24 / [S-52]：Unicode 15.1.0 NFC 规范化（canonical decomposition/ordering/composition，含 Hangul 算法；数据表 922 ccc / 2061 decomp / 944 comp pairs） | `unicode_norm_test.mbt` 2 个 |
 | `src/core/model/compare_json.mbt` | `body-field` 的字段路径定位（`$.a[0].b`）、缺失/多余键、数组长度 | `compare_json_test.mbt` 6 个 |
 | `src/core/model/sentinel.mbt` | RF-30（五种哨兵识别 + native 限制）、VR-22（undefined≠null）、VR-23（NaN/±inf） | `sentinel_test.mbt` 5 个 |
 | `src/core/model/not_proven.mbt` | VR-26（四维度必出）、VR-27（无法计算要写原因） | `not_proven_test.mbt` 3 个 |
@@ -351,10 +352,11 @@
 | W224 CI 断言会话义务（IP-224 / CS-213 / CS-212） | CS-213：CI `app-session example` 步骤追加 `obligations` 断言（exit 1、`session:entries`、`entries=2 全部有动作`） | YAML 仅编辑；等价命令本地实测通过；`trace --check` 全零；`moon test` 不变 js 502/502、native 522/522；远端 CI 未运行 |
 | W225 status-audit §3 对账 DR-25 修订（IP-225） | DR-25 修订（W32）：MoonBit native 端口无需 JS 包装；修正 status-audit §3 陈旧行 | 文档-only（无代码/测试变更）；`trace --check` 全零；`moon test` 不变 js 502/502、native 522/522；远端 CI 未运行 |
 | W226 文档准确性审计：预留能力族状态口径（IP-226） | 校正 cli-surface §3.1 导语、go 行子命令数、app 行旧语、CS-186 保留命令清零注记 | 文档-only（无代码/测试变更）；`trace --check` 全零；`moon test` 不变 js 502/502、native 522/522；远端 CI 未运行 |
+| W227 `unicode-normalization` 实现（IP-227 / CS-214 / VR-24） | CS-214 / VR-24 / [S-52]：`unicode_norm.mbt` + 生成数据 `unicode_norm_data.mbt`；`recording_header` 维度集纳入；`compare.mbt` 声明时 `unicode_nfc_json` 归一 expect JSON；`unicode_norm_test` 2 则；CI failure path 更新 | 单测：分解/组合/排序/Hangul/组合排除/声明与未声明 compare 对照/维度解析；`moon test` js 504/504、native 524/524；`trace --check` 全零；远端 CI 未运行 |
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**502 个共享测试**（js 502/502、native 522/522；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 502/502、native 522/522；静态统计（`trace`）tests=505 files=86、rules=577、mentioned=382、untraced=195、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**504 个共享测试**（js 504/504、native 524/524；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 504/504、native 524/524；静态统计（`trace`）tests=507 files=87、rules=578、mentioned=384、untraced=194、dangling_rules=0、dangling_test_files=0、docs=63（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 

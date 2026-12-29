@@ -598,6 +598,8 @@ pub fn trace_summary_lines(@json.Json) -> Array[String]
 
 pub fn truncate_capture(String, Int32) -> (String, Int32)
 
+pub fn unicode_nfc(String) -> String
+
 pub fn unit_recording_paths(FileSystem, String, String, String?) -> (String, String) raise EngineError
 
 pub fn untyped_report(String) -> String raise EngineError

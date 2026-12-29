@@ -79,6 +79,7 @@ virtual(implement: "moonbit-anything/platform")
 | 模块 | 状态 | 覆盖规格 |
 | --- | --- | --- |
 | `core/model/normalize` | 已完成（10 步全部实现） | VR-01/VR-02/VR-03（W39/W40/W57/W58/W68/W94/W96：步骤 5 路径占位符/跨 OS 分隔符/Windows 根大小写、步骤 7 ms/mb 数字、占位符还原）、RF-21/RF-33、CS-50/51/73/99/101 |
+| `core/model/unicode_norm`（W227） | 完成 | CS-214 / VR-24 / [S-52]：Unicode 15.1.0 NFC 规范化（`unicode_nfc`；Canonical Decomposition/Ordering/Composition + Hangul 算法；数据表 `unicode_norm_data.mbt`：922 ccc / 2061 decomp / 944 comp pairs） |
 | `core/model/counts` | 已完成 | VR-31 |
 | `core/model/error` | 已完成 | ER-01/02/04/09 |
 | `core/model/diff_kind` | 已完成 | VR-04/VR-14 |
