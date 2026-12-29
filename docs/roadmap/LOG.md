@@ -64,3 +64,12 @@
 - 2026-12-25 · CORE-003 · 完成：README 增加「从零创建最小端口」小节（record→bridge 可选→端口→replay→diff→gate）；在临时目录 m3-trial 按教程实测约 1.7 分钟 diff 3/3 pass、gate --port exit 0；docs/05-roadmap/milestones.md M3 验收项勾选。
 
 - 2026-12-25 · CORE-002 · 完成：README 事实基线与 action.yml setup-moonbit pin 同步到 0.1.20261218（moonc v1.0.0-rc3）；同根因发现 .github/workflows/ci.yml 仍有 10 处 0.1.20261207 pin（另 11 处为 manifest fixture 的 toolchain 字段，不属 pin），已登记 CORE-007。
+
+- 2026-12-25 · CORE-004 · 完成：为 src/core/proc_capture 与 src/core/harness 各补 README.md（支持后端/公开 API/最小示例/不做什么/Sandbox）与 CHANGELOG.md（0.1.0）。
+
+### 2026-12-25 · 执行 · session 0
+- 完成：CORE-001、CORE-003、CORE-002、CORE-004
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：CORE-007
+- 信号：CONTINUE
