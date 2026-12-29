@@ -62,3 +62,5 @@
 - 2026-12-25 · CORE-001 · 完成：根 LICENSE 替换为 Apache-2.0 全文（11408 字节，保留版权行与许可声明）；验收命令：gate.mjs 5 条全通过；分支 task/CORE-001 合并后删除。
 
 - 2026-12-25 · CORE-003 · 完成：README 增加「从零创建最小端口」小节（record→bridge 可选→端口→replay→diff→gate）；在临时目录 m3-trial 按教程实测约 1.7 分钟 diff 3/3 pass、gate --port exit 0；docs/05-roadmap/milestones.md M3 验收项勾选。
+
+- 2026-12-25 · CORE-002 · 完成：README 事实基线与 action.yml setup-moonbit pin 同步到 0.1.20261218（moonc v1.0.0-rc3）；同根因发现 .github/workflows/ci.yml 仍有 10 处 0.1.20261207 pin（另 11 处为 manifest fixture 的 toolchain 字段，不属 pin），已登记 CORE-007。

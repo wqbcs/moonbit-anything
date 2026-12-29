@@ -71,3 +71,8 @@
 ## 新问题登记
 
 执行者在工作中发现的新问题写在这里。取本泳道的下一个编号，同时在台账里加一条。每条都要过价值测试：对应谁的什么任务或哪个失败模式；不做的代价；能被一条命令或一个看得见的现象验证。
+
+### CORE-007 同步 CI workflow 的 MoonBit 工具链 pin 到 0.1.20261218
+
+- 证据：`.github/workflows/ci.yml` 仍有 10 处 `0.1.20261207` pin（setup-moonbit 的 version 与缓存 key，行 22/31/33/54/71/77/79/1920/1926/1928）；另有 11 处 manifest fixture 的 `toolchain` 字段含旧版本，这是测试数据不是 pin [V]
+- 验收：当 `.github/workflows/ci.yml` 的 setup-moonbit version 与缓存 key 的 moon 版本字符串均为 `0.1.20261218`，且 manifest fixture 的历史 `toolchain` 字段保持原样时；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
