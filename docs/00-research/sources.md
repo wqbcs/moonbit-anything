@@ -65,6 +65,8 @@
 
 | S-52 | Unicode 15.1.0 UCD `UnicodeData.txt` 与 `CompositionExclusions.txt` | https://www.unicode.org/Public/15.1.0/ucd/UnicodeData.txt 、https://www.unicode.org/Public/15.1.0/ucd/CompositionExclusions.txt | 2026-12-25 | Unicode NFC 规范化数据表生成（W227 / CS-214 / VR-24）：canonical combining class（922 项）、canonical decomposition（2061 项）、composition pairs（944 项，已排 CompositionExclusions）；运行时二分查找 |
 
+| S-53 | Unicode 15.1.0 `NormalizationTest.txt` | https://www.unicode.org/Public/15.1.0/ucd/NormalizationTest.txt | 2026-12-25 | W228 / CS-215：NFC 实现符合性验证（19074 行官方向量；每 19 行抽样 1004 行写入 `unicode_norm_conformance_test.mbt`） |
+
 ## 待补来源（Phase 1 前完成）
 
 - [x] `moon version` / `moon build -h` 本机实测（S-15）

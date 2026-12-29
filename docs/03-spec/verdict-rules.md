@@ -95,7 +95,7 @@
 | VR-23 | 数值比较：JS `number` 与 MoonBit `Double` 按 IEEE754 位模式比较（`--strict`），默认按相对误差 1e-9；`-0` 与 `0` 视为相等；`NaN` 只在双方都是 `$nan` 时相等；`$inf` 必须同号才相等（RF-30） |
 | VR-33 | `body-field` 的路径格式：仅 `[A-Za-z0-9_-]+` 的键可写成 `$.key`；其余键（空键、含点/方括号/空白/反斜杠/引号/控制字符）一律写成方括号带引号形式，内部按 JSON 字符串规则转义；数组下标用 `$[0]` |
 | VR-34 | 浮点比较：两侧绝对值都 < 1 时用 **1e-9 绝对容差**；否则用**相对容差**（基准取两者绝对值的较大者）。有限值与 ±∞ 永不相等；同号 ∞ 相等；`--strict` 下按值精确比较；容差缺省 1e-9，可由 `--float-tolerance <n>` 覆盖（CS-42；`--strict` 下忽略容差） |
-| VR-24 | 字符串比较按 Unicode 码点序列，**不**做 NFC/NFD 归一化（归一化会掩盖真实差异）；确需归一化时必须在 `nondeterministic` 中声明 `unicode-normalization`。**W227 / CS-214 实现**：声明时比较前把 expect JSON 的字符串叶子与对象键规范化为 NFC（Unicode 15.1.0 数据表，[S-52]）；未声明时严格按码点比较；`--strict` 不关闭该已声明维度（同 `time`） |
+| VR-24 | 字符串比较按 Unicode 码点序列，**不**做 NFC/NFD 归一化（归一化会掩盖真实差异）；确需归一化时必须在 `nondeterministic` 中声明 `unicode-normalization`。**W227 / CS-214 实现**：声明时比较前把 expect JSON 的字符串叶子与对象键规范化为 NFC（Unicode 15.1.0 数据表，[S-52]）；未声明时严格按码点比较；`--strict` 不关闭该已声明维度（同 `time`）；W228 / CS-215 抽样 1004 行官方 `NormalizationTest.txt`（[S-53]）验证 NFC 符合 |
 | VR-25 | 一个 unit 只允许与**同 target** 的录制比对（见 `02-architecture/binding-strategy.md` §5）；跨 target 比对必须报 `error` 并提示用户 |
 
 ## 6.2 `not_proven` 必含维度
