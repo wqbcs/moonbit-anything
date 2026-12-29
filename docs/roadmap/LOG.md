@@ -99,3 +99,12 @@
 - 待远程验证：无新增
 - 新登记：CORE-010
 - 信号：CONTINUE
+
+- 2026-12-25 · CORE-010 · 完成：ir_infer_type 对 union/交叉/泛型/函数对象类型返回 unknown（落 Json 并登记 untyped），箭头参数先取标识符名再清洗；ir_extract_test 既有用例扩展断言（js 506/native 526 总数不变）；counter 夹具复跑 union_arg : Json 且 UNTYPED 含 unionArg/value；docs/03-spec/bridge-output.md BG-11 注记同步。
+
+### 2026-12-25 · 执行 · session 3
+- 完成：CORE-010
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 信号：REPLAN
