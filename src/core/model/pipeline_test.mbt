@@ -769,4 +769,26 @@ test "MF-11 / CS-55：manifest.toolchain.moon 不一致只告警（不阻断 ver
     _ => fail("evaluate failed")
   }
   assert_true(!same.report().stringify().contains("toolchain-mismatch"))
+  // CORE-013：探测失败（current=unknown）时不得下"不一致"的结论
+  let unknown_eval = @model.evaluate(
+    lines,
+    lines,
+    no_exempt(),
+    0,
+    true,
+    true,
+    moon_version="unknown",
+    mbt_any_version="0.0.1",
+    manifest_moon_version="0.1.20261218",
+  ) catch {
+    _ => fail("evaluate failed")
+  }
+  assert_eq(unknown_eval.verdict().to_string(), "pass")
+  let unknown_report = unknown_eval.report().stringify()
+  assert_true(!unknown_report.contains("toolchain-mismatch"))
+  assert_true(unknown_report.contains("toolchain-unknown"))
+  assert_true(unknown_report.contains("当前工具链版本无法探测"))
+  assert_true(
+    unknown_report.contains("未比较 manifest.toolchain.moon=0.1.20261218"),
+  )
 }
