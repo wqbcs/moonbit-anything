@@ -1,9 +1,9 @@
 {
   "signal": "CONTINUE",
-  "session": 4,
-  "completed": 9,
-  "last_good": "f1ffecb",
-  "updated": "2026-12-25T18:00:00Z",
+  "session": 5,
+  "completed": 11,
+  "last_good": "7021cd3",
+  "updated": "2026-12-25T19:20:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 4 增量规划（视角：内容和文案）：新增 CORE-011（同步 examples manifest 与两份工具链文档的当前口径到 0.1.20261218）、CORE-012（对齐 testing-strategy.md 的 fixture/selftest/CI 矩阵表）；待做 2 条，下一次执行从 CORE-011 开始"
+  "note": "session 4 完成 CORE-011（examples manifest 与两份工具链文档当前口径升到 0.1.20261218 并重签 6 个契约）、CORE-012（testing-strategy.md 的 fixture/selftest/CI 矩阵表对齐现状）；补给扫描（视角 可观测和运维）登记 CORE-013（P1/S/修复：工具链探测失败时 MF-11 不应报“不一致”）；全套门禁在 7021cd3 通过；待做 1 条"
 }
