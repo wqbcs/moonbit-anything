@@ -44,8 +44,7 @@
 
 - 远端 GitHub Actions、`action.yml` composite 与跨 OS `platform-matrix` 未实际运行（HUMAN-QUEUE H-02 人工推送后验证）。
 - 子代理独立对抗审查未执行：本环境 subagent worktree fork 超时、directory worker 拒绝模块内路径，已按 review.md 降级为同一会话非独立审查（见 reports/2026-12-25-review.md）；用新会话重跑冷读与审查。
-- M3 从零端口真实计时未执行：待 CORE-003 在临时目录实测并写入 README/里程碑。
-- 真实 JS/TS 项目的 `bridge --entry` typed/untyped 覆盖率未统计：目前只有合成夹具 57% typed（S-63），见 NORTH-STAR 假设 5。
+- 真实 JS/TS 项目的 `bridge --entry` typed/untyped 覆盖率未统计：目前只有合成夹具 57% typed（S-63），见 NORTH-STAR 假设 5；已排 CORE-008 验证。
 
 ## 待远程验证
 
@@ -84,3 +83,8 @@
 - 待远程验证：无新增
 - 新登记：无
 - 信号：REPLAN
+
+- 2026-12-25 · 增量规划（模式 完整→增量）：配置模式改增量；drift 仅提示 self.md 超 20 提交未更新，已在末尾追加本轮更新；新增任务 CORE-008（P2/S/验证，真实风格 JS/TS bridge 覆盖率）、CORE-009（P2/S/收尾，CI 校验规划产物），新增后待做 2 条，信号 CONTINUE。
+- 2026-12-25 · 本轮六个问题：①定位不变（跨语言端口可信验证）；②核心价值不变（可复核证据 + not_proven + 离线）；③当前方向问题：bridge 覆盖率证据只来自合成夹具、规划产物未进 CI，因此增 CORE-008/CORE-009；④低价值打磨：不加新命令、不扩展示例数量、不重写旧 docs/05-roadmap；⑤过度设计：不引入新依赖或新框架（R/tools 零依赖沿用）；⑥遗漏：真实项目覆盖率与 CI 防漂移已补任务，远端 CI 仍在 H-02。
+- 2026-12-25 · 本轮反直觉想法：①把 README 从零教程做成 CI 冒烟（淘汰：每次构建端口成本高，保留手工实测记录）；②CI 校验规划产物（采纳：CORE-009）；③用真实风格夹具量化 bridge 覆盖率（采纳：CORE-008）；④把旧 docs/05-roadmap 合并进 dev-loop R（淘汰：历史决策记录有引用价值，保留并存以 R 为准）；⑤给 bridge 加更多类型推断（淘汰：先量化再决定，避免无证据写法）。
+- 2026-12-25 · 增量对抗审查（非独立，沿用同一会话降级）：新增 2 条任务保留；修改 CORE-008 验收补充报告写状态行并登记 docs/INDEX.md（否则 trace 自检变红）；CORE-009 验收限定只新增 validate 步骤不重复跑全门禁。无阻断意见。

@@ -1,9 +1,9 @@
 {
-  "signal": "REPLAN",
+  "signal": "CONTINUE",
   "session": 2,
   "completed": 6,
   "last_good": "44381db",
-  "updated": "2026-12-25T14:00:00Z",
+  "updated": "2026-12-25T15:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 1 完成 CORE-005、CORE-007；全部 6 条任务中 5 条 done、CORE-006 冻结；待做 0 条，交规划侧重新规划"
+  "note": "增量规划完成：新增 CORE-008、CORE-009（待做 2 条）；配置模式改增量；信号 CONTINUE"
 }

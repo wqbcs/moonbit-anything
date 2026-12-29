@@ -68,6 +68,28 @@
 - 证据：`docs/02-architecture/build-and-run.md` W235 注记与 `docs/03-spec/bridge-output.md` 明确 `bridge` 生成物仍按普通库包输出（未写 pkgtype）；S-62 已实测 `pkgtype(kind: "foreign_library")` + `#export_name` 在 js 后端产出 ESM 导出并可在 Node 加载 [V]
 - 验收：当评估结论（切换或不切换、备选与退出条件、需要的生成物与测试变更）写入 `R/reports/` 或 `R/adr/` 后，若决定切换则 `moon build --target js --release` 生成的端口模块可被 Node import 且 `moon test --target js && moon test --target native` 全绿；若不切换则记录理由并保持现行为不变
 
+### CORE-008 验证 bridge --entry 对真实风格 JS/TS 导出的签名覆盖率
+
+- 证据：NORTH-STAR 假设 5 仍为 [U]；S-63 只在合成夹具上测得 typed 8/14（57%），真实风格模块（默认导出、重导出、class、重载/泛型、动态属性、箭头函数）未统计 [V/U]
+- 假设：可在临时目录构造不依赖网络的真实风格 JS/TS 夹具覆盖常见导出形式；若发现解析缺陷则登记修复任务 [U]
+- 预期收益：知道 bridge 文本级签名推导在常见 JS/TS 模块上的 typed 比例与失败模式，决定是否需要对提取器做下一轮升级
+- 做法：在临时目录写至少 2 个真实风格模块（一个 ESM/TS 库、一个带 class 与重载的模块），运行 `moon run --target native cmd/moonbit-anything -- bridge <unit> --entry <file> --out <临目录> --force --json`（先建 out/src），统计生成桩的参数 typed/Json 比例、UNTYPED.md 条目与遗漏导出；把命令、数字与缺口写入 `R/reports/2026-12-25-bridge-coverage.md`；若 typed < 70% 或出现误判定，用 `--add` 登记修复任务
+- 涉及文件：R/reports/2026-12-25-bridge-coverage.md（运行产物留在临时目录）、docs/INDEX.md（登记新报告）
+- 验收：报告存在、含状态行并已登记 `docs/INDEX.md`，包含两个夹具的复现命令、typed/Json 计数与比例、UNTYPED 条目解释、与 70% 门槛的结论；若低于门槛或发现缺陷，台账里存在对应新任务编号；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0
+- 不做什么：不修改 bridge 实现或生成器（发现缺陷只登记）；不把临时夹具提交仓库；不修改既有录制/样例
+- 风险和回滚：只新增一份报告与可能的台账任务；回滚合并提交即可
+
+### CORE-009 CI 校验 dev-loop 规划产物
+
+- 证据：`.github/workflows/ci.yml` 现有步骤只跑仓库校验（fmt/check/test/trace 等），没有运行 `docs/roadmap/tools/validate.mjs docs/roadmap`；本地产物当前 0 问题，但未来改动可能悄悄破坏规划产物而 CI 不拦 [V]
+- 假设：CI 运行环境有 Node（现有 setup-node 步骤），`validate.mjs` 零依赖可直接跑 [V]
+- 预期收益：任何破坏 docs/roadmap 台账/任务卡/执行者提示词格式的提交会在 CI 失败，规划产物不腐化
+- 做法：在 `.github/workflows/ci.yml` 已有 Node 的 job 中加一步运行 `node docs/roadmap/tools/validate.mjs docs/roadmap`（只加 validate，不重复运行全量测试/门禁）；加步骤前确认 checkout 后的工作目录含 docs/roadmap
+- 涉及文件：.github/workflows/ci.yml
+- 验收：当 `.github/workflows/ci.yml` 含 `node docs/roadmap/tools/validate.mjs docs/roadmap` 步骤时；本地 `node docs/roadmap/tools/validate.mjs docs/roadmap` 输出结果：0 问题；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`moon test --target js && moon test --target native` 全绿
+- 不做什么：不在 CI 重复执行 gate/全套测试（已有步骤），不修改 validate 脚本，不删减现有 CI 步骤
+- 风险和回滚：YAML 改动仅新增一个 step；远端未运行（H-02），回滚合并提交即可
+
 ## 新问题登记
 
 执行者在工作中发现的新问题写在这里。取本泳道的下一个编号，同时在台账里加一条。每条都要过价值测试：对应谁的什么任务或哪个失败模式；不做的代价；能被一条命令或一个看得见的现象验证。

@@ -65,3 +65,9 @@
 | 语言原生 / 本地优先 | 25 子命令 + 9 样例 js/native 本地离线可跑；发布物缺完整许可证与组件文档 | CORE-001、CORE-004 |
 | 文档与实现可追溯 | 文档自检 0 dangling；traceability §3 手工统计过期 | CORE-005 |
 | 生态回馈（组件独立发布） | proc_capture/harness 独立包已有测试，但无 README/CHANGELOG 与发布记录 | CORE-004 + HUMAN-QUEUE H-01（发布 D2） |
+
+## 本轮更新（2026-12-25 增量规划）
+
+- CORE-001~007 中 5 条已完成、CORE-006 冻结；LICENSE 替换为完整 Apache-2.0（11408 B）；README 增加从零端口教程并在临时目录 m3-trial 实测约 1.7 分钟 gate exit 0；proc_capture/harness 补 README/CHANGELOG；traceability §3 与 INDEX 口径更新；README/action.yml/CI 工具链 pin 对齐 0.1.20261218。
+- 基线仍为：fmt/check 0 warning；`moon test` js 506/506、native 526/526；`trace --root . --check` exit 0（docs=78，dangling=0）；`validate docs/roadmap` 0 问题。
+- 新的待验证项：真实风格 JS/TS 的 bridge --entry typed/untyped 覆盖率（NORTH-STAR 假设 5，仍 [U]）→ CORE-008；规划产物只在本地校验 → CORE-009。

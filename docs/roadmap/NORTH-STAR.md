@@ -30,11 +30,11 @@
 
 | # | 假设 | 证据强度 | 验证办法 | 成败标准 | 状态 |
 |---|---|---|---|---|---|
-| 1 | 新用户按 README 能在 30 分钟内从零完成一个样例端口并通过 gate | 中：工具链部分实测约 0.6s，但实现环节未做真实 agent 计时（docs/05-roadmap/milestones.md:96） | 在临时目录按 README 走 record→bridge→实现→replay→diff→gate 并计时 | 从零到 gate exit 0 < 30 分钟且有命令记录 | [U] 待 CORE-003 |
+| 1 | 新用户按 README 能在 30 分钟内从零完成一个样例端口并通过 gate | 强：CORE-003 在临时目录 m3-trial 按 README 从零实测约 1.7 分钟，diff 3/3 pass、gate --port exit 0；milestones.md:96 已勾选 | 在临时目录按 README 走 record→bridge→实现→replay→diff→gate 并计时 | 从零到 gate exit 0 < 30 分钟且有命令记录 | [V] 已证实（CORE-003） |
 | 2 | 差分回放能抓住“过拟合录制”的造假 | 强：`selftest` 8/8 rejected，VR-19/VR-21 有测试 | `moon run --target native cmd/moonbit-anything -- selftest` 全绿 | 8/8 rejected 保持，新增造假类型有回归锁 | [V] 已证实（W152/W88 记录） |
 | 3 | 核心校验可本地离线完成，不依赖网络或账号 | 强：本机全量测试、trace、selftest、gate 均在离线路径跑通；依赖仅锁定 gmlewis/sha256 且已缓存 | 断网或 `MBT_ANY_OFFLINE=1` 下跑门禁表 | 全部门禁 exit 0 | [V] 已证实（基线见 research/self.md） |
 | 4 | Windows x64 是可用平台而非仅可编译 | 强：native 526/526、js 506/506 在 Windows 上通过；proc_capture/harness 子进程测试覆盖管道 | `moon test --target js && moon test --target native` | 不低于基线且全通过 | [V] 已证实（2026-12-25 基线） |
-| 5 | bridge 的文本级签名推导对真实 JS/TS 足够可用 | 中：合成混合夹具 typed 8/14（57%），`string[]`→`Array[Json]` 已修（S-63）；真实项目覆盖率未统计 | 用真实 JS 项目跑 `bridge --entry` 统计 typed/untyped 比例 | 常见 CLI/库导出面 typed ≥ 70%，untyped 均在 UNTYPED.md 可解释 | [U] 待后续验证 |
+| 5 | bridge 的文本级签名推导对真实 JS/TS 足够可用 | 中：合成混合夹具 typed 8/14（57%），`string[]`→`Array[Json]` 已修（S-63）；真实项目覆盖率未统计 | 用真实 JS 项目跑 `bridge --entry` 统计 typed/untyped 比例 | 常见 CLI/库导出面 typed ≥ 70%，untyped 均在 UNTYPED.md 可解释 | [U] 待 CORE-008 验证 |
 | 6 | 规划产物 docs/roadmap 与仓库既有文档自检可共存 | 强：本轮为 R 文档补状态行并登记 docs/INDEX.md 后，trace --root . --check 为 0 dangling | `moon run --target native cmd/moonbit-anything -- trace --root . --check` | exit 0 且 missing_from_index/missing_status 为 0 | [V] 已证实（W237 初始化后实测） |
 | 7 | 现有 9 个样例与 25 个子命令覆盖了主要用户旅程 | 中：CI 本地等价命令与 trace/test 覆盖，远端 CI 未运行 | 本地跑门禁表并在干净检出复现 | js 506/506、native 526/526 全绿 | [V] 测试通过；远端 [U] 见 HUMAN-QUEUE H-02 |
 
@@ -42,11 +42,11 @@
 
 | 指标 | 怎么量 | 当前值 | 目标值 |
 |---|---|---|---|
-| 全链路：从零创建一个端口并通过 gate | 临时目录按 README 教程执行 record→bridge→实现→replay→diff→gate | 未量（工具链 0.6s，实现未计时） | < 30 分钟且 gate exit 0 |
+| 全链路：从零创建一个端口并通过 gate | 临时目录按 README 教程执行 record→bridge→实现→replay→diff→gate | 约 1.7 分钟（CORE-003：m3-trial，diff 3/3 pass，gate exit 0） | < 30 分钟且 gate exit 0 |
 | 测试基线 | `moon test --target js && moon test --target native` | js 506/506、native 526/526 | 不低于 506/526 且全部通过 |
 | 反造假 | `moon run --target native cmd/moonbit-anything -- selftest` | 8/8 rejected | 保持 8/8 |
 | 文档自检 | `moon run --target native cmd/moonbit-anything -- trace --root . --check` | 各 dangling=0（接入后） | 保持 0 |
-| 离线与许可 | 门禁表全跑；根 LICENSE/ NOTICE 完整 | LICENSE 为 1146B 短声明，待替换全文 | LICENSE 完整 Apache-2.0 全文，门禁全绿 |
+| 离线与许可 | 门禁表全跑；根 LICENSE/ NOTICE 完整 | LICENSE 已替换为完整 Apache-2.0 全文（CORE-001）；门禁全绿 | LICENSE 完整 Apache-2.0 全文，门禁全绿 |
 
 ## 现实约束
 
