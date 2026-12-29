@@ -172,3 +172,18 @@
 - 交规划侧事项：无。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 14 条；todo 1，done 12，blocked 0，frozen 1；可做 1 条；优先级 P0 1、P1 4、P2 8、P3 1；体量 S 13、M 1、L 0；S 占 93%；结果：0 问题。
 - 信号：CONTINUE（待做 1 条：CORE-014）。
+
+- 2026-12-25 · CORE-014 · 完成：`src/core/model/secrets.mbt` 的 private-key 规则改为 `text =~ re"-----BEGIN [A-Z ]*PRIVATE KEY-----"`（覆盖 RSA/EC/DSA/OPENSSH/ENCRYPTED/PKCS#8，`-----BEGIN CERTIFICATE-----` 不命中）；新增 GitHub 前缀 `github_pat_`（11 字符）与 `gho_/ghu_/ghs_/ghr_`（与 `ghp_` 同 4 字符规则，后缀允许字母/数字/下划线，总长 ≥40，rule 仍 `github-token`）；`secrets_test.mbt` 增 2 则测试（PEM 各格式 + 公钥/文本反例、GitHub 前缀 + 短后缀/词内反例）；`docs/03-spec/recording-format.md:151` RF-23 行写明覆盖范围。验收：scratch 夹具 `scan --json` 中 secssh/secec/secenc 命中 `private-key` exit 1、secpat 命中 `github-token` exit 1、seccert（`-----BEGIN CERTIFICATE-----`）exit 0 `ok:true`、secrsa/secghp/secaws 仍 exit 1；`moon test -p src/core/model --target native` 506/506；gate --affected 5 条全通过（首次被作业时限杀掉，重跑通过）。
+- 2026-12-25 · CORE-014 · 观察（交规划侧）：新增 2 则测试让 `moon test` 计数各加 2（js 506→508、native 526→528），CONFIG 基线、NORTH-STAR 指标、research/self.md 与 traceability 中 506/526 的表述待规划侧同步。
+
+### 2026-12-25 · 执行 · session 6
+
+- 完成：CORE-014
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 补给（待做 0 < 3，补了未用视角“多端一致性”静态抽查）：`go`（`cmd/moonbit-anything/commands_go.mbt:8`）、`record --http-proxy`（`http_proxy_runner.mbt:327`）、`trace`（`trace_runner.mbt:79`）在 js 后端都有明确的 Toolchain 3 守卫并说明原因；`record --inputs`/`drift`/`replay` 走 harness 桩报 Toolchain；与 help / cli-surface 的“仅 native”声明一致。没有发现通过价值测试的新任务。
+- 结论：补给后待做 0 条 → 信号写 `REPLAN`，交规划侧重新规划（未用过的视角只剩“看不见的内容”）。
+- 需规划侧同步：新增 2 则测试后 `moon test` 总数 506/526 → 508/528，CONFIG 基线、NORTH-STAR 指标、research/self.md 与 traceability 里的 506/526 表述待同步。
+- 本机提示：本轮首次 `gate --affected` 被作业时限杀掉（CPU 负载 76%），重跑后 5 条全通过。
+- 信号：REPLAN
