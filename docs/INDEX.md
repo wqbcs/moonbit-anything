@@ -131,3 +131,4 @@
 | [CORE.md](roadmap/lanes/CORE.md) | Approved | CORE 泳道任务卡 |
 | [2026-12-25-review.md](roadmap/reports/2026-12-25-review.md) | Approved | 对抗审查记录（非独立降级） |
 | [review.prompt.md](roadmap/reports/review.prompt.md) | Approved | 审查提示词备份（供新会话重跑） |
+| [2026-12-25-bridge-coverage.md](roadmap/reports/2026-12-25-bridge-coverage.md) | Approved | CORE-008 bridge --entry 真实风格夹具覆盖率验证（73.7% typed，登记 CORE-010） |
