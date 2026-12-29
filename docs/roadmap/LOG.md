@@ -90,3 +90,12 @@
 - 2026-12-25 · 增量对抗审查（非独立，沿用同一会话降级）：新增 2 条任务保留；修改 CORE-008 验收补充报告写状态行并登记 docs/INDEX.md（否则 trace 自检变红）；CORE-009 验收限定只新增 validate 步骤不重复跑全门禁。无阻断意见。
 
 - 2026-12-25 · CORE-008 · 完成：lib.ts/counter.ts 两夹具 bridge --entry 验证 typed 14/19（73.7%）、UNTYPED 5 条；发现 unionArg(string | number) 误判为 String 与箭头参数名 text__string，已登记 CORE-010；报告已登记 docs/INDEX.md，trace docs=79。
+
+- 2026-12-25 · CORE-009 · 完成：ci.yml check-test job 在 Toolchain evidence 前新增 Dev-loop planning validate step；本地 validate 0 问题、trace exit 0、gate 5 条全通过。
+
+### 2026-12-25 · 执行 · session 2
+- 完成：CORE-008、CORE-009
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：CORE-010
+- 信号：CONTINUE
