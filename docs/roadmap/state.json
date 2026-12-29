@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 6,
-  "completed": 12,
-  "last_good": "5f132d4",
-  "updated": "2026-12-25T22:30:00Z",
+  "signal": "REPLAN",
+  "session": 7,
+  "completed": 13,
+  "last_good": "7e0f2da",
+  "updated": "2026-12-25T23:40:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 6 增量规划（视角：安全和隐私）：新增 CORE-014（P0/S/修复：scan 漏检 OpenSSH/EC/ENCRYPTED PEM 私钥头与 github_pat_ 等现代 GitHub token 前缀，与 RF-23「PEM 私钥头」不符）；待做 1 条，下一次执行从 CORE-014 开始"
+  "note": "session 6 完成 CORE-014（scan 匹配任意 -----BEGIN … PRIVATE KEY----- 头并新增 github_pat_/gho_/ghu_/ghs_/ghr_ 前缀）；补给扫描（视角 多端一致性）无新任务；moon test 现为 js 508/508、native 528/528（新增 2 则测试），CONFIG 基线/NORTH-STAR 指标/self.md/traceability 的 506/526 待规划侧同步；全套门禁在 7e0f2da 通过；待做 0 条 → 交规划侧（未用视角只剩 看不见的内容）"
 }
