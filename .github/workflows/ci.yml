@@ -1764,6 +1764,24 @@ jobs:
           set -e
           test "$code" -eq 2
 
+      - name: go orchestration evidence (CS-211 / CS-210 / CS-209)
+        run: |
+          rm -rf .ci-go && mkdir -p .ci-go/unit
+          cp examples/app-session/session.json .ci-go/unit/session.json
+          cp examples/app-session/observed.jsonl .ci-go/unit/observed.jsonl
+          moon run --target native cmd/moonbit-anything -- go app-session --dir .ci-go/unit --entry examples/app-session/web.js --observed .ci-go/unit/observed.jsonl --bridge --bridge-out .ci-go/port --json > .ci-go/go.json
+          grep -q '"schema": "moonbit-anything/go@1"' .ci-go/go.json
+          grep -q '"verdict": "pass"' .ci-go/go.json
+          grep -q '"name": "record"' .ci-go/go.json
+          grep -q '"name": "bridge"' .ci-go/go.json
+          grep -q '"name": "gate"' .ci-go/go.json
+          test -s .ci-go/port/src/port.mbt
+          set +e
+          moon run --target native cmd/moonbit-anything -- go app-session --dir .ci-go/unit --entry examples/app-session/web.js > /dev/null
+          code=$?
+          set -e
+          test "$code" -eq 2
+
       - name: app record session evidence (CS-207 / CS-206 / ADR-0020)
         run: |
           rm -rf .ci-app-record && mkdir -p .ci-app-record/unit
