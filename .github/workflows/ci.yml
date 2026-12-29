@@ -19,7 +19,7 @@ jobs:
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
         with:
-          version: 0.1.20261207
+          version: 0.1.20261218
 
       - name: Toolchain evidence
         run: moon version --all
@@ -28,9 +28,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.moon
-          key: ${{ runner.os }}-moon-0.1.20261207-${{ hashFiles('moon.mod', '**/moon.pkg') }}
+          key: ${{ runner.os }}-moon-0.1.20261218-${{ hashFiles('moon.mod', '**/moon.pkg') }}
           restore-keys: |
-            ${{ runner.os }}-moon-0.1.20261207-
+            ${{ runner.os }}-moon-0.1.20261218-
 
       - name: Check (js)
         run: moon check --deny-warn --target js
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: hustcer/setup-moonbit@v1
         with:
-          version: 0.1.20261207
+          version: 0.1.20261218
       - name: Format check
         run: moon fmt --check
 
@@ -68,15 +68,15 @@ jobs:
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
         with:
-          version: 0.1.20261207
+          version: 0.1.20261218
 
       - name: Cache MoonBit home
         uses: actions/cache@v4
         with:
           path: ~/.moon
-          key: ${{ runner.os }}-moon-e2e-0.1.20261207-${{ hashFiles('moon.mod', '**/moon.pkg') }}
+          key: ${{ runner.os }}-moon-e2e-0.1.20261218-${{ hashFiles('moon.mod', '**/moon.pkg') }}
           restore-keys: |
-            ${{ runner.os }}-moon-0.1.20261207-
+            ${{ runner.os }}-moon-0.1.20261218-
 
       - name: CLI pass case (expect exit 0)
         run: moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello
@@ -1917,15 +1917,15 @@ jobs:
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
         with:
-          version: 0.1.20261207
+          version: 0.1.20261218
 
       - name: Cache MoonBit home
         uses: actions/cache@v4
         with:
           path: ~/.moon
-          key: ${{ runner.os }}-moon-platform-${{ matrix.target }}-0.1.20261207-${{ hashFiles('moon.mod', '**/moon.pkg') }}
+          key: ${{ runner.os }}-moon-platform-${{ matrix.target }}-0.1.20261218-${{ hashFiles('moon.mod', '**/moon.pkg') }}
           restore-keys: |
-            ${{ runner.os }}-moon-platform-${{ matrix.target }}-0.1.20261207-
+            ${{ runner.os }}-moon-platform-${{ matrix.target }}-0.1.20261218-
 
       - name: Check (${{ matrix.target }})
         run: moon check --deny-warn --target ${{ matrix.target }}
