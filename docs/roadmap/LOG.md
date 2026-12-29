@@ -75,3 +75,12 @@
 - 信号：CONTINUE
 
 - 2026-12-25 · CORE-005 · 完成：docs/04-process/traceability.md §3 补充 2026-12-25 trace 权威统计（tests=509/files=89/rules=586/mentioned=394/untraced=192/docs=78）并保留手工基线说明；docs/INDEX.md 第 5 行改为以 trace 静态统计为权威口径。
+
+- 2026-12-25 · CORE-007 · 完成：CI workflow 的 setup-moonbit version 与缓存 key 共 10 处 pin 更新为 0.1.20261218，manifest fixture 中 11 处历史 toolchain 字段保持原样。
+
+### 2026-12-25 · 执行 · session 1
+- 完成：CORE-005、CORE-007
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 信号：REPLAN
