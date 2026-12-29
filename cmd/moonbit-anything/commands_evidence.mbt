@@ -300,6 +300,9 @@ async fn cmd_next(
   ) catch {
     err => die_engine(err)
   }
+  let next_session_entries = @model.load_session_entry_counts(fs, dir, unit) catch {
+    err => die_engine(err)
+  }
   let next_obligations = @model.build_obligations_report(
     unit=next_ob_unit,
     target=next_ob_target,
@@ -309,6 +312,7 @@ async fn cmd_next(
     observed=next_ob_observed,
     fuzz=fuzz_scoped,
     contract_signed=next_contract_signed,
+    session_entries?=next_session_entries,
   )
   let steps = @model.plan_next_steps(
     unit~,
@@ -549,6 +553,9 @@ fn cmd_obligations(
   let contract_signed = gate_verify_contract(fs, dir, unit, manifest) catch {
     err => die_engine(err)
   }
+  let session_entries = @model.load_session_entry_counts(fs, dir, unit) catch {
+    err => die_engine(err)
+  }
   let report = @model.build_obligations_report(
     unit=rec_unit,
     target=rec_target,
@@ -558,6 +565,7 @@ fn cmd_obligations(
     observed=observed_present,
     fuzz=fuzz_scoped,
     contract_signed~,
+    session_entries?,
   )
   if parsed.has_flag("json") {
     println(report.json().stringify(indent=2))
@@ -667,6 +675,11 @@ async fn cmd_prove(
   ) catch {
     err => die_engine(err)
   }
+  let obligation_session_entries = @model.load_session_entry_counts(
+    fs, dir, unit,
+  ) catch {
+    err => die_engine(err)
+  }
   let obligations = @model.build_obligations_report(
     unit=rec_unit,
     target=rec_target,
@@ -677,6 +690,7 @@ async fn cmd_prove(
     fuzz=fuzz_scoped,
     contract_signed~,
     build=build_evidence,
+    session_entries?=obligation_session_entries,
   )
   let (proof_rec_path, proof_obs_path) = resolve_unit_paths(
     fs, dir, unit, target_opt,

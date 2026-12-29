@@ -54,6 +54,7 @@ async fn run_self_command(
   timeout_ms : Int32,
 ) -> SelfRun {
   @async.sleep(0)
+  let _ = SelfRan(0, "", "")
   SelfError(
     "go 仅 native 后端可用（program=\{program}, args=\{args.length()}, timeout=\{timeout_ms}）",
   )

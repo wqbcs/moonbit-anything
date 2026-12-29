@@ -323,6 +323,8 @@ moonbit-anything obligations <unit> [--dir <dir>] [--root <dir>] [--target <js|n
     { "id": "new-input", "surface": "fuzz", "status": "unproven", "evidence": "fuzz 未运行" } ] }
 ```
 
+> W223 / CS-212：存在 `session.json` 时附加 `session:entries` 义务（全部入口有动作 → `proven`；存在无动作入口 → `unproven`）。
+>
 > 实现状态（2026-12-25，W185 / CS-192）：12 条义务固定顺序：`observed`、`error-branches`、`dimension:argv|stdin|env`、`surface:files|http|exit|stdout|stderr`、`new-input`、`contract`；无动作时维度/错误分支为 `excluded`，无 `observed.jsonl` 时 `observed` 与错误分支不得 `proven`；fuzz 未跑或 `mismatches>0` 为 `unproven`；契约未签名/缺文件为 `unproven`（校验不匹配仍 `Contract` 4）；人读输出摘要行 `obligations: unit=… target=… proven=… unproven=… excluded=…` + 逐条 `  <status> <id> (<surface>): <evidence>` 行。
 
 ### `prove`
@@ -340,6 +342,8 @@ moonbit-anything prove <unit> [--dir <dir>] [--root <dir>] [--target <js|native>
   "toolchain": { "moon": "0.x.y", "mbt_any": "0.1.0" } }
 ```
 
+> W223 / CS-212：`prove` 的 `obligations` 同样含会话 `session:entries` 义务（经 `not_proven[]` 传导）。
+>
 > 实现状态（2026-12-25，W187 / CS-193 / ADR-0019）：`commands_evidence.mbt` 的 `cmd_prove(parsed, path_roots)`；`model/proof.mbt` `ProofReport`/`build_proof_report`；`model/obligations.mbt` 增 `BuildEvidence` 与可选 `build?` 义务（第 13 条，仅 `prove` 传入）；`cli_args` 新增 `Command::Prove`；人读输出 `prove: unit=… target=… verdict=…` + 未证明逐条 + `obligations:`/`build:` 摘要行；契约校验不匹配仍 `Contract` 4。
 
 ### `setup`
@@ -657,6 +661,7 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 | CS-209 | W220：`go` 实现前规格（CS-186 流程；ADR-0009 / ADR-0010）——`go <unit> --dir <dir> --entry <path> (--observed <observed.jsonl> \| --inputs <input-set.json>) [--root <dir>] [--target <js\|native>] [--watch-files <csv>] [--nondeterministic <csv>] [--pin-clock <iso>] [--port <port-dir>] [--strict] [--float-tolerance <n>] [--accept-known-diffs <n>] [--bridge] [--bridge-out <dir>] [--json]`；仅 native（js → Toolchain 3）；按 `record →（--bridge 时）bridge → gate` 顺序调用同 CLI 二进制（参数数组直传、无 shell）；任一步非 0 即停并原样透传退出码（后续不执行）；`record` 参数透传 `--entry`/`--observed` 或 `--inputs`/`--watch-files`/`--nondeterministic`/`--pin-clock`/`--dir`/`--root`；`bridge` 参数 `<unit> --dir --root? --out <bridge-out\|moonbit-anything/port> --force`；`gate` 恒带 `--json`（+ `--dir`/`--root`/`--target`/`--port`/`--strict`/`--float-tolerance`/`--accept-known-diffs`），其 `verdict` 必来自可解析的 gate `report@1`（解析失败/无 verdict → InvalidFormat 4，不得自造 pass）；`--json` 输出 `go@1`（`{schema,unit,target,verdict,steps:[{name,exit}],gate: report@1\|null}`，未执行 gate 时 `verdict=null`）；`--observed`/`--inputs` 缺失或同时给出 → Usage 2；缺 `--entry` → Usage 2；退出码：透传首个非零步骤（gate 0/1/2/3/4），spawn 失败 → Toolchain 3 |
 | CS-210 | W221：`go` 从预留列表实现（CS-186 / CS-209 / ADR-0009 / ADR-0010）——`cli_args` 新增 `Command::Go`（25 子命令）、`bridge`/`bridge-out` 选项登记、保留命令清零；`model/go_plan.mbt`（`resolve_go_mode`/`go_record_args`/`go_bridge_args`/`go_gate_args`/`go_gate_report`/`go_report_field_string`/`go_report_json`）；`commands_go.mbt` `cmd_go`（仅 native；`go_runner.mbt` 经 `@proc_capture.run` 顺序调用自身 record →（--bridge）bridge → gate；首错透传退出码；gate 恒带 `--json`，解析 report@1 取 verdict，不可解析 → 4；`--bridge` 自动建 `out/src`）；`go@1` 与人读输出；`go_plan_test` 3 则、`cli_args_test` +1 则 |
 | CS-211 | W222：CI 固化 `go` 编排证据——`.github/workflows/ci.yml` 新增步骤 `go orchestration evidence (CS-211 / CS-210 / CS-209)`：复制 examples/app-session 的 session.json/observed.jsonl 到 `.ci-go/unit`，执行 `go ... --observed ... --bridge --bridge-out .ci-go/port --json` 断言 `go@1`/`verdict: pass`/steps record·bridge·gate 与 `.ci-go/port/src/port.mbt` 生成；缺 `--observed`/`--inputs` → exit 2 |
+| CS-212 | W223：会话义务口径——存在 `session.json` 的 unit 在 `obligations`/`prove`（及 `next` 的义务探测）中附加义务 `session:entries`（surface `session`）：全部入口在录制中至少有 1 条动作 → `proven`（证据列出各入口动作数），存在无动作入口 → `unproven`（列出缺失入口名）；无 `session.json` 时不出现该义务；`model/session.mbt` 新增 `load_session_entry_counts(fs, dir, unit)`（读 `recording.jsonl` 并经 `session_validate_recording` 得到各入口动作数；无 session → `None`）；`cmd_next`/`cmd_obligations`/`cmd_prove` 均传入 `session_entries?`；`obligations_test`/`session_test` 各 +1 则 |
 | CS-64 | W55 / RF-16：`record --watch-files <csv>` 声明副作用文件白名单——逗号分隔非空 glob（`dir/**` 目录前缀、前缀 `*`、精确路径），去重保留首次顺序；空条目/空串 → `Usage` 2；写入 manifest `watch_files` 并用于裁剪录制 `expect.files`（RF-16）；未提供时保留既有 manifest 的 `watch_files`（W46），首次缺省 `[]`；仅 record 白名单 |
 | CS-63 | W53 / ADR-0016（CT-05 扩展）：`manifest.json` 本身纳入 `contract.json` 保护——`record` 与 `contract --write` 同时签名 manifest（`contract.files` 含 `manifest.json`）；`gate`/`contract` 校验把 manifest 作为受保护文件：篡改 → `Contract` 4（「指纹不匹配 manifest.json」）；旧契约无 manifest 条目 → `Contract` 4（「未签名文件 manifest.json」，需显式 `contract --write` 重签）；`observed.jsonl` 仍不纳入；`bridge` 更新 manifest 后既有契约失效（显式重签） |
 | CS-61 | W51 / ADR-0015（PM-03）：report@1 可选顶层字段 `experimental: true`——仅当当前 OS × 评估 target 组合在 `platform-matrix.md` 当前里程碑（M3）标 **E**（仅 Windows × native）时写入；适用于 `diff`/`gate`/`confidence` 单 target 报告（`--json` 与 `--report`）、`gate --target all` 分组报告及顶层（任一分组为 E 时）、`--json` 错误报告（`target` 未知时回退工具自身 target）；人读输出追加一行 `experimental: true（…）`；S 组合不出现该字段（只增不改，未启用时输出不变） |

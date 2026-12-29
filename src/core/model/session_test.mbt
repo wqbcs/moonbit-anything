@@ -454,3 +454,37 @@ test "W213 / CS-202 validate_session_if_present 校验会话录制与观测" {
   }
   assert_eq(code3, 4)
 }
+
+///|
+test "W223 / CS-212 load_session_entry_counts 读取会话入口动作数" {
+  let session_text = "{\"schema\":\"moonbit-anything/session@1\",\"unit\":\"demo\",\"target\":\"js\",\"entries\":[{\"name\":\"web\",\"kind\":\"node\",\"path\":\"w.js\"},{\"name\":\"api\",\"kind\":\"node\",\"path\":\"a.js\"}],\"clock\":\"c\"}"
+  let header = "{\"t\":\"header\",\"schema\":\"moonbit-anything/recording@1\",\"unit\":\"demo\",\"target\":\"js\",\"entry\":{},\"pins\":{\"clock\":\"2026-01-01T00:00:00Z\"}}"
+  let act_web = "{\"t\":\"call\",\"id\":\"c0001\",\"entry\":\"web\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let act_api = "{\"t\":\"call\",\"id\":\"c0002\",\"entry\":\"api\",\"input\":{},\"expect\":{\"exit\":0}}"
+  let files : Map[String, String] = Map([])
+  files["demo/session.json"] = session_text
+  files["demo/recording.jsonl"] = header +
+    "\n" +
+    act_web +
+    "\n" +
+    act_api +
+    "\n"
+  let fs = @model.FileSystem::memory(files)
+  match @model.load_session_entry_counts(fs, "demo", "demo") {
+    Some(counts) => {
+      assert_eq(counts.length(), 2)
+      assert_eq(counts[0], ("web", 1))
+      assert_eq(counts[1], ("api", 1))
+    }
+    None => assert_true(false)
+  }
+  let empty : Map[String, String] = Map([])
+  assert_true(
+    @model.load_session_entry_counts(
+      @model.FileSystem::memory(empty),
+      "demo",
+      "demo",
+    )
+    is None,
+  )
+}

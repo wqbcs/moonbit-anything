@@ -499,3 +499,21 @@ pub fn validate_session_if_present(
     None => ()
   }
 }
+
+///|
+/// W223 / CS-212 / RF-54：unit 目录存在 `session.json` 时读取会话录制并返回各入口动作数
+/// （按 entries 顺序）；不存在 `session.json` 返回 `None`（非会话 unit 不产生会话义务）。
+pub fn load_session_entry_counts(
+  fs : FileSystem,
+  dir : String,
+  unit : String,
+) -> Array[(String, Int32)]? raise EngineError {
+  let session_path = dir + "/" + session_file()
+  if !fs.exists(session_path) {
+    return None
+  }
+  let session = load_session_manifest(fs, dir, unit)
+  let recording_path = dir + "/" + recording_file()
+  let text = fs.read(recording_path)
+  Some(session_validate_recording(text, session))
+}

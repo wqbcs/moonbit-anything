@@ -38,7 +38,7 @@ pub fn bridge_source_recording_path(FileSystem, String, String, target? : String
 
 pub fn build_fuzz_plan(Array[String], per_input~ : Int32) -> String raise EngineError
 
-pub fn build_obligations_report(unit~ : String, target~ : String, coverage~ : Coverage, error_covered~ : Int32, evidence~ : Array[(String, String)], observed~ : Bool, fuzz~ : FuzzSummary, contract_signed~ : Bool, build? : BuildEvidence) -> ObligationsReport
+pub fn build_obligations_report(unit~ : String, target~ : String, coverage~ : Coverage, error_covered~ : Int32, evidence~ : Array[(String, String)], observed~ : Bool, fuzz~ : FuzzSummary, contract_signed~ : Bool, build? : BuildEvidence, session_entries? : Array[(String, Int32)]) -> ObligationsReport
 
 pub fn build_proof_report(unit~ : String, target~ : String, evaluation~ : Evaluation, obligations~ : ObligationsReport, contract_signed~ : Bool, build~ : BuildEvidence, evidence_refs~ : Array[String], moon_version~ : String, mbt_any_version~ : String) -> ProofReport
 
@@ -245,6 +245,8 @@ pub fn known_nondeterminism_dimensions() -> Array[String]
 pub fn limit_report_diffs(@json.Json, Int32) -> @json.Json
 
 pub fn load_fuzz_summary(FileSystem, String, String, target? : String) -> FuzzSummary raise EngineError
+
+pub fn load_session_entry_counts(FileSystem, String, String) -> Array[(String, Int32)]? raise EngineError
 
 pub fn load_session_manifest(FileSystem, String, String) -> SessionManifest raise EngineError
 

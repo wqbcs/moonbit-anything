@@ -143,6 +143,7 @@ pub fn build_obligations_report(
   fuzz~ : FuzzSummary,
   contract_signed~ : Bool,
   build? : BuildEvidence,
+  session_entries? : Array[(String, Int32)],
 ) -> ObligationsReport {
   let entries : Array[(String, String, String, String)] = []
   if observed {
@@ -153,6 +154,44 @@ pub fn build_obligations_report(
         "observed", "evidence", "unproven", "缺少 observed.jsonl：尚无观测证据",
       ),
     )
+  }
+  // W223 / CS-212：会话 unit（存在 session.json）附加 session:entries 义务
+  match session_entries {
+    Some(counts) =>
+      if counts.length() > 0 {
+        let missing : Array[String] = []
+        let parts : Array[String] = []
+        for pair in counts {
+          parts.push(pair.0 + "=" + pair.1.to_string())
+          if pair.1 == 0 {
+            missing.push(pair.0)
+          }
+        }
+        if missing.length() == 0 {
+          entries.push(
+            (
+              "session:entries",
+              "session",
+              "proven",
+              "entries=" +
+              counts.length().to_string() +
+              " 全部有动作（" +
+              parts.join(",") +
+              "）",
+            ),
+          )
+        } else {
+          entries.push(
+            (
+              "session:entries",
+              "session",
+              "unproven",
+              "存在无动作入口：" + missing.join(","),
+            ),
+          )
+        }
+      }
+    None => ()
   }
   let total = coverage.error_total()
   let covered = if error_covered > total {

@@ -140,3 +140,53 @@ test "CS-192 build_obligations_report 无动作/无观测/fuzz 不一致时不�
     "obligations: unit=empty target=native proven=2 unproven=6 excluded=4",
   )
 }
+
+///|
+test "W223 / CS-212 build_obligations_report 会话入口义务 session:entries" {
+  let lines = obligation_sample_lines()
+  let analysis = @model.analyze_coverage(lines, false, [], observed=true)
+  let base = @model.build_obligations_report(
+    unit="demo",
+    target="js",
+    coverage=analysis.coverage(),
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=true,
+    fuzz=@model.FuzzSummary::none(),
+    contract_signed=false,
+  )
+  assert_eq(obligation_status_of(base, "session:entries"), "<missing>")
+  let ok = @model.build_obligations_report(
+    unit="demo",
+    target="js",
+    coverage=analysis.coverage(),
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=true,
+    fuzz=@model.FuzzSummary::none(),
+    contract_signed=false,
+    session_entries=[("web", 1), ("api", 2)],
+  )
+  assert_eq(obligation_status_of(ok, "session:entries"), "proven")
+  assert_eq(ok.proven(), base.proven() + 1)
+  let bad = @model.build_obligations_report(
+    unit="demo",
+    target="js",
+    coverage=analysis.coverage(),
+    error_covered=analysis.error_covered(),
+    evidence=analysis.evidence(),
+    observed=true,
+    fuzz=@model.FuzzSummary::none(),
+    contract_signed=false,
+    session_entries=[("web", 1), ("api", 0)],
+  )
+  assert_eq(obligation_status_of(bad, "session:entries"), "unproven")
+  assert_eq(bad.unproven(), base.unproven() + 1)
+  let mut found = false
+  for line in bad.unproven_lines() {
+    if line.contains("session:entries") && line.contains("api") {
+      found = true
+    }
+  }
+  assert_true(found)
+}
