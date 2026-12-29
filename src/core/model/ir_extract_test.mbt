@@ -63,6 +63,41 @@ test "BI-01…BI-06 MoonBit 提取器：typed 函数、箭头函数与 untyped �
   }
   assert_true(reasons.contains("arrow-params-untyped"))
   assert_true(reasons.contains("type-unknown"))
+  // CORE-010：union / 交叉 / 泛型类型必须落 unknown（Json），箭头参数名要清洗
+  let src2 = "export function pick(x: string | number) { return x; }\nexport function inter(x: Foo & Bar) { return x; }\nexport function generic(items: Array<string>) { return items; }\nexport const up = (text: string) => text;\n"
+  let ir2_text = @model.extract_ir(
+    unit="demo2",
+    entry="demo2.ts",
+    source=src2,
+    moon_version="0.1.20261207",
+  )
+  let ir2 = @json.parse(ir2_text.clamped_view())
+  guard ir2 is { "exports": Array(ex2), "untyped": Array(un2), .. } else {
+    fail("bad ir2 shape")
+  }
+  assert_eq(ex2.length(), 4)
+  guard ex2[0] is { "params": Array(p20), .. } else { fail("missing pick") }
+  guard p20[0] is { "ts_type": String(t20), .. } else {
+    fail("missing pick param")
+  }
+  assert_eq(t20, "unknown")
+  guard ex2[1] is { "params": Array(p21), .. } else { fail("missing inter") }
+  guard p21[0] is { "ts_type": String(t21), .. } else {
+    fail("missing inter param")
+  }
+  assert_eq(t21, "unknown")
+  guard ex2[2] is { "params": Array(p22), .. } else { fail("missing generic") }
+  guard p22[0] is { "ts_type": String(t22), .. } else {
+    fail("missing generic param")
+  }
+  assert_eq(t22, "unknown")
+  guard ex2[3] is { "params": Array(p23), .. } else { fail("missing up") }
+  guard p23[0] is { "name": String(n23), "ts_type": String(t23), .. } else {
+    fail("missing up param")
+  }
+  assert_eq(n23, "text")
+  assert_eq(t23, "unknown")
+  assert_true(un2.length() >= 4)
 }
 
 ///|

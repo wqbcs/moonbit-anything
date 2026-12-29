@@ -20,15 +20,31 @@ fn ir_sanitize(name : String) -> String {
 fn ir_infer_type(param : String) -> String {
   match param.find(":") {
     Some(index) => {
-      let tail = param[index + 1:].trim().to_owned()
-      // 数组后缀必须先判断，否则 `string[]` / `number[]` / `boolean[]` 会被前缀误归类
-      if tail.has_suffix("[]") {
+      let raw = param[index + 1:].trim().to_owned()
+      // 默认值不属于类型注解
+      let tail = match raw.find("=") {
+        Some(eq) => raw[:eq].trim().to_owned()
+        None => raw
+      }
+      // 复合类型（union / 交叉 / 泛型 / 函数/对象类型等）无法安全映射，一律落 unknown
+      if tail.contains("|") ||
+        tail.contains("&") ||
+        tail.contains("<") ||
+        tail.contains(">") ||
+        tail.contains("(") ||
+        tail.contains(")") ||
+        tail.contains("{") ||
+        tail.contains("}") ||
+        tail.contains(",") ||
+        tail.contains("?") {
+        "unknown"
+      } else if tail.has_suffix("[]") {
         "array"
-      } else if tail.has_prefix("string") {
+      } else if tail == "string" {
         "string"
-      } else if tail.has_prefix("number") {
+      } else if tail == "number" {
         "number"
-      } else if tail.has_prefix("boolean") {
+      } else if tail == "boolean" {
         "boolean"
       } else {
         "unknown"
@@ -102,7 +118,9 @@ fn ir_parse_params(
   let params : Array[Json] = []
   for raw in ir_split_params(params_text) {
     if names_only {
-      params.push(ir_param_json(ir_sanitize(raw), "unknown", false, false))
+      // 箭头函数参数名：去掉类型注解/默认值后再清洗，避免 `text: string` 变成 `text__string`
+      let name = ir_param_name(raw)
+      params.push(ir_param_json(ir_sanitize(name), "unknown", false, false))
     } else {
       let rest = raw.has_prefix("...")
       let name = ir_param_name(raw)

@@ -44,7 +44,7 @@ moonbit-anything bridge text --entry src/text.ts --out port
 | 规则 | 内容 |
 | --- | --- |
 | BG-10 | 提供 `--ir` 时**不需要录制**；函数名与参数来自 IR 的 `exports[]` |
-| BG-11 | 类型映射：`string→String`、`number→Double`、`boolean→Bool`、`array→Array[Json]`、其余→`Json`（W235 / CS-221：提取器先判 `[]` 后缀再判前缀，`string[]`/`number[]`/`boolean[]` 归 `array`；此前被前缀误归 `String`/`Double`/`Bool` 已修） |
+| BG-11 | 类型映射：`string→String`、`number→Double`、`boolean→Bool`、`array→Array[Json]`、其余→`Json`（W235 / CS-221：`string[]`/`number[]`/`boolean[]` 归 `array`；CORE-010：标量仅精确匹配 `string`/`number`/`boolean`，union（`|`）/交叉（`&`）/泛型（`<...>`）/函数与对象类型一律 `unknown` 落 `Json`（BG-12），不再按前缀猜；箭头函数参数先取标识符名再清洗） |
 | BG-12 | 函数名转 snake_case（MoonBit 命名要求）；`untyped[]` 中的项必须落 `Json` 而不是猜测 |
 
 > 提取器已迁入 MoonBit（`core/model/ir_extract.mbt`，`bridge --entry`；文本级扫描，**不做类型推断**，复杂导出落 `untyped[]`，见 BI-06）；旧 `bridge/extract-ir.mjs` 已删除。
