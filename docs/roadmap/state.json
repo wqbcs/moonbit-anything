@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 5,
-  "completed": 11,
-  "last_good": "7021cd3",
-  "updated": "2026-12-25T19:20:00Z",
+  "signal": "REPLAN",
+  "session": 6,
+  "completed": 12,
+  "last_good": "5f132d4",
+  "updated": "2026-12-25T21:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 4 完成 CORE-011（examples manifest 与两份工具链文档当前口径升到 0.1.20261218 并重签 6 个契约）、CORE-012（testing-strategy.md 的 fixture/selftest/CI 矩阵表对齐现状）；补给扫描（视角 可观测和运维）登记 CORE-013（P1/S/修复：工具链探测失败时 MF-11 不应报“不一致”）；全套门禁在 7021cd3 通过；待做 1 条"
+  "note": "session 5 完成 CORE-013（MF-11 在 current=unknown 时改报 toolchain-unknown，verdict 不变）；补给扫描（视角 数据完整性）无通过价值测试的新任务（bridge/setup 的 --force 保护、contract 保护、损坏录制拒绝均符合契约）；补给后待做 0 条 → 交规划侧重新规划（未用视角：安全和隐私、多端一致性、看不见的内容）；全套门禁在 5f132d4 通过"
 }
