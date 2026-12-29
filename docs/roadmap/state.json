@@ -1,9 +1,9 @@
 {
-  "signal": "REPLAN",
+  "signal": "CONTINUE",
   "session": 6,
   "completed": 12,
   "last_good": "5f132d4",
-  "updated": "2026-12-25T21:00:00Z",
+  "updated": "2026-12-25T22:30:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 5 完成 CORE-013（MF-11 在 current=unknown 时改报 toolchain-unknown，verdict 不变）；补给扫描（视角 数据完整性）无通过价值测试的新任务（bridge/setup 的 --force 保护、contract 保护、损坏录制拒绝均符合契约）；补给后待做 0 条 → 交规划侧重新规划（未用视角：安全和隐私、多端一致性、看不见的内容）；全套门禁在 5f132d4 通过"
+  "note": "session 6 增量规划（视角：安全和隐私）：新增 CORE-014（P0/S/修复：scan 漏检 OpenSSH/EC/ENCRYPTED PEM 私钥头与 github_pat_ 等现代 GitHub token 前缀，与 RF-23「PEM 私钥头」不符）；待做 1 条，下一次执行从 CORE-014 开始"
 }

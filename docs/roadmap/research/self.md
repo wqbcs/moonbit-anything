@@ -79,3 +79,10 @@
   - CORE-012：`docs/02-architecture/testing-strategy.md` 的 L2 fixture 表列 `examples/hello-cli/`、`examples/error-paths/`、`examples/files-sideeffect/` 三个不存在的目录（实际 9 个样例）；第 50 行写 selftest 8 个 tactic 实为 17 个；§3 CI 矩阵 job 名与 `.github/workflows/ci.yml`（check-test、fmt、cli-e2e、platform-matrix）不符；第 91 行把已存在的 stateful/http-crud 写成待补。
 - 基线未变：fmt/check 0 warning；`moon test` js 506/506、native 526/526；`trace --root . --check` exit 0（docs=79，dangling=0）；`validate docs/roadmap` 0 问题（台账 12 条）；`validate --drift` 没有要处理的。
 - 本轮明确不改：`docs/00-research/*`、`docs/adr/*`、`docs/04-process/status-audit.md`、`docs/05-roadmap/improvement-plan.md`、`docs/04-process/traceability.md` 中带日期的 0.1.20261207 记录是历史快照，保留原样。
+
+## 本轮更新（2026-12-25 增量规划 · session 6）
+
+- 视角“安全和隐私”扫描：新增 **CORE-014**（P0/S/修复）——`src/core/model/secrets.mbt` 的 private-key 分支只匹配 `BEGIN RSA PRIVATE KEY` 与 `BEGIN PRIVATE KEY`，实测夹具里 `-----BEGIN OPENSSH PRIVATE KEY-----`、`-----BEGIN EC PRIVATE KEY-----`、`-----BEGIN ENCRYPTED PRIVATE KEY-----` 与 `github_pat_…` 都是 `scan --json` 的 `total:0, ok:true, exit 0`，而 RF-23 写的是匹配「PEM 私钥头」，`ghp_…`/`AKIA…`/`BEGIN RSA PRIVATE KEY` 正常命中 exit 1。
+- 同视角核对无问题的：HTTP 代理与端口回放只绑 `127.0.0.1`（`src/core/harness/replay.mbt:809-823`）；`--diagnose` 的环境字段只有存在性布尔；`scan` 不扫 `contract.json` 是有意的精度取舍（RF-23 / CS-80）。
+- 待做 1 条（CORE-014）→ 信号 CONTINUE；未用过的视角还剩：多端一致性、看不见的内容。
+- 基线未变：fmt/check 0 warning；`moon test` js 506/506、native 526/526；`trace --root . --check` exit 0（docs=79）；`validate docs/roadmap` 0 问题；`validate --drift` 没有要处理的。

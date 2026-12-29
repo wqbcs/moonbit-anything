@@ -145,3 +145,15 @@
 - 不做什么：不改探测超时（5000 ms）与探测实现；不改真实不一致时的 warning code、文案与 not_proven 行；不放宽或收紧 verdict 判定；不改 CORE-011 已升到 0.1.20261218 的 examples manifest 与契约；不改 `doctor`/`info` 的 unknown 回落
 - 不能变的行为：真实不一致（manifest 与当前版本都已知且不同）时仍输出 `warnings[].code="toolchain-mismatch"` 与原文案，`src/core/model/pipeline_test.mbt:754` 与 `:771` 两则既有断言保持成立；`info --json` 探测失败时仍输出 `"moon": "unknown"`；verdict 与退出码不变（仍只告警不阻断）
 - 风险和回滚：`pipeline.mbt` 属判定高风险区，改的是告警分支、不碰 verdict 计算；完整评审要求独立上下文（本环境只能非独立，见 CONFIG“可用能力”）；回滚合并提交即可
+
+### CORE-014 补齐密钥扫描规则：PEM 私钥各格式与现代 GitHub token 前缀
+
+- 证据：`src/core/model/secrets.mbt` 的 private-key 分支只匹配 `BEGIN RSA PRIVATE KEY` 与 `BEGIN PRIVATE KEY`，而 RF-23（`docs/03-spec/recording-format.md:151`）写的是匹配「PEM 私钥头」。实测（scratch 夹具，`manifest.json` + `recording.jsonl` 的 `expect.stdout` 分别放各格式密钥头，跑 `scan <unit> --dir <dir> --json`）：`-----BEGIN OPENSSH PRIVATE KEY-----`、`-----BEGIN EC PRIVATE KEY-----`、`-----BEGIN ENCRYPTED PRIVATE KEY-----` 都是 `total:0, ok:true, exit 0`；对照 `-----BEGIN RSA PRIVATE KEY-----`、`ghp_…`、`AKIA…` 都命中 `exit 1`；`github_pat_…`（GitHub fine-grained PAT）也 `exit 0` 未命中 [V]
+- 假设：无
+- 预期收益：录制里出现现代格式私钥（OpenSSH / EC / 加密 PEM）或 fine-grained PAT 时 `scan` 会和 RSA 一样命中并 exit 1，不再对含私钥的文件报 `ok:true`；消掉“`scan` 通过 = 无密钥”的假保证
+- 做法：在 `secrets.mbt` 的 private-key 判断改为识别任意 `-----BEGIN … PRIVATE KEY-----`（至少覆盖 RSA/EC/DSA/OPENSSH/ENCRYPTED/PKCS#8，sample 仍写 `-----BEGIN ... PRIVATE KEY-----`）；在 `ghp_` 分支旁补现代 GitHub token 前缀 `github_pat_`、`gho_`、`ghu_`、`ghs_`、`ghr_`（后缀允许字母/数字/下划线，长度阈值与 `ghp_` 一致，rule 沿用 `github-token`）；`secrets_test.mbt` 补对应断言；RF-23 行写明覆盖的 PEM 头与 GitHub 前缀
+- 涉及文件：src/core/model/secrets.mbt、src/core/model/secrets_test.mbt、docs/03-spec/recording-format.md（RF-23 行）
+- 验收：当 `scan <unit> --json` 的夹具 `expect.stdout` 含 `-----BEGIN OPENSSH PRIVATE KEY-----`、`-----BEGIN EC PRIVATE KEY-----`、`-----BEGIN ENCRYPTED PRIVATE KEY-----` 时各返回 exit 1 且 `findings[0].rule == "private-key"`；含 `github_pat_` 后跟 ≥40 个字母/数字/下划线的夹具返回 exit 1 且 `rule == "github-token"`；现有 `secrets_test.mbt` 各用例（含“普通录制文本零命中”“单词内部前缀不误报”）继续通过；`moon test --target js && moon test --target native` 全绿；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 不做什么：不放宽或删除任何已有限定（词边界、hex-40 截断、`contract.json` 例外）；不改 `scan` 的退出码与 `scan@1` schema；不改 `scan_unit_paths` 的扫描范围；不改 `selftest`、`gate` 或判定规则
+- 不能变的行为：既有五类规则的 rule 名与 sample 文案不变（`private-key`/`openai-key`/`aws-access-key`/`github-token`/`hex-40`）；`secrets_test.mbt` 第 32 行的“普通录制文本不得误报”与第 46 行的“单词内部前缀不得误报”断言继续成立；`scan` 无命中 exit 0、有命中 exit 1 不变
+- 风险和回滚：只改纯函数扫描规则与规格一行；别把普通文本里出现的 `PRIVATE KEY-----` 字样误判（补一条反例测试）；回滚合并提交即可

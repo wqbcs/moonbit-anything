@@ -157,3 +157,18 @@
 - 审查：CORE-013 触及判定高风险区，按同会话非独立评审核对；无阻断意见。
 - 本机提示：本轮门禁中“静态检查（快）”耗时 1311 秒（平时约 6.6 秒），机器负载异常；5 条门禁仍全部通过。
 - 信号：REPLAN
+
+### 2026-12-25 · 增量规划 · session 6
+
+- 触发：执行侧 session 5 结束后信号 `REPLAN`（待做 0 条；已扫视角：质量维度、用户旅程、失败模式预演、新贡献者体验、内容和文案、可观测和运维、数据完整性）。
+- 体检：`validate --drift` → “文档体检：没有要处理的”；配置模式=增量，冻结窗口=无。
+- 本轮视角：“安全和隐私”。证据：
+  - `src/core/model/secrets.mbt` 的 private-key 分支只判 `BEGIN RSA PRIVATE KEY` / `BEGIN PRIVATE KEY`；实测 scratch 夹具（`scan <unit> --json`）`---BEGIN OPENSSH PRIVATE KEY---`、`---BEGIN EC PRIVATE KEY---`、`---BEGIN ENCRYPTED PRIVATE KEY---` 与 `github_pat_…` 都是 `total:0, ok:true, exit 0`，对照 `BEGIN RSA PRIVATE KEY`、`ghp_…`、`AKIA…` 命中 exit 1；RF-23（`docs/03-spec/recording-format.md:151`）承诺的是「PEM 私钥头」→ 登记 **CORE-014**（P0/S/修复，含现代 GitHub token 前缀）。
+  - 无问题的：HTTP 代理与端口回放只绑 `127.0.0.1`（`src/core/harness/replay.mbt:809-823`）；`--diagnose` 的 env 字段只有存在性布尔；`scan` 不扫 `contract.json` 是有意取舍（RF-23 / CS-80）；`scan_unit_paths` 覆盖录制/观测/证据文件与端口源目录。
+- 新增任务：CORE-014 1 条（P0/S/修复/D0）；更新 SWEEPS（安全和隐私→2026-12-25，1 条）、MATRIX（+1 对象共 22，有任务 14）、research/self.md 末尾追加本轮更新。待做 1 条 → 信号 CONTINUE。
+- 六个问题（增量模式只答一遍）：① 定位不变（把程序行为搬到 MoonBit 端口并用 gate 证明未变）；② 核心价值与三条绝不可破不变，本条任务正是守住第 3 条「不泄露用户数据与凭据」；③ 当前方向的问题：`scan` 在常见私钥格式上给出 `ok:true`，属于假保证 → CORE-014；④ 低价值打磨陷阱：不加新命令、不扩样例数量、不重写带日期的历史快照；⑤ 过度设计：只改纯函数匹配并补断言，不引入依赖或规则引擎；⑥ 漏了什么：视角“多端一致性”“看不见的内容”仍未扫。
+- 反直觉想法：① 改用高熵/通用检测 → 淘汰（误报高，违背 RF-23「高精度、宁漏勿误」）；② 用 `PRIVATE KEY-----` 一次性覆盖所有 PEM 头 → 采纳（CORE-014 做法，并补一条反例测试）；③ 让 `record` 写盘前自动跑 `scan` 并拒绝含密钥的录制 → 实验（先不排任务，会改变 record 契约，等有证据再议）；④ CI 对 examples 跑 `scan` → 淘汰（已有 `scan clean fixtures` 步骤）。
+- 增量对抗审查（非独立，沿用同会话降级）：CORE-014 验收限定为“夹具内容命中 + rule 名 + 既有反例仍通过”，避免宽泛正则蒙过验收；不做什么里点名不改 `scan` 退出码/`scan@1` schema/扫描范围。无阻断意见。
+- 交规划侧事项：无。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 14 条；todo 1，done 12，blocked 0，frozen 1；可做 1 条；优先级 P0 1、P1 4、P2 8、P3 1；体量 S 13、M 1、L 0；S 占 93%；结果：0 问题。
+- 信号：CONTINUE（待做 1 条：CORE-014）。
