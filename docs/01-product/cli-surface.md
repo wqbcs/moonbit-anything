@@ -380,16 +380,16 @@ moonbit-anything info [<unit>] [--dir <dir>] [--root <dir>] [--json]
 
 ### 3.1 预留能力族规格草案（v0.2+；`obligations`/`prove`/`setup`/`app replay`/`app record`/`go` 全部已实现，见 §2；W181 / CS-186…CS-188）
 
-对齐 rust-anything 的"全项目转换"能力（`setup` / `go` / 整应用 / 义务→证明链），记录**预留命令的实现前契约**：当前 CLI 仍按 §3 返回 `Usage`（2）；本表的形态/输入/输出/退出码为草案，解除保留须先在本节落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并移出 §3 列表，再改代码（CS-186）。接口草案与扩展纪律见 `docs/02-architecture/extending.md` §7；`prove` 的构建证据归属与 `proof@1` 的 `build` 字段见 ADR-0019。
+对齐 rust-anything 的"全项目转换"能力（`setup` / `go` / 整应用 / 义务→证明链），记录**预留命令的实现前契约**：本节各能力族已全部实现（见 §2），保留为实现前契约的设计记录；解除保留的流程为“先在本节落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并移出 §3 列表，再改代码与测试”（CS-186）。接口草案与扩展纪律见 `docs/02-architecture/extending.md` §7；`prove` 的构建证据归属与 `proof@1` 的 `build` 字段见 ADR-0019。
 
 | 命令 / 子命令 | 计划形态（草案） | 输入 | 输出 | 退出码（草案） | 前置依赖 |
 | --- | --- | --- | --- | --- | --- |
-| `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 24 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010；W220 / CS-209 落 `go` 实现前规格；W221 / CS-210 实现 `go` |
-| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | ADR-0020（session@1 + 动作 `entry` 字段；复用 harness/`proc_capture`；不做系统调用追踪/GUI/远程）、DR 扩展、ADR-0018 平台策略；W209 / CS-198 已落 `app replay` 实现前规格、W210 / CS-199 已实现 `app replay`（`app record` 仍保留）；W211 / CS-200 CI 步骤固化；W216 / CS-205 落 `app record` 实现前规格；W217 / CS-206 实现 `app record` |
+| `go` | 编排入口：按 `record →（可选 bridge）→ gate` 顺序调用既有子命令，任一步非零即停并原样透传退出码；最终裁决只能来自 `gate`，**禁止自造 pass** | unit、入口、各步透传选项 | 各步摘要 + 最终 `verdict`/`not_proven`（`report@1` 或分组口径） | 透传首个失败步骤的退出码（0/1/2/3/4） | 现有 25 个子命令作为积木、`gate` 证据口径、ADR-0009/ADR-0010；W220 / CS-209 落 `go` 实现前规格；W221 / CS-210 实现 `go` |
+| `app record` / `app replay` | 整应用录制与回放：多入口/多进程/多文件的会话级录制，复用 `recording.jsonl`/`observed.jsonl` 与 `harness` 回放器；会话级元数据走 RF 扩展 | 应用入口清单/端口/环境；回放入口或端口 | 会话录制目录 + 观测文件（schema 另立 `@1`） | 0 成功；1 分歧（回放比较）；2 Usage；3 Io/Toolchain；4 InvalidFormat | ADR-0020（session@1 + 动作 `entry` 字段；复用 harness/`proc_capture`；不做系统调用追踪/GUI/远程）、DR 扩展、ADR-0018 平台策略；W209 / CS-198 已落 `app replay` 实现前规格、W210 / CS-199 已实现 `app replay`；W211 / CS-200 CI 步骤固化；W216 / CS-205 落 `app record` 实现前规格；W217 / CS-206 实现 `app record` |
 
 | 规则 | 内容 |
 | --- | --- |
-| CS-186 | 保留命令当前契约与解除条件：`go`/`app *` 调用必须返回 `Usage`（2）且 stderr 含"未实现的子命令"与命令名（由 `is_reserved_command` 识别，区别于拼写错误的"未知子命令"）；不得写文件、不得启动子进程、不得发起网络；解除保留必须"先规格后代码"——先在 `cli-surface.md` §3.1 落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并把该命令移出 §3 保留列表，再改代码与测试 |
+| CS-186 | 保留命令当前契约与解除条件：`go`/`app *` 调用必须返回 `Usage`（2）且 stderr 含"未实现的子命令"与命令名（由 `is_reserved_command` 识别，区别于拼写错误的"未知子命令"）；不得写文件、不得启动子进程、不得发起网络；解除保留必须"先规格后代码"——先在 `cli-surface.md` §3.1 落实现规格（输入/输出/退出码/`not_proven` 口径/依赖 ADR）并把该命令移出 §3 保留列表，再改代码与测试；W221 / CS-210 起保留命令清零（`is_reserved_command` 与相应分支保留为未来预留，不再有实际保留命令） |
 | CS-187 | `obligations` 口径（W185 / CS-192 实现）：每条义务含 `id`/`surface`/`status`/`evidence`；`status` 封闭集为 `proven`/`unproven`/`excluded`；`proven` 必须能回指真实 `case_id` 或证据文件（同 CS-08 精神），无证据一律 `unproven`；只读取 unit 目录内已有产物（manifest/录制/observed/fuzz/contract/known-diffs），不对原程序/端口执行构建或回放、不发网络；`--json` schema 为 `moonbit-anything/obligations@1`（只增不改） |
 | CS-188 | `prove` 口径（W187 / CS-193 实现；ADR-0019）：`prove <unit> [--dir <dir>] [--root <dir>] [--target <js\|native>] [--port <port-dir>] [--strict] [--float-tolerance <n>] [--accept-known-diffs <n>] [--report <path>] [--json]`；声明端口包（`--port`/`manifest.port`）时复用 `gate_build_test`（`moon build --release` + `moon test`）作为 `build` 义务，未声明端口包固定 `not_proven`「端口构建/测试：未执行…」；不隐式回放端口程序、不发网络；`verdict=proven` 仅当契约已签名且校验通过、评估非 `fail`/`error`、`obligations` 无 `unproven`（含 `build`）且构建测试通过；否则 `not_proven`（硬失败/构建失败 `fail`）并在 `not_proven[]` 逐条列缺口；`proof@1` 在草案字段上增 `build:{checked,ok,target,detail?}`；退出码 0=`proven`、1=`not_proven`/`fail`、2=Usage、3=Io/Toolchain、4=InvalidFormat |
 
