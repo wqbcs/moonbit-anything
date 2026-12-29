@@ -519,19 +519,31 @@ pub fn evaluate(
     None => ()
   }
   // MF-11 / CS-55：manifest.toolchain.moon 与当前工具链不一致 → 只告警（warning + not_proven）
+  // CORE-013：当前版本探测失败（unknown / 空）时无法比较，不得下"不一致"的结论
   match manifest_moon_version {
     Some(manifest_moon) =>
       if manifest_moon != "" && manifest_moon != moon_version {
-        let message = "manifest.toolchain.moon 与当前工具链不一致（manifest=" +
-          manifest_moon +
-          ", current=" +
-          moon_version +
-          "；只告警；MF-11）"
-        not_proven_lines.push(message)
-        let warning : Map[String, Json] = Map([])
-        warning["code"] = Json::string("toolchain-mismatch")
-        warning["message"] = Json::string(message)
-        warnings.push(Json::object(warning))
+        if moon_version == "unknown" || moon_version == "" {
+          let message = "当前工具链版本无法探测（current=unknown），未比较 manifest.toolchain.moon=" +
+            manifest_moon +
+            "（只告警；MF-11）"
+          not_proven_lines.push(message)
+          let warning : Map[String, Json] = Map([])
+          warning["code"] = Json::string("toolchain-unknown")
+          warning["message"] = Json::string(message)
+          warnings.push(Json::object(warning))
+        } else {
+          let message = "manifest.toolchain.moon 与当前工具链不一致（manifest=" +
+            manifest_moon +
+            ", current=" +
+            moon_version +
+            "；只告警；MF-11）"
+          not_proven_lines.push(message)
+          let warning : Map[String, Json] = Map([])
+          warning["code"] = Json::string("toolchain-mismatch")
+          warning["message"] = Json::string(message)
+          warnings.push(Json::object(warning))
+        }
       }
     None => ()
   }
