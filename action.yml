@@ -9,7 +9,7 @@ runs:
   steps:
     - uses: hustcer/setup-moonbit@v1
       with:
-        version: 0.1.20261207
+        version: 0.1.20261218
     - name: Build moonbit-anything
       shell: bash
       run: |
