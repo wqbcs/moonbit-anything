@@ -21,6 +21,9 @@ jobs:
         with:
           version: 0.1.20261218
 
+      - name: Dev-loop planning validate
+        run: node docs/roadmap/tools/validate.mjs docs/roadmap
+
       - name: Toolchain evidence
         run: moon version --all
 
