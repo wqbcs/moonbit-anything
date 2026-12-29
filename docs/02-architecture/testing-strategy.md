@@ -35,11 +35,15 @@
 ### L2 集成（fixtures）
 | fixture | 覆盖点 |
 | --- | --- |
-| `examples/hello-cli/` | 最小闭环：argv、stdout、退出码 |
-| `examples/stateful/` | `ctor`/`method`/`handle`（RF-27…RF-29） |
-| `examples/http-crud/` | 代理录制、`$PORT` 占位、头部归一化（RF-17…RF-19/RF-31） |
-| `examples/error-paths/` | 错误映射（VR-06…VR-08）、`error-missing` |
-| `examples/files-sideeffect/` | `watch_files` 白名单（MF-09 + RF-16） |
+| `examples/hello/` | 最小闭环：argv、stdout、退出码（js target，期望 `pass`、退出码 0） |
+| `examples/hello-fail/` | 同一录制 + 失败端口：期望 `fail`（退出码 1） |
+| `examples/stateful/` | `ctor`/`method`/`handle`（RF-27…RF-29）；MoonBit native 状态端口 `port-moonbit/` |
+| `examples/http-crud/` | 代理录制、`$PORT` 占位、头部归一化（RF-17…RF-19/RF-31）；MoonBit HTTP 端口 `port/` |
+| `examples/fuzz/` | 变异计划与 `fuzz.json`（双侧运行，行为不一致 → `fail`） |
+| `examples/text/` | TS 导出面 → `bridge --ir` 骨架，生成物可编译 |
+| `examples/js-semantics/` | JS 语义陷阱 10 个用例（Node oracle ↔ MoonBit native 端口；反例 `port-wrong.js`） |
+| `examples/from-tests/` | 外部 `node:test` 测试 → seed JSONL → `inputs` → `input-set@1` → `record --inputs` |
+| `examples/app-session/` | 多入口 `session@1` 会话：`app replay` 顺序回放并合并 observed |
 
 | 规则 | 内容 |
 | --- | --- |
@@ -47,7 +51,7 @@
 | TS-06 | fixture 的录制必须由 `record` 命令生成，不得手写"看起来对"的 JSONL |
 
 ### L3 selftest
-- 8 个 tactic：`hardcode` / `ignore-error` / `loose-exit` / `truncate` / `skip-sideeffect` / `fallback` / `tamper-record` / `loose-http`
+- 17 个 tactic：`hardcode` / `ignore-error` / `loose-exit` / `truncate` / `skip-sideeffect` / `fallback` / `tamper-record` / `loose-http` / `extra-sideeffect` / `swapped-cases` / `missing-case` / `extra-case` / `unaccepted-exemption` / `tamper-fuzz` / `tamper-known-diffs` / `cross-target` / `fake-proven`（`selftest --only` 列出的全集）
 - 每个 tactic：植入 → 断言 `diff` 非 0 或 `gate` fail → 断言报告里出现对应 `kind`/`warnings`
 - 反向：正确端口必须 pass（否则 selftest 会"宁杀错不放过"而失去意义）
 
@@ -63,12 +67,10 @@
 
 | job | 内容 | 触发 |
 | --- | --- | --- |
-| `check` | `moon check --target js` + `--target native` | 每次 push |
-| `test-fast` | `moon test --target js`（L0/L1） | 每次 push |
-| `test-native` | `moon test --target native`（L0 抽样 + L2/L3） | 每次 push |
-| `cli-e2e` | 对 `examples/hello`（期望 0）与 `examples/hello-fail`（期望 1）跑真实 CLI，另跑 `selftest` | 每次 push（ubuntu + native） |
-| `matrix-os` | Linux x64 / macOS arm64 / Windows x64（Windows 允许 `continue-on-error`，见 R-18） | 每周 + release |
-| `release` | `moon bundle --all` + 组件 C7 产物 | tag |
+| `check-test` | 规划校验（`validate.mjs`）、`moon version --all`、`moon check --deny-warn --target js/native`、`moon test --target js` 与 `--target native` | push（所有分支）与 PR |
+| `fmt` | `moon fmt --check` | push 与 PR |
+| `cli-e2e` | 真实 CLI 端到端断言集：`examples/hello`（期望 0）、`hello-fail`（期望 1）、`stateful`、`http-crud`、`js-semantics`、`from-tests`、`app-session`，以及 `selftest`、`obligations`/`prove`、`go`、`app replay`/`record`、`gate --target all`、`trace` 自检、examples 索引一致性等 | push 与 PR（ubuntu-latest） |
+| `platform-matrix` | `platform <os> (<target>)`：ubuntu/macos/windows-latest × js/native 的 check、test 与 CLI 冒烟；`continue-on-error` 仅 Windows × native（实验，见 R-18） | push 与 PR |
 
 | 规则 | 内容 |
 | --- | --- |
@@ -88,7 +90,7 @@
 ## 5. 待补（M1 前）
 
 - [x] `kind=timeout` 已补进 `verdict-rules.md` §2（VR-14 直接 fail）
-- [x] `examples/hello` 与 `examples/hello-fail`（合成数据，含 README）已完成；`stateful`/`http-crud`/`error-paths`/`files-sideeffect` 待补
+- [x] 样例已补齐到 9 个（hello、hello-fail、stateful、http-crud、fuzz、text、js-semantics、from-tests、app-session，见 `examples/README.md`）；早期计划里两个未落地的样例场景（错误路径、文件副作用）没有单独立目录，相关覆盖改由 `examples/hello-fail` 与 CI 的 `watch_files`/失败路径步骤承担
 - [x] `mooniface` 多包输出汇总行语义：W230 在仓库（多包工程）实测 `moon test --target js` 输出仅 1 条汇总行（`Total tests: 505, passed: 505, failed: 0.`，位于末尾）；解析器取各自汇总最后一条与当前工具链一致
 - [x] CI 文件落地（`.github/workflows/ci.yml`；W229 复核：含 check/test/fmt、cli-e2e、platform-matrix、setup/obligations/prove、app replay/record、go、selftest、trace 等步骤）
 - [x] 平台层 fake 边界（W230 对账）：`model/platform.mbt` 只抽象 `FileSystem`（内存 fake 供 `run_test`/`run_unit` 等纯函数测试）；进程/HTTP 不走该 fake，分别由 `harness/replay_js.mbt`（js 桩报 Toolchain）、`proc_capture_test`/`harness/replay_test`（native 真实进程，无 node 则跳过）与 `http_replay_test`/`http_proxy_test` 覆盖
