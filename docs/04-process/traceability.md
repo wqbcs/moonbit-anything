@@ -26,7 +26,7 @@
 
 ## 3. 覆盖统计（M1 起自动生成）
 
-> 当前口径（2026-12-25 复核，以 `moon run --target native cmd/moonbit-anything -- trace --root . --check` 为准）：`tests=509`、`files=89`、`rules=586`、`mentioned=394`、`untraced=192`、`docs=78`；`dangling_rules=0`、`dangling_test_files=0`、`missing_from_index=0`、`missing_status=0`、`index_dangling_links=0`。
+> 当前口径（2026-12-26 复核，以 `moon run --target native cmd/moonbit-anything -- trace --root . --check` 为准）：`tests=511`、`files=89`、`rules=586`、`mentioned=394`、`untraced=192`、`docs=80`；`dangling_rules=0`、`dangling_test_files=0`、`missing_from_index=0`、`missing_status=0`、`index_dangling_links=0`。
 >
 > 下表是 2026-12-22 的前缀维度手工基线（尚未自动化），保留用于对照；逐条实现↔测试映射见 §3.1 与 `status-audit.md`。
 
@@ -369,7 +369,7 @@
 > 统计口径：`已测` = 有**直接断言该规则**的测试；标「部分」的条目只覆盖规则的子集（例如尚未实现完整子集的规则），
 > 不得在里程碑验收时算作完成。
 
-合计：**506 个共享测试**（js 506/506、native 526/526；差异来自平台专属 `#cfg` 用例：native-only 18 个 = `platform_native_test` 2 + `proc_capture_test` 真实进程 1 + `harness/replay_test` stateful 协议错位 1 + HTTP 回放 1 + stateful 计划回放（DR-32）1 + watch_files 文件副作用（CS-66）1 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-25 复核：js 506/506、native 526/526；静态统计（`trace`）tests=509 files=89、rules=586、mentioned=394、untraced=192、dangling_rules=0、dangling_test_files=0、docs=79（missing_from_index=0/missing_status=0/index_dangling_links=0）。
+合计：**507 个共享测试**（js 508/508、native 528/528；差异来自平台专属用例：native-only 21 个 = `platform_native_test` 2 + `proc_capture_test` 2 + `harness/replay_test` 6 + `examples/js-semantics/port/port_wbtest.mbt` 8（仅 native 端口包）+ `examples/from-tests/port/port_wbtest.mbt` 1 + `examples/stateful/port-moonbit/port_wbtest.mbt` 2；js-only 1 个 = `platform_js_test` 1）。2026-12-26 复核：js 508/508、native 528/528；静态统计（`trace`）tests=511 files=89、rules=586、mentioned=394、untraced=192、dangling_rules=0、dangling_test_files=0、docs=80（missing_from_index=0/missing_status=0/index_dangling_links=0）。
 
 > 已知未覆盖的历史条目：RF-14 二进制/base64 策略已由 C4 `src/core/proc_capture`（IP-16）落地并实现（`proc_capture_test.mbt` + `replay_test.mbt`）；`parse_actions` 的 RF-28/RF-30 校验已在 `action.mbt`/`sentinel.mbt` 实现。
 
