@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 11,
-  "completed": 16,
-  "last_good": "608cfca",
-  "updated": "2026-12-26T03:30:00Z",
+  "signal": "REPLAN",
+  "session": 12,
+  "completed": 17,
+  "last_good": "685a186",
+  "updated": "2026-12-26T04:10:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 11 增量规划（DONE 后重开检查，收尾/内容和文案镜头）：发现 docs/05-roadmap/milestones.md 首屏写“M3 进行中（1 项验收未勾选）；M4/M5 未开始”但全文件无未勾选验收、M4/M5 交付项已落地、证据行仍是 506/526 → 新增 CORE-018（P2/S/收尾）；信号由 DONE 改回 CONTINUE，待做 1 条"
+  "note": "session 10 完成 CORE-018（milestones.md 首屏改为 M0–M3 已完成、M4 交付项已落地、M5 子命令已实现而 moon prove 未验证，证据行 508/528；contest-fit.md:16/79 同步）；全套门禁在 685a186 通过；10 个视角均已扫过且待做 0 条 → 交规划侧；余下人工队列 H-01~H-04 与冻结 CORE-006"
 }
