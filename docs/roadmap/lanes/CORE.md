@@ -180,3 +180,14 @@
 - 不做什么：不删除“真实进程 stdout 捕获”与“启动失败（不存在的程序）”两个场景的覆盖；不把测试改成无条件跳过；不改 `@proc_capture` 产品代码语义或超时策略；不放宽门禁
 - 不能变的行为：`captured_stream_info`、`minimal_env` 等其余 4 则测试与 `proc_capture` 公开 API 行为不变；gate 失败路径仍 fail-closed
 - 风险和回滚：只改测试文件；若换被测程序方案不可行，退回“提高超时 + 加诊断”方案；回滚合并提交即可
+
+### CORE-017 同步 traceability 的“当前口径”统计与测试合计行
+
+- 证据：`docs/04-process/traceability.md:29` 写“当前口径（2026-12-25 复核…）：`tests=509`、`files=89`、`rules=586`、`mentioned=394`、`untraced=192`、`docs=78`”，而 CORE-014 新增 2 则测试、本轮新增合回报告后 `trace --root . --check` 现为 `tests=511`、`docs=80`；`:372` 的合计行写“共享 506 个测试（js 506/506、native 526/526）”与 native-only 18 个，现为 js 508/508、native 528/528（README 已由 CORE-015 同步，规划侧 CONFIG/NORTH-STAR 已在 session 7 同步）[V]
+- 假设：无
+- 预期收益：traceability 的“当前口径”与实际 `trace` 输出一致，评审者不会再误判为统计漂移或测试被删
+- 做法：用 `moon run --target native cmd/moonbit-anything -- trace --root . --check` 的最新输出更新第 29 行的数字与日期；第 372 行合计改为当前 js/native 通过数与差额说明（native-only 用例数按实际重算，不凭印象）；历史 W 行与 `status-audit.md` 不动
+- 涉及文件：docs/04-process/traceability.md
+- 验收：当 `trace --root . --check` 输出里的 `tests` 与 `docs` 数字与 traceability.md 第 29 行一致；`rg -n "506/506|526/526" docs/04-process/traceability.md` 只命中带日期的历史 W 行；`rg -n "508/508" docs/04-process/traceability.md` 命中合计行；`trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 不做什么：不改历史 W 行、`docs/04-process/status-audit.md`、`docs/05-roadmap/improvement-plan.md`；不改 README / CONFIG（已同步）；不放宽 trace 检查
+- 风险和回滚：只改一份文档的数字；回滚合并提交即可

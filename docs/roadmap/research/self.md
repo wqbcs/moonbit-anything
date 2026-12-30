@@ -92,3 +92,9 @@
 - 视角“看不见的内容”：人读输出与 `--json` 都带着每条机器告警（实测 PATH 无 moon 时 `diff hello` 首行含「当前工具链版本无法探测（current=unknown）…」），没有被藏起来的项；10 个轮换视角至此全部扫过一轮。
 - 校基线（执行侧交接）：`moon test` js 508/508、native 528/528（CORE-014 新增 2 则测试）；`selftest --json` 17 类 tactic、17/17 rejected、`all_green=true`。已更新 CONFIG 门禁基线（508/528）与质量线（测试基线 508/528、可信通过 17/17、全链路补 1.7 分钟实测）、NORTH-STAR 假设 2/4 与指标行、MATRIX、本文件顶部的基线表。
 - 新增 CORE-015（P2/S/收尾）：`README.md:10` 的 506/506、526/526 同步为 508/508、528/528（README 属产品文档，交执行侧改）。待做 1 条 → 信号 CONTINUE。
+
+## 本轮更新（2026-12-26 增量规划 · session 8：合回检查）
+
+- 合回检查（触发条件：dev-loop 领先 main 63 个提交 > 50，且 P0 刚清零）：`merge-check` 无阻断项、可快进；报告 `R/reports/merge-back-2026-12-26.md`（已登记 docs/INDEX.md），人工队列新增 **H-04**（把 dev-loop 合回 main）。
+- 收尾镜头：`docs/04-process/traceability.md:29` 的当前口径仍写 `tests=509`/`docs=78`、`:372` 合计仍写 js 506/native 526，而现为 `tests=511`、`docs=80`、js 508/528 → 登记 **CORE-017**（P2/S/收尾）交执行侧同步。
+- 本轮后待做 1 条（CORE-017）→ 信号 CONTINUE；本地 AI 可做的事已接近清空（另剩 CORE-006 冻结与 H-01~H-04 人工队列）。

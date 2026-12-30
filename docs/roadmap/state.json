@@ -1,9 +1,9 @@
 {
-  "signal": "REPLAN",
+  "signal": "CONTINUE",
   "session": 9,
   "completed": 15,
   "last_good": "33e144e",
-  "updated": "2026-12-26T01:20:00Z",
+  "updated": "2026-12-26T02:10:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 8 完成 CORE-016（proc_capture 与 harness 的原生子进程测试改用轻量程序/加长超时并带诊断）；两包各连跑 3 次通过；全套门禁在 33e144e 通过；10 个视角均已扫过一轮且补给后待做 0 条 → 交规划侧决定再扫一轮还是收尾"
+  "note": "session 8 增量规划（合回检查 + 收尾）：merge-check 无阻断项（dev-loop 领先 main 63 个提交、可快进）→ 写 reports/merge-back-2026-12-26.md 与人工队列 H-04；收尾镜头登记 CORE-017（P2/S/收尾：traceability 当前口径 509/78 → 511/80、合计 506/526 → 508/528）；待做 1 条，下次从 CORE-017 开始"
 }

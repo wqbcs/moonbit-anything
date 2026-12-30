@@ -132,3 +132,4 @@
 | [2026-12-25-review.md](roadmap/reports/2026-12-25-review.md) | Approved | 对抗审查记录（非独立降级） |
 | [review.prompt.md](roadmap/reports/review.prompt.md) | Approved | 审查提示词备份（供新会话重跑） |
 | [2026-12-25-bridge-coverage.md](roadmap/reports/2026-12-25-bridge-coverage.md) | Approved | CORE-008 bridge --entry 真实风格夹具覆盖率验证（73.7% typed，登记 CORE-010） |
+| [merge-back-2026-12-26.md](roadmap/reports/merge-back-2026-12-26.md) | Approved | 合回检查报告：dev-loop → main 可快进（63 个提交，无阻断项），对应人工队列 H-04 |
