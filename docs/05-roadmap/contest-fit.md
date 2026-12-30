@@ -13,7 +13,7 @@
 | 4 | README 可复现：安装、构建、示例可跑 | [S-24] | ✅ 可跑（`diff hello`→0、`hello-fail`→1；2026-12-25 实测） |
 | 5 | CI 覆盖 `moon check` / `moon test` | [S-24] | ✅ `.github/workflows/ci.yml`（check/test js+native、fmt、cli-e2e） |
 | 6 | 至少一个可运行示例 | [S-24] | ✅ `examples/` 9 个（hello / hello-fail / text / stateful / http-crud / fuzz / js-semantics / from-tests / app-session） |
-| 7 | 核心路径有测试 | [S-24] | ✅ js 506/506、native 526/526（2026-12-25 复核） |
+| 7 | 核心路径有测试 | [S-24] | ✅ js 508/508、native 528/528（2026-12-26 复核） |
 | 8 | 具备发布到 mooncakes.io 的准备（`moon.mod` 的 username 用 GitHub 账号名） | [S-24] | ⚠️ `moon.mod` 已备（version / description / license / tags），`name` 仍为占位命名空间 |
 | 9 | 提交本地分支提交数 ≤10 视为高风险；价值看 2026-04-29 之后的开发工作 | [S-24] | ✅ 已有 `.git` 与按 `docs:` / `spec:` / `feat:` 分提交的历史（提交数远超 10；2026-12-25 复核） |
 | 10 | 申报书：Markdown ≤30 行或 PDF ≤1 页，含仓库链接、名称、摘要、方向、场景、核心功能、实施计划、预期交付物、原创/移植说明 | [S-24] | ❌ 未撰写（骨架已备，见 §4） |
@@ -76,4 +76,4 @@
 | 4 | CI（`hustcer/setup-moonbit@v1` + check/test + fmt） | ✅ 已落 `.github/workflows/ci.yml` |
 | 5 | `moon.mod` 用真实 GitHub 用户名做 namespace | ⚠️ 当前占位 `moonbit-anything/moonbit-anything` |
 | 6 | README 增"参考范围与独立贡献" | ✅ 已有（§与既有项目的关系） |
-| 7 | M1 拆成可提交小步 | ✅ M0–M2 已落地（核心包 + CLI + 驱动 + 6 样例 + CI）；M3 进行中 |
+| 7 | M1 拆成可提交小步 | ✅ M0–M3 已落地（核心包 + CLI + 驱动 + 9 样例 + CI；M3 两条验收均已勾选，见 `milestones.md` 首屏状态） |
