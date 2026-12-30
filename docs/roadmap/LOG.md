@@ -277,3 +277,15 @@
 - 增量对抗审查（非独立，沿用同会话降级）：CORE-018 验收用“全文件无 `- [ ]`”“无‘进行中/未勾选’字样”“508/528 命中首屏、506/526 不再命中首屏”三条可执行判据，并禁止改验收条目本身；不做什么点名不动历史记录与代码。无阻断意见。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 1，done 16，blocked 0，frozen 1；优先级 P0 1、P1 5、P2 11、P3 1；体量 S 17、M 1、L 0；结果：0 问题。
 - 信号：CONTINUE（待做 1 条：CORE-018）。
+
+- 2026-12-26 · CORE-018 · 完成：`docs/05-roadmap/milestones.md` 首屏改为 2026-12-26 复核——M0–M3 已完成（M3 两条验收均已勾选）、M4 的交付项已落地（`examples/stateful`、`examples/http-crud`、`examples/app-session`、`examples/fuzz`）、M5 的 `contract`/`prove`/`bench` 子命令已实现而 `moon prove`/Why3 实验未验证、M4/M5 没有单独定义验收门槛；`:86` 标题改“M3 — bridge + agent 集成——已完成”；`:7` 证据行测试数改 js 508/508、native 528/528；`docs/05-roadmap/contest-fit.md:16` 测试数改 508/528、`:79` 改“M0–M3 已落地（9 样例）”。验收：`rg "\[ \]"` 无输出、`rg "进行中|未勾选"` 两文件均无输出、`rg "508/508"` 命中里程碑第 7 行、`rg "506/506|526/526"` 两文件均无输出；`trace --root . --check` exit 0；gate --affected 5 条全通过。
+
+### 2026-12-26 · 执行 · session 10
+
+- 完成：CORE-018
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 补给：10 个轮换视角都已用过，SWEEPS 没有未用视角；待做 0 条 → 信号 `REPLAN`。
+- 剩余：人工队列 H-01（发布）、H-02（远端 CI）、H-03（OSC 规则确认）、H-04（合回 main，报告 `docs/roadmap/reports/merge-back-2026-12-26.md`）；CORE-006 冻结。
+- 信号：REPLAN
