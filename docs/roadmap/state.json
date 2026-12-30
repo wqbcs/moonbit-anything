@@ -3,7 +3,7 @@
   "session": 12,
   "completed": 17,
   "last_good": "685a186",
-  "updated": "2026-12-26T05:40:00Z",
+  "updated": "2026-12-26T06:10:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 13 复核（DONE 后）：在 535dadc 刷新证据——moon build --target native/js --release 均 exit 0，release 二进制冒烟 diff hello 0 / hello-fail 1 / contract ok / selftest 17/17 rejected；H-04 与 merge-back 报告补记提交数（当时 63、现 76）与 last_good 685a186；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
+  "note": "session 14 复核（DONE 后）：审查 skills/ 与 action.yml 无陈旧引用；H-01 发布准备用 moon publish --dry-run 复核——本地打包与解包校验 Check passed，仅被 403 User mismatch（name 与登录账号不一致）与 repository 为空拦住，据此改写 HUMAN-QUEUE H-01 的第一动作、并把 H-04 核对命令同步为 685a186；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
 }

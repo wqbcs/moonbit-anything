@@ -315,3 +315,13 @@
 - 本轮没有找到通过价值测试的新任务（0 条）→ 信号维持 `DONE`；剩余仍只有人工队列 H-01~H-04 与冻结的 CORE-006。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 增量规划 · session 14（DONE 后：H-01 发布准备复核）
+
+- 触发：用户再次说“推进项目”，`state.json` 仍是 `DONE`。
+- 顺手审查：`skills/`（README + 3 个 SKILL.md）与 `action.yml` 没有陈旧引用（`mba` 别名、`replay`/`reduce`/`contract` 内建、`--allow-fallback` 未接线、不再有 `driver.mjs`、`scan` 脱敏步骤都写对了；`action.yml` 用 `0.1.20261218` 与 `--target native --release` 产物路径一致）。
+- H-01 可逆准备复核（`moon publish --dry-run`，2026-12-26）：`Warning: 'repository' field is not set or empty in module manifest`；随后打包 zip、解包到 `_build/publish/verify/...` 并 `moon check` → `Check passed`；最后被服务端拦住：`403 Forbidden, detail: User mismatch: The username in the module config file (moonbit-anything) does not match the authenticated user's username (...)`。结论：① 打包本身可通过；② 本机已有 mooncakes 登录态；③ 只差把 `moon.mod` 的 `name` 换成已登录账号的用户名、并补 `repository`（用户名/仓库 URL 是人的公开身份，未写进仓库；发布 `moon publish` 仍是人做的 D2）。工作区在 dry-run 后仍干净（`_build/publish` 被忽略）。
+- 更新：`R/HUMAN-QUEUE.md` 的 H-01 第一动作/默认建议按实测改写（先用 dry-run 看 403 指出的账号再改 `name` 与 `repository`）；H-04 的核对命令从 `33e144e` 同步为 `685a186`（与 merge-back 报告补记一致）。
+- 本轮仍无本地可做任务（0 条）→ 信号维持 `DONE`。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE
