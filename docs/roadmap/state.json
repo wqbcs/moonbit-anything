@@ -3,7 +3,7 @@
   "session": 12,
   "completed": 17,
   "last_good": "685a186",
-  "updated": "2026-12-26T06:10:00Z",
+  "updated": "2026-12-26T06:40:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 14 复核（DONE 后）：审查 skills/ 与 action.yml 无陈旧引用；H-01 发布准备用 moon publish --dry-run 复核——本地打包与解包校验 Check passed，仅被 403 User mismatch（name 与登录账号不一致）与 repository 为空拦住，据此改写 HUMAN-QUEUE H-01 的第一动作、并把 H-04 核对命令同步为 685a186；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
+  "note": "session 15 复核（DONE 后）：在 8f659b3 上重跑 README 从零流程（record 3 动作 → bridge 4 文件 → 端口 release 构建 exit 0 → replay 3 动作 → diff pass 3/3 → gate pass 且 not_proven 不含“端口构建/测试：未执行”），CLI 六步约 4 秒，全链路指标有新证据；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
 }

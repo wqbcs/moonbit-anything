@@ -325,3 +325,19 @@
 - 本轮仍无本地可做任务（0 条）→ 信号维持 `DONE`。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 增量规划 · session 15（DONE 后：全链路端到端复跑）
+
+- 触发：用户再次说“推进项目”，`state.json` 仍是 `DONE`。
+- 做了什么：按 NORTH-STAR 的“全链路：从零创建一个端口并通过 gate”指标，用当前 HEAD（`8f659b3`）在新 scratch 目录 `m3flow/` 把 README 的从零流程重跑了一遍（复用上次 m3-trial 的原程序 `original.mjs`、输入集 `input-set.json` 与端口实现，只重跑工具链步骤，入口用 release 二进制 + `MBT_ANY_MOON_VERSION=0.1.20261218`）：
+  - `record m3-trial --inputs … --entry original.mjs --observed … --target native --pin-clock …` → `captured 3 action(s)`，写出 recording/manifest/contract；
+  - `bridge m3-trial --dir … --out skeleton --force` → `wrote 4 file(s)`；
+  - `moon build --target native --release <port>` → exit 0；
+  - `replay recording.jsonl --entry <port exe> --out observed.jsonl` → `wrote 3 action(s)`；
+  - `diff m3-trial --dir …` → `verdict=pass cases=3 matched=3 diff=0`，exit 0；
+  - `gate m3-trial --dir … --port <port>` → `verdict=pass`，exit 0，`not_proven` 里没有“端口构建/测试：未执行”（说明 build/test 证据确实跑到了）。
+  - CLI 六步合计约 4 秒（不含端口编译）；与 CORE-003 记的 1.7 分钟 / 30 分钟门槛相比余量充足。工作区仍干净（全部产物在 scratch）。
+- 结论：CORE-010（bridge 类型推断）、CORE-011（manifest/contract 重签）、CORE-013（MF-11 文案）、CORE-014（scan）这些改动之后，从零录制的完整链路仍然跑通；北极星核心指标有 2026-12-26 的新证据。
+- 本轮没有找到通过价值测试的新任务（0 条）→ 信号维持 `DONE`。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE
