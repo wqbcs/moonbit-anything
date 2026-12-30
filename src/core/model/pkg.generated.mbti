@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonbit-anything/moonbit-anything/src/core/model"
+package "wqbcs/moonbit-anything/src/core/model"
 
 import {
   "moonbitlang/core/json",

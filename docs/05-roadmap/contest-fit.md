@@ -74,6 +74,6 @@
 | 2 | 根 `LICENSE`（Apache-2.0）+ `NOTICE`（列上游参考） | ✅ 已落（LICENSE 为短声明，发布前替换为全文） |
 | 3 | `.gitattributes`（LF 统一） | ✅ 已落 |
 | 4 | CI（`hustcer/setup-moonbit@v1` + check/test + fmt） | ✅ 已落 `.github/workflows/ci.yml` |
-| 5 | `moon.mod` 用真实 GitHub 用户名做 namespace | ⚠️ 当前占位 `moonbit-anything/moonbit-anything` |
+| 5 | `moon.mod` 用真实 GitHub 用户名做 namespace | ✅ `wqbcs/moonbit-anything`（2026-12-26 写入 moon.mod；`repository = https://github.com/wqbcs/moonbit-anything`；`moon publish --dry-run` 返回 `202 Accepted`） |
 | 6 | README 增"参考范围与独立贡献" | ✅ 已有（§与既有项目的关系） |
 | 7 | M1 拆成可提交小步 | ✅ M0–M3 已落地（核心包 + CLI + 驱动 + 9 样例 + CI；M3 两条验收均已勾选，见 `milestones.md` 首屏状态） |

@@ -382,3 +382,12 @@
 - 对 R 的影响：`R/HUMAN-QUEUE.md`（移 H-04、更新 H-02 前置、已处理记两条）；其余不变；本地可做任务仍 0 条 → 信号维持 `DONE`。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 执行 · session 20（用户指示：写入 moon.mod 的 name/repository，完成 H-01 准备）
+
+- 触发：用户明确指示“把 `moon.mod` 的 name 改成 `wqbcs/moonbit-anything`，repository 填 `https://github.com/wqbcs/moonbit-anything`”。
+- 改动：`moon.mod` 的 `name` = `wqbcs/moonbit-anything`、`repository` = `https://github.com/wqbcs/moonbit-anything`、文件头注释更新；模块改名后同步包内引用：`cmd/moonbit-anything/moon.pkg`（3 处）与 `src/core/harness/moon.pkg`（2 处）由 `moonbit-anything/moonbit-anything/…` 改为 `wqbcs/moonbit-anything/…`；`moon check` 重新生成 7 个 `pkg.generated.mbti`（包路径头同步）。文档：`docs/05-roadmap/contest-fit.md:77` 从“⚠️ 当前占位”改为“✅ `wqbcs/moonbit-anything`（2026-12-26 写入，dry-run 202 Accepted）”；`R/HUMAN-QUEUE.md` 的 H-01 行改为“只剩 `moon publish`”。
+- 验证：`moon check --target js --deny-warn` 与 `--target native --deny-warn` exit 0；改动后整套门禁 5/5 通过（静态检查 / 测试（全） / 文档自检 / 规划校验 / 规范规则）；`moon publish --dry-run` → **`Server status: 202 Accepted`**（不再 403、不再报 repository 为空），本地打包 `wqbcs-moonbit-anything-0.0.1.zip` 并解包 `Check passed`。
+- 后续：`moon publish` 是 H-01 最后一个 D2 动作，留给人执行；`dev-loop` 现在在 `main`（`a4fb693`）之后新增了本次模块名/仓库改动，人可再按 `git switch main && git merge --ff-only dev-loop` 追平，或等 H-02 配好远端后一起推。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE

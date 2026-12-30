@@ -1,13 +1,13 @@
 // moonbit-anything 模块元数据（新格式，见 S-29）
-// 发布前必须把 name 的 namespace 改为自己的 mooncakes/GitHub 用户名（docs/05-roadmap/contest-fit.md §6）
+// namespace 与 repository 于 2026-12-26 按用户指示写入（wqbcs/moonbit-anything）
 
-name = "moonbit-anything/moonbit-anything"
+name = "wqbcs/moonbit-anything"
 
 version = "0.0.1"
 
 readme = "README.md"
 
-repository = ""
+repository = "https://github.com/wqbcs/moonbit-anything"
 
 license = "Apache-2.0"
 

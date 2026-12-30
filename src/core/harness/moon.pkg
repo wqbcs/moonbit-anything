@@ -1,10 +1,10 @@
 import {
-  "moonbit-anything/moonbit-anything/src/core/model",
+  "wqbcs/moonbit-anything/src/core/model",
 }
 
 #cfg(target="native")
 import {
-  "moonbit-anything/moonbit-anything/src/core/proc_capture",
+  "wqbcs/moonbit-anything/src/core/proc_capture",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/http",

@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "moonbit-anything/moonbit-anything/src/core/proc_capture"
+package "wqbcs/moonbit-anything/src/core/proc_capture"
 
 import {
   "moonbitlang/core/json",
