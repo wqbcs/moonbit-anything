@@ -1,10 +1,10 @@
 # 里程碑与验收门槛
 
-> 状态：Approved · 2026-12-22
+> 状态：Approved · 2026-12-26
 > 每个里程碑的"完成"定义见 `AGENTS.md` §4 与 `04-process/ddr.md` 阶段门。
 
-> **当前状态（2026-12-25 复核）**：M0 / M1 / M1.5 / M2 已完成；M3 进行中（1 项验收未勾选）；M4 / M5 未开始。
-> 证据：`moon test --target js` 506/506、`--target native` 526/526；`diff hello` → 0、`diff hello-fail` → 1、`selftest` 17/17 `rejected`（native 与 js 实测）；追踪见 `docs/04-process/traceability.md`。
+> **当前状态（2026-12-26 复核）**：M0 / M1 / M1.5 / M2 / M3 已完成（M3 两条验收均已勾选：CORE-003 从零实测、W152 skill 走查）；M4 的交付项（`--target native` 录制与回放、`app record`/`app replay`、`fuzz`）已落地（样例与 CI 证据见 `examples/stateful`、`examples/http-crud`、`examples/app-session`、`examples/fuzz`），M5 的 `contract`/`prove`/`bench` 子命令已实现，`moon prove`/Why3 实验未验证；M4/M5 没有单独定义验收门槛。
+> 证据：`moon test --target js` 508/508、`--target native` 528/528；`diff hello` → 0、`diff hello-fail` → 1、`selftest` 17/17 `rejected`（native 与 js 实测）；追踪见 `docs/04-process/traceability.md`。
 
 ## M0 — 文档基础设施——已完成
 
@@ -83,7 +83,7 @@ CI 覆盖 11 条端到端链路。
 - [x] 豁免 >20% 触发告警（报告 `warnings[exemption-ratio]` + `not_proven` 首行；`examples` 外的单测覆盖）
 - [x] 1,000 条动作的 gate < 60s（release 实测 260 ms 全匹配 / 214 ms 全不一致）
 
-## M3 — bridge + agent 集成（进行中）
+## M3 — bridge + agent 集成——已完成
 
 **目标**：让 AI agent 能在 gate 约束下干活。
 
