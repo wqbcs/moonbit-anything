@@ -27,3 +27,5 @@
    - 主分支包含 `last_good`：`git merge-base --is-ancestor 33e144e main`（应 exit 0；下次规划或检查点开头再确认一次，确认后把 H-04 移到人工队列的“已处理”）。
    - 在 `main` 上跑一次整套门禁：`node docs/roadmap/tools/gate.mjs docs/roadmap --retry`（或逐条 `moon fmt --check`、`moon check --target js --deny-warn`、`moon check --target native --deny-warn`、`moon test --target js`、`moon test --target native`、`moon run --target native cmd/moonbit-anything -- trace --root . --check`、`node docs/roadmap/tools/validate.mjs docs/roadmap`）。
    - 集成分支跟上主分支：快进合并后两边指向同一提交；若人改了合并方式产生新的合并提交，在 `dev-loop` 上 `git merge --ff-only main`，跟不上就记日志并排任务。
+
+> 补记（2026-12-26，追加）：本报告成文时为 63 个提交、`last_good` `33e144e`；之后又合入 CORE-017（`last_good` `608cfca`）与 CORE-018（`last_good` `685a186`），此刻 `git rev-list --count main..dev-loop` = 76，仍可快进、无阻断项；第 6 节的核对命令相应改为 `git merge-base --is-ancestor 685a186 main`。在 `535dadc` 上另做了两项复核：`moon build --target native --release` 与 `moon build --target js --release` 均 exit 0；用 release 二进制（`MBT_ANY_MOON_VERSION=0.1.20261218`）冒烟 `diff hello` exit 0 pass、`diff hello-fail` exit 1 fail、`contract hello` ok (2 file(s))、`selftest --json` all_green=true（17/17 rejected）。

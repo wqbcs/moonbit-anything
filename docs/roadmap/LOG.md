@@ -305,3 +305,13 @@
 - 重开条件（写进 state.json）：H-01/H-02/H-03/H-04 任一有结果；CORE-006 触发条件满足；仓库出现新证据（远端 CI 失败、发布/赛事要求变化、用户反馈）。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0，done 17，blocked 0，frozen 1；优先级 P0 1、P1 5、P2 11、P3 1；体量 S 17、M 1、L 0；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 增量规划 · session 13（DONE 后复核：刷新构建与冒烟证据）
+
+- 触发：用户再次说“推进项目”，`state.json` 仍是 `DONE`（session 12）。
+- 检查：git 干净、仍在 `dev-loop`；`dev-loop` 现领先 `main` 76 个提交（`main` 仍 `60b5bbe`、无 remote、人工队列“已处理”为空）；`validate --drift` 没有要处理的。
+- 刷新证据（本机 2026-12-26，HEAD `535dadc`）：`moon build --target native --release` exit 0（产出 CLI 与 4 个原生端口 exe：from-tests/http-crud/js-semantics/stateful）；`moon build --target js --release` exit 0（产出 `moonbit-anything.js`）；用 release 二进制在 `MBT_ANY_MOON_VERSION=0.1.20261218` 下冒烟：`diff hello` exit 0（`verdict=pass cases=1 matched=1`）、`diff hello-fail` exit 1（`verdict=fail`，`case c0001 kind=exit`）、`contract hello` → `contract: ok (2 file(s))`、`selftest --json` → `all_green=true`（17/17 rejected）。CONFIG 质量线“可复现构建”的证据由 W229/W235 刷新到本次 HEAD。
+- 账目修正：`R/HUMAN-QUEUE.md` H-04 的“63 个提交”改为“当时 63、现 76”；`R/reports/merge-back-2026-12-26.md` 末尾追加补记（76 个提交、`last_good` `685a186`、核对命令改 `git merge-base --is-ancestor 685a186 main`、含本轮 release build 与冒烟结果）。
+- 本轮没有找到通过价值测试的新任务（0 条）→ 信号维持 `DONE`；剩余仍只有人工队列 H-01~H-04 与冻结的 CORE-006。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE

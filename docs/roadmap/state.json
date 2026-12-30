@@ -3,7 +3,7 @@
   "session": 12,
   "completed": 17,
   "last_good": "685a186",
-  "updated": "2026-12-26T05:00:00Z",
+  "updated": "2026-12-26T05:40:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 12 增量规划：把剩余“当前状态/未勾选”逐个对完（ddr/contribution-charter 属流程模板，contest-fit 三条 `- [ ]` 属 H-03 人工确认），顺手把 docs/INDEX.md 最后更新改到 2026-12-26；本轮无新任务 → 信号 DONE。重开条件：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据（远端 CI 失败、发布/赛事要求变化、用户反馈）。"
+  "note": "session 13 复核（DONE 后）：在 535dadc 刷新证据——moon build --target native/js --release 均 exit 0，release 二进制冒烟 diff hello 0 / hello-fail 1 / contract ok / selftest 17/17 rejected；H-04 与 merge-back 报告补记提交数（当时 63、现 76）与 last_good 685a186；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
 }
