@@ -216,3 +216,15 @@
 - 信号：CONTINUE
 
 - 2026-12-25 · session 7 · 收尾整套门禁两次重跑才全过：第一次在 `src/core/harness/replay_test.mbt:322`（W176 stdin 占位符，spawn node，`timeout 20000`）假红，单独重跑 `moon test --target native -p src/core/harness` 6/6 通过；判定与 CORE-016 同根因，已把 CORE-016 的证据/涉及文件/验收扩到 harness 测试（标题保留原名以维持台账一致）。另修正 CORE-016 卡片字段名为“做法：”（第一版写成“做法（…）”，validate 报 P0/P1 卡缺“做法”）。整套门禁在 `7d37bd3` 5 条全通过。
+
+- 2026-12-26 · CORE-016 · 完成：`src/core/proc_capture/proc_capture_test.mbt` 的“C4 native run”不再 spawn `moon version`，改用 `probe_capture_command()`（Windows `cmd /C echo moon`、其它平台 `sh -c echo moon`，`#cfg(all(target="native", platform="windows"))` 分派），超时 30s→60s，失败分支用 `capture_outcome_detail` 打印捕获变体（completed / timed out / spawn failed）与 stdout/stderr 片段，不再有裸 `assert_true(false)`；`src/core/harness/replay_test.mbt` 的 W176 回放测试把 `timeout` 20000→60000，并在 stdout 缺 `in.txt` 时 `fail` 打印 observed 行前 240 字符。验收：`moon test --target native -p src/core/proc_capture` 连跑 3 次均 5/5、`-p src/core/harness` 连跑 3 次均 6/6；未新增测试函数（计数仍为 508/528）；gate --affected 5 条全通过。
+
+### 2026-12-26 · 执行 · session 8
+
+- 完成：CORE-016
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 补给：10 个轮换视角都已在 2026-12-25 各扫过一轮，SWEEPS 里没有未用过的视角可选，不重复凑数；待做 0 条 → 信号写 `REPLAN`，交规划侧决定再扫一轮还是收尾。
+- 备注：CORE-016 的修法走了卡片做法①（换成各平台自带轻量程序）并叠加诊断输出；两处原生测试都连跑 3 次通过，收尾整套门禁再确认一次。
+- 信号：REPLAN
