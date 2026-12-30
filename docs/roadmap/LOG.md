@@ -242,3 +242,15 @@
 - 交规划侧事项：无。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 17 条；todo 1，done 15，blocked 0，frozen 1；优先级 P0 1、P1 5、P2 10、P3 1；体量 S 16、M 1、L 0；结果：0 问题。
 - 信号：CONTINUE（待做 1 条：CORE-017）。
+
+- 2026-12-26 · CORE-017 · 完成：`docs/04-process/traceability.md:29` 的当前口径改为 2026-12-26 复核（`tests=511`、`docs=80`，files/rules/mentioned/untraced 与 dangling 计数不变）；`:372` 合计改为“507 个共享测试（js 508/508、native 528/528）”，native-only 21 个 = `platform_native_test` 2 + `proc_capture_test` 2 + `harness/replay_test` 6 + `examples/js-semantics` 8 + `examples/from-tests` 1 + `examples/stateful` 2，js-only 1 个 = `platform_js_test`（按 `test "` 行数与 `#cfg` 属性实际重数，507+1=508、507+21=528）；尾注改为 2026-12-26 复核 js 508/508、native 528/528、tests=511、docs=80。验收：`trace --root . --check` 输出 tests=511/docs=80 与 §3 一致；`rg "506/506|526/526"` 只命中历史 W 行（333、363–368）；`rg "508/508"` 命中合计行 372；gate --affected 5 条全通过。
+
+### 2026-12-26 · 执行 · session 9
+
+- 完成：CORE-017
+- 阻塞：无
+- 待远程验证：无新增
+- 新登记：无
+- 补给：10 个轮换视角都已在 2026-12-25 扫过一轮，SWEEPS 没有未用视角可选；待做 0 条 → 信号 `REPLAN`。
+- 当前剩下的事：人工队列 H-01（moon.mod/发布）、H-02（推送与远端 CI）、H-03（OSC 规则确认）、H-04（把 dev-loop 合回 main，报告 `docs/roadmap/reports/merge-back-2026-12-26.md`）；CORE-006 冻结（触发条件未满足）。
+- 信号：REPLAN
