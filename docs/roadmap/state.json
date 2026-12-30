@@ -1,9 +1,9 @@
 {
-  "signal": "REPLAN",
+  "signal": "DONE",
   "session": 10,
   "completed": 16,
   "last_good": "608cfca",
-  "updated": "2026-12-26T02:40:00Z",
+  "updated": "2026-12-26T03:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 9 完成 CORE-017（traceability 当前口径 tests=511/docs=80、合计 507 共享/js 508/native 528，按实际重算）；全套门禁在 608cfca 通过；10 个视角均已扫过一轮且待做 0 条 → 本地 AI 可做的事已清空，余下人工队列 H-01~H-04 与冻结的 CORE-006；交规划侧"
+  "note": "session 10 增量规划收尾：10 个视角均已扫过一轮、外部调研 30 天内可沿用、drift 无要处理项、无通过价值测试的新任务 → 写 DONE；补齐 CONVENTIONS 的 6 个待补领域。重开条件：H-04 合回后核对、H-01 发布、H-02 远端 CI、H-03 规则确认任一有结果，或 CORE-006 触发条件满足。人工队列 H-01~H-04 与冻结 CORE-006 不做。"
 }
