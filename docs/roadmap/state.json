@@ -2,8 +2,8 @@
   "signal": "DONE",
   "session": 12,
   "completed": 17,
-  "last_good": "685a186",
-  "updated": "2026-12-26T06:40:00Z",
+  "last_good": "af4db18",
+  "updated": "2026-12-26T07:10:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 15 复核（DONE 后）：在 8f659b3 上重跑 README 从零流程（record 3 动作 → bridge 4 文件 → 端口 release 构建 exit 0 → replay 3 动作 → diff pass 3/3 → gate pass 且 not_proven 不含“端口构建/测试：未执行”），CLI 六步约 4 秒，全链路指标有新证据；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
+  "note": "session 16 复核（DONE 后）：重跑 merge-check 发现 1 项阻断——last_good(685a186) 之后改过规划目录以外的文件（docs/INDEX.md 的“最后更新”日期）；按 merge-back 流程在 af4db18 跑整套门禁 5/5 通过并把 last_good 更新为 af4db18；H-04 与合回报告补记同步（79 个提交、核对命令 git merge-base --is-ancestor af4db18 main）；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
 }

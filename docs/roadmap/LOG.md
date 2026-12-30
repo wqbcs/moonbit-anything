@@ -341,3 +341,14 @@
 - 本轮没有找到通过价值测试的新任务（0 条）→ 信号维持 `DONE`。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 增量规划 · session 16（DONE 后：处理 merge-check 阻断项）
+
+- 触发：用户再次说“推进项目”，`state.json` 仍是 `DONE`；重跑 `node docs/roadmap/tools/merge-check.mjs docs/roadmap`（此前只在 63 个提交时跑过一次）发现 **1 项阻断**：
+  - `阻断 整套门禁：last_good（685a186）之后还改了 1 个规划目录以外的文件，这些改动没有整套门禁的证据：先在 dev-loop 上跑一次整套门禁`
+  - 原因：session 12 把 `docs/INDEX.md:4` 的“最后更新”改成 2026-12-26，`docs/INDEX.md` 不在 `docs/roadmap` 下；当时只跑了 `validate`/`trace`，没跑整套门禁并更新 `last_good`。
+- 处理（按 merge-back 阻断处理表“在集成分支上跑一次整套门禁，通过后更新 last_good”）：在 `af4db18` 上跑 `node docs/roadmap/tools/gate.mjs docs/roadmap --retry` → 5/5 全通过（静态检查 0.7s、测试（全）2.7s、文档自检 0.2s、规划校验 0.1s、规范规则 0.3s）；`state.json` 的 `last_good` 由 `685a186` 更新为 `af4db18`；`merge-check` 复跑无阻断项（79 个提交、可快进、main 未检出、规划目录以外 40 files changed / 删除 0）。
+- 账目同步：`R/HUMAN-QUEUE.md` H-04 改“现 79 个提交”与核对命令 `git merge-base --is-ancestor af4db18 main`；`R/reports/merge-back-2026-12-26.md` 追加“再补记（session 16）”。
+- 本轮仍无本地可做任务（0 条）→ 信号维持 `DONE`。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE

@@ -29,3 +29,5 @@
    - 集成分支跟上主分支：快进合并后两边指向同一提交；若人改了合并方式产生新的合并提交，在 `dev-loop` 上 `git merge --ff-only main`，跟不上就记日志并排任务。
 
 > 补记（2026-12-26，追加）：本报告成文时为 63 个提交、`last_good` `33e144e`；之后又合入 CORE-017（`last_good` `608cfca`）与 CORE-018（`last_good` `685a186`），此刻 `git rev-list --count main..dev-loop` = 76，仍可快进、无阻断项；第 6 节的核对命令相应改为 `git merge-base --is-ancestor 685a186 main`。在 `535dadc` 上另做了两项复核：`moon build --target native --release` 与 `moon build --target js --release` 均 exit 0；用 release 二进制（`MBT_ANY_MOON_VERSION=0.1.20261218`）冒烟 `diff hello` exit 0 pass、`diff hello-fail` exit 1 fail、`contract hello` ok (2 file(s))、`selftest --json` all_green=true（17/17 rejected）。
+
+> 再补记（2026-12-26，session 16）：重跑 `merge-check` 发现 1 项阻断——`last_good`（`685a186`）之后改过规划目录以外的文件（`docs/INDEX.md` 的“最后更新”日期）；已按 merge-back 流程在 `af4db18` 跑整套门禁 5/5 通过并把 `last_good` 更新为 `af4db18`，`merge-check` 复跑无阻断项。此刻 `dev-loop` 比 `main` 多 79 个提交（改动规模：规划目录以外 40 files changed、±638/−112、删除文件 0；`docs/roadmap` 26 files、+3231），仍可快进；第 6 节核对命令用 `git merge-base --is-ancestor af4db18 main`。
