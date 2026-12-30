@@ -3,7 +3,7 @@
   "session": 12,
   "completed": 17,
   "last_good": "af4db18",
-  "updated": "2026-12-26T07:40:00Z",
+  "updated": "2026-12-26T08:40:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 17 复核（DONE 后）：js 后端冒烟通过（selftest 17/17 rejected、diff hello pass 且 warnings 为空、info 版本正确、contract ok）；merge-check 仍无阻断项（81 个提交、可快进、last_good af4db18 与代码一致）；无新任务 → 信号 DONE。重开条件不变：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据。"
+  "note": "session 19：按用户明确指示执行 H-04——dev-loop 快进合并进 main（main 原 60b5bbe 前进到本提交；merge-base --is-ancestor af4db18 main exit 0；main 上整套门禁 5/5 通过；已切回 dev-loop），H-04 移入人工队列“已处理”；H-02 无法执行：本机 git remote 为空且 gh 未登录 GitHub，前置（gh auth login + git remote add origin）已写回 H-02 行；余下 H-01（发布）、H-02（配远端后推送）、H-03（OSC 确认）；本地可做任务 0 条，信号 DONE"
 }

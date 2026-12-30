@@ -373,3 +373,12 @@
 - 结论：本地可做任务仍 0 条 → 信号维持 `DONE`；待人工项不变（H-04 合回、H-02 远端 CI、H-01 发布、H-03 OSC 规则确认）。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 执行 · session 19（用户明确指示：执行 H-04、尝试 H-02）
+
+- 触发：用户明确指示执行 H-04（合回主分支）与 H-02（推送并跑远端 CI），视为人对这两项 D2 的授权。
+- H-04：先在 `dev-loop` 落本账目提交，再 `git switch main && git merge --ff-only dev-loop`（fast-forward，无冲突；`main` 从 `60b5bbe` 前进到本提交）；核对 `git merge-base --is-ancestor af4db18 main` exit 0；在 `main` 上跑整套门禁 5/5 通过；切回 `dev-loop`；`HUMAN-QUEUE.md` 的 H-04 移到「已处理」。
+- H-02：尝试但无法完成——`git remote -v` 为空（没有远端）、`gh auth status` 未登录任何 GitHub 主机；按规则不自行创建远端仓库或登录账号。已把前置步骤（`gh auth login` + `git remote add origin <仓库 URL>`）写回 H-02 行，仍需人提供远端与登录态。
+- 对 R 的影响：`R/HUMAN-QUEUE.md`（移 H-04、更新 H-02 前置、已处理记两条）；其余不变；本地可做任务仍 0 条 → 信号维持 `DONE`。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE
