@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 8,
-  "completed": 14,
-  "last_good": "7d37bd3",
-  "updated": "2026-12-26T00:30:00Z",
+  "signal": "REPLAN",
+  "session": 9,
+  "completed": 15,
+  "last_good": "33e144e",
+  "updated": "2026-12-26T01:20:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 7 完成 CORE-015（README 测试计数同步 508/528）；登记 CORE-016（P1/S/修复：proc_capture 与 harness 的原生测试 spawn 外部子进程固定短超时，高负载下假红，已扩到两处证据）；整套门禁在 7d37bd3 通过（两次重跑）；10 个视角均已扫过；待做 1 条 CORE-016"
+  "note": "session 8 完成 CORE-016（proc_capture 与 harness 的原生子进程测试改用轻量程序/加长超时并带诊断）；两包各连跑 3 次通过；全套门禁在 33e144e 通过；10 个视角均已扫过一轮且补给后待做 0 条 → 交规划侧决定再扫一轮还是收尾"
 }
