@@ -1,9 +1,9 @@
 {
-  "signal": "REPLAN",
+  "signal": "DONE",
   "session": 12,
   "completed": 17,
   "last_good": "685a186",
-  "updated": "2026-12-26T04:10:00Z",
+  "updated": "2026-12-26T05:00:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 10 完成 CORE-018（milestones.md 首屏改为 M0–M3 已完成、M4 交付项已落地、M5 子命令已实现而 moon prove 未验证，证据行 508/528；contest-fit.md:16/79 同步）；全套门禁在 685a186 通过；10 个视角均已扫过且待做 0 条 → 交规划侧；余下人工队列 H-01~H-04 与冻结 CORE-006"
+  "note": "session 12 增量规划：把剩余“当前状态/未勾选”逐个对完（ddr/contribution-charter 属流程模板，contest-fit 三条 `- [ ]` 属 H-03 人工确认），顺手把 docs/INDEX.md 最后更新改到 2026-12-26；本轮无新任务 → 信号 DONE。重开条件：H-01~H-04 任一有结果、CORE-006 触发条件满足、或出现新证据（远端 CI 失败、发布/赛事要求变化、用户反馈）。"
 }

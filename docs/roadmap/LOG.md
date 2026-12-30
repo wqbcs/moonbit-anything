@@ -289,3 +289,19 @@
 - 补给：10 个轮换视角都已用过，SWEEPS 没有未用视角；待做 0 条 → 信号 `REPLAN`。
 - 剩余：人工队列 H-01（发布）、H-02（远端 CI）、H-03（OSC 规则确认）、H-04（合回 main，报告 `docs/roadmap/reports/merge-back-2026-12-26.md`）；CORE-006 冻结。
 - 信号：REPLAN
+
+### 2026-12-26 · 增量规划 · session 12（REPLAN 后重扫一轮）
+
+- 触发：执行侧 session 10 结束后信号 `REPLAN`（待做 0 条，CORE-018 已是最后一条）。
+- 检查：git 干净、仍在 `dev-loop`；`main` 仍 `60b5bbe`（H-04 未做、无 remote、人工队列“已处理”为空）；`validate --drift` 没有要处理的；`validate --ready` 只有冻结 CORE-006。
+- 本轮把上一轮没扫完的“当前状态/未勾选”逐个对完：
+  - `milestones.md`、`contest-fit.md`、`traceability.md`、`testing-strategy.md`、`build-and-run.md`、`toolchain-and-tools.md`、README、`CONFIG.md`、`NORTH-STAR.md`、`MATRIX.md`、`self.md`：已在 session 4–11 对齐，本轮复核无新矛盾（`rg "506/506|526/526"` 只剩带日期的历史行）。
+  - 剩余未勾选复选框全在 `docs/04-process/ddr.md`（28–50 行）与 `docs/06-ecosystem/contribution-charter.md`（80–86 行）：这两处是按轮次/按提交逐条勾的流程模板（MATRIX 已注明“不是仓库待办”），不是当前状态声明；本轮维持原判，不改。
+  - `docs/05-roadmap/contest-fit.md:65–67` 三条 `- [ ]` 是官网未规定、需主办方确认的规则，已挂人工队列 H-03，不是本地任务。
+  - `docs/01-product/prd.md`：没有当前状态/数字类断言（`rg 未实现|计划中|待补|尚未|506|526` 零命中）；`docs/02-architecture/architecture.md` §6 的未验证项都带明确日期与 W 号（wasm-gc/并发锁/跨平台锁语义等，属真实未验证，不是陈旧表述）。
+  - 规划侧自己的索引小账：`docs/INDEX.md:4` 的“最后更新”仍是 2026-12-25（昨天已加 12-26 的 merge-back 报告行），本轮顺手改为 2026-12-26。
+- 本轮没有找到通过价值测试的新任务（0 条）→ 按 `plan.md` §8.4 再次把信号写 `DONE`；本轮已把“当前状态”类文档整体核过一遍，仓库里剩下的待办只有：人工队列 H-01（moon.mod/发布）、H-02（推送与远端 CI）、H-03（OSC 规则确认）、H-04（合回 main）与冻结的 CORE-006。
+- 六个问题：① 定位不变；② 核心价值与三条绝不可破不变；③ 当前方向：本地 AI 可做的事已清空，继续“推进项目”需要人先做 H 项之一（合回/推送/发布/确认规则）带来新证据；④ 低价值打磨：不新增命令、样例、脚本，不再改流程模板复选框；⑤ 过度设计：不加自动同步检查；⑥ 漏了什么：无已知未扫视角（10 个都在 2026-12-25 覆盖），无未核对的“当前状态”文档。
+- 重开条件（写进 state.json）：H-01/H-02/H-03/H-04 任一有结果；CORE-006 触发条件满足；仓库出现新证据（远端 CI 失败、发布/赛事要求变化、用户反馈）。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0，done 17，blocked 0，frozen 1；优先级 P0 1、P1 5、P2 11、P3 1；体量 S 17、M 1、L 0；结果：0 问题。
+- 信号：DONE

@@ -1,7 +1,7 @@
 # 文档索引
 
 > 状态：`Draft`（起草）/ `Review`（待评审）/ `Approved`（已批准，可据此实现）/ `Implemented`（已实现并与代码对齐）/ `Superseded`（被取代）
-> 最后更新：2026-12-25
+> 最后更新：2026-12-26
 > 口径：`Implemented` 要求该文档的可执行条目在 `04-process/traceability.md` 中 `TODO = 0`（TR-05）。覆盖统计以 `moon run --target native cmd/moonbit-anything -- trace --root . --check` 的静态统计为权威口径（2026-12-25：tests=509、files=89、rules=586、mentioned=394、untraced=192、docs=78；前缀维度手工基线见 traceability §3）；新落地的 JS 语义陷阱套件（`03-spec/js-semantics.md`，JS-01…JS-12）条目均已登记测试/CI，标 `Implemented`。已实现的部分以 traceability §3.1 与 `04-process/status-audit.md` §1 为准（2026-12-25 复核）。
 
 ## 00 调研
