@@ -352,3 +352,16 @@
 - 本轮仍无本地可做任务（0 条）→ 信号维持 `DONE`。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 增量规划 · session 17（DONE 后：js 后端冒烟 + 合回状态复核）
+
+- 触发：用户再次说“推进项目”，`state.json` 仍是 `DONE`。
+- js 后端冒烟（`moon run --target js cmd/moonbit-anything -- …`，`MBT_ANY_MOON_VERSION=0.1.20261218`，2026-12-26）：
+  - `selftest --json` → 17 类 tactic、17/17 `rejected`、`all_green=true`（`docs/05-roadmap/milestones.md:7` 写的“selftest 17/17 rejected（native 与 js 实测）”在 js 后端也成立）；
+  - `diff hello --dir examples/hello --json` → `verdict=pass`、`warnings: []`，exit 0；
+  - `info hello --json` → `moon` 为 `0.1.20261218`；
+  - `contract hello --dir examples/hello` → `contract: ok (2 file(s))`，exit 0。
+- 合回状态复核：`node docs/roadmap/tools/merge-check.mjs docs/roadmap` → 无阻断项（`dev-loop` 比 `main` 多 81 个提交、可快进、`last_good` `af4db18` 与代码一致、规划目录以外 40 files changed / 删除 0）。
+- 本轮没有找到通过价值测试的新任务（0 条）→ 信号维持 `DONE`。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE
