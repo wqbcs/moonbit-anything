@@ -36,3 +36,10 @@
 - 现象：默认规划目录 docs/roadmap 在本仓库会被既有 docs 自检（trace --root . --check）扫描：docs/**.md 必须有“状态：”行且文件名出现在 docs/INDEX.md，否则项目门禁变红；但 init.md 规定规划侧写入范围只有 R、指令文件一行和 .git/info/exclude，没有说明遇到仓库自带 docs 自检时怎么处理，本轮只能额外修改 docs/INDEX.md 与 docs/04-process/traceability.md 才能保持门禁为绿。
 - 绕法：给 R 下所有 Markdown 补“状态：”行并登记 docs/INDEX.md，同时更新 traceability 的 docs 计数；在 LOG 记为集成 D0。
 - 建议：在 init.md 第 7 步或写入范围补一条：若仓库已有会把全部 docs/**.md 纳入检查的脚本（索引/状态/链接），把 R 放在 docs/ 下时需同步登记，或允许把 R 放到检查范围外，并把这步列为规划侧允许的写入。
+
+### SF-002 · 2026-12-29 · 3.15.0 · 规划侧
+
+- 位置：SKILL.md「先判断现在该做什么」表 / references/plan.md §8.4（写 DONE 的条件）
+- 现象：本仓库在 session 10 按 §8.4 写了信号 `DONE`（10 个视角都扫过、外部调研 30 天内可沿用、待做 0 条），之后用户多轮仍说「推进项目」。一是第一次 DONE 很快被推翻：`docs/05-roadmap/milestones.md` 首屏还写“M3 进行中（1 项验收未勾选）；M4 / M5 未开始”，而全文件没有任何 `- [ ]`（M3 两条验收都已 `[x]`），`docs/05-roadmap/contest-fit.md:16/79` 也是旧测试数和“M3 进行中”，于是重开一轮（CORE-018）再写 DONE。二是 SKILL.md 的判断表里没有 `DONE` 这一行，也没说“信号 DONE 后用户仍说继续/推进”时该维持还是重开；之后每轮只能自行决定做“只验证、不凑任务”的复核（`moon publish --dry-run`、release 构建、README 从零全链路复跑、js 后端冒烟、`merge-check` 复跑等）。
+- 绕法：把每次“推进项目”当作一次只做验证/取证的复核，新证据写进 `LOG.md`/`state.json`，状态保持 `DONE`，不造新任务；并记下这条反馈。
+- 建议：① 在 SKILL.md「先判断现在该做什么」表加一行：信号是 `DONE`、用户仍要求推进 → 先检查人工队列“已处理”与人工动作带来的新证据（合回/推送/发布结果等），有就按重开条件走 plan.md，没有就保持 `DONE` 并汇报“本地无可做任务 + 待人工项”；② 在 plan.md §8.4 写 `DONE` 之前加一步：对仓库里自称“当前状态/统计/勾选”的文档（README、里程碑、traceability、发布/赛事文档）做一次全量对照——本项目的两次 `DONE` 都是被这类过期表述推翻的。

@@ -365,3 +365,11 @@
 - 本轮没有找到通过价值测试的新任务（0 条）→ 信号维持 `DONE`。
 - 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
 - 信号：DONE
+
+### 2026-12-26 · 增量规划 · session 18（DONE 后：记录 skill 反馈 SF-002）
+
+- 触发：用户再次说“推进项目”，`state.json` 仍是 `DONE`；本轮没有新任务（仓库状态与上一轮一致：git 干净、`main` 60b5bbe、人工队列 H-01~H-04 未处理）。
+- 做了什么：把连续几轮“DONE 后用户仍说继续”暴露的 skill 规则空白记成反馈 **SF-002**（`docs/roadmap/SKILL-FEEDBACK.md`）：① SKILL.md 判断表缺 `DONE` 一行（信号 DONE 且用户仍要求推进时怎么办）；② plan.md §8.4 写 `DONE` 前应先全量对照仓库里“当前状态/统计/勾选”的文档（本项目第一次 DONE 就是被 milestones/contest-fit 的过期表述推翻的）。
+- 结论：本地可做任务仍 0 条 → 信号维持 `DONE`；待人工项不变（H-04 合回、H-02 远端 CI、H-01 发布、H-03 OSC 规则确认）。
+- 机械校验（`node docs/roadmap/tools/validate.mjs docs/roadmap`，exit 0）：任务 18 条；todo 0、done 17、blocked 0、frozen 1；结果：0 问题。
+- 信号：DONE
