@@ -194,11 +194,11 @@
 
 ### CORE-018 对齐 milestones.md 的首屏状态行与各里程碑标注
 
-- 证据：`docs/05-roadmap/milestones.md:6` 写“M3 进行中（1 项验收未勾选）；M4 / M5 未开始”，但 `rg -n "\[ \]" docs/05-roadmap/milestones.md` 没有任何未勾选复选框（M3 的第 96、98 行两条验收都是 `[x]`，分别有 CORE-003 与 W152 的证据）；`:86` 的标题仍写“M3 — bridge + agent 集成（进行中）”；`:7` 的证据行仍写 `moon test` js 506/506、native 526/526（现为 508/508、528/528）；另外 `:102-110` 列的 M4 三项（`--target native` 录制与回放、`app record/replay`、`fuzz`）与 M5 的 `contract`/`prove`/`bench` 子命令在 CLI 帮助与样例/ADR 里都已存在（`examples/stateful`、`examples/http-crud`、`examples/app-session`、`examples/fuzz`、ADR-0019）[V]
+- 证据：`docs/05-roadmap/milestones.md:6` 写“M3 进行中（1 项验收未勾选）；M4 / M5 未开始”，但 `rg -n "\[ \]" docs/05-roadmap/milestones.md` 没有任何未勾选复选框（M3 的第 96、98 行两条验收都是 `[x]`，分别有 CORE-003 与 W152 的证据）；`:86` 的标题仍写“M3 — bridge + agent 集成（进行中）”；`:7` 的证据行仍写 `moon test` js 506/506、native 526/526（现为 508/508、528/528）；另外 `:102-110` 列的 M4 三项（`--target native` 录制与回放、`app record/replay`、`fuzz`）与 M5 的 `contract`/`prove`/`bench` 子命令在 CLI 帮助与样例/ADR 里都已存在（`examples/stateful`、`examples/http-crud`、`examples/app-session`、`examples/fuzz`、ADR-0019）；同根因：`docs/05-roadmap/contest-fit.md:16` 写“✅ js 506/506、native 526/526（2026-12-25 复核）”、`:79` 写“M3 进行中” [V]
 - 假设：无
 - 预期收益：外部评审与新人看里程碑首屏，不会再得到“M3 没收尾、M4/M5 没做”的错误结论
-- 做法：把 `:6` 的当前状态行按实际改写（M3 两条验收都已勾选、可标已完成；M4/M5 按交付项是否落地逐条写现状，拿不准的标“未验证”而不是“未开始”）；`:86` 标题去掉“（进行中）”与首屏一致；`:7` 证据行测试数改 js 508/508、native 528/528；`:33` 的 M1 落点（js 211/native 212）是带日期的落点记录，保留
-- 涉及文件：docs/05-roadmap/milestones.md
-- 验收：当 `rg -n "\[ \]" docs/05-roadmap/milestones.md` 无输出，且 `rg -n "进行中|未勾选" docs/05-roadmap/milestones.md` 无输出时；`rg -n "508/508|528/528" docs/05-roadmap/milestones.md` 命中首屏证据行；`rg -n "506/506|526/526" docs/05-roadmap/milestones.md` 不再命中首屏（只允许留在带日期的落点/历史行）；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题
+- 做法：把 `:6` 的当前状态行按实际改写（M3 两条验收都已勾选、可标已完成；M4/M5 按交付项是否落地逐条写现状，拿不准的标“未验证”而不是“未开始”）；`:86` 标题去掉“（进行中）”与首屏一致；`:7` 证据行测试数改 js 508/508、native 528/528；`:33` 的 M1 落点（js 211/native 212）是带日期的落点记录，保留；同批把 `docs/05-roadmap/contest-fit.md:16` 的测试数改 508/528、`:79` 的里程碑状态改成与 milestones 首屏一致的措辞
+- 涉及文件：docs/05-roadmap/milestones.md、docs/05-roadmap/contest-fit.md
+- 验收：当 `rg -n "\[ \]" docs/05-roadmap/milestones.md` 无输出，且 `rg -n "进行中|未勾选" docs/05-roadmap/milestones.md` 无输出时；`rg -n "508/508|528/528" docs/05-roadmap/milestones.md` 命中首屏证据行；`rg -n "506/506|526/526" docs/05-roadmap/milestones.md` 不再命中首屏（只允许留在带日期的落点/历史行）；`moon run --target native cmd/moonbit-anything -- trace --root . --check` exit 0；`node docs/roadmap/tools/validate.mjs docs/roadmap` 0 问题；`rg -n "进行中|未勾选" docs/05-roadmap/milestones.md docs/05-roadmap/contest-fit.md` 无输出；`rg -n "506/506|526/526" docs/05-roadmap/contest-fit.md` 无输出
 - 不做什么：不删改 M0–M5 的交付清单与验收条目本身（不放宽门槛）；不改 `docs/04-process/status-audit.md`、`docs/05-roadmap/improvement-plan.md` 等历史记录；不改代码或测试
 - 风险和回滚：只改一份文档；回滚合并提交即可
