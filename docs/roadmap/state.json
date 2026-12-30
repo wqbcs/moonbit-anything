@@ -1,9 +1,9 @@
 {
-  "signal": "CONTINUE",
-  "session": 9,
-  "completed": 15,
-  "last_good": "33e144e",
-  "updated": "2026-12-26T02:10:00Z",
+  "signal": "REPLAN",
+  "session": 10,
+  "completed": 16,
+  "last_good": "608cfca",
+  "updated": "2026-12-26T02:40:00Z",
   "_updated的格式": "ISO 8601 的 UTC 时间",
-  "note": "session 8 增量规划（合回检查 + 收尾）：merge-check 无阻断项（dev-loop 领先 main 63 个提交、可快进）→ 写 reports/merge-back-2026-12-26.md 与人工队列 H-04；收尾镜头登记 CORE-017（P2/S/收尾：traceability 当前口径 509/78 → 511/80、合计 506/526 → 508/528）；待做 1 条，下次从 CORE-017 开始"
+  "note": "session 9 完成 CORE-017（traceability 当前口径 tests=511/docs=80、合计 507 共享/js 508/native 528，按实际重算）；全套门禁在 608cfca 通过；10 个视角均已扫过一轮且待做 0 条 → 本地 AI 可做的事已清空，余下人工队列 H-01~H-04 与冻结的 CORE-006；交规划侧"
 }
