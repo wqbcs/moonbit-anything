@@ -34,22 +34,53 @@ test "RF-15 截断落在多字节 UTF-8 中间时回退到完整码点" {
 }
 
 ///|
+/// CORE-016：被测进程换成各平台自带、启动开销极小的程序，
+/// 不再依赖 `moon` 启动耗时（高负载下曾超过 30 秒超时造成假红）
+#cfg(all(target="native", platform="windows"))
+fn probe_capture_command() -> (String, Array[String]) {
+  ("cmd", ["/C", "echo moon"])
+}
+
+///|
+#cfg(all(target="native", not(platform="windows")))
+fn probe_capture_command() -> (String, Array[String]) {
+  ("sh", ["-c", "echo moon"])
+}
+
+///|
+/// CORE-016：失败信息要写明捕获变体，区分超时、启动失败与真实断言回归
+#cfg(target="native")
+fn capture_outcome_detail(outcome : @proc_capture.CaptureOutcome) -> String {
+  match outcome {
+    @proc_capture.CaptureCompleted(proc) =>
+      "completed exit=" +
+      proc.exit_code().to_string() +
+      " stdout=" +
+      proc.stdout().text_lossy()[:80].to_owned() +
+      " stderr=" +
+      proc.stderr().text_lossy()[:80].to_owned()
+    @proc_capture.CaptureTimedOut =>
+      "timed out（超时内子进程未结束）"
+    @proc_capture.CaptureSpawnFailed(detail) => "spawn failed: " + detail
+  }
+}
+
+///|
 #cfg(target="native")
 async test "C4 native run 捕获真实进程输出与启动失败" {
-  let ok = @proc_capture.run(
-    "moon",
-    ["version"],
-    inherit_env=true,
-    timeout_ms=30000,
-  ) catch {
-    _ => @proc_capture.CaptureSpawnFailed("raised")
+  let (program, args) = probe_capture_command()
+  let ok = @proc_capture.run(program, args, inherit_env=true, timeout_ms=60000) catch {
+    err => fail("proc_capture.run 抛出异常：\{err}")
   }
   match ok {
     @proc_capture.CaptureCompleted(proc) => {
       assert_eq(proc.exit_code(), 0)
       assert_true(proc.stdout().text_lossy().contains("moon"))
     }
-    _ => assert_true(false)
+    other =>
+      fail(
+        "期望捕获到进程输出，实际 \{capture_outcome_detail(other)}",
+      )
   }
   let bad = @proc_capture.run(
     "definitely-no-such-program-mbt-any",
@@ -61,7 +92,8 @@ async test "C4 native run 捕获真实进程输出与启动失败" {
   }
   match bad {
     @proc_capture.CaptureSpawnFailed(_) => ()
-    _ => assert_true(false)
+    other =>
+      fail("期望启动失败，实际 \{capture_outcome_detail(other)}")
   }
 }
 

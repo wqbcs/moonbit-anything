@@ -333,7 +333,7 @@ async test "W176 / CS-181 stdin 占位符在 one-shot 与计划回放中还原" 
   let lines = @harness.replay_to_observed_native(
     recording,
     port_path,
-    20000,
+    60000,
     roots~,
   ) catch {
     _ => fail("replay failed")
@@ -343,7 +343,7 @@ async test "W176 / CS-181 stdin 占位符在 one-shot 与计划回放中还原" 
     recording,
     plan,
     port_path,
-    20000,
+    60000,
     roots~,
   ) catch {
     _ => fail("plan replay failed")
@@ -361,11 +361,21 @@ async test "W176 / CS-181 stdin 占位符在 one-shot 与计划回放中还原" 
     Some((_, rest)) => rest.to_owned()
     None => ""
   }
+  if !stdout_part.contains("in.txt") {
+    fail(
+      "one-shot 回放 stdout 缺 in.txt：observed=\{lines[1][:240].to_owned()}",
+    )
+  }
   assert_true(stdout_part.contains("in.txt"))
   assert_true(!stdout_part.contains("$ROOT"))
   let plan_stdout_part = match plan_lines[1].split_once("\"stdout\":") {
     Some((_, rest)) => rest.to_owned()
     None => ""
+  }
+  if !plan_stdout_part.contains("in.txt") {
+    fail(
+      "plan 回放 stdout 缺 in.txt：observed=\{plan_lines[1][:240].to_owned()}",
+    )
   }
   assert_true(plan_stdout_part.contains("in.txt"))
   assert_true(!plan_stdout_part.contains("$ROOT"))
