@@ -41,9 +41,10 @@ moonbit-anything bridge --lang js --target js <entry>
 产出（写入 `moonbit-anything/port/`，不入 `.mbt-anything/`）：
 
 1. `moon.mod` —— `name = "<unit>_port"`、`preferred_target = "<js|native>"`（`--target` 缺省 js；BG-17）、`license = "Apache-2.0"`（新格式；`moon.mod.json` 已不被普通命令接受 [S-29]）
-2. `src/moon.pkg` —— 仅 `import { "moonbitlang/core/json" }`（本机对 `pkgtype(kind: "foreign_library")` 的支持未验证 [S-30]，生成物保持可编译的最小包；BG-17/BG-16）
-3. `src/port.mbt` —— 待实现的端口桩，函数签名由录制中观测到的调用面 / IR 导出面推导
-4. `README.md` —— 三步说明（填桩 / 补可执行入口 / 用内建 `replay` 产出 observed 后 `diff`）；**不生成驱动脚本**：驱动是 CLI 内建 `replay` 子命令（原 `driver/run.mjs` / `driver.mjs` 已于 2026-12-25 删除，ADR-0010 / BG-09）
+2. `src/moon.pkg` —— 不 import 任何包、只留提示注释（BG-20：桩只用预置 `Json`，写 `import { "moonbitlang/core/json" }` 会因为无人使用触发 `unused_package` 警告；本机对 `pkgtype(kind: "foreign_library")` 的支持未验证 [S-30]，生成物保持可编译的最小包；BG-17/BG-16）
+3. `src/error.mbt` —— 桩引用的 `EngineError`（`Io(String)`）与 `error_io(...)`（BG-19：生成物必须自洽才能在独立目录编译）
+4. `src/port.mbt` —— 待实现的端口桩，函数签名由录制中观测到的调用面 / IR 导出面推导
+5. `README.md` —— 三步说明（填桩 / 补可执行入口 / 用内建 `replay` 产出 observed 后 `diff`）；**不生成驱动脚本**：驱动是 CLI 内建 `replay` 子命令（原 `driver/run.mjs` / `driver.mjs` 已于 2026-12-25 删除，ADR-0010 / BG-09）
 
 **签名推导规则**：
 - 只导出录制中实际出现过的调用面（不做泛化）

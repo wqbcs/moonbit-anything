@@ -22,7 +22,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | 文件 | 要求 |
 | --- | --- |
 | `moon.mod` | 新格式；`name` 用 `<unit>_port`；`preferred_target` 缺省 `"js"`（`bridge --target <js\|native>` 可覆盖，BG-17）；`license = "Apache-2.0"` |
-| `src/moon.pkg` | 含 `import { "moonbitlang/core/json" }`；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（S-30 当时不支持故默认不写；W235 复核 0.1.20261218 已支持 `foreign_library` + `#export_name` 导出 [S-62]，生成物仍默认不写，待后续切换） |
+| `src/moon.pkg` | 不 import 任何包，只留一行提示注释（BG-20）：桩函数只用预置 `Json` 类型，声明 `import { "moonbitlang/core/json" }` 会触发 `unused_package` 警告；若工具链支持则声明 `pkgtype(kind: "foreign_library")`（S-30 当时不支持故默认不写；W235 复核 0.1.20261218 已支持 `foreign_library` + `#export_name` 导出 [S-62]，生成物仍默认不写，待后续切换） |
 | `src/port.mbt` | 每个 action 一个桩函数 `pub fn <case_id>(input : Json) -> Json raise EngineError`，函数体 `raise error_io("TODO: 实现 <case_id>")` |
 | `src/error.mbt` | 定义桩引用的错误类型与构造器（BG-19）：`pub suberror EngineError { Io(String) }` + `pub fn error_io(message : String) -> EngineError`；实现方可按需扩展分支 |
 | `README.md` | 打印三步说明：填桩（`src/port.mbt`）、补可执行入口（如 `cmd/main.mbt`）、用内建 `replay` 产出 observed 后跑 `diff`（W122 / CS-127 校正过期 driver 指引） |
@@ -33,6 +33,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | BG-06 | 桩函数只接收 `input`（录制里的 input 对象），返回 `Json`（端口产出的 expect 结构） |
 | BG-07 | 不得生成"看似实现"的默认返回值；必须 `raise`，让未实现的用例在 diff 中表现为 `error` |
 | BG-19 | 桩函数引用的 `EngineError` 与 `error_io` **必须由生成物自身定义**（`src/error.mbt`），不得依赖宿主包或外部模块：端口骨架要在独立目录里 `moon check` 通过，否则 BG-16"生成物必须可编译"不成立 |
+| BG-20 | 生成物必须在 `moon check --deny-warn` 下零警告：`src/moon.pkg` 不写无人使用的 `import`（桩函数只用预置 `Json`），需要 `@json` 时由实现方自行加 import 并在 README 说明 |
 
 ## 2.5 IR 模式（`--ir` / `--entry`）
 

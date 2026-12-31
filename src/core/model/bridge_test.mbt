@@ -15,6 +15,7 @@ test "BG-03/BG-05/BG-19 生成五个文件且每个 case 一个桩" {
   assert_eq(files.length(), 5)
   let mut port = ""
   let mut err = ""
+  let mut pkg = ""
   for file in files {
     if file.path() == "src/port.mbt" {
       port = file.content()
@@ -22,12 +23,18 @@ test "BG-03/BG-05/BG-19 生成五个文件且每个 case 一个桩" {
     if file.path() == "src/error.mbt" {
       err = file.content()
     }
+    if file.path() == "src/moon.pkg" {
+      pkg = file.content()
+    }
   }
   assert_true(port.contains("pub fn c0001("))
   assert_true(port.contains("pub fn c0002("))
   // BG-19：桩里 raise 的 EngineError / error_io 必须在生成物内定义，否则 BG-16 编译不成立
   assert_true(err.contains("pub suberror EngineError"))
   assert_true(err.contains("pub fn error_io(message : String) -> EngineError"))
+  // BG-20：无人使用的 import 会触发 unused_package，pkg 只留提示注释
+  assert_true(pkg.starts_with("// 无外部依赖"))
+  assert_true(pkg.contains("在此加"))
 }
 
 ///|
@@ -73,6 +80,14 @@ test "BI IR 驱动：函数名与参数类型映射" {
   }
   assert_true(port.contains("pub fn slugify(input : String)"))
   assert_true(port.contains("raise error_io"))
+  // BG-19：IR 路径同样要生成自洽的错误定义
+  let mut has_err = false
+  for file in files {
+    if file.path() == "src/error.mbt" {
+      has_err = true
+    }
+  }
+  assert_true(has_err)
 }
 
 ///|

@@ -76,11 +76,11 @@ pub fn generate_port(
     target +
     "\"" +
     nl()
-  let pkg_text = "import {" +
+  // BG-20：骨架里无人使用 `@json`，import 会触发 unused_package 警告；
+  // 桩函数签名用的是预置 `Json`，故 pkg 只留提示注释。
+  let pkg_text = "// 无外部依赖：桩函数只用预置 `Json` 类型。" +
     nl() +
-    "  \"moonbitlang/core/json\"," +
-    nl() +
-    "}" +
+    "// 实现时如需 `@json` 能力，在此加：import { \"moonbitlang/core/json\" }" +
     nl()
   let port_lines : Array[String] = []
   port_lines.push("///|")
@@ -483,11 +483,11 @@ pub fn generate_port_from_ir(
     target +
     "\"" +
     nl()
-  let pkg_text = "import {" +
+  // BG-20：骨架里无人使用 `@json`，import 会触发 unused_package 警告；
+  // 桩函数签名用的是预置 `Json`，故 pkg 只留提示注释。
+  let pkg_text = "// 无外部依赖：桩函数只用预置 `Json` 类型。" +
     nl() +
-    "  \"moonbitlang/core/json\"," +
-    nl() +
-    "}" +
+    "// 实现时如需 `@json` 能力，在此加：import { \"moonbitlang/core/json\" }" +
     nl()
   let readme = "# " +
     unit +
