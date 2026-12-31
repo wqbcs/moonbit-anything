@@ -33,7 +33,9 @@ test "BG-03/BG-05/BG-19 生成五个文件且每个 case 一个桩" {
   assert_true(err.contains("pub suberror EngineError"))
   assert_true(err.contains("pub fn error_io(message : String) -> EngineError"))
   // BG-20：无人使用的 import 会触发 unused_package，pkg 只留提示注释
-  assert_true(pkg.starts_with("// 无外部依赖"))
+  // 用 contains 判定：`starts_with` 在新工具链上已弃用（`has_prefix`），
+  // 旧工具链又没有 `has_prefix`，两边都要能编译。
+  assert_true(pkg.contains("// 无外部依赖"))
   assert_true(pkg.contains("在此加"))
 }
 
