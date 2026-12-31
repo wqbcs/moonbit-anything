@@ -511,6 +511,9 @@ jobs:
             --per-input 2
           grep -q '"status":"passed"' .ci-http-fuzz/fuzz.json
           grep -q '"cases":4' .ci-http-fuzz/fuzz.json
+          # fuzz 产出的 fuzz.json / fuzz.native.json 属契约保护面：先重签再 gate（否则 gate 按 fail-closed 报 contract-mismatch 4）
+          moon run --target native cmd/moonbit-anything -- contract http-crud --dir .ci-http-fuzz --write
+          grep -q 'fuzz.json' .ci-http-fuzz/contract.json
           # gate 消费 fuzz.json：passed → not_proven 第四维反映实况且 verdict pass
           moon run --target native cmd/moonbit-anything -- gate http-crud \
             --dir .ci-http-fuzz --replay "$PORT_BIN" --json > .ci-http-fuzz/gate.json
@@ -525,6 +528,7 @@ jobs:
             --original examples/http-crud/server-port.js \
             --port examples/hello/port.js --per-input 2
           grep -q '"status":"mismatches"' .ci-http-fuzz-bad/fuzz.json
+          moon run --target native cmd/moonbit-anything -- contract http-crud --dir .ci-http-fuzz-bad --write
           set +e
           moon run --target native cmd/moonbit-anything -- gate http-crud \
             --dir .ci-http-fuzz-bad --replay "$PORT_BIN" --json > .ci-http-fuzz-bad/gate.json
@@ -1941,3 +1945,17 @@ jobs:
         run: |
           moon run --target ${{ matrix.target }} cmd/moonbit-anything -- diff hello --dir examples/hello
           moon run --target ${{ matrix.target }} cmd/moonbit-anything -- gate hello --dir examples/hello
+
+  # 把 README 里 action.yml 的"远端未验证"变成可证事实：在真实 runner 上调用本仓库的
+  # composite action，而不是只跑 workflow 里的等价命令。
+  action-smoke:
+    name: composite action smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the composite action (diff hello)
+        uses: ./
+        with:
+          args: "diff hello --dir examples/hello"
