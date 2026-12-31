@@ -96,4 +96,48 @@ chrome --headless=new --hide-scrollbars --window-size=1012,2400 \
 评审另提一条观察：`ci | failing` 与首屏「CLI 已可端到端运行」同屏并置有张力。**有意保留**：
 徽章就是诚实信号，不为好看换静态图；`cli-e2e` 的修复在工作流侧推进，不属本规范范围。
 
+## 8. GitHub 侧元信息（About / topics / 社交预览）
+
+这三样**git 不承载**，只在仓库页右侧与 Settings 里生效，所以必须写在这里，改一次抄一次。
+
+### 8.1 About → Description（抄这一行）
+
+```text
+Port verification for MoonBit: replay recorded behavior of the original program and gate on diff=0.
+```
+
+选它的理由：About 区只有一行，能承载的只有「给谁用 + 凭什么信」。这句把「凭什么信」压成一个可验证的判据（`diff=0`），
+而不是形容词。备选（评审给过，未采用）：`Toolchain for porting programs to MoonBit: every step diffed against the original's recorded behavior.`（偏「是什么」）、
+`Catch silent behavior changes when porting programs to MoonBit — record, replay, diff, gate.`（偏痛点，管线当信任状）。
+
+### 8.2 About → Topics（8 个，逗号分隔逐条粘贴）
+
+```text
+moonbit
+porting
+verification
+differential-testing
+record-and-replay
+cli
+developer-tools
+testing
+```
+
+前五个是发现路径（语言 / 方法 / 技术），后三个是通用流量词；**不加** `wasm`、`ffi` 这类本仓库只是顺带提及的词。
+
+### 8.3 About → Website
+
+**留空。** 不填仓库自身 URL（右侧已有），不填 README 锚点。唯一例外：`docs/` 将来渲染成 GitHub Pages 时填那个地址——
+文档先行的仓库，Pages 就是它的事实官网。
+
+### 8.4 社交预览图
+
+`docs/assets/social-preview.png`（1280×640）需在 Settings → Social preview 手动上传，见 §5 最后一条。
+
+### 8.5 未验证项
+
+- GitHub 对 topics 的数量与字符上限未在本机核实（`docs.github.com` 本机不可达）。当前 8 个、全小写连字符，低于任何常见上限，按保守值给。
+- About 区的 description 展示宽窄随窗口变化，右侧栏会截断；上文那句 99 字符，在窄窗口下可能被截在 `and gate on diff=0.` 之前——截断位置以 GitHub 页面为准。
+
+
 
