@@ -21,19 +21,14 @@ jobs:
         with:
           version: latest
 
+      - name: Update registry index
+        run: moon update
+
       - name: Dev-loop planning validate
         run: node docs/roadmap/tools/validate.mjs docs/roadmap
 
       - name: Toolchain evidence
         run: moon version --all
-
-      - name: Cache MoonBit home
-        uses: actions/cache@v4
-        with:
-          path: ~/.moon
-          key: ${{ runner.os }}-moon-latest-${{ hashFiles('moon.mod', '**/moon.pkg') }}
-          restore-keys: |
-            ${{ runner.os }}-moon-latest-
 
       - name: Check (js)
         run: moon check --deny-warn --target js
@@ -55,6 +50,9 @@ jobs:
       - uses: hustcer/setup-moonbit@v1
         with:
           version: latest
+
+      - name: Update registry index
+        run: moon update
       - name: Format check
         run: moon fmt --check
 
@@ -73,13 +71,8 @@ jobs:
         with:
           version: latest
 
-      - name: Cache MoonBit home
-        uses: actions/cache@v4
-        with:
-          path: ~/.moon
-          key: ${{ runner.os }}-moon-e2e-latest-${{ hashFiles('moon.mod', '**/moon.pkg') }}
-          restore-keys: |
-            ${{ runner.os }}-moon-latest-
+      - name: Update registry index
+        run: moon update
 
       - name: CLI pass case (expect exit 0)
         run: moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello
@@ -1922,13 +1915,8 @@ jobs:
         with:
           version: latest
 
-      - name: Cache MoonBit home
-        uses: actions/cache@v4
-        with:
-          path: ~/.moon
-          key: ${{ runner.os }}-moon-platform-${{ matrix.target }}-latest-${{ hashFiles('moon.mod', '**/moon.pkg') }}
-          restore-keys: |
-            ${{ runner.os }}-moon-platform-${{ matrix.target }}-latest-
+      - name: Update registry index
+        run: moon update
 
       - name: Check (${{ matrix.target }})
         run: moon check --deny-warn --target ${{ matrix.target }}
