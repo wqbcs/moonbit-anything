@@ -8,19 +8,26 @@ fn bridge_recording() -> Array[String] {
 }
 
 ///|
-test "BG-03/BG-05 生成四个文件且每个 case 一个桩" {
+test "BG-03/BG-05/BG-19 生成五个文件且每个 case 一个桩" {
   let files = @model.generate_port(bridge_recording(), unit="hello") catch {
     _ => []
   }
-  assert_eq(files.length(), 4)
+  assert_eq(files.length(), 5)
   let mut port = ""
+  let mut err = ""
   for file in files {
     if file.path() == "src/port.mbt" {
       port = file.content()
     }
+    if file.path() == "src/error.mbt" {
+      err = file.content()
+    }
   }
   assert_true(port.contains("pub fn c0001("))
   assert_true(port.contains("pub fn c0002("))
+  // BG-19：桩里 raise 的 EngineError / error_io 必须在生成物内定义，否则 BG-16 编译不成立
+  assert_true(err.contains("pub suberror EngineError"))
+  assert_true(err.contains("pub fn error_io(message : String) -> EngineError"))
 }
 
 ///|

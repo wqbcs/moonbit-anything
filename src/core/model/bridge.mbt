@@ -18,6 +18,30 @@ fn gen_file(path : String, content : String) -> GeneratedFile {
 }
 
 ///|
+/// 端口包自带的错误定义（BG-19）：`src/port.mbt` 的桩用 `raise EngineError` +
+/// `error_io(...)` 占位，若生成物里不定义这两者，骨架必然编译失败（BG-16）。
+/// 只保留 `Io` 一个分支：未实现桩的错误语义单一，实现方可按需扩展。
+fn port_error_text() -> String {
+  let lines : Array[String] = []
+  lines.push("///|")
+  lines.push("/// 由 moonbit-anything bridge 生成的错误类型。")
+  lines.push(
+    "/// 桩函数在实现前用 `raise error_io(...)` 占位；实现时按业务需要扩展或替换。",
+  )
+  lines.push("")
+  lines.push("///|")
+  lines.push("pub suberror EngineError {")
+  lines.push("  Io(String)")
+  lines.push("}")
+  lines.push("")
+  lines.push("///|")
+  lines.push("pub fn error_io(message : String) -> EngineError {")
+  lines.push("  Io(message)")
+  lines.push("}")
+  lines.join(nl()) + nl()
+}
+
+///|
 /// 由录制生成端口骨架（docs/03-spec/bridge-output.md BG-01…BG-09）。
 /// 纯函数：只根据 action 的 id 生成桩，**不读取也不写回任何录制值**（BG-04）。
 pub fn generate_port(
@@ -96,6 +120,7 @@ pub fn generate_port(
   files.push(gen_file("moon.mod", mod_text))
   files.push(gen_file("src/moon.pkg", pkg_text))
   files.push(gen_file("src/port.mbt", port_lines.join(nl()) + nl()))
+  files.push(gen_file("src/error.mbt", port_error_text()))
   files.push(gen_file("README.md", readme))
   // header 仅用于校验（unit 一致性），不进入产物
   let _ = header
@@ -475,6 +500,7 @@ pub fn generate_port_from_ir(
   files.push(gen_file("moon.mod", mod_text))
   files.push(gen_file("src/moon.pkg", pkg_text))
   files.push(gen_file("src/port.mbt", lines.join(nl()) + nl()))
+  files.push(gen_file("src/error.mbt", port_error_text()))
   files.push(gen_file("README.md", readme))
   files
 }
