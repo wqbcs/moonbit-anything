@@ -10,6 +10,9 @@ runs:
     - uses: hustcer/setup-moonbit@v1
       with:
         version: latest
+    - name: Update registry index
+      shell: bash
+      run: moon update
     - name: Build moonbit-anything
       shell: bash
       run: |
