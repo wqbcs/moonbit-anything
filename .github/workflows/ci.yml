@@ -250,10 +250,23 @@ jobs:
           grep -q '"verdict": "pass"' .ci-stateful-rec/diff.json
           grep -q '"matched": 3' .ci-stateful-rec/diff.json
 
-      - name: CLI on js backend (expect exit 0)
+      - name: CLI on js backend - diff (expect exit 0)
+        run: moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
+
+      - name: CLI on js backend - doctor (expect exit 0)
+        run: moon run --target js cmd/moonbit-anything -- doctor
+
+      - name: js backend diagnostics (on failure)
+        if: failure()
         run: |
-          moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
-          moon run --target js cmd/moonbit-anything -- doctor
+          echo "--- doctor --json ---"
+          moon run --target js cmd/moonbit-anything -- doctor --json || true
+          echo "--- environment ---"
+          node --version
+          command -v moon
+          moon version --all
+          echo "--- native doctor --json for comparison ---"
+          moon run --target native cmd/moonbit-anything -- doctor --json || true
 
       - name: report projections (JUnit/TAP/SARIF/CTRF)
         run: |
