@@ -106,7 +106,10 @@ async test "DR-28/DR-29 HTTP 回放：PORT 注入、$PORT 重写、status/header
     fail("需要 node 环境（spawn-failed）")
   }
   assert_eq(lines.length(), 3)
-  assert_true(lines[1].contains("\"status\":201"))
+  // W243：断言失败时把实到的 observed 行打出来，远端 flaky 可从日志直接判因
+  if !lines[1].contains("\"status\":201") {
+    fail("c0001 未返回 201：" + lines[1])
+  }
   assert_true(lines[1].contains("\"content-type\":\"application/json\""))
   assert_true(
     lines[1].contains("\"body\":\"{\\\"id\\\":1,\\\"title\\\":\\\"a\\\"}\""),

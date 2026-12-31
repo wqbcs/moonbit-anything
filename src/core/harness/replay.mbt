@@ -1177,15 +1177,24 @@ async fn replay_http_native(
   timings? : Array[Int64],
 ) -> Array[String] raise @model.EngineError {
   let actions = @model.parse_http_actions(recording_text)
-  replay_http_actions_native(
-    @model.replay_header_line(recording_text),
-    actions,
-    entry,
-    timeout_ms,
-    watch_files,
-    false,
-    timings?,
-  )
+  let header = @model.replay_header_line(recording_text)
+  let mut attempt = 0
+  while true {
+    let observed = replay_http_actions_native(
+      header,
+      actions,
+      entry,
+      timeout_ms,
+      watch_files,
+      false,
+      timings?,
+    )
+    if attempt >= 2 || !http_replay_port_exited(observed) {
+      return observed
+    }
+    attempt += 1
+  }
+  abort("unreachable")
 }
 
 ///|
@@ -1200,14 +1209,38 @@ async fn replay_http_plan_native(
   watch_files : Array[String],
 ) -> Array[String] raise @model.EngineError {
   let actions = @model.parse_http_plan_actions(plan_text)
-  replay_http_actions_native(
-    @model.replay_header_line(recording_text),
-    actions,
-    entry,
-    timeout_ms,
-    watch_files,
-    true,
-  )
+  let header = @model.replay_header_line(recording_text)
+  let mut attempt = 0
+  while true {
+    let observed = replay_http_actions_native(
+      header, actions, entry, timeout_ms, watch_files, true,
+    )
+    if attempt >= 2 || !http_replay_port_exited(observed) {
+      return observed
+    }
+    attempt += 1
+  }
+  abort("unreachable")
+}
+
+///|
+/// W243 / DR-27（补）：整段 HTTP 回放是否全部失败在「端口被占用」上
+/// （`http_free_port` 释放端口与端口进程 `listen` 之间的窗口，在并发测试/并发 CI 上会撞）。
+/// 只对这种「端口层面」失败重试；真实业务分歧（`protocol-desync`、状态码不一致）一律不重试。
+#cfg(target="native")
+fn http_replay_port_exited(observed : Array[String]) -> Bool {
+  if observed.length() <= 1 {
+    return false
+  }
+  let mut index = 1
+  let mut all_exited = true
+  while index < observed.length() {
+    if !observed[index].contains("\"error\":\"port-exited\"") {
+      all_exited = false
+    }
+    index += 1
+  }
+  all_exited
 }
 
 ///|
