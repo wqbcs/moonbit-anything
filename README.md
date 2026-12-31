@@ -1,11 +1,11 @@
 ![moonbit-anything：把程序逐块移植到 MoonBit，每一步都拿原程序的真实行为做对照](docs/assets/hero.svg)
 
 [![ci](https://github.com/wqbcs/moonbit-anything/actions/workflows/ci.yml/badge.svg)](https://github.com/wqbcs/moonbit-anything/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![moon](https://img.shields.io/badge/moon-0.1.20261218-6c5ce7.svg)](https://www.moonbitlang.com/)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![docs](https://img.shields.io/badge/docs-spec--first-2f9e6f.svg)](docs/INDEX.md)
 
-把程序逐块移植到 MoonBit，并在每一步拿原程序做对比验证。
+**每一步是否等价，由原程序的真实行为裁决，不由作者声明。**
 
 跨语言重写最大的风险不是"写不出来"，而是"写出来了但悄悄变了行为"。
 所以这里每一步移植都要拿原程序当 oracle 跑一遍，diff 不过 gate 就不算移植完。
