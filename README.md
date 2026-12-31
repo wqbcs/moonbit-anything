@@ -40,8 +40,9 @@
      --entry m3-trial/original.mjs --observed m3-trial/original-observed.jsonl \
      --target native --pin-clock 2026-01-01T00:00:00Z
    ```
-3. （可选）生成端口骨架：先 `mkdir -p m3-trial/skeleton/src`，再
-   `moon run --target native cmd/moonbit-anything -- bridge m3-trial --dir m3-trial/unit --out m3-trial/skeleton --force`；
+3. （可选）生成端口骨架：`mkdir -p m3-trial/skeleton` 后
+   `moon run --target native cmd/moonbit-anything -- bridge m3-trial --dir m3-trial/unit --out m3-trial/skeleton --force`
+   （`<out>/src` 由 bridge 自己建）；
    `call`/argv 录制也可直接写可执行端口。
 4. 写 MoonBit 端口 `m3-trial/port/`：`moon.pkg` 用 `pkgtype(kind: "executable")` 与 `supported_targets = "+native"`，`main.mbt` 读 `@env.args()` 实现三个分支，并加一个白盒测试 `main_wbtest.mbt`（gate 会跑 `moon test`，无用例视为失败）：
    ```bash

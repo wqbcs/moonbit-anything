@@ -12,7 +12,7 @@ moonbit-anything bridge <unit> --dir <unit目录> --out <骨架目录>
 | 规则 | 内容 |
 | --- | --- |
 | BG-01 | 输入只需 `recording.jsonl`（不需要 `observed.jsonl`）；unit 目录由 `--dir` 指定，缺省 `.mbt-anything/units/<unit>` |
-| BG-02 | 输出目录缺省 `moonbit-anything/port`，**必须已存在**（bridge 不创建目录）；目标文件已存在时**拒绝**（除非 `--force`）；是逐文件判断，不是目录级判空 |
+| BG-02 | 输出目录缺省 `moonbit-anything/port`，**必须已存在**；`<out>/src` 由 bridge 自动创建（`recursive`，W236），因为它是产物固定结构而非用户选择；目标文件已存在时**拒绝**（除非 `--force`）；是逐文件判断，不是目录级判空 |
 | BG-03 | 生成文件固定为五个：`moon.mod`、`src/moon.pkg`、`src/port.mbt`、`src/error.mbt`、`README.md`（W109 / CS-114 校正：包清单与 `src/port.mbt` 同在 `src/` 下；BG-19 新增 `src/error.mbt`） |
 | BG-04 | 生成物不得包含录制里的任何字面量值（防 VR-19 的硬编码） |
 | BG-18 | 录制模式（`generate_port`）仅支持 `call` 录制；录制含 `t=http` / `ctor` / `method` → `InvalidFormat`（退出码 4），不写任何骨架文件（HTTP/stateful 端口请按对应回放契约手写入口，或用 `--entry`/`--ir` 由源码生成）（CS-36） |

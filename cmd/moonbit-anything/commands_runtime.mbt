@@ -115,6 +115,9 @@ async fn cmd_bridge(parsed : @model.ParsedArgs) -> Unit {
       }
     None => None
   }
+  // BG-02 修订：`--out` 仍必须已存在（防误写），但它下面的 `src/` 是产物固定结构，
+  // 由 bridge 自己建 —— 否则每个使用者都要手敲 `mkdir -p <out>/src`。
+  ensure_bridge_out(out)
   for file in files {
     let path = out + "/" + file.path()
     if fs.exists(path) && !parsed.has_flag("force") {

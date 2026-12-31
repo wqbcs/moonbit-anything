@@ -27,7 +27,7 @@ ls .mbt-anything/units/<unit>/   # 期望：manifest.json + recording.jsonl
 1. **生成骨架**
 
    ```bash
-   mkdir -p moonbit-anything/port/src        # bridge 不创建目录
+   mkdir -p moonbit-anything/port          # --out 必须已存在；<out>/src 由 bridge 建
    mba bridge <unit> --dir .mbt-anything/units/<unit> --out moonbit-anything/port
    ```
 
