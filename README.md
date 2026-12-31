@@ -1,32 +1,79 @@
-# moonbit-anything
+![moonbit-anything：把程序逐块移植到 MoonBit，每一步都拿原程序的真实行为做对照](docs/assets/hero.svg)
 
-> 把程序逐块移植到 MoonBit，并在每一步拿原程序做对比验证。
+[![ci](https://github.com/wqbcs/moonbit-anything/actions/workflows/ci.yml/badge.svg)](https://github.com/wqbcs/moonbit-anything/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![moon](https://img.shields.io/badge/moon-0.1.20261218-6c5ce7.svg)](https://www.moonbitlang.com/)
+[![docs](https://img.shields.io/badge/docs-spec--first-2f9e6f.svg)](docs/INDEX.md)
+
+把程序逐块移植到 MoonBit，并在每一步拿原程序做对比验证。
+
+跨语言重写最大的风险不是"写不出来"，而是"写出来了但悄悄变了行为"。
+所以这里每一步移植都要拿原程序当 oracle 跑一遍，diff 不过 gate 就不算移植完。
 
 方法论参考 [`erkamyaman/rust-anything`](https://github.com/erkamyaman/rust-anything)（record → port → replay → diff → gate，MIT），
 代码为本仓库独立实现、未复制其代码；参考范围见 [`NOTICE`](NOTICE)。目标语言为 MoonBit。
 
-**当前阶段：纯函数判定核心 + CLI 已可端到端运行（25 个子命令）。**
-现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `obligations` / `prove` / `setup` / `confidence` / `next` / `drift` / `mutate` / `inputs` / `bench` / `doctor` / `bridge` / `fuzz` / `reduce` / `scan` / `replay` / `app record` / `app replay` / `go` / `trace`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`；构建 target 可用 `manifest.port_target` 声明，缺省沿用评估 target，CS-49）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；`trace` 做仓库文档/测试自检；`record --http-proxy` 以本机显式 HTTP 代理捕获往返（仅 native，样例 `examples/http-crud`）；`record --inputs` 以输入集（`input-set@1`：`argv`、`stateful`（W37）或 `http`（W117），经内建回放器 / HTTP 计划回放产出观测并生成录制，仅 native）驱动；`inputs` 把外部测试/语料产出的输入种子（seed JSONL，四形状含 HTTP，W118）转成 `input-set@1`（样例 `examples/from-tests/`，`node:test` 外部测试 → seed → `inputs` → `record --inputs`；规格 `docs/03-spec/input-interop.md`）；`replay --plan` 直接接受 `input-set@1`（自动重编号 `c0001…`，W119）；`t=http` 录制可在 MoonBit HTTP 端口上回放（`replay` / `diff --replay` / `gate --replay`，仅 native；样例端口 `examples/http-crud/port/`）；HTTP 端口与 stateful 录制都可用变异计划做双侧 fuzz（`fuzz --original <entry> --port <entry>`，写 `fuzz.json` 与目标级 `fuzz.<target>.json`，读取按评估 target 隔离；stateful 用 `kind=stateful` 计划项与单端口 JSON 行协议回放；MoonBit native 状态端口样例 `examples/stateful/port-moonbit/`，原生可执行文件直接作 `--entry`，DR-25）；`reduce` 支持 call/http/stateful 三类计划（stateful 输出 `kind:"stateful"` 的 `reduction@1`）；JS 语义陷阱套件（`examples/js-semantics/`：Node 原程序 oracle ↔ MoonBit native 端口，10 个陷阱用例 + 反例 `port-wrong.js`，规格 `docs/03-spec/js-semantics.md`）；录制/比较路径占位符闭环（`$ROOT`/`$HOME`/`$TMP`，归一化第 5 步，CS-50）；归一化第 7 步耗时/内存数字（`<ms>`/`<mb>`，header `nondeterministic` 声明 `elapsed`/`memory`，CS-51）；`record --nondeterministic <csv>` 声明非确定维度并同步 manifest（MF-13 不一致警告，CS-52）；W42 反假绿加固：`selftest` fail-closed、`--accept-known-diffs` 严格十进制、`--allow-fallback` 未接线 fail-fast、空契约/未签名文件命中、strict 不登记未放行 `loosened`、confidence 构建未执行披露（CS-53/CS-54）；9 个样例 + CI（含 W59 跨 OS `platform-matrix` job）；根目录提供 GitHub Action（`action.yml`，composite：构建 CLI 后以 `inputs.args` 调用；远端未验证）；内建回放按 `watch_files` 采集 observed `expect.files`（`replay` 未传 `--watch-files` 时自动读录制同目录 manifest，其余 `diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench` 读 manifest、`record --inputs` 透传；W61/W62/W64/W76/W77 / CS-66/CS-67/CS-69/CS-81/CS-82；call/HTTP/stateful 回放均已采集（HTTP/stateful 基目录 CLI cwd））。
-`moon test --target js` 508/508、`--target native` 528/528（2026-12-25 实测）。
-状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
+## 现在能跑到什么程度
 
-> **现在可以真的跑一次**（native 后端）：
->
-> ```bash
-> moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello
-> # 没有 C 工具链也可以：moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
-> # 未证明：…（首行恒为"没证明什么"）
-> # unit=hello verdict=pass cases=1 matched=1 diff=0 skipped=0   → exit 0
->
-> moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello-fail
-> # 没有 C 工具链也可以：moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello-fail
-> # unit=hello verdict=fail cases=1 matched=0 diff=1 skipped=0   → exit 1
->
-> moon run --target native cmd/moonbit-anything -- contract hello --dir examples/hello
-> # contract: ok (2 file(s))   → exit 0；改一行录制后 gate 拒绝（contract-mismatch → exit 4）
-> ```
->
-> `examples/hello/` 里的 `manifest.json` / `recording.jsonl` / `observed.jsonl` 都是合成数据。
+**当前阶段：纯函数判定核心 + CLI 已可端到端运行（25 个子命令）。**
+
+- `moon test --target js` 508/508、`--target native` 528/528（2026-12-25 实测）。
+- 状态与证据见 [`docs/04-process/status-audit.md`](docs/04-process/status-audit.md)，里程碑见 [`docs/05-roadmap/milestones.md`](docs/05-roadmap/milestones.md)。
+
+## 30 秒跑一次
+
+```bash
+moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello
+# 没有 C 工具链也可以：moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello
+# 未证明：…（首行恒为"没证明什么"）
+# unit=hello verdict=pass cases=1 matched=1 diff=0 skipped=0   → exit 0
+
+moon run --target native cmd/moonbit-anything -- diff hello --dir examples/hello-fail
+# 没有 C 工具链也可以：moon run --target js cmd/moonbit-anything -- diff hello --dir examples/hello-fail
+# unit=hello verdict=fail cases=1 matched=0 diff=1 skipped=0   → exit 1
+
+moon run --target native cmd/moonbit-anything -- contract hello --dir examples/hello
+# contract: ok (2 file(s))   → exit 0；改一行录制后 gate 拒绝（contract-mismatch → exit 4）
+```
+
+`examples/hello/` 里的 `manifest.json` / `recording.jsonl` / `observed.jsonl` 都是合成数据。
+
+## 闭环：record → port → replay → diff → gate
+
+```mermaid
+flowchart LR
+  A["record<br/>录原程序行为"] --> B["port<br/>写 MoonBit 端口"]
+  B --> C["replay<br/>内建回放器"]
+  C --> D["diff<br/>逐点比对"]
+  D --> E{"gate"}
+  E -->|"pass"| F["exit 0"]
+  E -->|"diff / 契约 / 构建失败"| G["exit 4"]
+```
+
+| 阶段 | 做什么 | 产出 |
+| --- | --- | --- |
+| `record` | 把原程序的行为录下来（输出、错误、退出码、副作用、HTTP 往返） | `recording.jsonl` |
+| `port` | 用 MoonBit 重写同一块逻辑（`bridge` 可先出端口骨架） | `port/` |
+| `replay` | 内建回放器把录制打到端口上，不依赖 Node 驱动脚本 | `observed.jsonl` |
+| `diff` | 逐点比对录制与观测，第一行先说清"没证明什么" | verdict |
+| `gate` | 把录制回放、构建质量、测试、人工豁免合成一个 CI 可用裁决 | exit 0 / 4 |
+
+差异化：MoonBit 有 wasm / wasm-gc / js / native 四个可执行后端（另有实验 LLVM 后端，不支持 FFI）[S-05][S-15]，同一份原程序可以对着多个 target 各跑一遍对比。注意 wasm 的 `println` 依赖宿主导入，实用上受限 [S-05]。
+
+## 完整能力清单（W / CS 编号）
+
+写给追踪进度的读者：每个 W / CS 编号都对应 `docs/` 里的一条规格与一组测试。
+
+<details>
+<summary>展开：25 个子命令与全部能力项</summary>
+
+现有：`record` / `diff` / `gate` / `selftest` / `contract` / `info` / `coverage` / `obligations` / `prove` / `setup` / `confidence` / `next` / `drift` / `mutate` / `inputs` / `bench` / `doctor` / `bridge` / `fuzz` / `reduce` / `scan` / `replay` / `app record` / `app replay` / `go` / `trace`；内建回放器（无 Node 驱动脚本，ADR-0010）；`gate` 可真实执行 `moon build/test`（`--port` 或 `manifest.port`；构建 target 可用 `manifest.port_target` 声明，缺省沿用评估 target，CS-49）与契约校验（`contract.json`）；`reduce` 把 fuzz 分歧输入归约到最小（ddmin + 独立确认）；`trace` 做仓库文档/测试自检；`record --http-proxy` 以本机显式 HTTP 代理捕获往返（仅 native，样例 `examples/http-crud`）；`record --inputs` 以输入集（`input-set@1`：`argv`、`stateful`（W37）或 `http`（W117），经内建回放器 / HTTP 计划回放产出观测并生成录制，仅 native）驱动；`inputs` 把外部测试/语料产出的输入种子（seed JSONL，四形状含 HTTP，W118）转成 `input-set@1`（样例 `examples/from-tests/`，`node:test` 外部测试 → seed → `inputs` → `record --inputs`；规格 `docs/03-spec/input-interop.md`）；`replay --plan` 直接接受 `input-set@1`（自动重编号 `c0001…`，W119）；`t=http` 录制可在 MoonBit HTTP 端口上回放（`replay` / `diff --replay` / `gate --replay`，仅 native；样例端口 `examples/http-crud/port/`）；HTTP 端口与 stateful 录制都可用变异计划做双侧 fuzz（`fuzz --original <entry> --port <entry>`，写 `fuzz.json` 与目标级 `fuzz.<target>.json`，读取按评估 target 隔离；stateful 用 `kind=stateful` 计划项与单端口 JSON 行协议回放；MoonBit native 状态端口样例 `examples/stateful/port-moonbit/`，原生可执行文件直接作 `--entry`，DR-25）；`reduce` 支持 call/http/stateful 三类计划（stateful 输出 `kind:"stateful"` 的 `reduction@1`）；JS 语义陷阱套件（`examples/js-semantics/`：Node 原程序 oracle ↔ MoonBit native 端口，10 个陷阱用例 + 反例 `port-wrong.js`，规格 `docs/03-spec/js-semantics.md`）；录制/比较路径占位符闭环（`$ROOT`/`$HOME`/`$TMP`，归一化第 5 步，CS-50）；归一化第 7 步耗时/内存数字（`<ms>`/`<mb>`，header `nondeterministic` 声明 `elapsed`/`memory`，CS-51）；`record --nondeterministic <csv>` 声明非确定维度并同步 manifest（MF-13 不一致警告，CS-52）；W42 反假绿加固：`selftest` fail-closed、`--accept-known-diffs` 严格十进制、`--allow-fallback` 未接线 fail-fast、空契约/未签名文件命中、strict 不登记未放行 `loosened`、confidence 构建未执行披露（CS-53/CS-54）；9 个样例 + CI（含 W59 跨 OS `platform-matrix` job）；根目录提供 GitHub Action（`action.yml`，composite：构建 CLI 后以 `inputs.args` 调用；远端未验证）；内建回放按 `watch_files` 采集 observed `expect.files`（`replay` 未传 `--watch-files` 时自动读录制同目录 manifest，其余 `diff`/`gate --replay`/`drift`/`fuzz`/`reduce`/`bench` 读 manifest、`record --inputs` 透传；W61/W62/W64/W76/W77 / CS-66/CS-67/CS-69/CS-81/CS-82；call/HTTP/stateful 回放均已采集（HTTP/stateful 基目录 CLI cwd））。
+
+实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md) → [ADR-0010](docs/adr/0010-driver-in-moonbit.md)）：纯函数判定链无 IO 依赖；回放驱动已迁入 MoonBit（`replay` 子命令，旧 `driver/driver.mjs`/`bridge/extract-ir.mjs` 已删）；共享组件已拆为独立包 `src/core/proc_capture`（C4，进程捕获）与 `src/core/harness`（C1，回放共享层），CLI 只做接线；`core/async` 只在 native/wasm 目标提供（[S-34]），js 后端回放/构建阶段经 Node 调用。
+首次引入 registry 依赖 `gmlewis/sha256@0.18.4`（契约指纹，[ADR-0013](docs/adr/0013-recording-integrity-contract.md)）。
+任何代码必须先在 `docs/` 里有对应规格，否则不写。
+
+</details>
 
 ## 从零创建最小端口（约 2 分钟）
 
@@ -66,22 +113,6 @@
 
 实测记录（2026-12-25，Windows x64，moon 0.1.20261218）：从写原程序到 gate exit 0 共用时约 1.7 分钟（工具链构建约 0.5 s），diff 3/3 pass。
 
-实现形态（[ADR-0008](docs/adr/0008-m1-file-io-first.md) → [ADR-0010](docs/adr/0010-driver-in-moonbit.md)）：纯函数判定链无 IO 依赖；回放驱动已迁入 MoonBit（`replay` 子命令，旧 `driver/driver.mjs`/`bridge/extract-ir.mjs` 已删）；共享组件已拆为独立包 `src/core/proc_capture`（C4，进程捕获）与 `src/core/harness`（C1，回放共享层），CLI 只做接线；`core/async` 只在 native/wasm 目标提供（[S-34]），js 后端回放/构建阶段经 Node 调用。
-首次引入 registry 依赖 `gmlewis/sha256@0.18.4`（契约指纹，[ADR-0013](docs/adr/0013-recording-integrity-contract.md)）。
-任何代码必须先在 `docs/` 里有对应规格，否则不写。
-
-## 这个项目解决什么
-
-跨语言重写最大的风险不是"写不出来"，而是"写出来了但悄悄变了行为"。
-本项目提供三条命令撑起闭环：
-
-1. `record` —— 把原程序的行为录下来（输出、错误、退出码、副作用、HTTP 往返）
-2. `diff` —— 把同一批输入打到 MoonBit 端口上，逐点比对
-3. `gate` —— 把录制回放、构建质量、测试、人工豁免合成一个 CI 可用的裁决
-
-差异化：MoonBit 有 wasm / wasm-gc / js / native 四个可执行后端（另有实验 LLVM 后端，不支持 FFI）[S-05][S-15]，
-同一份原程序可以对着多个 target 各跑一遍对比。注意 wasm 的 `println` 依赖宿主导入，实用上受限 [S-05]。
-
 ## 与既有项目的关系
 
 - **语言内**的验证（单元测试、属性测试、覆盖率、语言内差分仲裁、报告格式）：交给 `moon test` / `core/quickcheck` / `moontest` [S-46]；本项目不重复实现语言内测试。
@@ -116,4 +147,7 @@
 
 - 不做 Rust / Python / Go 作为**目标语言**（只做 MoonBit）
 - 不做 SaaS、账号体系、遥测、云端报表
-- 不做"一键全自动改完整个仓库"——保留人工评审与回滚点
+
+## 许可
+
+Apache-2.0，见 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE)（方法论参考范围）。不使用 `rust-anything` 的代码，只借它的流程骨架。

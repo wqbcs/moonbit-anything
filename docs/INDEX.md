@@ -63,6 +63,7 @@
 | [review-protocol.md](04-process/review-protocol.md) | Approved | 子智能体评审的角色、步骤、分级与收口检查（RV-xx） |
 | [traceability.md](04-process/traceability.md) | Approved | 规格↔测试↔代码追踪矩阵的列语义与登记规则（TR-xx） |
 | [status-audit.md](04-process/status-audit.md) | Approved | 状态审计：逐项核实"已完成"与证据，记录偏差与仍未完成项（含 2026-12-25 复核 §5） |
+| [repo-presentation.md](04-process/repo-presentation.md) | Approved | 仓库展示规范：README 首屏顺序、`docs/assets/` 资产规格与生成方式、数字更新纪律 |
 
 ## ADR
 
