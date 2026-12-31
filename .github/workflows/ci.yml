@@ -1622,8 +1622,10 @@ jobs:
           grep -q '"target": "native"' .ci-all/next.json
           moon run --target native cmd/moonbit-anything -- scan multi --dir .ci-all --json > .ci-all/scan.json
           grep -q '"ok": true' .ci-all/scan.json
-          moon run --target native cmd/moonbit-anything -- contract multi --dir .ci-all --write --json > .ci-all/contract.json
-          grep -q '"mode": "write"' .ci-all/contract.json
+          # W242：`--write` 写的就是 `<dir>/contract.json`，stdout 不能重定向到同一路径
+          # （Linux 上 tmp+rename 会覆盖 redirect 的 inode，报告丢失；Windows 上 rename 直接被占用）
+          moon run --target native cmd/moonbit-anything -- contract multi --dir .ci-all --write --json > .ci-all/contract-write.json
+          grep -q '"mode": "write"' .ci-all/contract-write.json
           moon run --target native cmd/moonbit-anything -- contract multi --dir .ci-all --json > .ci-all/contract-check.json
           grep -q '"mode": "check"' .ci-all/contract-check.json
           # W92 / CS-97：drift/bench/fuzz/reduce 的 --target 回归（按目标读录制，产出 target 对应字段/文件）
@@ -1807,8 +1809,8 @@ jobs:
           grep -q '"entry":"api"' .ci-app-record/unit/recording.jsonl
           moon run --target native cmd/moonbit-anything -- diff app-session --dir .ci-app-record/unit --json > .ci-app-record/diff.json
           grep -q '"verdict": "pass"' .ci-app-record/diff.json
-          moon run --target native cmd/moonbit-anything -- contract app-session --dir .ci-app-record/unit --json > .ci-app-record/contract.json
-          grep -q '"ok": true' .ci-app-record/contract.json
+          moon run --target native cmd/moonbit-anything -- contract app-session --dir .ci-app-record/unit --json > .ci-app-record/contract-check.json
+          grep -q '"ok": true' .ci-app-record/contract-check.json
           set +e
           moon run --target native cmd/moonbit-anything -- app record app-session --dir .ci-app-record/unit > /dev/null
           code=$?
@@ -1828,8 +1830,8 @@ jobs:
           grep -q '"entry":"api"' .ci-app-session/observed.jsonl
           moon run --target native cmd/moonbit-anything -- diff app-session --dir examples/app-session --json > .ci-app-session/diff.json
           grep -q '"verdict": "pass"' .ci-app-session/diff.json
-          moon run --target native cmd/moonbit-anything -- contract app-session --dir examples/app-session --json > .ci-app-session/contract.json
-          grep -q '"ok": true' .ci-app-session/contract.json
+          moon run --target native cmd/moonbit-anything -- contract app-session --dir examples/app-session --json > .ci-app-session/contract-check.json
+          grep -q '"ok": true' .ci-app-session/contract-check.json
           set +e
           moon run --target native cmd/moonbit-anything -- obligations app-session --dir examples/app-session --json > .ci-app-session/obligations.json
           code=$?

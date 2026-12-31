@@ -22,6 +22,10 @@
 - 契约是**篡改证据**（tamper-evident），不是访问控制：有写权限的人可以同时改写 `contract.json`。
   它防的是"悄悄改录制/豁免让它变绿"，并让重签成为**显式动作**（`contract --write` / `record`），在 diff/评审中可见。
 - 不保护 `observed.jsonl`（见 CT-05）；要验证端口真实行为请用 `gate --replay <entry>`（内建回放器重新生成 observed）。
+- **不要把 `--json` 的 stdout 重定向到 `<dir>/contract.json`**（W242）：`contract --write` 写的就是该路径，
+  shell 会先创建/截断它，`--write` 再用临时文件 `rename` 覆盖——Linux 上重定向的 inode 被顶掉（报告丢失，
+  `grep '"mode": "write"'` 必失败），Windows 上 `rename` 因句柄被占用直接报 `io` 4。CI 因此用独立文件接
+  stdout（`.ci-all/contract-write.json`）；同理 `check` 模式的输出也不要用契约文件名。
 
 ## 3. 对应测试
 
