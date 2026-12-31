@@ -122,6 +122,8 @@ pub fn error_toolchain(String) -> EngineError
 
 pub fn error_usage(String) -> EngineError
 
+pub fn error_with_default_file(EngineError, String) -> EngineError
+
 pub fn error_with_file(EngineError, String) -> EngineError
 
 pub fn error_with_line(EngineError, Int32) -> EngineError

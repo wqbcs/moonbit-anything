@@ -79,6 +79,7 @@ options(overrides: ["pkg/impl"])      // 覆盖默认实现（测试替身用这
 - 条件导入用**多个 `import { ... }` 块 + `for "test"` 后缀**（标准库自身就是这样写的，如 `core/quickcheck/moon.pkg`），
   测试依赖不会进入生产构建。
 - 纯库包 `moon build --target js --release` 只产 `.core`/`.mi`，要产 `.js` 需要可执行包或 `foreign_library`（`0.1.20261218` 起 `pkgtype(kind: "foreign_library")` + `#export_name` 在 js 后端可用，[S-62]）。
+- **标准库 API 跨世代**：`String::starts_with` 在 CI 用的 `latest` 上已 deprecated（建议 `has_prefix`），而本机 `0.1.20261218` 只认 `starts_with`、没有 `has_prefix` → 要两边都能 `--deny-warn` 编译时用 `contains`（W238 / [S-66]）。
 
 说明：`virtual` + `overrides` 是本项目做**平台抽象 / 测试替身**的官方机制，比条件编译更干净。
 `moontest` 等生态包也依赖 `for "test"` 的条件导入把测试代码挡在生产构建之外。

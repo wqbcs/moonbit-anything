@@ -673,7 +673,15 @@ fn analyze_unit_coverage(
       observed_lines,
       roots~,
       strict=is_strict,
-    )
+    ) catch {
+      // W241 / CS-150（补）：动作行解析错误（`loc=action`）用录制路径兜底，
+      // 观测行错误（`loc=observed`）用观测路径兜底；消息里的「第 N 行」由此映射成 `context.line`。
+      err =>
+        match err.location() {
+          "observed" => raise @model.error_with_default_file(err, observed_path)
+          _ => raise @model.error_with_default_file(err, recording_path)
+        }
+    }
     error_diffs = @model.error_diff_case_ids(diffs)
   }
   // W214 / CS-203：存在 session.json 时校验会话录制/观测（coverage/obligations/prove/confidence/next 共用路径）

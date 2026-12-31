@@ -30,3 +30,25 @@ test "ER-09 InvalidFormat 消息包含位置与原因" {
     "recording.jsonl: 第 3 行非法",
   )
 }
+
+///|
+test "ER-08/W241 error_with_default_file 只补非路径 loc" {
+  let filled = @model.error_with_default_file(
+    @model.error_invalid_format("action", "第 2 行: 不是合法 JSON"),
+    "unit/recording.jsonl",
+  )
+  assert_eq(filled.location(), "unit/recording.jsonl")
+  assert_eq(
+    filled.message(),
+    "unit/recording.jsonl: 第 2 行: 不是合法 JSON",
+  )
+  let kept = @model.error_with_default_file(
+    @model.error_invalid_format("unit/observed.jsonl", "第 5 行: x"),
+    "unit/recording.jsonl",
+  )
+  assert_eq(kept.location(), "unit/observed.jsonl")
+  assert_eq(
+    @model.error_with_default_file(@model.error_io("x"), "f").code(),
+    "io",
+  )
+}

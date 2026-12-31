@@ -116,3 +116,17 @@ pub fn error_with_file(err : EngineError, file : String) -> EngineError {
     other => other
   }
 }
+
+///|
+/// W241 / CS-150（补）：`loc` 尚未是文件路径（如 `action`）时用 `file` 兜底，
+/// 已含路径分隔符的 `loc`（如 `observed.jsonl` 行错误）原样保留，避免把来源标错文件。
+pub fn error_with_default_file(err : EngineError, file : String) -> EngineError {
+  match err {
+    InvalidFormat(loc, _) =>
+      match error_file_from_location(loc) {
+        Some(_) => err
+        None => error_with_file(err, file)
+      }
+    other => other
+  }
+}
